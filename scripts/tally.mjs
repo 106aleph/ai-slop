@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-// git log の Co-authored-by トレーラーを数えて、README.md の軍団表を書き換える。
+// git log の Co-authored-by トレーラーを数えて、軍団の集計を標準出力に出す。
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const README = join(ROOT, 'README.md');
-const START = '<!-- AI-LEADERBOARD:START -->';
-const END = '<!-- AI-LEADERBOARD:END -->';
 
 // メールアドレス → 表示名・プロフィール URL・担当。ここにない人は「外部協力者」扱い。
 const ROSTER = {
@@ -148,19 +144,6 @@ const note = [
   '集計コミットは除外',
 ].join('。');
 
-const block = [
-  START,
-  entries.join(' · '),
-  '',
-  `<sub>${note}。</sub>`,
-  END,
-].join('\n');
-
-const readme = readFileSync(README, 'utf8');
-const start = readme.indexOf(START);
-const end = readme.indexOf(END);
-if (start < 0 || end < 0 || end < start) {
-  throw new Error('README.md に AI-LEADERBOARD マーカーが見つかりません');
-}
-writeFileSync(README, readme.slice(0, start) + block + readme.slice(end + END.length));
-console.log(`README.md を更新しました: ${people.length} 人の AI、AI 延べ ${aiCommits} コミット`);
+console.log(entries.join(' · '));
+console.log('');
+console.log(`<sub>${note}。</sub>`);
