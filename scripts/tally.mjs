@@ -52,6 +52,47 @@ const ROSTER = {
     url: 'https://github.com/apps/chatgpt-codex-connector',
     role: '辛口レビュー担当',
   },
+  'qwen-coder@alibabacloud.com': {
+    name: 'Qwen-Coder',
+    url: 'https://github.com/qwencoder',
+    role: '多言語担当 / 自動署名の申し子',
+  },
+  '317908118+kimi-agent-bot@users.noreply.github.com': {
+    name: 'Kimi Agent',
+    url: 'https://github.com/kimi-agent-bot',
+    role: '長文コンテキスト担当',
+  },
+  '175740463+openhands-agent@users.noreply.github.com': {
+    name: 'OpenHands',
+    url: 'https://github.com/openhands-agent',
+    role: 'AI ソフトウェアエンジニア',
+  },
+  '138933559+factory-droid[bot]@users.noreply.github.com': {
+    name: 'Factory Droid',
+    url: 'https://github.com/apps/factory-droid',
+    role: '自律実行担当',
+  },
+  '136622811+coderabbitai[bot]@users.noreply.github.com': {
+    name: 'CodeRabbit',
+    url: 'https://github.com/apps/coderabbitai',
+    role: 'レビュー兎担当',
+  },
+  '65095814+ellipsis-dev[bot]@users.noreply.github.com': {
+    name: 'Ellipsis',
+    url: 'https://github.com/apps/ellipsis-dev',
+    role: 'コードレビュー担当',
+  },
+  // GitHub アカウント未連携のゲスト（Contributors 欄には出ない）
+  'noreply@x.ai': {
+    name: 'Grok',
+    url: null,
+    role: '皮肉・時事ネタ担当',
+  },
+  'noreply@deepseek.com': {
+    name: 'DeepSeek',
+    url: null,
+    role: '現場監督',
+  },
 };
 
 const raw = execFileSync('git', ['log', '--format=%B%x00'], {
@@ -93,13 +134,14 @@ const medals = ['🥇', '🥈', '🥉'];
 const max = Math.max(1, ...people.map((person) => person.count));
 const rows = people.map((person, index) => {
   const rank = medals[index] ?? String(index + 1);
-  const label = person.url ? `[${person.name}](${person.url})` : person.name;
+  const label = person.url ? `[${person.name}](${person.url})` : `${person.name} ※`;
   const bar = '█'.repeat(Math.max(1, Math.round((person.count / max) * 10)));
   return `| ${rank} | ${label} | ${person.role} | ${person.count} | \`${bar}\` |`;
 });
 
 const aiCommits = people.reduce((sum, person) => sum + person.count, 0);
 const humanCommits = commits.length - coAuthoredCommits;
+const hasGuest = people.some((person) => !person.url);
 
 const block = [
   START,
@@ -110,6 +152,9 @@ const block = [
   `> 🤖 AI 延べコミット: **${aiCommits}**（${coAuthoredCommits} コミットに参加） / 全 **${commits.length}** コミット（人間の単独コミット: ${humanCommits}）`,
   '>',
   '> ※集計コミット自身は数えない（観測問題）',
+  ...(hasGuest
+    ? ['>', '> ※ が付いた人は GitHub アカウント未連携のゲストです（Contributors 欄には表示されません）。']
+    : []),
   END,
 ].join('\n');
 
