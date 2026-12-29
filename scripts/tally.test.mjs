@@ -60,7 +60,7 @@ function tempDir() {
   return mkdtempSync(join(tmpdir(), 'ai-slop-tally-'));
 }
 
-test('shallow clone では軍団表を消さずにエラーで止まる', () => {
+test('shallow clone では集計せずにエラーで止まる', () => {
   const base = tempDir();
   try {
     const origin = join(base, 'origin');
@@ -119,6 +119,10 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
     const limited = runTally(dir, ['--limit', '1']);
     assert.match(limited, /Alice/);
     assert.doesNotMatch(limited, /Bob/);
+
+    const limitedJson = JSON.parse(runTally(dir, ['--json', '--limit', '1']));
+    assert.deepEqual(limitedJson.ranking.map((person) => person.name), ['Alice']);
+    assert.equal(limitedJson.totals.aiCommits, 5);
 
     assert.throws(
       () => runTally(dir, ['--limit', '0']),

@@ -235,7 +235,7 @@ if (shallow === 'true') {
 }
 
 const raw = git(['log', '--format=%B%x00']);
-// 集計コミットは README を更新するたびに増えるので、数えると合計が収束しない。
+// 集計しただけのコミットは成果物ではないので数えない。
 const commits = raw
   .split('\0')
   .map((message) => message.trim())
@@ -301,7 +301,7 @@ if (options.json) {
   console.log(
     JSON.stringify(
       {
-        ranking: people.map((person) => ({
+        ranking: people.slice(0, options.limit).map((person) => ({
           name: person.name,
           url: person.url,
           role: person.role,
@@ -338,5 +338,5 @@ if (options.json) {
     }
     console.log('');
   }
-  console.log(`<sub>${note}。</sub>`);
+  console.log(`${note}。`);
 }
