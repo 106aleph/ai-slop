@@ -1,0 +1,15 @@
+{
+  "name": "ai-slop API",
+  "version": "v1",
+  "server": null,
+  "client": null,
+  "app": null,
+  "endpoints": [
+    "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/health",
+    "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/slop/1",
+    "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/excuse",
+    "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/iikanji",
+    "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/contributors",
+    "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/teapot"
+  ]
+}

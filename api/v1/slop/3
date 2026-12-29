@@ -1,0 +1,7 @@
+{
+  "page": 3,
+  "items": [],
+  "message": "このページには何もありませんが、続きはあります",
+  "hasMore": true,
+  "next": "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/slop/1"
+}

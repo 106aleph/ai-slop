@@ -171,6 +171,21 @@ test('Compose の公開ポートは localhost に限定する', () => {
   }
 });
 
+test('サーバーのない API が仕様どおりに存在する', () => {
+  const paths = [...read('docs/openapi.yaml').matchAll(/^  \/(\S+):$/gm)].flatMap(([, path]) =>
+    path.includes('{page}') ? [1, 2, 3].map((page) => path.replace('{page}', page)) : [path],
+  );
+  assert.equal(paths.length, 9);
+  for (const path of paths) {
+    assert.equal(typeof JSON.parse(read(`api/v1/${path}`)), 'object', path);
+  }
+
+  // 3 回めくると最初のページに戻る
+  let page = 'slop/1';
+  for (let i = 0; i < 3; i++) page = JSON.parse(read(`api/v1/${page}`)).next.split('/api/v1/')[1];
+  assert.equal(page, 'slop/1');
+});
+
 test('必要なワークフローが存在する', () => {
   const expected = ['ci.yml', 'codeql.yml', 'compose.yml', 'lint.yml', 'policy.yml', 'report.yml'];
   for (const name of expected) {
