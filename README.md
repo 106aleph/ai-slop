@@ -34,12 +34,13 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 8 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
 | 9 | DeepSeek ※ | 現場監督 | 1 | `███` |
 | 10 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 11 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 12 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 13 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 14 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 11 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 12 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 13 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 14 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 15 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 
-> 🤖 AI 延べコミット: **20**（20 コミットに参加） / 全 **25** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **21**（21 コミットに参加） / 全 **26** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
