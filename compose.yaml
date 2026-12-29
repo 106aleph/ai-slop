@@ -89,6 +89,13 @@ services:
       POSTGRES_DB: slop
     volumes:
       - slop-db-data:/var/lib/postgresql/data
+      - ./junk/iikanji/schema.sql:/docker-entrypoint-initdb.d/iikanji.sql:ro
+    healthcheck:
+      # 初期化中の仮サーバーは TCP で待ち受けないので、-h を付けて本番の起動を待つ
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "slop", "-d", "slop"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
     ports:
       - "127.0.0.1:15432:5432"
 

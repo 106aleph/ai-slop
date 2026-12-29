@@ -24,3 +24,13 @@ jobs:
         run: |
           echo "root services: $(docker compose -f compose.yaml config --services | wc -l)"
           echo "junk services: $(docker compose -f junk/compose.yaml config --services | wc -l)"
+
+      - name: いい感じを管理できるか確認する
+        run: |
+          docker compose up -d --wait slop-db
+          docker compose exec -T slop-db psql -U slop -v ON_ERROR_STOP=1 < junk/iikanji/test.sql
+          docker compose exec -T slop-db psql -U slop -c "SELECT いい感じにして('README')"
+
+      - name: 後片付け
+        if: always()
+        run: docker compose down -v

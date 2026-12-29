@@ -11,6 +11,7 @@
 | `slop.go` | Go | goroutine でスロップを並列生成 | 不要 |
 | `slop.py` | Python | スロップ指数を計算 | 不要 |
 | `excuses/` | Rust / SQLite | 言い訳の在庫を管理 | 不要（ただし在庫は減る） |
+| `iikanji/` | PostgreSQL | 「いい感じ」を 1 つだけ管理 | 不要（いい感じではある） |
 | `slop.rs` | Rust | 所有権を確認しながらスロップを出力 | 不要 |
 | `slop.sh` | shell | スロップを指定回数出力 | 不要 |
 | `slop.awk` | awk | 文書の「それっぽさ」を計測 | 不要 |
@@ -58,6 +59,17 @@ docker compose -f junk/compose.yaml run --rm shell
 ```sh
 docker run --rm ghcr.io/106aleph/ai-slop
 ```
+
+「いい感じ」の管理には、PostgreSQL が必要です。
+
+```sh
+docker compose up -d --wait slop-db
+docker compose exec slop-db psql -U slop -c "SELECT いい感じにして('README')"
+docker compose exec slop-db psql -U slop -c "SELECT まだいい感じ('README')"
+docker compose exec slop-db psql -U slop -c "SELECT * FROM いい感じの歴史"
+```
+
+いい感じのものは同時に 1 つしか存在できません。15 分で切れます。
 
 ## よくある質問
 
