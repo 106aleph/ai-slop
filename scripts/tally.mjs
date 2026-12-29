@@ -212,37 +212,33 @@ const people = [...counts.values()]
   .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
 const medals = ['🥇', '🥈', '🥉'];
-const max = Math.max(1, ...people.map((person) => person.count));
 let previousCount = null;
 let rank = 0;
-const rows = people.map((person, index) => {
+const entries = people.map((person, index) => {
   // 同数は同順位（1, 2, 2, 4 ...）。メダルも同数なら全員に配る。
   if (person.count !== previousCount) {
     rank = index + 1;
     previousCount = person.count;
   }
-  const rankLabel = medals[rank - 1] ?? String(rank);
+  const medal = medals[rank - 1] ? `${medals[rank - 1]} ` : '';
   const label = person.url ? `[${person.name}](${person.url})` : `${person.name} ※`;
-  const bar = '█'.repeat(Math.max(1, Math.round((person.count / max) * 10)));
-  return `| ${rankLabel} | ${label} | ${person.role} | ${person.count} | \`${bar}\` |`;
+  return `${medal}${label} (${person.count})`;
 });
 
 const aiCommits = people.reduce((sum, person) => sum + person.count, 0);
 const humanCommits = commits.length - coAuthoredCommits;
 const hasGuest = people.some((person) => !person.url);
+const note = [
+  `AI 延べ ${aiCommits} コミット / 全 ${commits.length} コミット（人間の単独コミット: ${humanCommits}）`,
+  ...(hasGuest ? ['※ は GitHub アカウント未連携のゲスト'] : []),
+  '集計コミットは除外',
+].join('。');
 
 const block = [
   START,
-  '| # | コントリビューター | 担当 | コミット | 勢力図 |',
-  '|---:|---|---|---:|---|',
-  ...rows,
+  entries.join(' · '),
   '',
-  `> 🤖 AI 延べコミット: **${aiCommits}**（${coAuthoredCommits} コミットに参加） / 全 **${commits.length}** コミット（人間の単独コミット: ${humanCommits}）`,
-  '>',
-  '> ※集計コミット（`chore: ... 最終集計 ...`）は数えない',
-  ...(hasGuest
-    ? ['>', '> ※ が付いた人は GitHub アカウント未連携のゲストです（Contributors 欄には表示されません）。']
-    : []),
+  `<sub>${note}。</sub>`,
   END,
 ].join('\n');
 

@@ -100,11 +100,12 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
 
     runTally(dir);
     const first = readFileSync(join(dir, 'README.md'), 'utf8');
-    assert.match(first, /\| 🥇 \| \[Alice\]\(https:\/\/github\.com\/alice\) \| 外部協力者 \| 2 \|/);
-    assert.match(first, /\| 🥇 \| \[Bob\]\(https:\/\/github\.com\/bob\) \| 外部協力者 \| 2 \|/);
-    assert.match(first, /\| 🥉 \| \[Carol\]\(https:\/\/github\.com\/carol\) \| 外部協力者 \| 1 \|/);
-    assert.match(first, /全 \*\*4\*\* コミット（人間の単独コミット: 1）/);
+    assert.match(first, /🥇 \[Alice\]\(https:\/\/github\.com\/alice\) \(2\)/);
+    assert.match(first, /🥇 \[Bob\]\(https:\/\/github\.com\/bob\) \(2\)/);
+    assert.match(first, /🥉 \[Carol\]\(https:\/\/github\.com\/carol\) \(1\)/);
+    assert.match(first, /全 4 コミット（人間の単独コミット: 1）/);
     assert.match(first, /集計コミット/);
+    assert.doesNotMatch(first, /^\|/m);
 
     commitFiles(dir, 'chore: 第 1 幕の最終集計（人間の仕事）');
     runTally(dir);
@@ -113,7 +114,7 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
     const third = readFileSync(join(dir, 'README.md'), 'utf8');
 
     assert.equal(second, third);
-    assert.match(second, /全 \*\*4\*\* コミット（人間の単独コミット: 1）/);
+    assert.match(second, /全 4 コミット（人間の単独コミット: 1）/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
