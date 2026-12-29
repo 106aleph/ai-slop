@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from lines.files import name, paths
+from lines.files import checksum, name, paths
 from lines.models import Line, Source
 
 
@@ -18,8 +18,9 @@ class Command(BaseCommand):
             return
         Source.objects.all().delete()
         for path in paths():
-            source = Source.objects.create(path=name(path))
-            rows = path.read_text().removesuffix("\n").split("\n")
+            text = path.read_text()
+            source = Source.objects.create(path=name(path), checksum=checksum(text))
+            rows = text.removesuffix("\n").split("\n")
             Line.objects.bulk_create(
                 [Line(source=source, number=number, body=body) for number, body in enumerate(rows, 1)],
                 batch_size=5000,
