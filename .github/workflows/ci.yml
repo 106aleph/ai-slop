@@ -22,6 +22,8 @@ jobs:
         run: docker run --rm ai-slop npm test
       - name: Run junk scripts in Docker
         run: |
+          docker run --rm ai-slop slop-go -n 3 -workers 2
+          docker run --rm ai-slop slop-rust 3
           docker run --rm ai-slop python3 junk/slop.py
           docker run --rm ai-slop bash junk/slop.sh -n 1
       - name: Run tally in Docker

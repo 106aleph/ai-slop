@@ -1,4 +1,19 @@
-FROM node:22-alpine
+# syntax=docker/dockerfile:1
+
+# Go のビルド環境（不要なスクリプトをビルドするためだけに存在します）
+FROM golang:1.24-alpine AS go-build
+WORKDIR /src
+COPY junk/slop.go ./slop.go
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /usr/local/bin/slop-go slop.go
+
+# Rust のビルド環境（不要なスクリプトをビルドするためだけに存在します）
+FROM rust:1.85-alpine AS rust-build
+WORKDIR /src
+COPY junk/slop.rs ./slop.rs
+RUN rustc --edition 2021 -C opt-level=2 -C strip=symbols slop.rs -o /usr/local/bin/slop-rust
+
+# 実行環境
+FROM node:22-alpine AS runtime
 
 RUN apk add --no-cache bash git python3 \
     && git config --system --add safe.directory /app
@@ -9,5 +24,8 @@ COPY package.json ./
 COPY scripts ./scripts
 COPY slop ./slop
 COPY junk ./junk
+
+COPY --from=go-build /usr/local/bin/slop-go /usr/local/bin/slop-go
+COPY --from=rust-build /usr/local/bin/slop-rust /usr/local/bin/slop-rust
 
 CMD ["npm", "test"]

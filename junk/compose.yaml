@@ -1,5 +1,7 @@
 # junk 用の無駄に巨大な Docker Compose 構成。
 # 本体は go / python / rust / shell の 4 つだけです。
+# go / python / rust はリポジトリルートの Dockerfile でビルドしたイメージを使い、
+# コンパイル済みバイナリ（slop-go / slop-rust）を実行します。
 # それ以外は「あると賑やかだから」という理由だけで追加されています。
 
 name: ai-slop-junk
@@ -17,33 +19,29 @@ x-junk-common: &junk-common
       max-size: "5m"
       max-file: "2"
 
+x-junk-runtime: &junk-runtime
+  <<: *junk-common
+  build:
+    context: ..
+    dockerfile: Dockerfile
+    target: runtime
+  image: ai-slop:junk-runtime
+
 services:
   # 本体（不要なスクリプト 4 種）
   go:
-    <<: *junk-common
-    image: golang:1.24-alpine
-    working_dir: /src
-    volumes:
-      - .:/src:ro
-    command: ["go", "run", "slop.go", "-n", "3", "-workers", "2"]
+    <<: *junk-runtime
+    command: ["slop-go", "-n", "3", "-workers", "2"]
     restart: "no"
 
   python:
-    <<: *junk-common
-    image: python:3.13-alpine
-    working_dir: /src
-    volumes:
-      - .:/src:ro
-    command: ["python3", "slop.py", "--verbose"]
+    <<: *junk-runtime
+    command: ["python3", "junk/slop.py", "--verbose"]
     restart: "no"
 
   rust:
-    <<: *junk-common
-    image: rust:1.85-alpine
-    working_dir: /src
-    volumes:
-      - .:/src:ro
-    command: ["sh", "-c", "rustc --edition 2021 slop.rs -o /tmp/slop && /tmp/slop 3"]
+    <<: *junk-runtime
+    command: ["slop-rust", "3"]
     restart: "no"
 
   shell:
