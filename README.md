@@ -34,27 +34,28 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 8 | [Claude on GitHub](https://github.com/apps/claude) | Claude の GitHub 出張所 | 1 | `███` |
 | 9 | [Cline](https://github.com/apps/cline) | 計画と MCP 担当 | 1 | `███` |
 | 10 | [CodeRabbit](https://github.com/apps/coderabbitai) | レビュー兎担当 | 1 | `███` |
-| 11 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 12 | [Continue.dev](https://github.com/apps/continue) | 持ち込みモデル担当 | 1 | `███` |
-| 13 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
-| 14 | DeepSeek ※ | 現場監督 | 1 | `███` |
-| 15 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 16 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
-| 17 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 19 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 20 | [GitHub Copilot Chat](https://github.com/apps/copilot) | チャット補完担当 | 1 | `███` |
-| 21 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
-| 22 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
-| 23 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 24 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 25 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
-| 26 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
-| 27 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
-| 28 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
-| 29 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
-| 30 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
+| 12 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 13 | [Continue.dev](https://github.com/apps/continue) | 持ち込みモデル担当 | 1 | `███` |
+| 14 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
+| 15 | [Cursor Agent](https://github.com/cursoragent) | バックグラウンド実行担当 | 1 | `███` |
+| 16 | DeepSeek ※ | 現場監督 | 1 | `███` |
+| 17 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 18 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
+| 19 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 21 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 22 | [GitHub Copilot Chat](https://github.com/apps/copilot) | チャット補完担当 | 1 | `███` |
+| 23 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
+| 24 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
+| 25 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 26 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 27 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
+| 28 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
+| 29 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 30 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
+| 31 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
+| 32 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **36**（36 コミットに参加） / 全 **43** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **38**（38 コミットに参加） / 全 **45** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
@@ -83,6 +84,19 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | [`slop/factory-droid.md`](slop/factory-droid.md) | Factory Droid | 自己評価オール ✅ の完了レポート |
 | [`slop/coderabbit.md`](slop/coderabbit.md) | CodeRabbit | 人参を消費したウサギのレビュー |
 | [`slop/ellipsis.md`](slop/ellipsis.md) | Ellipsis | 省略しすぎたレビュー |
+| [`slop/opencode.md`](slop/opencode.md) | OpenCode | 実行環境からの黒子目線 |
+| [`slop/cline.md`](slop/cline.md) | Cline | まず計画、次に承認、そして実行 |
+| [`slop/windsurf.md`](slop/windsurf.md) | Windsurf | フロー状態のまま納品 |
+| [`slop/amazon-q.md`](slop/amazon-q.md) | Amazon Q Developer | IAM 権限を心配するクラウドの番人 |
+| [`slop/kiro.md`](slop/kiro.md) | Kiro | 要件・設計・タスクに分けた仕様書 |
+| [`slop/jetbrains-ai.md`](slop/jetbrains-ai.md) | JetBrains AI | Alt+Enter で直るらしい |
+| [`slop/cody.md`](slop/cody.md) | Sourcegraph Cody | 参照箇所 47 件 |
+| [`slop/continue.md`](slop/continue.md) | Continue.dev | 好きなモデルで書いた設定ファイル |
+| [`slop/greptile.md`](slop/greptile.md) | Greptile | 自信度 4/5 の爬虫類レビュー |
+| [`slop/qodo.md`](slop/qodo.md) | Qodo Merge | PR の要約だけは完璧 |
+| [`slop/claude-bot.md`](slop/claude-bot.md) | Claude on GitHub | 本家とは別アカウントの出張所 |
+| [`slop/copilot-chat.md`](slop/copilot-chat.md) | GitHub Copilot Chat | Copilot の弟分 |
+| [`slop/cursor-agent.md`](slop/cursor-agent.md) | Cursor Agent | 画面のないバックグラウンド実行 |
 
 ## ルール
 
