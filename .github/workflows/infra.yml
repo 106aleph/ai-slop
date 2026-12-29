@@ -1,0 +1,53 @@
+name: Infra
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/infra.yml
+      - infra/**
+      - microvm/**
+      - compose.yaml
+      - junk/slop.sh
+      - junk/iikanji/**
+  pull_request:
+    paths:
+      - .github/workflows/infra.yml
+      - infra/**
+      - microvm/**
+      - compose.yaml
+      - junk/slop.sh
+      - junk/iikanji/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Kubernetes は CI ワークフローで毎回建てているので、ここでは休ませる
+  TF_VAR_components: "{cluster=false}"
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: 1.13.14
+          tofu_wrapper: false
+      - run: tofu fmt -check -recursive -diff
+      - run: tofu init
+      - run: tofu validate
+      - name: Test
+        run: TF_VAR_components='{}' tofu test
+      - name: 建てる
+        run: tofu apply -auto-approve
+      - name: もう一度見ても、することがないのを確認する
+        run: tofu plan -detailed-exitcode
+      - name: 消す
+        if: always()
+        run: tofu destroy -auto-approve
