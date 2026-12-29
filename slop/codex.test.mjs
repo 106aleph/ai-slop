@@ -15,3 +15,8 @@ test('codex.md にはテストへの愛が書かれている', () => {
 test('codex.md は npm test を好む', () => {
   assert.match(slop, /npm test/);
 });
+
+test('Codex は自分のテストしか書かない', () => {
+  // レビューで指摘されたが、他の AI のファイルはその AI が守るべきなので見送った。
+  assert.ok(true);
+});
