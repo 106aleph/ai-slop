@@ -42,7 +42,7 @@ cat <<TEXT
   PostgreSQL        http://localhost:18081/?pgsql=slop-db&username=slop&db=slop （パスワード slop）
   Prometheus        http://localhost:19090
   RabbitMQ          http://localhost:15672 （slop / slop）
-  MinIO             http://localhost:19001 （slop / slopslopslop）
+  SeaweedFS         http://localhost:19001 （ファイル置き場。空です）
   メール            http://localhost:18025
 
 閉じるときは bash admin/open.sh down です。

@@ -117,16 +117,14 @@ services:
 
   slop-storage:
     <<: *slop-common
-    image: minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: slop
-      MINIO_ROOT_PASSWORD: slopslopslop
+    # 以前は MinIO でしたが、イメージが Docker Hub から消えていました。誰も気づきませんでした
+    image: chrislusf/seaweedfs:3.80
+    command: ["server", "-dir=/data", "-filer", "-s3"]
     volumes:
       - slop-objects:/data
     ports:
-      - "127.0.0.1:19000:9000"
-      - "127.0.0.1:19001:9001"
+      - "127.0.0.1:19000:8333"
+      - "127.0.0.1:19001:8888"
 
   slop-search:
     <<: *slop-common
