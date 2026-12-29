@@ -30,20 +30,21 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
 | 4 | Grok ※ | 皮肉・時事ネタ担当 | 2 | `███████` |
 | 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
-| 7 | [CodeRabbit](https://github.com/apps/coderabbitai) | レビュー兎担当 | 1 | `███` |
-| 8 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 9 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
-| 10 | DeepSeek ※ | 現場監督 | 1 | `███` |
-| 11 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 12 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
-| 13 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 14 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 15 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 16 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 17 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
-| 18 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 7 | [Cline](https://github.com/apps/cline) | 計画と MCP 担当 | 1 | `███` |
+| 8 | [CodeRabbit](https://github.com/apps/coderabbitai) | レビュー兎担当 | 1 | `███` |
+| 9 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 10 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
+| 11 | DeepSeek ※ | 現場監督 | 1 | `███` |
+| 12 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 13 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
+| 14 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 15 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 16 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 17 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 18 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
+| 19 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 
-> 🤖 AI 延べコミット: **24**（24 コミットに参加） / 全 **31** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **25**（25 コミットに参加） / 全 **32** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
