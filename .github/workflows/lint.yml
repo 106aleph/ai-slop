@@ -20,15 +20,25 @@ jobs:
 
       - name: Node syntax check
         run: |
-          node --check scripts/tally.mjs
-          node --check scripts/tally.test.mjs
-          node --check slop/codex.test.mjs
+          git ls-files -z '*.mjs' | xargs -0 -n1 node --check
 
       - name: Shell syntax check
         run: bash -n junk/slop.sh
 
       - name: Python syntax check
         run: python3 -m py_compile junk/slop.py
+
+      - name: Go format and vet
+        run: |
+          unformatted=$(gofmt -l junk/slop.go)
+          if [ -n "$unformatted" ]; then
+            gofmt -d junk/slop.go
+            exit 1
+          fi
+          go vet junk/slop.go
+
+      - name: Rust compile check
+        run: rustc --edition 2021 -D warnings --emit=metadata -o /tmp/slop.rmeta junk/slop.rs
 
       - name: Help output
         run: node scripts/tally.mjs --help
