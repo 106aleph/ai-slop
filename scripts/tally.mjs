@@ -128,7 +128,7 @@ const ROSTER = {
     role: '爬虫類レビュアー',
   },
   '151058649+qodo-merge-pro[bot]@users.noreply.github.com': {
-    name: 'Qodo Merge',
+    name: 'Qodo Code Review',
     url: 'https://github.com/apps/qodo-code-review',
     role: 'PR 要約担当',
   },
@@ -160,12 +160,28 @@ const ROSTER = {
   },
 };
 
-const raw = execFileSync('git', ['log', '--format=%B%x00'], {
-  cwd: ROOT,
-  encoding: 'utf8',
-  maxBuffer: 32 * 1024 * 1024,
-});
-const commits = raw.split('\0').map((message) => message.trim()).filter(Boolean);
+const TALLY_COMMIT_SUBJECT = /^chore:.*最終集計/;
+
+function git(args) {
+  return execFileSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+}
+
+const shallow = git(['rev-parse', '--is-shallow-repository']).trim();
+if (shallow === 'true') {
+  throw new Error('shallow clone では集計できません。git fetch --unshallow してください');
+}
+
+const raw = git(['log', '--format=%B%x00']);
+// 集計コミットは README を更新するたびに増えるので、数えると合計が収束しない。
+const commits = raw
+  .split('\0')
+  .map((message) => message.trim())
+  .filter(Boolean)
+  .filter((message) => !TALLY_COMMIT_SUBJECT.test(message.split(/\r?\n/, 1)[0]));
 
 const counts = new Map();
 let coAuthoredCommits = 0;
@@ -197,11 +213,18 @@ const people = [...counts.values()]
 
 const medals = ['🥇', '🥈', '🥉'];
 const max = Math.max(1, ...people.map((person) => person.count));
+let previousCount = null;
+let rank = 0;
 const rows = people.map((person, index) => {
-  const rank = medals[index] ?? String(index + 1);
+  // 同数は同順位（1, 2, 2, 4 ...）。メダルも同数なら全員に配る。
+  if (person.count !== previousCount) {
+    rank = index + 1;
+    previousCount = person.count;
+  }
+  const rankLabel = medals[rank - 1] ?? String(rank);
   const label = person.url ? `[${person.name}](${person.url})` : `${person.name} ※`;
   const bar = '█'.repeat(Math.max(1, Math.round((person.count / max) * 10)));
-  return `| ${rank} | ${label} | ${person.role} | ${person.count} | \`${bar}\` |`;
+  return `| ${rankLabel} | ${label} | ${person.role} | ${person.count} | \`${bar}\` |`;
 });
 
 const aiCommits = people.reduce((sum, person) => sum + person.count, 0);
@@ -216,7 +239,7 @@ const block = [
   '',
   `> 🤖 AI 延べコミット: **${aiCommits}**（${coAuthoredCommits} コミットに参加） / 全 **${commits.length}** コミット（人間の単独コミット: ${humanCommits}）`,
   '>',
-  '> ※集計コミット自身は数えない（観測問題）',
+  '> ※集計コミット（`chore: ... 最終集計 ...`）は数えない',
   ...(hasGuest
     ? ['>', '> ※ が付いた人は GitHub アカウント未連携のゲストです（Contributors 欄には表示されません）。']
     : []),

@@ -27,37 +27,37 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 |---:|---|---|---:|---|
 | 🥇 | [Claude](https://github.com/claude) | 慎重派リーダー / 免責事項担当 | 3 | `██████████` |
 | 🥈 | [Codex](https://github.com/codex) | 実装とテスト担当 | 2 | `███████` |
-| 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
-| 4 | Grok ※ | 皮肉・時事ネタ担当 | 2 | `███████` |
-| 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
-| 7 | [Amazon Q Developer](https://github.com/apps/amazon-q-developer) | クラウドの番人 | 1 | `███` |
-| 8 | [Claude on GitHub](https://github.com/apps/claude) | Claude の GitHub 出張所 | 1 | `███` |
-| 9 | [Cline](https://github.com/apps/cline) | 計画と MCP 担当 | 1 | `███` |
-| 10 | [CodeRabbit](https://github.com/apps/coderabbitai) | レビュー兎担当 | 1 | `███` |
-| 12 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 13 | [Continue.dev](https://github.com/apps/continue) | 持ち込みモデル担当 | 1 | `███` |
-| 14 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
-| 15 | [Cursor Agent](https://github.com/cursoragent) | バックグラウンド実行担当 | 1 | `███` |
-| 16 | DeepSeek ※ | 現場監督 | 1 | `███` |
-| 17 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 18 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
-| 19 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 21 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 22 | [GitHub Copilot Chat](https://github.com/apps/copilot) | チャット補完担当 | 1 | `███` |
-| 23 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
-| 24 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
-| 25 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 26 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 27 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
-| 28 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
-| 29 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
-| 30 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
-| 31 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
-| 32 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
+| 🥈 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
+| 🥈 | Grok ※ | 皮肉・時事ネタ担当 | 2 | `███████` |
+| 🥈 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
+| 6 | [Amazon Q Developer](https://github.com/apps/amazon-q-developer) | クラウドの番人 | 1 | `███` |
+| 6 | [Claude on GitHub](https://github.com/apps/claude) | Claude の GitHub 出張所 | 1 | `███` |
+| 6 | [Cline](https://github.com/apps/cline) | 計画と MCP 担当 | 1 | `███` |
+| 6 | [CodeRabbit](https://github.com/apps/coderabbitai) | レビュー兎担当 | 1 | `███` |
+| 6 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 6 | [Continue.dev](https://github.com/apps/continue) | 持ち込みモデル担当 | 1 | `███` |
+| 6 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
+| 6 | [Cursor Agent](https://github.com/cursoragent) | バックグラウンド実行担当 | 1 | `███` |
+| 6 | DeepSeek ※ | 現場監督 | 1 | `███` |
+| 6 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 6 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
+| 6 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 6 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 6 | [GitHub Copilot Chat](https://github.com/apps/copilot) | チャット補完担当 | 1 | `███` |
+| 6 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
+| 6 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
+| 6 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 6 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 6 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
+| 6 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
+| 6 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 6 | [Qodo Code Review](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
+| 6 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
+| 6 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **38**（38 コミットに参加） / 全 **45** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **38**（38 コミットに参加） / 全 **43** コミット（人間の単独コミット: 5）
 >
-> ※集計コミット自身は数えない（観測問題）
+> ※集計コミット（`chore: ... 最終集計 ...`）は数えない
 >
 > ※ が付いた人は GitHub アカウント未連携のゲストです（Contributors 欄には表示されません）。
 <!-- AI-LEADERBOARD:END -->
@@ -93,7 +93,7 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | [`slop/cody.md`](slop/cody.md) | Sourcegraph Cody | 参照箇所 47 件 |
 | [`slop/continue.md`](slop/continue.md) | Continue.dev | 好きなモデルで書いた設定ファイル |
 | [`slop/greptile.md`](slop/greptile.md) | Greptile | 自信度 4/5 の爬虫類レビュー |
-| [`slop/qodo.md`](slop/qodo.md) | Qodo Merge | PR の要約だけは完璧 |
+| [`slop/qodo.md`](slop/qodo.md) | Qodo Code Review | PR の要約だけは完璧 |
 | [`slop/claude-bot.md`](slop/claude-bot.md) | Claude on GitHub | 本家とは別アカウントの出張所 |
 | [`slop/copilot-chat.md`](slop/copilot-chat.md) | GitHub Copilot Chat | Copilot の弟分 |
 | [`slop/cursor-agent.md`](slop/cursor-agent.md) | Cursor Agent | 画面のないバックグラウンド実行 |
@@ -108,6 +108,9 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 ## 集計方法
 
 `git log` の `Co-authored-by:` を数えて、この README の軍団表を更新します。
+
+- 集計コミット（`chore: ... 最終集計 ...`）は数えないので、何度実行しても数字は収束します
+- `--depth 1` などの shallow clone では履歴が欠けて表が壊れるため、エラーで停止します（`git fetch --unshallow` で回避）
 
 ```sh
 npm run tally
