@@ -1,0 +1,27 @@
+name: MicroVM
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/microvm.yml
+      - microvm/**
+      - junk/slop.sh
+  pull_request:
+    paths:
+      - .github/workflows/microvm.yml
+      - microvm/**
+      - junk/slop.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: VM を立てて、スロップを出して、電源を切る
+        run: bash microvm/run.sh 3
