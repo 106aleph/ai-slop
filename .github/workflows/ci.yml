@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# 同じ PR に続けて push したら、古いほうは止める。main は止めない
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
