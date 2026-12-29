@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // git log の Co-authored-by トレーラーを数えて、軍団の集計を標準出力に出す。
 import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -72,12 +73,74 @@ const ROSTER = {
 
 const TALLY_COMMIT_SUBJECT = /^chore:.*最終集計/;
 
+const USAGE = `使い方: node scripts/tally.mjs [options]
+
+git log の Co-authored-by: を集計して、軍団の一覧を表示します。
+
+オプション:
+  --json          集計結果を JSON で出力する
+  --models        アカウントごとのモデル名（表示名）の内訳も表示する
+  --limit N       上位 N 人だけ表示する
+  -h, --help      このヘルプを表示する
+`;
+
+function fail(message) {
+  throw new Error(message);
+}
+
+function parseOptions(argv) {
+  const options = { json: false, models: false, limit: Infinity, help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--json') {
+      options.json = true;
+    } else if (arg === '--models') {
+      options.models = true;
+    } else if (arg === '--help' || arg === '-h') {
+      options.help = true;
+    } else if (arg === '--limit' || arg.startsWith('--limit=')) {
+      const rawValue = arg === '--limit' ? argv[++i] : arg.slice('--limit='.length);
+      const value = Number(rawValue);
+      if (!Number.isInteger(value) || value < 1) {
+        fail('--limit には 1 以上の整数を指定してください');
+      }
+      options.limit = value;
+    } else {
+      fail(`不明なオプションです: ${arg}（--help を参照してください）`);
+    }
+  }
+  return options;
+}
+
+const options = parseOptions(process.argv.slice(2));
+if (options.help) {
+  console.log(USAGE.trimEnd());
+  process.exit(0);
+}
+
 function git(args) {
   return execFileSync('git', args, {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
   });
+}
+
+function measureDir(relativePath) {
+  let files = 0;
+  let lines = 0;
+  try {
+    for (const name of readdirSync(join(ROOT, relativePath))) {
+      const full = join(ROOT, relativePath, name);
+      if (!statSync(full).isFile()) continue;
+      const text = readFileSync(full, 'utf8');
+      files += 1;
+      lines += text === '' ? 0 : text.replace(/\n$/, '').split('\n').length;
+    }
+  } catch {
+    // ディレクトリがなくても集計は続行する（テスト用の一時リポジトリなど）
+  }
+  return { files, lines };
 }
 
 const shallow = git(['rev-parse', '--is-shallow-repository']).trim();
@@ -105,8 +168,10 @@ for (const message of commits) {
     const email = match[2].trim().toLowerCase();
     if (seen.has(email)) continue;
     seen.add(email);
-    if (!counts.has(email)) counts.set(email, { name, email, count: 0 });
-    counts.get(email).count += 1;
+    if (!counts.has(email)) counts.set(email, { name, email, count: 0, models: new Map() });
+    const person = counts.get(email);
+    person.count += 1;
+    person.models.set(name, (person.models.get(name) ?? 0) + 1);
   }
   if (seen.size > 0) coAuthoredCommits += 1;
 }
@@ -144,6 +209,48 @@ const note = [
   '集計コミットは除外',
 ].join('。');
 
-console.log(entries.join(' · '));
-console.log('');
-console.log(`<sub>${note}。</sub>`);
+if (options.json) {
+  const slop = measureDir('slop');
+  const junk = measureDir('junk');
+  console.log(
+    JSON.stringify(
+      {
+        ranking: people.map((person) => ({
+          name: person.name,
+          url: person.url,
+          role: person.role,
+          commits: person.count,
+          models: Object.fromEntries(
+            [...person.models.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+          ),
+        })),
+        totals: {
+          aiCommits,
+          coAuthoredCommits,
+          totalCommits: commits.length,
+          humanSingleCommits: humanCommits,
+          slopFiles: slop.files,
+          slopLines: slop.lines,
+          junkFiles: junk.files,
+          junkLines: junk.lines,
+        },
+      },
+      null,
+      2,
+    ),
+  );
+} else {
+  console.log(entries.slice(0, options.limit).join(' · '));
+  console.log('');
+  if (options.models) {
+    for (const person of people.slice(0, options.limit)) {
+      const models = [...person.models.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([name, count]) => `${name} ${count}`)
+        .join(' / ');
+      console.log(`- ${person.name}: ${models}`);
+    }
+    console.log('');
+  }
+  console.log(`<sub>${note}。</sub>`);
+}
