@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { Script } from 'node:vm';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -198,6 +199,16 @@ test('サーバーのない API が仕様どおりに存在する', () => {
   let page = 'slop/1';
   for (let i = 0; i < 3; i++) page = JSON.parse(read(`api/v1/${page}`)).next.split('/api/v1/')[1];
   assert.equal(page, 'slop/1');
+});
+
+test('管理画面は 1 ファイルで完結し、スクリプトの文法が正しい', () => {
+  const html = read('admin/index.html');
+  assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)=/);
+  const [, script] = html.match(/<script>([^]*)<\/script>/i);
+  assert.doesNotThrow(() => new Script(script));
+  for (const [, id] of script.matchAll(/\$\('([\w-]+)'\)/g)) {
+    assert.ok(html.includes(`id="${id}"`), `#${id} がある`);
+  }
 });
 
 test('必要なワークフローが存在する', () => {

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スロップ中央監視盤</title>
+<style>
+:root {
+  color-scheme: light;
+  --panel: #b6b4a8;
+  --panel-dark: #8b897d;
+  --panel-light: #d2d0c6;
+  --plate: #f8f8f3;
+  --ink: #1c1f1d;
+  --run: #d8281c;
+  --stop: #12733f;
+  --caution: #f0b400;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #565b58;
+  color: var(--ink);
+  font: 16px/1.6 "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", sans-serif;
+  padding: clamp(8px, 2vw, 28px);
+}
+h1, h2, p, dl, dd, ol { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #0b57d0; outline-offset: 3px; }
+
+.board {
+  max-width: 1180px;
+  margin: 0 auto;
+  background: var(--panel);
+  border: 1px solid #3d413f;
+  box-shadow: inset 2px 2px 0 var(--panel-light), inset -2px -2px 0 var(--panel-dark);
+  padding: clamp(16px, 2.6vw, 32px);
+}
+.plate {
+  display: inline-block;
+  background: var(--plate);
+  border: 1px solid var(--ink);
+  padding: 2px 14px;
+  font-weight: 700;
+}
+h1.plate { font-size: clamp(1.3rem, 3vw, 1.9rem); letter-spacing: .12em; padding: 6px 22px; }
+h2.plate { font-size: 1rem; }
+.push {
+  min-height: 44px;
+  padding: 6px 18px;
+  background: var(--plate);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.push:active { transform: translateY(3px); box-shadow: none; }
+.push:disabled { opacity: .5; cursor: not-allowed; }
+.field {
+  min-height: 44px;
+  width: 100%;
+  padding: 6px 12px;
+  background: #fff;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+}
+.message { min-height: 1.6em; }
+
+/* ログイン */
+#gate { max-width: 460px; margin-top: 8vh; }
+#gate form { display: grid; gap: 14px; margin-top: 24px; }
+#code-shown {
+  background: var(--ink);
+  color: var(--caution);
+  font-size: 2.6rem;
+  line-height: 1.3;
+  text-align: center;
+  letter-spacing: .2em;
+  text-indent: .2em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 盤面 */
+.top { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.who { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.units {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  border: 1px solid var(--panel-dark);
+}
+.unit { padding: 18px 8px 16px; text-align: center; border-right: 1px solid var(--panel-dark); }
+.unit:last-child { border-right: 0; }
+.unit .plate { padding: 2px 8px; font-size: .9rem; white-space: nowrap; }
+.lamps { display: flex; justify-content: center; gap: 16px; margin: 16px 0 12px; font-size: .8rem; }
+.lamp::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 4px;
+  border-radius: 50%;
+  border: 4px solid #d9d9d4;
+  outline: 1px solid var(--ink);
+  background: var(--off);
+}
+.lamp.red { --off: #5d2320; }
+.lamp.green { --off: #1d4430; }
+.lamp.red.on::before { background: radial-gradient(circle at 40% 35%, #ff9a86, var(--run) 60%); }
+.lamp.green.on::before { background: radial-gradient(circle at 40% 35%, #7ff0b0, var(--stop) 65%); }
+.toggle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: #2b2e2c;
+  cursor: pointer;
+  padding: 0;
+}
+.toggle::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 50px;
+  margin: 0 auto;
+  background: linear-gradient(var(--plate) 0 14px, #4b4f4c 14px);
+  transform: rotate(45deg);
+  transition: transform .18s;
+}
+.toggle[aria-checked="false"]::before { transform: rotate(-45deg); }
+.state { font-size: .85rem; margin-top: 8px; min-height: 1.6em; }
+
+.lower { display: grid; grid-template-columns: 1.25fr 1fr; gap: 36px; margin-top: 36px; }
+.controls { display: grid; gap: 34px; align-content: start; }
+.row { display: flex; gap: 12px; margin-top: 14px; }
+.row .field { flex: 1; min-width: 0; }
+.iikanji { display: grid; grid-template-columns: auto 1fr; gap: 4px 20px; align-items: center; margin-top: 14px; }
+#remaining {
+  background: var(--ink);
+  color: var(--caution);
+  padding: 4px 16px;
+  font-size: 2.2rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+#excuse {
+  margin-top: 14px;
+  background: var(--plate);
+  border: 1px solid var(--ink);
+  padding: 12px 16px;
+  min-height: 52px;
+}
+input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margin: 6px 0 0; }
+.scale { display: flex; justify-content: space-between; font-size: .85rem; }
+
+.guard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  align-items: center;
+  padding: 16px;
+  border: 12px solid;
+  border-image: repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--caution) 10px 20px) 12;
+}
+.guard .wipe {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--run);
+  color: #fff;
+  border: 1px solid var(--ink);
+  box-shadow: 0 5px 0 #6e130d;
+  font-weight: 700;
+  cursor: pointer;
+}
+.guard .wipe:active { transform: translateY(5px); box-shadow: none; }
+.guard .wipe:disabled { background: #a98f8b; color: var(--ink); box-shadow: none; cursor: not-allowed; }
+.guard p { flex: 1 1 180px; }
+
+/* 記録紙 */
+.paper { background: var(--plate); border: 1px solid var(--ink); margin-top: 14px; height: 330px; overflow-y: auto; }
+#log { list-style: none; padding: 0; }
+#log li {
+  display: grid;
+  grid-template-columns: 5.2em 1fr;
+  padding: 5px 14px;
+  border-bottom: 1px solid #b9d5c5;
+  font-size: .92rem;
+}
+#log time { font-variant-numeric: tabular-nums; }
+.meters { display: grid; grid-template-columns: 1fr auto; margin-top: 14px; background: var(--plate); border: 1px solid var(--ink); }
+.meters > * { padding: 7px 14px; border-bottom: 1px solid #b9d5c5; }
+.meters > :nth-last-child(-n+2) { border-bottom: 0; }
+.meters dd { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.note { margin-top: 32px; font-size: .9rem; max-width: 44em; }
+
+@media (max-width: 900px) {
+  .units { grid-template-columns: repeat(3, 1fr); }
+  .unit { border-bottom: 1px solid var(--panel-dark); }
+  .lower { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .units { grid-template-columns: repeat(2, 1fr); }
+  .iikanji { grid-template-columns: 1fr; justify-items: start; }
+}
+@media (prefers-reduced-motion: reduce) { .toggle::before { transition: none; } }
+</style>
+</head>
+<body>
+
+<main id="gate" class="board">
+  <h1 class="plate">スロップ中央監視盤</h1>
+  <form id="login">
+    <label for="name">お名前</label>
+    <input id="name" class="field" autocomplete="off" maxlength="20" required>
+    <button class="push">ログインする</button>
+    <p>パスワードは聞きません。</p>
+  </form>
+  <form id="confirm" hidden>
+    <p id="sent"></p>
+    <output id="code-shown"></output>
+    <label for="code">確認コード</label>
+    <input id="code" class="field" inputmode="numeric" autocomplete="off" maxlength="6" required>
+    <button class="push">確認する</button>
+  </form>
+  <p id="gate-message" class="message" role="status"></p>
+</main>
+
+<main id="panel" class="board" hidden>
+  <div class="top">
+    <h1 class="plate">スロップ中央監視盤</h1>
+    <div class="who">
+      <span id="who"></span>
+      <button id="logout" class="push" type="button">ログアウトする</button>
+    </div>
+  </div>
+
+  <ul id="units" class="units" aria-label="設備"></ul>
+
+  <div class="lower">
+    <div class="controls">
+      <section>
+        <h2 class="plate">いい感じ</h2>
+        <form id="iikanji" class="row">
+          <input id="target" class="field" aria-label="いい感じにするもの" placeholder="いい感じにするもの" maxlength="20" required>
+          <button class="push">いい感じにする</button>
+        </form>
+        <div class="iikanji">
+          <span id="remaining">00:00</span>
+          <span id="current">今、いい感じのものはありません。</span>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="plate">言い訳</h2>
+        <p id="excuse" role="status">在庫は 22 個あります。</p>
+        <div class="row">
+          <button id="use" class="push" type="button">1 つ使う</button>
+          <button id="restock" class="push" type="button">入荷する</button>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="plate"><label for="amount">スロップの量</label></h2>
+        <input id="amount" type="range" min="0" max="100" value="60" aria-describedby="amount-note">
+        <div class="scale"><span>多い</span><span>とても多い</span></div>
+        <p id="amount-note" class="message" role="status"></p>
+      </section>
+
+      <section>
+        <h2 class="plate">全部消す</h2>
+        <div class="guard" style="margin-top:14px">
+          <button id="wipe" class="wipe" type="button" disabled>消す</button>
+          <p id="wipe-note" role="status">カバーが閉じています。</p>
+          <button id="cover" class="push" type="button" aria-expanded="false" aria-controls="wipe">カバーを開ける</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <h2 class="plate">操作記録</h2>
+      <div class="paper" tabindex="0" role="region" aria-label="操作記録"><ol id="log"></ol></div>
+      <h2 class="plate" style="margin-top:34px">計器</h2>
+      <dl class="meters">
+        <dt>最新リリース</dt><dd id="release">取得中</dd>
+        <dt>開いている Issue と PR</dt><dd id="issues">取得中</dd>
+        <dt>管理者</dt><dd>1 人（あなた）</dd>
+        <dt>必要性</dt><dd>0</dd>
+      </dl>
+    </div>
+  </div>
+
+  <p class="note">この盤のスイッチは、どこにもつながっていません。本物なのは「API」のランプと、計器の上の 2 つだけです。再読み込みすると、あなたのことも忘れます。</p>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const REPO = '106aleph/ai-slop';
+const SESSION_SECONDS = 15 * 60;
+const pad = (n) => String(n).padStart(2, '0');
+const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+
+/* 操作記録 */
+function record(text) {
+  const now = new Date();
+  const item = document.createElement('li');
+  const time = document.createElement('time');
+  time.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const body = document.createElement('span');
+  body.textContent = text;
+  item.append(time, body);
+  $('log').prepend(item);
+}
+
+/* ログイン */
+let user = '';
+let pending = null;
+let sessionEnds = 0;
+
+$('login').addEventListener('submit', (event) => {
+  event.preventDefault();
+  user = $('name').value.trim();
+  if (!user) return;
+  const CODE_MAX = 1000000;
+  const UINT32_RANGE = 0x100000000; // 2^32
+  const limit = Math.floor(UINT32_RANGE / CODE_MAX) * CODE_MAX;
+  const random32 = new Uint32Array(1);
+  let value;
+  do {
+    crypto.getRandomValues(random32);
+    value = random32[0];
+  } while (value >= limit);
+  const code = String(value % CODE_MAX).padStart(6, '0');
+  pending = { code, attempts: 0 };
+  $('sent').textContent = `${user}さんですね。信じます。念のため、確認コードをこの画面に送りました。`;
+  $('code-shown').textContent = code;
+  $('gate-message').textContent = '';
+  $('login').hidden = true;
+  $('confirm').hidden = false;
+  $('code').value = '';
+  $('code').focus();
+});
+
+$('confirm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if ($('code').value.trim() === pending.code) {
+    openPanel();
+    return;
+  }
+  pending.attempts += 1;
+  if (pending.attempts >= 3) {
+    closePanel('3 回間違えたので、最初からやり直してください。答えは画面に出ていました。');
+    return;
+  }
+  $('gate-message').textContent = `コードが違います。あと ${3 - pending.attempts} 回です。すぐ上に出ています。`;
+  $('code').select();
+});
+
+function openPanel() {
+  pending = null;
+  sessionEnds = Date.now() + SESSION_SECONDS * 1000;
+  $('gate').hidden = true;
+  $('panel').hidden = false;
+  record(`${user}さんが入室。本人確認は本人が実施`);
+  tick();
+  readMeters();
+}
+
+function closePanel(message) {
+  $('panel').hidden = true;
+  $('gate').hidden = false;
+  $('confirm').hidden = true;
+  $('login').hidden = false;
+  $('gate-message').textContent = message;
+  sessionEnds = 0;
+  $('name').focus();
+}
+$('logout').addEventListener('click', () => {
+  record(`${user}さんが退室`);
+  closePanel('ログアウトしました。見えるものは特に変わりません。');
+});
+
+/* 設備 */
+const UNITS = [
+  ['API', '返事をしています'],
+  ['コンテナ配布', '誰も来ません'],
+  ['Kubernetes', 'CI が使用中'],
+  ['MicroVM', 'もういません'],
+  ['PostgreSQL', 'いい感じです'],
+  ['門番', '起きています'],
+];
+for (const [name, status] of UNITS) {
+  const unit = document.createElement('li');
+  unit.className = 'unit';
+  unit.innerHTML = `<span class="plate"></span>
+    <div class="lamps"><span class="lamp red">運転</span><span class="lamp green">停止</span></div>
+    <button class="toggle" type="button" role="switch"></button><p class="state"></p>`;
+  unit.querySelector('.plate').textContent = name;
+  const toggle = unit.querySelector('.toggle');
+  toggle.setAttribute('aria-label', name);
+  const gone = name === 'MicroVM';
+  const set = (on, text) => {
+    toggle.setAttribute('aria-checked', String(on));
+    unit.querySelector('.red').classList.toggle('on', on);
+    unit.querySelector('.green').classList.toggle('on', !on);
+    unit.querySelector('.state').textContent = text;
+  };
+  set(!gone, status);
+  let timer = 0;
+  toggle.addEventListener('click', () => {
+    clearTimeout(timer);
+    const turnedOn = toggle.getAttribute('aria-checked') !== 'true';
+    set(turnedOn, turnedOn ? '起動しました' : '停止しました');
+    record(`${name}を${turnedOn ? '起動' : '停止'}`);
+    if (turnedOn === !gone) return;
+    timer = setTimeout(() => {
+      set(!gone, status);
+      record(gone ? `${name}が役目を終えて消滅` : `${name}が自動復帰。不要なものは止められません`);
+    }, 1500);
+  });
+  unit.dataset.name = name;
+  unit.setStatus = set;
+  $('units').append(unit);
+}
+
+/* いい感じ */
+let good = null;
+$('iikanji').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const target = $('target').value.trim();
+  if (!target) return;
+  if (good && good.target !== target) record(`${good.target}は、もういい感じではありません`);
+  good = { target, ends: Date.now() + 15 * 60 * 1000 };
+  record(`${target}をいい感じにしました`);
+  $('target').value = '';
+  tick();
+});
+
+/* 言い訳 */
+const SEED = [['手元では動いていました', 5], ['仕様です', 5], ['念のため残しました', 4], ['次の PR で直します', 3], ['借用チェッカーに止められまして', 3], ['スロップなので', 2]];
+const stock = new Map(SEED);
+const left = () => [...stock.values()].reduce((a, b) => a + b, 0);
+$('use').addEventListener('click', () => {
+  const available = [...stock].filter(([, n]) => n > 0);
+  if (available.length === 0) {
+    $('excuse').textContent = '言い訳の在庫を切らしておりまして';
+    record('在庫がないことを言い訳にしました');
+    return;
+  }
+  const [excuse, n] = available[Math.floor(Math.random() * available.length)];
+  stock.set(excuse, n - 1);
+  $('excuse').textContent = `「${excuse}」 残り ${left()} 個`;
+  record(`言い訳を 1 つ使用（残り ${left()} 個）`);
+});
+$('restock').addEventListener('click', () => {
+  for (const [excuse, n] of stock) stock.set(excuse, n + 3);
+  $('excuse').textContent = `全品 3 個ずつ入荷しました。在庫は ${left()} 個です。`;
+  record('言い訳を入荷。仕入れ先は明かせません');
+});
+
+/* スロップの量。増やせるが、減らせない */
+let amount = 60;
+$('amount').addEventListener('change', () => {
+  const wanted = Number($('amount').value);
+  if (wanted < amount) {
+    $('amount').value = amount;
+    $('amount-note').textContent = '減らすことはできません。権限の問題ではありません。';
+    record('スロップを減らそうとして失敗');
+  } else if (wanted > amount) {
+    amount = wanted;
+    $('amount-note').textContent = amount === 100 ? 'これ以上は付録に入れてください。' : '増やしました。';
+    record('スロップを増量');
+  }
+});
+
+/* 全部消す */
+let covered = true;
+function setCover(closed, note) {
+  covered = closed;
+  $('wipe').disabled = closed;
+  $('cover').textContent = closed ? 'カバーを開ける' : 'カバーを閉じる';
+  $('cover').setAttribute('aria-expanded', String(!closed));
+  $('wipe-note').textContent = note;
+}
+$('cover').addEventListener('click', () => {
+  if (covered) {
+    setCover(false, '押すと、全部消えます（消えません）。');
+    record('全消去ボタンのカバーを開放');
+  } else {
+    setCover(true, '思いとどまりました。');
+    record('全消去を思いとどまる');
+  }
+});
+$('wipe').addEventListener('click', () => {
+  $('cover').focus();
+  setCover(true, '403: スロップは減らせません。カバーは閉じておきました。');
+  record('全消去を試みたが、403 で拒否');
+});
+
+/* 1 秒ごとの更新 */
+function tick() {
+  if (!sessionEnds) return;
+  const session = Math.ceil((sessionEnds - Date.now()) / 1000);
+  if (session <= 0) {
+    closePanel('15 分たちました。さっきまでは、ご本人でした。');
+    return;
+  }
+  $('who').textContent = `${user}さん（あと ${mmss(session)} はご本人）`;
+  const remaining = good ? Math.ceil((good.ends - Date.now()) / 1000) : 0;
+  if (good && remaining <= 0) {
+    record(`${good.target}のいい感じが切れました`);
+    good = null;
+  }
+  $('remaining').textContent = mmss(Math.max(remaining, 0));
+  $('current').textContent = good ? `${good.target}は、いい感じです。` : '今、いい感じのものはありません。';
+}
+setInterval(tick, 1000);
+
+/* ここだけ本物 */
+async function getJson(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+function readMeters() {
+  const api = [...$('units').children].find((unit) => unit.dataset.name === 'API');
+  getJson(`https://raw.githubusercontent.com/${REPO}/main/api/v1/health`).then(
+    () => record('API の応答を確認（本物）'),
+    () => {
+      api.setStatus(false, '返事がありません');
+      record('API から返事がありません（本物）');
+    },
+  );
+  getJson(`https://api.github.com/repos/${REPO}/releases/latest`).then(
+    (release) => { $('release').textContent = release.tag_name; },
+    () => { $('release').textContent = '取得できません'; },
+  );
+  getJson(`https://api.github.com/repos/${REPO}`).then(
+    (repo) => { $('issues').textContent = `${repo.open_issues_count} 件`; },
+    () => { $('issues').textContent = '取得できません'; },
+  );
+}
+</script>
+</body>
+</html>
