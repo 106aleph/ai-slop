@@ -20,3 +20,15 @@ test('Codex は自分のテストしか書かない', () => {
   // レビューで指摘されたが、他の AI のファイルはその AI が守るべきなので見送った。
   assert.ok(true);
 });
+
+test('codex.md にはテストピラミッドの付録がある', () => {
+  assert.match(slop, /## 付録: テストピラミッド/);
+});
+
+test('codex.md はテストとスロップの黄金比 3:7 を信じている', () => {
+  assert.match(slop, /3:7/);
+});
+
+test('codex.md はテストのないコードを不安に思っている', () => {
+  assert.match(slop, /テストのないコードは不安/);
+});

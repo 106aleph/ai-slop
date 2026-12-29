@@ -167,3 +167,80 @@ test('--models は同じアカウントのモデル名ごとの内訳を表示�
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('同じコミットに重複した Co-authored-by は 1 回だけ数える', () => {
+  const dir = tempDir();
+  try {
+    initRepo(dir);
+    commitFiles(
+      dir,
+      'feat: duplicate trailers\n\nCo-authored-by: Alice <1+alice@users.noreply.github.com>\nCo-authored-by: Alice <1+alice@users.noreply.github.com>',
+      { 'slop/a.md': 'a\n' },
+    );
+
+    const json = JSON.parse(runTally(dir, ['--json']));
+    assert.equal(json.totals.aiCommits, 1);
+    assert.equal(json.totals.coAuthoredCommits, 1);
+    assert.equal(json.ranking.length, 1);
+    assert.equal(json.ranking[0].commits, 1);
+    assert.deepEqual(json.ranking[0].models, { Alice: 1 });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ゲスト署名と物量集計とオプションのエラーを扱える', () => {
+  const dir = tempDir();
+  try {
+    initRepo(dir);
+    commitFiles(
+      dir,
+      'feat: guest slop\n\nCo-authored-by: Guest <guest@example.com>',
+      { 'slop/a.md': 'a1\na2\n', 'junk/b.sh': 'b1\nb2\nb3\n' },
+    );
+
+    const json = JSON.parse(runTally(dir, ['--json']));
+    assert.equal(json.totals.slopFiles, 1);
+    assert.equal(json.totals.slopLines, 2);
+    assert.equal(json.totals.junkFiles, 1);
+    assert.equal(json.totals.junkLines, 3);
+    assert.equal(json.ranking.length, 1);
+    assert.equal(json.ranking[0].name, 'Guest');
+    assert.equal(json.ranking[0].url, null);
+    assert.equal(json.ranking[0].role, '外部協力者');
+
+    const output = runTally(dir);
+    assert.match(output, /Guest ※ \(1\)/);
+    assert.match(output, /ゲスト/);
+
+    const limited = runTally(dir, ['--limit=1']);
+    assert.match(limited, /Guest/);
+
+    assert.throws(
+      () => runTally(dir, ['--limit', 'abc']),
+      (error) => /--limit/.test(String(error.stderr)),
+    );
+    assert.throws(
+      () => runTally(dir, ['--unknown']),
+      (error) => /不明なオプション/.test(String(error.stderr)),
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--help は git リポジトリでなくても動く', () => {
+  const dir = tempDir();
+  try {
+    mkdirSync(join(dir, 'scripts'), { recursive: true });
+    cpSync(SCRIPT, join(dir, 'scripts', 'tally.mjs'));
+
+    const help = runTally(dir, ['--help']);
+    assert.match(help, /使い方: node scripts\/tally\.mjs/);
+    assert.match(help, /--json/);
+    assert.match(help, /--models/);
+    assert.match(help, /--limit N/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
