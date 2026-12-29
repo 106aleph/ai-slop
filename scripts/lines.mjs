@@ -31,18 +31,13 @@ const HEIGHT = 320;
 const plot = { left: 78, right: WIDTH - 40, top: 122, bottom: HEIGHT - 48 };
 const number = (value) => value.toLocaleString('ja-JP');
 
-const niceStep = (span, count) => {
-  const raw = Math.max(span / count, 1);
-  const unit = 10 ** Math.floor(Math.log10(raw));
-  return [1, 2, 5, 10].find((n) => n * unit >= raw) * unit;
-};
-const step = niceStep(Math.max(...points.map((point) => point.lines), 1), 3);
-const top = Math.ceil(Math.max(...points.map((point) => point.lines), 1) / step) * step;
+// 縦軸は対数。0 行は対数では描けないので、1 行として扱う
+const decades = Math.max(1, Math.ceil(Math.log10(Math.max(...points.map((point) => point.lines), 1))));
 const start = points[0].time;
 const span = Math.max(points.at(-1).time - start, 1);
 
 const x = (at) => +(plot.left + ((at - start) / span) * (plot.right - plot.left)).toFixed(1);
-const y = (value) => +(plot.bottom - (value / top) * (plot.bottom - plot.top)).toFixed(1);
+const y = (value) => +(plot.bottom - (Math.log10(Math.max(value, 1)) / decades) * (plot.bottom - plot.top)).toFixed(1);
 
 // 次のコミットまで行数は変わらないので、階段状に描く
 let line = `M${x(start)} ${y(points[0].lines)}`;
@@ -62,9 +57,14 @@ const label = (at) =>
   });
 
 const grid = [];
-for (let value = 0; value <= top; value += step) {
-  grid.push(`<line class="${value === 0 ? 'axis' : 'grid'}" x1="${plot.left}" x2="${plot.right}" y1="${y(value)}" y2="${y(value)}"/>`);
+const rule = (value, name) =>
+  `<line class="${name}" x1="${plot.left}" x2="${plot.right}" y1="${y(value)}" y2="${y(value)}"/>`;
+for (let power = 0; power <= decades; power++) {
+  const value = 10 ** power;
+  grid.push(rule(value, power === 0 ? 'axis' : 'grid'));
   grid.push(`<text class="tick" x="${plot.left - 10}" y="${y(value) + 4}" text-anchor="end">${number(value)}</text>`);
+  // 片対数グラフ用紙の、だんだん詰まっていく細い線
+  if (power < decades) for (let n = 2; n <= 9; n++) grid.push(rule(n * value, 'minor'));
 }
 for (let at = Math.ceil((start + JST) / tick) * tick - JST; at <= start + span; at += tick) {
   if (x(at) < plot.left + 12 || x(at) > plot.right - 12) continue;
@@ -77,14 +77,14 @@ const end = { x: x(points.at(-1).time), y: y(lines) };
 
 // 配色は README の 100% ARTISANAL TOKENS バッジに合わせる
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
-<title id="title">リポジトリ全体の行数の推移。${day} 時点で ${number(lines)} 行、必要な行は 0 行</title>
+<title id="title">リポジトリ全体の行数の推移（片対数グラフ）。${day} 時点で ${number(lines)} 行、必要な行は 0 行</title>
 <defs>
 <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#0b0f24"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
 <linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="${plot.left}" y1="0" x2="${plot.right}" y2="0"><stop stop-color="#fde68a"/><stop offset=".35" stop-color="#f472b6"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
 <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="${plot.top}" x2="0" y2="${plot.bottom}"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
 <mask id="fading"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#fade)"/></mask>
-<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="210" y2="0"><stop stop-color="#fde68a"/><stop offset=".5" stop-color="#f9a8d4"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
+<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="290" y2="0"><stop stop-color="#fde68a"/><stop offset=".5" stop-color="#f9a8d4"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
 <linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="92"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f5f3ff"/><stop offset="1" stop-color="#ddd6fe"/></linearGradient>
 <linearGradient id="stamp" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a" stop-opacity=".24"/><stop offset=".5" stop-color="#ec4899" stop-opacity=".26"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".32"/></linearGradient>
 <radialGradient id="violet"><stop stop-color="#c084fc" stop-opacity=".34"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
@@ -98,7 +98,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 .total { fill: url(#pearl); font-size: 46px; font-weight: 900; letter-spacing: .01em; }
 .stamp { fill: #fef3c7; font-size: 16px; font-weight: 800; letter-spacing: .06em; }
 .tick { fill: #b3a9d3; font-size: 12px; }
-.grid { stroke: #fff; stroke-opacity: .09; }
+.grid { stroke: #fff; stroke-opacity: .2; }
+.minor { stroke: #fff; stroke-opacity: .06; }
 .axis { stroke: #fff; stroke-opacity: .24; }
 .line { fill: none; stroke: url(#iris); stroke-width: 2.5; stroke-linejoin: round; }
 .c1 { stop-color: #fde68a; }
@@ -120,7 +121,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="kicker" x="30" y="40">リポジトリ全体の行数</text>
+<text class="kicker" x="30" y="40">リポジトリ全体の行数（対数目盛）</text>
 <text class="total" x="29" y="88">${number(lines)} 行</text>
 <rect x="${WIDTH - 178}" y="34" width="148" height="42" rx="12" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
 <text class="stamp" x="${WIDTH - 104}" y="61" text-anchor="middle">必要な行 0</text>
