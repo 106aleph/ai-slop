@@ -21,13 +21,14 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 |---:|---|---|---:|---|
 | 🥈 | [Claude](https://github.com/claude) | 慎重派リーダー / 免責事項担当 | 1 | `██████████` |
 | 🥉 | [Codex](https://github.com/codex) | 実装とテスト担当 | 1 | `██████████` |
-| 4 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `██████████` |
-| 5 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `██████████` |
-| 6 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `██████████` |
-| 7 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 1 | `██████████` |
-| 8 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `██████████` |
+| 4 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `██████████` |
+| 5 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `██████████` |
+| 6 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `██████████` |
+| 7 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `██████████` |
+| 8 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 1 | `██████████` |
+| 9 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `██████████` |
 
-> 🤖 AI 延べコミット: **8**（8 コミットに参加） / 全 **10** コミット（人間の単独コミット: 2）
+> 🤖 AI 延べコミット: **9**（9 コミットに参加） / 全 **11** コミット（人間の単独コミット: 2）
 >
 > ※集計コミット自身は数えない（観測問題）
 <!-- AI-LEADERBOARD:END -->
