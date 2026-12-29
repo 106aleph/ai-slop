@@ -1607,6 +1607,290 @@ func plusZero(n int64) int64 {
 		return 799 // 799 + 0
 	case 800:
 		return 800 // 800 + 0
+	case 801:
+		return 801 // 801 + 0
+	case 802:
+		return 802 // 802 + 0
+	case 803:
+		return 803 // 803 + 0
+	case 804:
+		return 804 // 804 + 0
+	case 805:
+		return 805 // 805 + 0
+	case 806:
+		return 806 // 806 + 0
+	case 807:
+		return 807 // 807 + 0
+	case 808:
+		return 808 // 808 + 0
+	case 809:
+		return 809 // 809 + 0
+	case 810:
+		return 810 // 810 + 0
+	case 811:
+		return 811 // 811 + 0
+	case 812:
+		return 812 // 812 + 0
+	case 813:
+		return 813 // 813 + 0
+	case 814:
+		return 814 // 814 + 0
+	case 815:
+		return 815 // 815 + 0
+	case 816:
+		return 816 // 816 + 0
+	case 817:
+		return 817 // 817 + 0
+	case 818:
+		return 818 // 818 + 0
+	case 819:
+		return 819 // 819 + 0
+	case 820:
+		return 820 // 820 + 0
+	case 821:
+		return 821 // 821 + 0
+	case 822:
+		return 822 // 822 + 0
+	case 823:
+		return 823 // 823 + 0
+	case 824:
+		return 824 // 824 + 0
+	case 825:
+		return 825 // 825 + 0
+	case 826:
+		return 826 // 826 + 0
+	case 827:
+		return 827 // 827 + 0
+	case 828:
+		return 828 // 828 + 0
+	case 829:
+		return 829 // 829 + 0
+	case 830:
+		return 830 // 830 + 0
+	case 831:
+		return 831 // 831 + 0
+	case 832:
+		return 832 // 832 + 0
+	case 833:
+		return 833 // 833 + 0
+	case 834:
+		return 834 // 834 + 0
+	case 835:
+		return 835 // 835 + 0
+	case 836:
+		return 836 // 836 + 0
+	case 837:
+		return 837 // 837 + 0
+	case 838:
+		return 838 // 838 + 0
+	case 839:
+		return 839 // 839 + 0
+	case 840:
+		return 840 // 840 + 0
+	case 841:
+		return 841 // 841 + 0
+	case 842:
+		return 842 // 842 + 0
+	case 843:
+		return 843 // 843 + 0
+	case 844:
+		return 844 // 844 + 0
+	case 845:
+		return 845 // 845 + 0
+	case 846:
+		return 846 // 846 + 0
+	case 847:
+		return 847 // 847 + 0
+	case 848:
+		return 848 // 848 + 0
+	case 849:
+		return 849 // 849 + 0
+	case 850:
+		return 850 // 850 + 0
+	case 851:
+		return 851 // 851 + 0
+	case 852:
+		return 852 // 852 + 0
+	case 853:
+		return 853 // 853 + 0
+	case 854:
+		return 854 // 854 + 0
+	case 855:
+		return 855 // 855 + 0
+	case 856:
+		return 856 // 856 + 0
+	case 857:
+		return 857 // 857 + 0
+	case 858:
+		return 858 // 858 + 0
+	case 859:
+		return 859 // 859 + 0
+	case 860:
+		return 860 // 860 + 0
+	case 861:
+		return 861 // 861 + 0
+	case 862:
+		return 862 // 862 + 0
+	case 863:
+		return 863 // 863 + 0
+	case 864:
+		return 864 // 864 + 0
+	case 865:
+		return 865 // 865 + 0
+	case 866:
+		return 866 // 866 + 0
+	case 867:
+		return 867 // 867 + 0
+	case 868:
+		return 868 // 868 + 0
+	case 869:
+		return 869 // 869 + 0
+	case 870:
+		return 870 // 870 + 0
+	case 871:
+		return 871 // 871 + 0
+	case 872:
+		return 872 // 872 + 0
+	case 873:
+		return 873 // 873 + 0
+	case 874:
+		return 874 // 874 + 0
+	case 875:
+		return 875 // 875 + 0
+	case 876:
+		return 876 // 876 + 0
+	case 877:
+		return 877 // 877 + 0
+	case 878:
+		return 878 // 878 + 0
+	case 879:
+		return 879 // 879 + 0
+	case 880:
+		return 880 // 880 + 0
+	case 881:
+		return 881 // 881 + 0
+	case 882:
+		return 882 // 882 + 0
+	case 883:
+		return 883 // 883 + 0
+	case 884:
+		return 884 // 884 + 0
+	case 885:
+		return 885 // 885 + 0
+	case 886:
+		return 886 // 886 + 0
+	case 887:
+		return 887 // 887 + 0
+	case 888:
+		return 888 // 888 + 0
+	case 889:
+		return 889 // 889 + 0
+	case 890:
+		return 890 // 890 + 0
+	case 891:
+		return 891 // 891 + 0
+	case 892:
+		return 892 // 892 + 0
+	case 893:
+		return 893 // 893 + 0
+	case 894:
+		return 894 // 894 + 0
+	case 895:
+		return 895 // 895 + 0
+	case 896:
+		return 896 // 896 + 0
+	case 897:
+		return 897 // 897 + 0
+	case 898:
+		return 898 // 898 + 0
+	case 899:
+		return 899 // 899 + 0
+	case 900:
+		return 900 // 900 + 0
+	case 901:
+		return 901 // 901 + 0
+	case 902:
+		return 902 // 902 + 0
+	case 903:
+		return 903 // 903 + 0
+	case 904:
+		return 904 // 904 + 0
+	case 905:
+		return 905 // 905 + 0
+	case 906:
+		return 906 // 906 + 0
+	case 907:
+		return 907 // 907 + 0
+	case 908:
+		return 908 // 908 + 0
+	case 909:
+		return 909 // 909 + 0
+	case 910:
+		return 910 // 910 + 0
+	case 911:
+		return 911 // 911 + 0
+	case 912:
+		return 912 // 912 + 0
+	case 913:
+		return 913 // 913 + 0
+	case 914:
+		return 914 // 914 + 0
+	case 915:
+		return 915 // 915 + 0
+	case 916:
+		return 916 // 916 + 0
+	case 917:
+		return 917 // 917 + 0
+	case 918:
+		return 918 // 918 + 0
+	case 919:
+		return 919 // 919 + 0
+	case 920:
+		return 920 // 920 + 0
+	case 921:
+		return 921 // 921 + 0
+	case 922:
+		return 922 // 922 + 0
+	case 923:
+		return 923 // 923 + 0
+	case 924:
+		return 924 // 924 + 0
+	case 925:
+		return 925 // 925 + 0
+	case 926:
+		return 926 // 926 + 0
+	case 927:
+		return 927 // 927 + 0
+	case 928:
+		return 928 // 928 + 0
+	case 929:
+		return 929 // 929 + 0
+	case 930:
+		return 930 // 930 + 0
+	case 931:
+		return 931 // 931 + 0
+	case 932:
+		return 932 // 932 + 0
+	case 933:
+		return 933 // 933 + 0
+	case 934:
+		return 934 // 934 + 0
+	case 935:
+		return 935 // 935 + 0
+	case 936:
+		return 936 // 936 + 0
+	case 937:
+		return 937 // 937 + 0
+	case 938:
+		return 938 // 938 + 0
+	case 939:
+		return 939 // 939 + 0
+	case 940:
+		return 940 // 940 + 0
+	case 941:
+		return 941 // 941 + 0
+	case 942:
+		return 942 // 942 + 0
 	default:
 		return n + 0 // 表にない。仕方なく計算する
 	}

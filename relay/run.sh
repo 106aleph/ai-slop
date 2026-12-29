@@ -24,6 +24,7 @@ prepare() { # 走る前に準備（コンパイル）がいる走者
     zero.kt) kotlinc "$1" -include-runtime -d "$out/kt.jar" 2> "$out/log" || { cat "$out/log" >&2; return 1; } ;;
     zero.nim) nim c --hints:off --nimcache:"$out/nim" -o:"$out/$1" "$1" ;;
     zero.pas) fpc -v0 -FU"$out" -o"$out/$1" "$1" > "$out/log" || { cat "$out/log" >&2; return 1; } ;;
+    zero.rs) rustc -o "$out/$1" "$1" ;;
     zero.s) gcc -o "$out/$1" "$1" ;;
     zero.scala) mkdir "$out/scala" && scalac -d "$out/scala" "$1" ;;
     zero.sml) mlton -output "$out/$1" "$1" ;;
