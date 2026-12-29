@@ -1,0 +1,10 @@
+services:
+  test:
+    build: .
+    command: ["npm", "test"]
+
+  tally:
+    build: .
+    volumes:
+      - .:/app
+    command: ["npm", "run", "tally"]
