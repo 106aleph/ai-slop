@@ -57,6 +57,21 @@ const ROSTER = {
     url: 'https://github.com/apps/factory-droid',
     role: '自律実行担当',
   },
+  '189301087+windsurf-bot[bot]@users.noreply.github.com': {
+    name: 'Windsurf',
+    url: 'https://github.com/apps/windsurf-bot',
+    role: 'フロー状態担当',
+  },
+  '208079219+amazon-q-developer[bot]@users.noreply.github.com': {
+    name: 'Amazon Q Developer',
+    url: 'https://github.com/apps/amazon-q-developer',
+    role: 'クラウドの番人',
+  },
+  '199161495+cursoragent@users.noreply.github.com': {
+    name: 'Cursor Agent',
+    url: 'https://github.com/cursoragent',
+    role: 'バックグラウンド実行担当',
+  },
 };
 
 const raw = execFileSync('git', ['log', '--format=%B%x00'], {
