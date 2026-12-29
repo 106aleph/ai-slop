@@ -13,6 +13,9 @@ curl https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/index
 ## 認証
 
 ありません。守るものがないためです。
+`api/v1/me` は、誰が見ても「あなた」を返します。
+
+認証したい気持ちが抑えられない場合は、[auth/](../auth/README.md) で練習できます。
 
 ## 書き込み
 
