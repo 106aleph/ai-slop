@@ -67,6 +67,21 @@ test('すべての slop ファイルは見出しから始まり付録を持つ',
   }
 });
 
+test('フォルダと junk/ のファイルは文書に載っている', () => {
+  const guide = read('AGENTS.md');
+  const design = read('docs/ARCHITECTURE.md');
+  const folders = readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  for (const { name } of folders.filter(({ name }) => !['.git', 'node_modules'].includes(name))) {
+    assert.ok(guide.includes(`\`${name}/\``), `AGENTS.md に ${name}/ がない`);
+    assert.ok(design.includes(`${name}/`), `docs/ARCHITECTURE.md に ${name}/ がない`);
+  }
+  const notes = read('junk/NOTES.md');
+  for (const name of readdirSync(join(ROOT, 'junk'))) {
+    if (['NOTES.md', '.gitignore', 'excuses.db'].includes(name)) continue;
+    assert.ok(notes.includes(`\`${name}`), `junk/NOTES.md に ${name} がない`);
+  }
+});
+
 test('README は薄いまま', () => {
   const readme = read('README.md');
   assert.ok(readme.split('\n').length <= 21, 'README は 20 行以内');

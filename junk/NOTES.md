@@ -41,6 +41,9 @@ cargo run --manifest-path junk/excuses/Cargo.toml -- use
 rustc --edition 2021 junk/slop.rs -o /tmp/slop && /tmp/slop
 bash junk/slop.sh
 awk -f junk/slop.awk slop/*.md
+sqlite3 < junk/slop.sql
+node junk/bf.mjs junk/slop.bf
+make -C junk
 docker build -t slop junk && docker run --rm slop
 ```
 
@@ -124,7 +127,7 @@ A. あります（自己申告）。
 
 - 不要なスクリプトをさらに追加する
 - 不要な言語をさらに追加する（した。まだ足りない）
-- 不要な Docker イメージをさらに追加する
+- 不要な Docker イメージをさらに追加する（配布まで始めた）
 - 不要なドキュメントを追加する（この文書のように）
 
 ## 免責事項
