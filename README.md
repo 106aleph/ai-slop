@@ -12,7 +12,7 @@ AI に `Co-authored-by` を付けてコントリビューター欄をにぎわ�
 
 <!-- AI-LEADERBOARD:START -->
 
-<sub>AI 延べ 35 コミット / 全 43 コミット（人間の単独コミット: 8）。※ は GitHub アカウント未連携のゲスト。集計コミットは除外。</sub>
+<sub>AI 延べ 35 コミット / 全 44 コミット（人間の単独コミット: 9）。※ は GitHub アカウント未連携のゲスト。集計コミットは除外。</sub>
 <!-- AI-LEADERBOARD:END -->
 
 `npm run tally` で更新 / `npm test` でテスト
