@@ -1,25 +1,149 @@
+# junk 用の無駄に巨大な Docker Compose 構成。
+# 本体は go / python / rust / shell の 4 つだけです。
+# それ以外は「あると賑やかだから」という理由だけで追加されています。
+
+name: ai-slop-junk
+
+x-junk-common: &junk-common
+  restart: unless-stopped
+  networks:
+    - junk-net
+  labels:
+    ai-slop.junk: "true"
+    ai-slop.necessary: "false"
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "2"
+
 services:
+  # 本体（不要なスクリプト 4 種）
   go:
+    <<: *junk-common
     image: golang:1.24-alpine
     working_dir: /src
     volumes:
       - .:/src:ro
     command: ["go", "run", "slop.go", "-n", "3", "-workers", "2"]
+    restart: "no"
 
   python:
+    <<: *junk-common
     image: python:3.13-alpine
     working_dir: /src
     volumes:
       - .:/src:ro
     command: ["python3", "slop.py", "--verbose"]
+    restart: "no"
 
   rust:
+    <<: *junk-common
     image: rust:1.85-alpine
     working_dir: /src
     volumes:
       - .:/src:ro
     command: ["sh", "-c", "rustc --edition 2021 slop.rs -o /tmp/slop && /tmp/slop 3"]
+    restart: "no"
 
   shell:
+    <<: *junk-common
     build: .
     command: ["-n", "3"]
+    restart: "no"
+
+  # ここから下は全部「賑やかし」です
+  junk-orchestrator:
+    <<: *junk-common
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - "while true; do echo 'junk 全体を統括しています（何もしていません）'; sleep 45; done"
+    depends_on:
+      - junk-queue
+      - junk-db
+
+  junk-scheduler:
+    <<: *junk-common
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - "while true; do echo 'ジョブをスケジュールしました（実行しません）'; sleep 90; done"
+
+  junk-worker-1:
+    <<: *junk-common
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - "while true; do echo 'worker-1: スロップを処理中'; sleep 11; done"
+
+  junk-worker-2:
+    <<: *junk-common
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - "while true; do echo 'worker-2: スロップを処理中'; sleep 13; done"
+
+  junk-worker-3:
+    <<: *junk-common
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - "while true; do echo 'worker-3: スロップを処理中'; sleep 17; done"
+
+  junk-queue:
+    <<: *junk-common
+    image: redis:7-alpine
+    ports:
+      - "16380:6379"
+
+  junk-db:
+    <<: *junk-common
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: junk
+      POSTGRES_PASSWORD: junk
+      POSTGRES_DB: junk
+    volumes:
+      - junk-db-data:/var/lib/postgresql/data
+
+  junk-gateway:
+    <<: *junk-common
+    image: nginx:1.27-alpine
+    ports:
+      - "18082:80"
+    depends_on:
+      - junk-orchestrator
+
+  junk-log-collector:
+    <<: *junk-common
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - "while true; do echo 'ログを収集しました（どこにも送っていません）'; sleep 23; done"
+
+  junk-healthcheck:
+    <<: *junk-common
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - "while true; do echo 'junk は元気です（たぶん）'; sleep 37; done"
+    depends_on:
+      - junk-worker-1
+      - junk-worker-2
+      - junk-worker-3
+      - junk-log-collector
+
+networks:
+  junk-net:
+    driver: bridge
+
+volumes:
+  junk-db-data:
