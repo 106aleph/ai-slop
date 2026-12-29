@@ -1,0 +1,48 @@
+name: Screens
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/screens.yml, admin/**, grafana/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
+  pull_request:
+    paths: [.github/workflows/screens.yml, admin/**, grafana/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: bash admin/open.sh
+
+      - name: 全部の画面が開けるか確認する
+        run: |
+          for url in 14466/ 13000/d/iikanji '18081/?pgsql=slop-db&username=slop&db=slop' 19090/ 15672/ 19001/ 18025/; do
+            curl -fsSL -o /dev/null --retry 20 --retry-delay 3 --retry-all-errors "http://localhost:$url"
+            echo "開けます: $url"
+          done
+
+      - name: Kubernetes の画面から Job が見えるか確認する
+        run: |
+          curl -fsS http://localhost:14466/clusters/default/apis/batch/v1/namespaces/slop/jobs > jobs.json
+          test "$(jq '.items | length' jobs.json)" = 12
+
+      - name: Grafana から「いい感じ」が見えるか確認する
+        run: |
+          jq '{queries: [.panels[] | .targets[0]] | to_entries | map(.value + {refId: "Q\(.key)"}), from: "now-1h", to: "now"}' \
+            grafana/dashboards/iikanji.json > query.json
+          curl -sS -H 'Content-Type: application/json' -d @query.json http://localhost:13000/api/ds/query | tee result.json
+          jq -e '[.results[] | select(.error)] | length == 0' result.json
+          grep -q '管理画面' result.json
+
+      - if: failure()
+        run: |
+          docker compose logs --tail 40
+          docker compose -f k8s/compose.yaml logs --tail 40
+      - if: always()
+        run: bash admin/open.sh down

@@ -177,7 +177,7 @@ test('Compose のコンポーネントは無駄に多い', () => {
 });
 
 test('Compose の公開ポートは localhost に限定する', () => {
-  for (const path of ['compose.yaml', 'junk/compose.yaml']) {
+  for (const path of ['compose.yaml', 'junk/compose.yaml', 'k8s/compose.yaml']) {
     const published = [...read(path).matchAll(/^      - "((?:[\d.]+:)?\d+:\d+)"$/gm)].map((match) => match[1]);
     assert.ok(published.length > 0, `${path} に公開ポートがある`);
     for (const port of published) {

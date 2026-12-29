@@ -24,6 +24,15 @@ node auth/cli.mjs logout
 管理画面が見えます。`admin/index.html` をブラウザで開いてください。サーバーは要りません。
 スイッチはどこにもつながっていないので、安心して操作できます。
 
+本物の画面も開けます。Kubernetes、OpenTofu、Grafana など、8 つあります。
+
+```sh
+bash admin/open.sh
+bash admin/open.sh down
+```
+
+どれも `localhost` にだけ公開します。パスワードが簡単なので、外には出さないでください。
+
 ## 本物の部分
 
 - 確認コードは RFC 6238 の TOTP です。3 回間違えるとやり直しです

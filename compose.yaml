@@ -145,10 +145,17 @@ services:
   slop-dashboards:
     <<: *slop-common
     image: grafana/grafana-oss:11.2.0
+    environment:
+      # 見るだけならログイン不要。変更したい場合は admin / admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/slop-dashboards:ro
     ports:
       - "127.0.0.1:13000:3000"
     depends_on:
       - slop-metrics
+      - slop-db
 
   slop-admin:
     <<: *slop-common
