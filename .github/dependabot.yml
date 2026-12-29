@@ -20,3 +20,27 @@ updates:
       npm:
         patterns:
           - "*"
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /junk
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      docker:
+        patterns:
+          - "*"
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /junk
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      docker-compose:
+        patterns:
+          - "*"
