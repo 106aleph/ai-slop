@@ -1,6 +1,10 @@
 # 不要な awk スクリプト。`awk -f junk/slop.awk slop/*.md` で動きます。
 # 見出しと箇条書きと表の割合から、文書の「それっぽさ」を測ります。根拠はありません。
 
+# コードブロックの中は、コメントが見出しに見えるので数えない
+/^ *```/ { fenced = !fenced; next }
+fenced { next }
+
 /^#+ / { decorated++ }
 /^ *([-*]|[0-9]+\.) / { decorated++ }
 /^\|/ { decorated++ }

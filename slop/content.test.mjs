@@ -122,6 +122,7 @@ test('awk の junk スクリプトが動作する', () => {
   const run = (input) => execFileSync('awk', ['-f', 'junk/slop.awk'], { cwd: ROOT, encoding: 'utf8', input });
   assert.match(run('# 見出し\n\n- 箇条書き\n| 表 |\n本文\n'), /4 行中 3 行[^]*それっぽさ: 75%[^]*ほぼ骨組み/);
   assert.match(run('本文\n本文\n'), /それっぽさ: 0%[^]*人間が書いた疑い/);
+  assert.match(run('本文\n```sh\n# コメント\n```\n'), /1 行中 0 行/);
   assert.match(run(''), /何も書かれていません/);
 });
 
