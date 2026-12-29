@@ -1,0 +1,48 @@
+name: Images
+
+# 使っているイメージが、配布元から消えていないか確認する
+on:
+  pull_request:
+    paths:
+      - .github/workflows/images.yml
+      - "**/compose.yaml"
+      - "**/Dockerfile"
+  schedule:
+    - cron: "41 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exists:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: すべてのイメージを取得できるか確認する
+        run: |
+          set -euo pipefail
+          images=$(
+            for file in compose.yaml junk/compose.yaml k8s/compose.yaml; do
+              docker compose -f "$file" config --format json |
+                jq -r '.services[] | select(.build == null) | .image'
+            done
+            # FROM のうち、前のステージを指しているものは除く
+            for file in $(git ls-files '*Dockerfile'); do
+              awk 'toupper($1) == "FROM" { if (!($2 in stage)) print $2; if (toupper($3) == "AS") stage[$4] = 1 }' "$file"
+            done
+          )
+          missing=0
+          for image in $(sort -u <<< "$images"); do
+            for attempt in 1 2 3; do
+              if docker buildx imagetools inspect "$image" > /dev/null 2> error.txt; then
+                echo "あります: $image"
+                continue 2
+              fi
+              sleep $((attempt * 5))
+            done
+            echo "::error::取得できません: $image（$(tail -1 error.txt)）"
+            missing=1
+          done
+          exit "$missing"
