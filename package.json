@@ -6,6 +6,6 @@
   "type": "module",
   "scripts": {
     "tally": "node scripts/tally.mjs",
-    "test": "node --test slop/*.test.mjs"
+    "test": "node --test slop/*.test.mjs scripts/*.test.mjs"
   }
 }
