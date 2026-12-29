@@ -44,7 +44,7 @@ services:
   # ここから下は全部不要です
   slop-gateway:
     <<: *slop-common
-    image: nginx:1.27-alpine
+    image: nginx:1.31-alpine
     ports:
       - "127.0.0.1:18080:80"
     depends_on:
@@ -125,13 +125,13 @@ services:
 
   slop-cache:
     <<: *slop-common
-    image: redis:7-alpine
+    image: redis:8-alpine
     ports:
       - "127.0.0.1:16379:6379"
 
   slop-queue:
     <<: *slop-common
-    image: rabbitmq:3.13-management-alpine
+    image: rabbitmq:4.3-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: slop
       RABBITMQ_DEFAULT_PASS: slop
@@ -142,7 +142,7 @@ services:
   slop-storage:
     <<: *slop-common
     # 以前は MinIO でしたが、イメージが Docker Hub から消えていました。誰も気づきませんでした
-    image: chrislusf/seaweedfs:3.80
+    image: chrislusf/seaweedfs:4.59
     command: ["server", "-dir=/data", "-filer", "-s3"]
     volumes:
       - slop-objects:/data
@@ -152,7 +152,7 @@ services:
 
   slop-search:
     <<: *slop-common
-    image: getmeili/meilisearch:v1.10
+    image: getmeili/meilisearch:v1.60
     environment:
       MEILI_MASTER_KEY: slop
     ports:
@@ -160,13 +160,13 @@ services:
 
   slop-metrics:
     <<: *slop-common
-    image: prom/prometheus:v2.54.1
+    image: prom/prometheus:v3.17.0
     ports:
       - "127.0.0.1:19090:9090"
 
   slop-dashboards:
     <<: *slop-common
-    image: grafana/grafana-oss:11.2.0
+    image: grafana/grafana-oss:13.0.2
     environment:
       # 見るだけならログイン不要。変更したい場合は admin / admin
       GF_AUTH_ANONYMOUS_ENABLED: "true"
@@ -181,7 +181,7 @@ services:
 
   slop-admin:
     <<: *slop-common
-    image: adminer:4
+    image: adminer:5
     ports:
       - "127.0.0.1:18081:8080"
     depends_on:
@@ -189,7 +189,7 @@ services:
 
   slop-mail:
     <<: *slop-common
-    image: axllent/mailpit:v1.21
+    image: axllent/mailpit:v1.35
     ports:
       - "127.0.0.1:18025:8025"
       - "127.0.0.1:11025:1025"
