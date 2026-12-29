@@ -1,0 +1,57 @@
+name: Policy
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: README must stay thin
+        run: |
+          set -euo pipefail
+          lines=$(wc -l < README.md)
+          echo "README.md: ${lines} lines"
+          test "$lines" -le 20
+          ! grep -q '|' README.md
+          ! grep -q 'align="center"' README.md
+
+      - name: Removed accounts must stay removed
+        run: |
+          set -euo pipefail
+          if git grep -qiE 'jules|kimi|coderabbit|ellipsis|opencode|cline|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'; then
+            echo "削除したはずのアカウントへの参照が見つかりました"
+            git grep -niE 'jules|kimi|coderabbit|ellipsis|opencode|cline|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'
+            exit 1
+          fi
+          echo "OK: 削除済みアカウントへの参照はありません"
+
+      - name: ROSTER must contain only default co-author accounts
+        run: |
+          set -euo pipefail
+          actual=$(grep -oE "^  '[^']+': \{" scripts/tally.mjs | sed -E "s/^  '([^']+)': \{/\1/" | sort)
+          expected=$(printf '%s\n' \
+            '158243242+devin-ai-integration[bot]@users.noreply.github.com' \
+            '175740463+openhands-agent@users.noreply.github.com' \
+            '176961590+gemini-code-assist[bot]@users.noreply.github.com' \
+            '189301087+windsurf-bot[bot]@users.noreply.github.com' \
+            '198982749+copilot@users.noreply.github.com' \
+            '199161495+cursoragent@users.noreply.github.com' \
+            '199175422+chatgpt-codex-connector[bot]@users.noreply.github.com' \
+            '208079219+amazon-q-developer[bot]@users.noreply.github.com' \
+            '267193182+codex@users.noreply.github.com' \
+            '81847+claude@users.noreply.github.com' \
+            '138933559+factory-droid[bot]@users.noreply.github.com' \
+            'qwen-coder@alibabacloud.com' \
+            | sort)
+          diff <(printf '%s\n' "$actual") <(printf '%s\n' "$expected")
+          echo "OK: ROSTER は 12 アカウントのみ"

@@ -1,0 +1,50 @@
+name: Slop Report
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Write report to summary
+        run: |
+          {
+            echo "## AI Slop Report"
+            echo
+            echo '```text'
+            node scripts/tally.mjs
+            echo '```'
+            echo
+            echo '```json'
+            node scripts/tally.mjs --json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate JSON output
+        run: |
+          node scripts/tally.mjs --json | node -e "
+          let s = '';
+          process.stdin.on('data', (d) => (s += d));
+          process.stdin.on('end', () => {
+            const r = JSON.parse(s);
+            if (!Array.isArray(r.ranking) || !r.totals) process.exit(1);
+            console.log('ranking:', r.ranking.length);
+          });
+          "

@@ -1,0 +1,34 @@
+name: Lint
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Node syntax check
+        run: |
+          node --check scripts/tally.mjs
+          node --check scripts/tally.test.mjs
+          node --check slop/codex.test.mjs
+
+      - name: Shell syntax check
+        run: bash -n junk/slop.sh
+
+      - name: Python syntax check
+        run: python3 -m py_compile junk/slop.py
+
+      - name: Help output
+        run: node scripts/tally.mjs --help
