@@ -12,6 +12,7 @@
 | `slop.py` | Python | スロップ指数を計算 | 不要 |
 | `slop.rs` | Rust | 所有権を確認しながらスロップを出力 | 不要 |
 | `slop.sh` | shell | スロップを指定回数出力 | 不要 |
+| `slop.awk` | awk | 文書の「それっぽさ」を計測 | 不要 |
 | `Dockerfile` | Docker | `slop.sh` を Alpine コンテナで実行 | 不要 |
 | `compose.yaml` | Docker Compose | 上記スクリプトをコンテナで実行 | 不要 |
 
@@ -32,6 +33,7 @@ go run junk/slop.go
 python3 junk/slop.py
 rustc --edition 2021 junk/slop.rs -o /tmp/slop && /tmp/slop
 bash junk/slop.sh
+awk -f junk/slop.awk slop/*.md
 docker build -t slop junk && docker run --rm slop
 ```
 
@@ -66,6 +68,7 @@ A. あります（自己申告）。
 | `slop.py` | 普通 | 0 |
 | `slop.rs` | コンパイルが長い | 0 |
 | `slop.sh` | 最速 | 0 |
+| `slop.awk` | 測る前に終わる | 0 |
 
 ## トラブルシューティング
 
