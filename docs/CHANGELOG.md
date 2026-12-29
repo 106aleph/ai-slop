@@ -94,7 +94,7 @@
 
 ### Changed
 
--  Contributors 欄がにぎやかになりました
+- Contributors 欄がにぎやかになりました
 
 ### Fixed
 

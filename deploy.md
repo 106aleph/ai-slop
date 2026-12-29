@@ -48,7 +48,7 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 ## 4. デプロイ前チェックリスト
 
 - [ ] `git status` がクリーンである
-- [ ] `npm test` が通る（21 件）
+- [ ] `npm test` が通る
 - [ ] `npm run tally` が動く
 - [ ] README が薄いままである
 - [ ] README に表がない
