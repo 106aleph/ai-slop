@@ -38,7 +38,7 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 6 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 | 6 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **38**（38 コミットに参加） / 全 **43** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **38**（38 コミットに参加） / 全 **46** コミット（人間の単独コミット: 8）
 >
 > ※集計コミット（`chore: ... 最終集計 ...`）は数えない
 >
