@@ -22,7 +22,7 @@ RUN cargo test --release --locked && cargo build --release --locked
 # 実行環境
 FROM node:22-alpine AS runtime
 
-RUN apk add --no-cache bash git python3 \
+RUN apk add --no-cache bash git make python3 sqlite \
     && git config --system --add safe.directory /app
 
 WORKDIR /app

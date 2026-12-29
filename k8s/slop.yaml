@@ -1,0 +1,263 @@
+# スロップを 1 つずつ別のコンテナで動かす Kubernetes マニフェスト。
+# 1 台で一瞬で終わる処理を、12 個の Job に分散しています。
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: slop
+---
+# CI: テスト
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: test
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: test
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["npm", "test"]
+---
+# CI: 軍団の集計（.git が必要なので、リポジトリをホストから借りる）
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tally
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: tally
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["npm", "run", "tally"]
+          volumeMounts:
+            - name: workspace
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: workspace
+          hostPath:
+            path: /workspace
+            type: Directory
+---
+# Go
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-go
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-go
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["slop-go", "-n", "3", "-workers", "2"]
+---
+# Rust
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-rust
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-rust
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["slop-rust", "3"]
+---
+# Python
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-py
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-py
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["python3", "junk/slop.py"]
+---
+# shell
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-sh
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-sh
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["bash", "junk/slop.sh", "-n", "3"]
+---
+# awk
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-awk
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-awk
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["sh", "-c", "awk -f junk/slop.awk slop/*.md docs/*.md"]
+---
+# SQL
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-sql
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-sql
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["sh", "-c", "sqlite3 -box < junk/slop.sql"]
+---
+# make
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-make
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-make
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["make", "--no-print-directory", "-C", "junk"]
+---
+# Brainfuck
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slop-bf
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: slop-bf
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["node", "junk/bf.mjs", "junk/slop.bf"]
+---
+# 言い訳（在庫は Pod と一緒に消えるので、毎回 22 個から始まる）
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: excuses
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: excuses
+          image: ai-slop:k8s
+          imagePullPolicy: Never
+          command: ["excuses", "use"]
+---
+# いい感じ（1 回いい感じにするために、専用の PostgreSQL を横に立てる）
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: iikanji
+  namespace: slop
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      initContainers:
+        - name: db
+          image: postgres:16-alpine
+          imagePullPolicy: Never
+          restartPolicy: Always
+          env:
+            - { name: POSTGRES_USER, value: slop }
+            - { name: POSTGRES_PASSWORD, value: slop }
+          volumeMounts:
+            - name: workspace
+              mountPath: /docker-entrypoint-initdb.d/iikanji.sql
+              subPath: junk/iikanji/schema.sql
+              readOnly: true
+          startupProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "slop"]
+            periodSeconds: 1
+            failureThreshold: 60
+      containers:
+        - name: iikanji
+          image: postgres:16-alpine
+          imagePullPolicy: Never
+          command: ["sh", "-ec", "psql -v ON_ERROR_STOP=1 < /workspace/junk/iikanji/test.sql\npsql -Atc \"SELECT いい感じにして('Kubernetes')\"\n"]
+          env:
+            - { name: PGHOST, value: 127.0.0.1 }
+            - { name: PGUSER, value: slop }
+            - { name: PGPASSWORD, value: slop }
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+              readOnly: true
+      volumes:
+        - name: workspace
+          hostPath:
+            path: /workspace
+            type: Directory
