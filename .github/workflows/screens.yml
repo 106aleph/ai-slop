@@ -13,7 +13,8 @@ permissions:
 
 # 同じ PR に続けて push したら、古いほうは止める。main は止めない
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # main では実行ごとに別の組にする。同じ組だと、待っている実行が新しい push で取り消される
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

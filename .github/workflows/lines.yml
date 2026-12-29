@@ -9,10 +9,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: lines
-  cancel-in-progress: true
-
 jobs:
   draw:
     runs-on: ubuntu-latest
@@ -28,6 +24,11 @@ jobs:
       # main を汚さないよう、履歴を持たない 1 コミットだけのブランチに上書きする
       - name: stats ブランチに置く
         run: |
+          # 数えている間に main が進んでいたら、新しい実行に任せる
+          if [ "$(git rev-parse HEAD)" != "$(git ls-remote origin refs/heads/main | cut -f1)" ]; then
+            echo "main が進んだので置かない"
+            exit 0
+          fi
           git checkout -q --orphan stats
           git rm -rfq .
           mv "$RUNNER_TEMP/lines.svg" lines.svg
