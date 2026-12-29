@@ -32,8 +32,9 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 7 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
 | 10 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
 | 11 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 14 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 
-> 🤖 AI 延べコミット: **19**（19 コミットに参加） / 全 **24** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **20**（20 コミットに参加） / 全 **25** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
