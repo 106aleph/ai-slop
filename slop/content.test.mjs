@@ -152,6 +152,16 @@ test('Compose のコンポーネントは無駄に多い', () => {
   assert.ok(junkServices.length >= 12, `junk services: ${junkServices.length}`);
 });
 
+test('Compose の公開ポートは localhost に限定する', () => {
+  for (const path of ['compose.yaml', 'junk/compose.yaml']) {
+    const published = [...read(path).matchAll(/^      - "((?:[\d.]+:)?\d+:\d+)"$/gm)].map((match) => match[1]);
+    assert.ok(published.length > 0, `${path} に公開ポートがある`);
+    for (const port of published) {
+      assert.match(port, /^127\.0\.0\.1:/, `${path} の ${port}`);
+    }
+  }
+});
+
 test('必要なワークフローが存在する', () => {
   const expected = ['ci.yml', 'codeql.yml', 'compose.yml', 'lint.yml', 'policy.yml', 'report.yml'];
   for (const name of expected) {

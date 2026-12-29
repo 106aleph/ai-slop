@@ -46,7 +46,7 @@ services:
     <<: *slop-common
     image: nginx:1.27-alpine
     ports:
-      - "18080:80"
+      - "127.0.0.1:18080:80"
     depends_on:
       - slop-api
 
@@ -90,13 +90,13 @@ services:
     volumes:
       - slop-db-data:/var/lib/postgresql/data
     ports:
-      - "15432:5432"
+      - "127.0.0.1:15432:5432"
 
   slop-cache:
     <<: *slop-common
     image: redis:7-alpine
     ports:
-      - "16379:6379"
+      - "127.0.0.1:16379:6379"
 
   slop-queue:
     <<: *slop-common
@@ -105,8 +105,8 @@ services:
       RABBITMQ_DEFAULT_USER: slop
       RABBITMQ_DEFAULT_PASS: slop
     ports:
-      - "15672:15672"
-      - "15673:5672"
+      - "127.0.0.1:15672:15672"
+      - "127.0.0.1:15673:5672"
 
   slop-storage:
     <<: *slop-common
@@ -118,8 +118,8 @@ services:
     volumes:
       - slop-objects:/data
     ports:
-      - "19000:9000"
-      - "19001:9001"
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
 
   slop-search:
     <<: *slop-common
@@ -127,19 +127,19 @@ services:
     environment:
       MEILI_MASTER_KEY: slop
     ports:
-      - "17700:7700"
+      - "127.0.0.1:17700:7700"
 
   slop-metrics:
     <<: *slop-common
     image: prom/prometheus:v2.54.1
     ports:
-      - "19090:9090"
+      - "127.0.0.1:19090:9090"
 
   slop-dashboards:
     <<: *slop-common
     image: grafana/grafana-oss:11.2.0
     ports:
-      - "13000:3000"
+      - "127.0.0.1:13000:3000"
     depends_on:
       - slop-metrics
 
@@ -147,7 +147,7 @@ services:
     <<: *slop-common
     image: adminer:4
     ports:
-      - "18081:8080"
+      - "127.0.0.1:18081:8080"
     depends_on:
       - slop-db
 
@@ -155,8 +155,8 @@ services:
     <<: *slop-common
     image: axllent/mailpit:v1.21
     ports:
-      - "18025:8025"
-      - "11025:1025"
+      - "127.0.0.1:18025:8025"
+      - "127.0.0.1:11025:1025"
 
   slop-backup:
     <<: *slop-common
