@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -97,6 +98,26 @@ test('Python の junk スクリプトが動作する', () => {
   );
   assert.equal(custom.score, 3);
   assert.equal(custom.verdict, 'ちょっとしたスロップです');
+});
+
+test('言い訳の在庫は使うと減り、尽きても言い訳できる', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ai-slop-excuses-'));
+  const run = (command) =>
+    execFileSync('python3', ['junk/excuses.py', command, '--db', join(dir, 'excuses.db')], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+  try {
+    assert.match(run('list'), /合計 22 個/);
+    for (let i = 0; i < 22; i++) assert.doesNotMatch(run('use'), /在庫を切らして/);
+    assert.match(run('list'), /合計 0 個/);
+    assert.match(run('use'), /言い訳の在庫を切らしておりまして/);
+    assert.match(run('audit'), /22 回、言い訳をしました/);
+    run('restock');
+    assert.match(run('list'), /合計 18 個/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('shell の junk スクリプトが動作する', () => {
