@@ -74,7 +74,7 @@ services:
 
   slop-scheduler:
     <<: *slop-common
-    image: alpine:3.20
+    image: alpine:3.25
     command:
       - sh
       - -c
@@ -196,7 +196,7 @@ services:
 
   slop-backup:
     <<: *slop-common
-    image: alpine:3.20
+    image: alpine:3.25
     command:
       - sh
       - -c
@@ -206,7 +206,7 @@ services:
 
   slop-healthcheck:
     <<: *slop-common
-    image: alpine:3.20
+    image: alpine:3.25
     command:
       - sh
       - -c
