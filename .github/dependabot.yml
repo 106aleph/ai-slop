@@ -20,3 +20,47 @@ updates:
       npm:
         patterns:
           - "*"
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /junk
+      - /ledger
+      - /microvm
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      docker:
+        patterns:
+          - "*"
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /junk
+      - /k8s
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      docker-compose:
+        patterns:
+          - "*"
+    ignore:
+      # メジャー更新には、データの移行が必要
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
+  - package-ecosystem: pip
+    directory: /ledger
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+  - package-ecosystem: cargo
+    directory: /junk/excuses
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
