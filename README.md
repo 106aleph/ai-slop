@@ -34,7 +34,7 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 8 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
 | 9 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **13**（13 コミットに参加） / 全 **15** コミット（人間の単独コミット: 2）
+> 🤖 AI 延べコミット: **13**（13 コミットに参加） / 全 **18** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 <!-- AI-LEADERBOARD:END -->
