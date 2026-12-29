@@ -41,6 +41,15 @@ jobs:
           jq -e '[.results[] | select(.error)] | length == 0' result.json
           grep -q '管理画面' result.json
 
+      - name: Grafana の閲覧者が、見る以外のことをできないか確認する
+        run: |
+          for sql in "SELECT pg_read_file('/etc/passwd')" "DELETE FROM いい感じ" "SELECT * FROM auth_user"; do
+            jq -n --arg sql "$sql" '{from: "now-1h", to: "now", queries: [{refId: "A", rawSql: $sql, format: "table",
+              datasource: {type: "postgres", uid: "iikanji"}}]}' > query.json
+            curl -sS -H 'Content-Type: application/json' -d @query.json http://localhost:13000/api/ds/query > result.json
+            jq -e '.results.A.error' result.json
+          done
+
       - name: 台帳がファイルと一致し、必要な行を断るか確認する
         run: |
           docker compose exec -T slop-ledger python manage.py export_lines --check

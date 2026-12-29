@@ -17,6 +17,10 @@ BEGIN
   SELECT count(*) INTO 今いい感じの数 FROM いい感じ WHERE 期間 @> clock_timestamp();
   ASSERT 今いい感じの数 = 1;
 
+  ASSERT has_table_privilege('slop_viewer', 'いい感じ', 'SELECT');
+  ASSERT NOT has_table_privilege('slop_viewer', 'いい感じ', 'INSERT, UPDATE, DELETE, TRUNCATE');
+  ASSERT NOT (SELECT rolsuper FROM pg_roles WHERE rolname = 'slop_viewer');
+
   BEGIN
     INSERT INTO いい感じ (対象, 解釈, 期間)
     VALUES ('割り込み', '並ばずにいい感じになろうとした', tstzrange(clock_timestamp(), NULL));

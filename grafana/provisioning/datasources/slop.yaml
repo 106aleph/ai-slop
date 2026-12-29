@@ -4,7 +4,8 @@ datasources:
     uid: iikanji
     type: postgres
     url: slop-db:5432
-    user: slop
+    # 見るだけの利用者。junk/iikanji/schema.sql で作っている
+    user: slop_viewer
     isDefault: true
     jsonData:
       database: slop
