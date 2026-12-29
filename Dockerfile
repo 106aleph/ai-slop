@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Go のビルド環境（不要なスクリプトをビルドするためだけに存在します）
-FROM golang:1.24-alpine AS go-build
+FROM golang:1.27-alpine AS go-build
 WORKDIR /src
 COPY junk/slop.go ./slop.go
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /usr/local/bin/slop-go slop.go
