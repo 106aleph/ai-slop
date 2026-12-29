@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,10 +28,7 @@ function initRepo(dir) {
   git(dir, ['config', 'user.name', 'Test']);
   git(dir, ['config', 'user.email', 'test@example.com']);
   git(dir, ['config', 'commit.gpgsign', 'false']);
-  writeFileSync(
-    join(dir, 'README.md'),
-    '# test\n\n<!-- AI-LEADERBOARD:START -->\n<!-- AI-LEADERBOARD:END -->\n',
-  );
+  writeFileSync(join(dir, 'README.md'), '# test\n');
   mkdirSync(join(dir, 'scripts'), { recursive: true });
   cpSync(SCRIPT, join(dir, 'scripts', 'tally.mjs'));
   git(dir, ['add', '-A']);
@@ -70,7 +67,6 @@ test('shallow clone では集計せずにエラーで止まる', () => {
 
     const clone = join(base, 'clone');
     git(base, ['clone', '-q', '--depth', '1', `file://${origin}`, clone]);
-    const before = readFileSync(join(clone, 'README.md'), 'utf8');
 
     assert.throws(
       () => runTally(clone),
@@ -79,8 +75,7 @@ test('shallow clone では集計せずにエラーで止まる', () => {
         return true;
       },
     );
-    assert.equal(readFileSync(join(clone, 'README.md'), 'utf8'), before);
-    assert.match(before, /AI-LEADERBOARD:START/);
+    assert.equal(git(clone, ['status', '--porcelain']), '');
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
