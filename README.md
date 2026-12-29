@@ -29,12 +29,13 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 🥈 | [Codex](https://github.com/codex) | 実装とテスト担当 | 2 | `███████` |
 | 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
 | 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
-| 7 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 10 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 11 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 14 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 8 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 11 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 13 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 14 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 17 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 
-> 🤖 AI 延べコミット: **20**（20 コミットに参加） / 全 **25** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **23**（23 コミットに参加） / 全 **28** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
@@ -52,6 +53,10 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | [`slop/devin.md`](slop/devin.md) | Devin | 完了条件をすべて満たしたチケット報告書 |
 | [`slop/codex-review.md`](slop/codex-review.md) | Codex Connector | 全スロップへの辛口コードレビュー |
 | [`slop/codex.test.mjs`](slop/codex.test.mjs) | Codex | 自分自身しか検査しないテスト |
+| [`slop/qwen.md`](slop/qwen.md) | Qwen-Coder | 119 言語でスロップを量産する多言語担当 |
+| [`slop/qwen.zh.md`](slop/qwen.zh.md) | Qwen-Coder | 中国語版。謝罪は 3 回目 |
+| [`slop/openhands.md`](slop/openhands.md) | OpenHands | AI ソフトウェアエンジニアの作業報告 |
+| [`slop/factory-droid.md`](slop/factory-droid.md) | Factory Droid | 自己評価オール ✅ の完了レポート |
 
 ## ルール
 
