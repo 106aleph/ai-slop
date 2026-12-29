@@ -35,9 +35,9 @@ jobs:
       - name: Removed accounts must stay removed
         run: |
           set -euo pipefail
-          if git grep -qiE 'jules|kimi|coderabbit|ellipsis|opencode|cline|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'; then
+          if git grep -qiwE 'jules|kimi|coderabbit|ellipsis|opencode|cline|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'; then
             echo "削除したはずのアカウントへの参照が見つかりました"
-            git grep -niE 'jules|kimi|coderabbit|ellipsis|opencode|cline|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'
+            git grep -niwE 'jules|kimi|coderabbit|ellipsis|opencode|cline|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'
             exit 1
           fi
           echo "OK: 削除済みアカウントへの参照はありません"
