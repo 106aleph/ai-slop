@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-screens=(slop-admin slop-dashboards slop-metrics slop-queue slop-storage slop-mail)
+screens=(slop-ledger slop-admin slop-dashboards slop-metrics slop-queue slop-storage slop-mail)
 
 if [[ "${1:-}" == "down" ]]; then
   docker compose rm -sf slop-db "${screens[@]}"
@@ -21,7 +21,7 @@ docker compose exec -T slop-db psql -q -U slop -v ON_ERROR_STOP=1 < junk/iikanji
 docker compose exec -T slop-db psql -qAt -U slop -c "SELECT いい感じにして('管理画面')"
 
 echo "==> 画面を起動します"
-docker compose up -d "${screens[@]}"
+docker compose up -d --build "${screens[@]}"
 bash k8s/run.sh
 
 if command -v tofu > /dev/null && [[ -s infra/terraform.tfstate ]]; then
@@ -39,6 +39,7 @@ cat <<TEXT
   Kubernetes        http://localhost:14466
   OpenTofu          $tofu_screen
   いい感じの監視    http://localhost:13000/d/iikanji
+  無駄行台帳        http://localhost:18000 （slop / slop）
   PostgreSQL        http://localhost:18081/?pgsql=slop-db&username=slop&db=slop （パスワード slop）
   Prometheus        http://localhost:19090
   RabbitMQ          http://localhost:15672 （slop / slop）

@@ -24,7 +24,7 @@ node auth/cli.mjs logout
 管理画面が見えます。`admin/index.html` をブラウザで開いてください。サーバーは要りません。
 スイッチはどこにもつながっていないので、安心して操作できます。
 
-本物の画面も開けます。Kubernetes、OpenTofu、Grafana など、8 つあります。
+本物の画面も開けます。Kubernetes、OpenTofu、Grafana など、9 つあります。
 
 ```sh
 bash admin/open.sh
