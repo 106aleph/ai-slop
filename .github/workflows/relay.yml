@@ -1,0 +1,32 @@
+name: Relay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/relay.yml
+      - relay/**
+  pull_request:
+    paths:
+      - .github/workflows/relay.yml
+      - relay/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: docker build -t slop-relay relay
+
+      - name: 0 が 0 のまま届くか確認する
+        run: docker run --rm --network none slop-relay
+
+      # 答えの表にない数も、足し算して運べるか確認する
+      - name: 大きい数も変わらずに届くか確認する
+        run: docker run --rm --network none slop-relay 999999999999999

@@ -26,6 +26,7 @@ updates:
       - /junk
       - /ledger
       - /microvm
+      - /relay
     schedule:
       interval: weekly
     commit-message:
