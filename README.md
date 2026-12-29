@@ -41,19 +41,20 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 15 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
 | 16 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
 | 17 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 18 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 19 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
-| 20 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
-| 21 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 22 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 23 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
-| 24 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
-| 25 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
-| 26 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
-| 27 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
-| 28 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
+| 19 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 20 | [GitHub Copilot Chat](https://github.com/apps/copilot) | チャット補完担当 | 1 | `███` |
+| 21 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
+| 22 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
+| 23 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 24 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 25 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
+| 26 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
+| 27 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 28 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
+| 29 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
+| 30 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **34**（34 コミットに参加） / 全 **41** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **36**（36 コミットに参加） / 全 **43** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
