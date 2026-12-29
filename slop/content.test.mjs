@@ -71,7 +71,8 @@ test('フォルダと junk/ のファイルは文書に載っている', () => {
   const guide = read('AGENTS.md');
   const design = read('docs/ARCHITECTURE.md');
   const folders = readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory());
-  for (const { name } of folders.filter(({ name }) => !['.git', 'node_modules'].includes(name))) {
+  // エディタや道具が作る隠しフォルダは対象外
+  for (const { name } of folders.filter(({ name }) => name === '.github' || !/^(\.|node_modules$)/.test(name))) {
     assert.ok(guide.includes(`\`${name}/\``), `AGENTS.md に ${name}/ がない`);
     assert.ok(design.includes(`${name}/`), `docs/ARCHITECTURE.md に ${name}/ がない`);
   }
