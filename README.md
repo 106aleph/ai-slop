@@ -48,10 +48,11 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 22 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
 | 23 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
 | 24 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
-| 25 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
-| 26 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
+| 25 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
+| 26 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
+| 27 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **32**（32 コミットに参加） / 全 **39** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **33**（33 コミットに参加） / 全 **40** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
