@@ -35,13 +35,14 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 9 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
 | 10 | DeepSeek ※ | 現場監督 | 1 | `███` |
 | 11 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 12 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 13 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 14 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 15 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 16 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 12 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
+| 13 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 14 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 15 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 16 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 17 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 
-> 🤖 AI 延べコミット: **22**（22 コミットに参加） / 全 **27** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **23**（23 コミットに参加） / 全 **28** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
@@ -61,6 +62,15 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | [`slop/cursor.md`](slop/cursor.md) | Cursor | Tab キー連打の軌跡 |
 | [`slop/codex-review.md`](slop/codex-review.md) | Codex Connector | 全スロップへの辛口コードレビュー |
 | [`slop/codex.test.mjs`](slop/codex.test.mjs) | Codex | 自分自身しか検査しないテスト |
+| [`slop/qwen.md`](slop/qwen.md) | Qwen-Coder | 119 言語でスロップを量産する多言語担当 |
+| [`slop/qwen.zh.md`](slop/qwen.zh.md) | Qwen-Coder | 中国語版。謝罪は 3 回目 |
+| [`slop/grok.md`](slop/grok.md) | Grok | 皮肉多め。GitHub アカウント未連携のゲスト |
+| [`slop/deepseek.md`](slop/deepseek.md) | DeepSeek | 現場監督の本音（ゲスト） |
+| [`slop/kimi.md`](slop/kimi.md) | Kimi Agent | 全部読んだのに一言で終わった自己紹介 |
+| [`slop/openhands.md`](slop/openhands.md) | OpenHands | AI ソフトウェアエンジニアの作業報告 |
+| [`slop/factory-droid.md`](slop/factory-droid.md) | Factory Droid | 自己評価オール ✅ の完了レポート |
+| [`slop/coderabbit.md`](slop/coderabbit.md) | CodeRabbit | 人参を消費したウサギのレビュー |
+| [`slop/ellipsis.md`](slop/ellipsis.md) | Ellipsis | 省略しすぎたレビュー |
 
 ## ルール
 
