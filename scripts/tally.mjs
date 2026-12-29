@@ -85,7 +85,8 @@ git log の Co-authored-by: を集計して、軍団の一覧を表示します�
 `;
 
 function fail(message) {
-  throw new Error(message);
+  console.error(`エラー: ${message}`);
+  process.exit(1);
 }
 
 function parseOptions(argv) {
@@ -145,7 +146,7 @@ function measureDir(relativePath) {
 
 const shallow = git(['rev-parse', '--is-shallow-repository']).trim();
 if (shallow === 'true') {
-  throw new Error('shallow clone では集計できません。git fetch --unshallow してください');
+  fail('shallow clone では集計できません。git fetch --unshallow してください');
 }
 
 const raw = git(['log', '--format=%B%x00']);

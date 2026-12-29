@@ -222,7 +222,12 @@ test('ゲスト署名と物量集計とオプションのエラーを扱える',
     );
     assert.throws(
       () => runTally(dir, ['--unknown']),
-      (error) => /不明なオプション/.test(String(error.stderr)),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.match(String(error.stderr), /^エラー: 不明なオプション/);
+        assert.doesNotMatch(String(error.stderr), /\n\s+at /);
+        return true;
+      },
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
