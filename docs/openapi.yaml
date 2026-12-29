@@ -48,6 +48,11 @@ paths:
       description: 本文では 501 と言っていますが、HTTP ステータスは 200 です。
       responses:
         "200": { $ref: "#/components/responses/Json" }
+  /me:
+    get:
+      summary: 自分の情報（誰が見ても同じ）
+      responses:
+        "200": { $ref: "#/components/responses/Json" }
   /teapot:
     get:
       summary: ティーポットかどうか

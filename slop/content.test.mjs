@@ -189,7 +189,7 @@ test('サーバーのない API が仕様どおりに存在する', () => {
   const paths = [...read('docs/openapi.yaml').matchAll(/^  \/(\S+):$/gm)].flatMap(([, path]) =>
     path.includes('{page}') ? [1, 2, 3].map((page) => path.replace('{page}', page)) : [path],
   );
-  assert.equal(paths.length, 9);
+  assert.equal(paths.length, 10);
   for (const path of paths) {
     assert.equal(typeof JSON.parse(read(`api/v1/${path}`)), 'object', path);
   }
