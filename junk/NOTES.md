@@ -51,6 +51,12 @@ docker compose -f junk/compose.yaml run --rm rust
 docker compose -f junk/compose.yaml run --rm shell
 ```
 
+ビルドすら面倒な場合は、配布済みの不要なイメージがあります。
+
+```sh
+docker run --rm ghcr.io/106aleph/ai-slop
+```
+
 ## よくある質問
 
 **Q. 何か役に立つことはありますか？**
