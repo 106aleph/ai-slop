@@ -37,3 +37,7 @@ const user = await fetch("https://example.com/api/users/存在しないID");
 ## スロップ指数
 
 `████████░░` 8/10
+
+## 今日の合言葉
+
+わからないまま補完したら、コメントで理由を探検しよう。
