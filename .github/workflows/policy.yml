@@ -22,8 +22,15 @@ jobs:
           lines=$(wc -l < README.md)
           echo "README.md: ${lines} lines"
           test "$lines" -le 20
-          ! grep -q '|' README.md
-          ! grep -q 'align="center"' README.md
+          # `! grep` は set -e でも止まらないので、if で明示的に落とす
+          if grep -n '|' README.md; then
+            echo "README に表があります"
+            exit 1
+          fi
+          if grep -n 'align="center"' README.md; then
+            echo "README が中央揃えです"
+            exit 1
+          fi
 
       - name: Removed accounts must stay removed
         run: |
