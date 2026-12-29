@@ -1,0 +1,18 @@
+#!/bin/sh
+# VM の中で最初に動き、最後まで動くプロセス。ほかに住人はいません。
+
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+mount -t proc proc /proc
+
+echo
+echo "MicroVM が起動しました。"
+echo "カーネル: $(uname -r)"
+echo "住人: PID $$ のみ"
+echo
+
+if slop.sh -n "${SLOP_COUNT:-3}"; then
+  echo
+  echo "役目を終えました。生存期間は $(cut -d' ' -f1 /proc/uptime) 秒でした。"
+fi
+
+reboot -f
