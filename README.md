@@ -40,9 +40,10 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 14 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
 | 15 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
 | 16 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 17 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 17 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
+| 18 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 
-> 🤖 AI 延べコミット: **23**（23 コミットに参加） / 全 **30** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **24**（24 コミットに参加） / 全 **31** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
