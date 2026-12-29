@@ -8,7 +8,7 @@
 
 <!-- AI-LEADERBOARD:START -->
 
-<sub>AI 延べ 37 コミット / 全 47 コミット（人間の単独コミット: 10）。※ は GitHub アカウント未連携のゲスト。集計コミットは除外。</sub>
+<sub>AI 延べ 38 コミット / 全 48 コミット（人間の単独コミット: 10）。※ は GitHub アカウント未連携のゲスト。集計コミットは除外。</sub>
 <!-- AI-LEADERBOARD:END -->
 
 `npm run tally` で更新 / `npm test` でテスト
