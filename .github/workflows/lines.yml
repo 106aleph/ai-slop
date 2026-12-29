@@ -1,0 +1,37 @@
+name: Lines
+
+# 行数のグラフを描いて stats ブランチに置く。README はそれを表示する。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lines
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: 行数を数えてグラフにする
+        run: node scripts/lines.mjs > "$RUNNER_TEMP/lines.svg"
+
+      # main を汚さないよう、履歴を持たない 1 コミットだけのブランチに上書きする
+      - name: stats ブランチに置く
+        run: |
+          git checkout -q --orphan stats
+          git rm -rfq .
+          mv "$RUNNER_TEMP/lines.svg" lines.svg
+          git add lines.svg
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m '行数のグラフを更新'
+          git push -q --force origin stats
