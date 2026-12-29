@@ -31,12 +31,13 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 4 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
 | 6 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
 | 7 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
-| 8 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 9 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 10 | Grok ※ | 皮肉・時事ネタ担当 | 1 | `███` |
-| 11 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 8 | DeepSeek ※ | 現場監督 | 1 | `███` |
+| 9 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 10 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 11 | Grok ※ | 皮肉・時事ネタ担当 | 1 | `███` |
+| 12 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **16**（16 コミットに参加） / 全 **21** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **17**（17 コミットに参加） / 全 **22** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
