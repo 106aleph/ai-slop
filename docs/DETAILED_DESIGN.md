@@ -106,7 +106,7 @@
 
 ### F-003: 集計機能
 
-- 入力: `git log --format=%B%x00`
+- 入力: `git log --no-merges` の作者、件名、末尾の署名
 - 処理: `scripts/tally.mjs` が `Co-authored-by:` を集計する
 - 出力: 人間向け一覧、`--json`、`--models`
 - 備考: README は更新しない（README は薄いまま）
@@ -184,7 +184,7 @@
 $ npm run tally
 🥇 [Claude](https://github.com/claude) (N) · 🥈 [Codex](...) (N) · ...
 
-AI 延べ N コミット / 全 M コミット（人間の単独コミット: L）。集計コミットは除外。
+AI 延べ N コミット / 全 M コミット（人間の単独コミット: L）。集計コミットとマージコミットは除外。
 ```
 
 ### 6.2 README 画面
