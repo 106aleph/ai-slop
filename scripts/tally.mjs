@@ -148,18 +148,24 @@ if (shallow === 'true') {
   throw new Error('shallow clone では集計できません。git fetch --unshallow してください');
 }
 
-const raw = git(['log', '--format=%B%x00']);
+// マージコミットは中身がないので数えない。
+const raw = git(['log', '--no-merges', '--format=%an%x1f%B%x00']);
 // 集計しただけのコミットは成果物ではないので数えない。
 const commits = raw
   .split('\0')
-  .map((message) => message.trim())
+  .map((record) => record.trim())
   .filter(Boolean)
-  .filter((message) => !TALLY_COMMIT_SUBJECT.test(message.split(/\r?\n/, 1)[0]));
+  .map((record) => {
+    const [author, message = ''] = record.split('\x1f');
+    return { author, message: message.trim() };
+  })
+  .filter(({ message }) => !TALLY_COMMIT_SUBJECT.test(message.split(/\r?\n/, 1)[0]));
 
 const counts = new Map();
 let coAuthoredCommits = 0;
+let botCommits = 0;
 
-for (const message of commits) {
+for (const { author, message } of commits) {
   const seen = new Set();
   for (const line of message.split(/\r?\n/)) {
     const match = /^Co-authored-by:\s*(.+?)\s*<([^>]+)>\s*$/i.exec(line);
@@ -174,6 +180,7 @@ for (const message of commits) {
     person.models.set(name, (person.models.get(name) ?? 0) + 1);
   }
   if (seen.size > 0) coAuthoredCommits += 1;
+  else if (author.endsWith('[bot]')) botCommits += 1;
 }
 
 const people = [...counts.values()]
@@ -201,12 +208,12 @@ const entries = people.map((person, index) => {
 });
 
 const aiCommits = people.reduce((sum, person) => sum + person.count, 0);
-const humanCommits = commits.length - coAuthoredCommits;
+const humanCommits = commits.length - coAuthoredCommits - botCommits;
 const hasGuest = people.some((person) => !person.url);
 const note = [
   `AI 延べ ${aiCommits} コミット / 全 ${commits.length} コミット（人間の単独コミット: ${humanCommits}）`,
   ...(hasGuest ? ['※ は GitHub アカウント未連携のゲスト'] : []),
-  '集計コミットは除外',
+  '集計コミットとマージコミットは除外',
 ].join('。');
 
 if (options.json) {
@@ -227,6 +234,7 @@ if (options.json) {
         totals: {
           aiCommits,
           coAuthoredCommits,
+          botCommits,
           totalCommits: commits.length,
           humanSingleCommits: humanCommits,
           slopFiles: slop.files,

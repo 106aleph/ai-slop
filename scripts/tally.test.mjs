@@ -140,6 +140,26 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
   }
 });
 
+test('マージコミットと bot のコミットは人間の単独コミットに数えない', () => {
+  const dir = tempDir();
+  try {
+    initRepo(dir);
+    git(dir, ['checkout', '-q', '-b', 'topic']);
+    commitFiles(dir, 'feat: human', { 'slop/a.md': 'a\n' });
+    git(dir, ['checkout', '-q', 'main']);
+    git(dir, ['merge', '-q', '--no-ff', '-m', 'Merge pull request #1', 'topic']);
+    git(dir, ['config', 'user.name', 'dependabot[bot]']);
+    commitFiles(dir, 'chore: bump', { 'slop/b.md': 'b\n' });
+
+    const { totals } = JSON.parse(runTally(dir, ['--json']));
+    assert.equal(totals.totalCommits, 3);
+    assert.equal(totals.humanSingleCommits, 2);
+    assert.equal(totals.botCommits, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('--models は同じアカウントのモデル名ごとの内訳を表示する', () => {
   const dir = tempDir();
   try {

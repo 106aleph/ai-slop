@@ -103,7 +103,7 @@
 
 ### F-003: 集計機能
 
-- 入力: `git log --format=%B%x00`
+- 入力: `git log --no-merges --format=%an%x1f%B%x00`
 - 処理: `scripts/tally.mjs` が `Co-authored-by:` を集計する
 - 出力: 人間向け一覧、`--json`、`--models`
 - 備考: README は更新しない（README は薄いまま）
