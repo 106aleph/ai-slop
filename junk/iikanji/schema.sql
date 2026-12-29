@@ -81,3 +81,16 @@ SELECT
   CASE WHEN 期間 @> clock_timestamp() THEN '今もいい感じ' ELSE '過去の栄光' END AS 状態
 FROM いい感じ
 ORDER BY 番号 DESC;
+
+-- Grafana 用の、見るだけの利用者。
+-- Grafana はログインなしで見られるので、管理者の slop でつなぐと誰でも何でも実行できてしまう。
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'slop_viewer') THEN
+    CREATE ROLE slop_viewer LOGIN PASSWORD 'slop';
+  END IF;
+END;
+$$;
+ALTER ROLE slop_viewer SET default_transaction_read_only = on;
+ALTER ROLE slop_viewer SET statement_timeout = '10s';
+GRANT SELECT ON いい感じ, いい感じの歴史 TO slop_viewer;
