@@ -204,7 +204,7 @@ test('サーバーのない API が仕様どおりに存在する', () => {
 test('管理画面は 1 ファイルで完結し、スクリプトの文法が正しい', () => {
   const html = read('admin/index.html');
   assert.doesNotMatch(html, /<(?:script|link|img)[^>]+(?:src|href)=/);
-  const [, script] = html.match(/<script>([^]*)<\/script>/);
+  const [, script] = html.match(/<script>([^]*)<\/script>/i);
   assert.doesNotThrow(() => new Script(script));
   for (const [, id] of script.matchAll(/\$\('([\w-]+)'\)/g)) {
     assert.ok(html.includes(`id="${id}"`), `#${id} がある`);
