@@ -42,6 +42,21 @@ const ROSTER = {
     url: 'https://github.com/apps/chatgpt-codex-connector',
     role: '辛口レビュー担当',
   },
+  'qwen-coder@alibabacloud.com': {
+    name: 'Qwen-Coder',
+    url: 'https://github.com/qwencoder',
+    role: '多言語担当 / 自動署名の申し子',
+  },
+  '175740463+openhands-agent@users.noreply.github.com': {
+    name: 'OpenHands',
+    url: 'https://github.com/openhands-agent',
+    role: 'AI ソフトウェアエンジニア',
+  },
+  '138933559+factory-droid[bot]@users.noreply.github.com': {
+    name: 'Factory Droid',
+    url: 'https://github.com/apps/factory-droid',
+    role: '自律実行担当',
+  },
 };
 
 const raw = execFileSync('git', ['log', '--format=%B%x00'], {
@@ -83,13 +98,14 @@ const medals = ['🥇', '🥈', '🥉'];
 const max = Math.max(1, ...people.map((person) => person.count));
 const rows = people.map((person, index) => {
   const rank = medals[index] ?? String(index + 1);
-  const label = person.url ? `[${person.name}](${person.url})` : person.name;
+  const label = person.url ? `[${person.name}](${person.url})` : `${person.name} ※`;
   const bar = '█'.repeat(Math.max(1, Math.round((person.count / max) * 10)));
   return `| ${rank} | ${label} | ${person.role} | ${person.count} | \`${bar}\` |`;
 });
 
 const aiCommits = people.reduce((sum, person) => sum + person.count, 0);
 const humanCommits = commits.length - coAuthoredCommits;
+const hasGuest = people.some((person) => !person.url);
 
 const block = [
   START,
@@ -100,6 +116,9 @@ const block = [
   `> 🤖 AI 延べコミット: **${aiCommits}**（${coAuthoredCommits} コミットに参加） / 全 **${commits.length}** コミット（人間の単独コミット: ${humanCommits}）`,
   '>',
   '> ※集計コミット自身は数えない（観測問題）',
+  ...(hasGuest
+    ? ['>', '> ※ が付いた人は GitHub アカウント未連携のゲストです（Contributors 欄には表示されません）。']
+    : []),
   END,
 ].join('\n');
 
