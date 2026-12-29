@@ -152,13 +152,13 @@ test('--models は同じアカウントのモデル名ごとの内訳を表示�
     );
 
     const output = runTally(dir, ['--models']);
-    assert.match(output, /- Alice: Alice 1 \/ Alice Opus 1/);
+    assert.match(output, /- Alice Opus: Alice 1 \/ Alice Opus 1/);
 
     const json = JSON.parse(runTally(dir, ['--json']));
-    assert.deepEqual(json.ranking.find((person) => person.name === 'Alice').models, {
-      Alice: 1,
-      'Alice Opus': 1,
-    });
+    assert.deepEqual(
+      json.ranking.find((person) => person.url === 'https://github.com/alice').models,
+      { Alice: 1, 'Alice Opus': 1 },
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
