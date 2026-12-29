@@ -20,10 +20,7 @@ RUN apk add --no-cache bash git python3 \
 
 WORKDIR /app
 
-COPY package.json ./
-COPY scripts ./scripts
-COPY slop ./slop
-COPY junk ./junk
+COPY . .
 
 COPY --from=go-build /usr/local/bin/slop-go /usr/local/bin/slop-go
 COPY --from=rust-build /usr/local/bin/slop-rust /usr/local/bin/slop-rust
