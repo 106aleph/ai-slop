@@ -1,3 +1,5 @@
+import hashlib
+
 from django.conf import settings
 
 
@@ -9,3 +11,7 @@ def paths():
 
 def name(path):
     return path.relative_to(settings.REPO_DIR).as_posix()
+
+
+def checksum(text):
+    return hashlib.sha256(text.encode()).hexdigest()

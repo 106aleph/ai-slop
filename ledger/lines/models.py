@@ -3,6 +3,7 @@ from django.db import models
 
 class Source(models.Model):
     path = models.CharField("ファイル", max_length=200, unique=True)
+    checksum = models.CharField("取り込んだときの SHA-256", max_length=64, blank=True, editable=False)
 
     class Meta:
         verbose_name = verbose_name_plural = "出どころ"

@@ -22,4 +22,7 @@ docker compose exec -u "$(id -u)" slop-ledger python manage.py export_lines   # 
 docker compose exec slop-ledger python manage.py import_lines   # ファイルから取り込み直す
 ```
 
+`git pull` などで、取り込んだあとにファイルのほうが変わっていた場合、`export_lines` は何も書かずに止まります。
+新しい内容を古い台帳で上書きしないためです。`import_lines` で取り込み直してください。
+
 取り込み直すと、書き戻していない編集は消えます。手元で眺めるための設定なので、外には公開しないでください。

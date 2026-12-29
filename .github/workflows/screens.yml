@@ -44,6 +44,7 @@ jobs:
       - name: 台帳がファイルと一致し、必要な行を断るか確認する
         run: |
           docker compose exec -T slop-ledger python manage.py export_lines --check
+          docker compose exec -T slop-ledger python manage.py test
           if docker compose exec -T slop-db psql -U slop -c 'UPDATE lines_line SET necessary = true'; then
             echo "必要な行が登録できてしまいました"
             exit 1
