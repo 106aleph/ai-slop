@@ -1,0 +1,27 @@
+name: スロップ報告
+description: スロップが多い、少ない、または動かない場合の報告
+title: "[slop] "
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 症状
+      options:
+        - スロップが多すぎる
+        - スロップが少なすぎる
+        - スロップなのに役に立ってしまった
+        - 本当に壊れている
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: 場所
+      placeholder: slop/claude.md
+  - type: textarea
+    id: detail
+    attributes:
+      label: 詳細
+      description: 「本当に壊れている」場合は、実行したコマンドと出力を書いてください。
+    validations:
+      required: true
