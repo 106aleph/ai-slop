@@ -27,8 +27,8 @@ for (const row of git('log', '--first-parent', '-m', '--no-renames', '--reverse'
 }
 
 const WIDTH = 760;
-const HEIGHT = 300;
-const plot = { left: 64, right: WIDTH - 28, top: 104, bottom: HEIGHT - 40 };
+const HEIGHT = 320;
+const plot = { left: 78, right: WIDTH - 40, top: 122, bottom: HEIGHT - 48 };
 const number = (value) => value.toLocaleString('ja-JP');
 
 const niceStep = (span, count) => {
@@ -73,37 +73,61 @@ for (let at = Math.ceil((start + JST) / tick) * tick - JST; at <= start + span; 
 
 const day = new Date(points.at(-1).time).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' });
 
+const end = { x: x(points.at(-1).time), y: y(lines) };
+
+// 配色は README の 100% ARTISANAL TOKENS バッジに合わせる
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
-<title id="title">リポジトリ全体の行数の推移。${day} 時点で ${number(lines)} 行</title>
+<title id="title">リポジトリ全体の行数の推移。${day} 時点で ${number(lines)} 行、必要な行は 0 行</title>
+<defs>
+<linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#0b0f24"/></linearGradient>
+<linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
+<linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="${plot.left}" y1="0" x2="${plot.right}" y2="0"><stop stop-color="#fde68a"/><stop offset=".35" stop-color="#f472b6"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="${plot.top}" x2="0" y2="${plot.bottom}"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+<mask id="fading"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#fade)"/></mask>
+<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="210" y2="0"><stop stop-color="#fde68a"/><stop offset=".5" stop-color="#f9a8d4"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
+<linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="92"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f5f3ff"/><stop offset="1" stop-color="#ddd6fe"/></linearGradient>
+<linearGradient id="stamp" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a" stop-opacity=".24"/><stop offset=".5" stop-color="#ec4899" stop-opacity=".26"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".32"/></linearGradient>
+<radialGradient id="violet"><stop stop-color="#c084fc" stop-opacity=".34"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
+<radialGradient id="amber"><stop stop-color="#f59e0b" stop-opacity=".2"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+<clipPath id="card"><rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20"/></clipPath>
+</defs>
 <style>
-text { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
-.surface { fill: #fcfcfb; stroke: #e1e0d9; }
-.total { fill: #0b0b0b; font-size: 34px; font-weight: 600; }
-.note { fill: #52514e; font-size: 14px; }
-.tick { fill: #6f6e68; font-size: 12px; }
-.grid { stroke: #e1e0d9; }
-.axis { stroke: #c3c2b7; }
-.line { fill: none; stroke: #2a78d6; stroke-width: 2; stroke-linejoin: round; }
-.area { fill: #2a78d6; opacity: .1; }
-.end { fill: #2a78d6; stroke: #fcfcfb; stroke-width: 2; }
-@media (prefers-color-scheme: dark) {
-  .surface { fill: #1a1a19; stroke: #2c2c2a; }
-  .total { fill: #fff; }
-  .note { fill: #c3c2b7; }
-  .tick { fill: #9b9a92; }
-  .grid { stroke: #2c2c2a; }
-  .axis { stroke: #383835; }
-  .line { stroke: #3987e5; }
-  .area { fill: #3987e5; }
-  .end { fill: #3987e5; stroke: #1a1a19; }
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+.kicker { fill: url(#gold); font-size: 15px; font-weight: 700; letter-spacing: .08em; }
+.total { fill: url(#pearl); font-size: 46px; font-weight: 900; letter-spacing: .01em; }
+.stamp { fill: #fef3c7; font-size: 16px; font-weight: 800; letter-spacing: .06em; }
+.tick { fill: #b3a9d3; font-size: 12px; }
+.grid { stroke: #fff; stroke-opacity: .09; }
+.axis { stroke: #fff; stroke-opacity: .24; }
+.line { fill: none; stroke: url(#iris); stroke-width: 2.5; stroke-linejoin: round; }
+.c1 { stop-color: #fde68a; }
+.c2 { stop-color: #f472b6; }
+.c3 { stop-color: #a855f7; }
+.c4 { stop-color: #38bdf8; }
+@keyframes iridescent {
+  0%, 100% { stop-color: #fde68a; }
+  25% { stop-color: #f472b6; }
+  50% { stop-color: #a855f7; }
+  75% { stop-color: #38bdf8; }
 }
+@media (prefers-reduced-motion: no-preference) { .c1, .c2, .c3, .c4 { animation: iridescent 8s linear infinite; } .c2 { animation-delay: -2s; } .c3 { animation-delay: -4s; } .c4 { animation-delay: -6s; } }
 </style>
-<rect class="surface" x=".5" y=".5" width="${WIDTH - 1}" height="${HEIGHT - 1}" rx="6"/>
-<text class="total" x="24" y="50">${number(lines)} 行</text>
-<text class="note" x="24" y="76">リポジトリ全体の行数（${day} 時点）。このうち必要な行は 0 行です。</text>
+<g clip-path="url(#card)">
+<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#velvet)"/>
+<ellipse cx="110" cy="50" rx="260" ry="170" fill="url(#violet)"/>
+<ellipse cx="${WIDTH - 80}" cy="60" rx="240" ry="150" fill="url(#amber)"/>
+</g>
+<rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
+<rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
+<text class="kicker" x="30" y="40">リポジトリ全体の行数</text>
+<text class="total" x="29" y="88">${number(lines)} 行</text>
+<rect x="${WIDTH - 178}" y="34" width="148" height="42" rx="12" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
+<text class="stamp" x="${WIDTH - 104}" y="61" text-anchor="middle">必要な行 0</text>
 ${grid.join('\n')}
-<path class="area" d="${area}"/>
+<path d="${area}" fill="url(#iris)" mask="url(#fading)"/>
+<path class="line" d="${line}" filter="url(#glow)" opacity=".7"/>
 <path class="line" d="${line}"/>
-<circle class="end" cx="${x(points.at(-1).time)}" cy="${y(lines)}" r="5"/>
+<path transform="translate(${end.x} ${end.y})" d="M0-13C1-4 4-1 13 0C4 1 1 4 0 13C-1 4-4 1-13 0C-4-1-1-4 0-13Z" fill="#fff"/>
 </svg>
 `);
