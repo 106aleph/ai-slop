@@ -1,12 +1,47 @@
-//! 不要な Rust スクリプト。`rustc junk/slop.rs -o /tmp/slop && /tmp/slop` で動きます。
+//! 不要な Rust スクリプト。`rustc --edition 2021 junk/slop.rs -o /tmp/slop && /tmp/slop 5 スロップ` で動きます。
+
+use std::env;
+
+#[derive(Debug, Clone)]
+struct Slop {
+    word: String,
+    count: usize,
+}
+
+impl Slop {
+    fn new(word: String, count: usize) -> Self {
+        Self { word, count }
+    }
+
+    fn total_chars(&self) -> usize {
+        self.word.chars().count() * self.count
+    }
+
+    fn render(&self) -> String {
+        (0..self.count)
+            .map(|i| format!("{}. {}", i + 1, self.word))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
 
 fn main() {
-    let slop = vec!["スロップ"; 3];
-    let total: usize = slop.iter().map(|s| s.chars().count()).sum();
+    let args: Vec<String> = env::args().skip(1).collect();
+    let count: usize = args
+        .first()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(3);
+    let word = args
+        .get(1)
+        .cloned()
+        .unwrap_or_else(|| "スロップ".to_string());
+    let slop = Slop::new(word, count);
+
+    println!("{}", slop.render());
     println!(
         "Rust が所有権を確認しました。スロップ {} 個、{} 文字。",
-        slop.len(),
-        total
+        slop.count,
+        slop.total_chars()
     );
     println!("借用チェッカーもスロップには文句を付けません。");
 }
