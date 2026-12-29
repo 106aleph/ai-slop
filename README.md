@@ -29,13 +29,13 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 🥈 | [Codex](https://github.com/codex) | 実装とテスト担当 | 2 | `███████` |
 | 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
 | 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
-| 8 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 11 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 13 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 14 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 17 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 9 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 12 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 14 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 15 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 19 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
 
-> 🤖 AI 延べコミット: **23**（23 コミットに参加） / 全 **28** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **25**（25 コミットに参加） / 全 **32** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
