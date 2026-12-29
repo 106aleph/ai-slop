@@ -19,16 +19,28 @@ jobs:
           node-version: 22
 
       - name: Node syntax check
-        run: |
-          node --check scripts/tally.mjs
-          node --check scripts/tally.test.mjs
-          node --check slop/codex.test.mjs
+        run: git ls-files -z '*.mjs' | xargs -0 -n1 node --check
 
-      - name: Shell syntax check
-        run: bash -n junk/slop.sh
+      - name: Shell check
+        run: |
+          git ls-files -z '*.sh' microvm/init | xargs -0 shellcheck
 
       - name: Python syntax check
-        run: python3 -m py_compile junk/slop.py
+        run: git ls-files -z '*.py' | xargs -0 python3 -m py_compile
+
+      - name: Go check
+        run: |
+          test -z "$(gofmt -l junk/slop.go)" || { gofmt -d junk/slop.go; exit 1; }
+          go vet junk/slop.go
+
+      - name: Django check
+        working-directory: ledger
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" manage.py check
+          # モデルを変えたのにマイグレーションを忘れていないか（DB がなくても確認できる）
+          "$RUNNER_TEMP/venv/bin/python" manage.py makemigrations --check --dry-run
 
       - name: Help output
         run: node scripts/tally.mjs --help
