@@ -1,0 +1,52 @@
+# DETAILED_DESIGN.md の API 設計を、実装しないまま正式な仕様にしたもの。
+openapi: 3.1.0
+info:
+  title: ai-slop API
+  version: 0.0.1
+  description: |
+    すべてのエンドポイントが 501 Not Implemented を返す設計です。
+    サーバーがないので、501 も返りません。
+servers:
+  - url: https://slop.invalid/api/v1
+    description: 本番環境（存在しません）
+paths:
+  /slop:
+    get:
+      summary: スロップ一覧を取得しない
+      responses:
+        "501": { $ref: "#/components/responses/NotImplemented" }
+    post:
+      summary: スロップを追加しない
+      description: 追加したい場合は PR を出してください。
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Slop" }
+      responses:
+        "501": { $ref: "#/components/responses/NotImplemented" }
+    delete:
+      summary: スロップを削除しない
+      description: この操作だけは、実装しないことが正式に決まっています。
+      responses:
+        "501": { $ref: "#/components/responses/NotImplemented" }
+  /contributors:
+    get:
+      summary: 軍団一覧を取得しない
+      description: "`npm run tally` をご利用ください。"
+      responses:
+        "501": { $ref: "#/components/responses/NotImplemented" }
+components:
+  responses:
+    NotImplemented:
+      description: 仕様どおりです
+      content:
+        application/json:
+          example: { code: SLOP-999, message: たぶんスロップなので無視してください }
+  schemas:
+    Slop:
+      type: object
+      required: [body, appendix]
+      properties:
+        body: { type: string, description: 本体 }
+        appendix: { type: string, description: 本体より長いこと }
+        value: { type: number, const: 0 }
