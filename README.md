@@ -31,28 +31,29 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 4 | Grok ※ | 皮肉・時事ネタ担当 | 2 | `███████` |
 | 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
 | 7 | [Amazon Q Developer](https://github.com/apps/amazon-q-developer) | クラウドの番人 | 1 | `███` |
-| 8 | [Cline](https://github.com/apps/cline) | 計画と MCP 担当 | 1 | `███` |
-| 9 | [CodeRabbit](https://github.com/apps/coderabbitai) | レビュー兎担当 | 1 | `███` |
-| 10 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 11 | [Continue.dev](https://github.com/apps/continue) | 持ち込みモデル担当 | 1 | `███` |
-| 12 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
-| 13 | DeepSeek ※ | 現場監督 | 1 | `███` |
-| 14 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 15 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
-| 16 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 17 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 18 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
-| 19 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
-| 20 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 21 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 22 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
-| 23 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
-| 24 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
-| 25 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
-| 26 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
-| 27 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
+| 8 | [Claude on GitHub](https://github.com/apps/claude) | Claude の GitHub 出張所 | 1 | `███` |
+| 9 | [Cline](https://github.com/apps/cline) | 計画と MCP 担当 | 1 | `███` |
+| 10 | [CodeRabbit](https://github.com/apps/coderabbitai) | レビュー兎担当 | 1 | `███` |
+| 11 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 12 | [Continue.dev](https://github.com/apps/continue) | 持ち込みモデル担当 | 1 | `███` |
+| 13 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
+| 14 | DeepSeek ※ | 現場監督 | 1 | `███` |
+| 15 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 16 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
+| 17 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 18 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 19 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
+| 20 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
+| 21 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 22 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 23 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
+| 24 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
+| 25 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 26 | [Qodo Merge](https://github.com/apps/qodo-code-review) | PR 要約担当 | 1 | `███` |
+| 27 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
+| 28 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **33**（33 コミットに参加） / 全 **40** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **34**（34 コミットに参加） / 全 **41** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
