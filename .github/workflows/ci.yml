@@ -16,16 +16,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Build Docker image
-        run: docker build -t ai-slop .
-      - name: Run tests in Docker
-        run: docker run --rm ai-slop npm test
-      - name: Run junk scripts in Docker
-        run: |
-          docker run --rm ai-slop slop-go -n 3 -workers 2
-          docker run --rm ai-slop slop-rust 3
-          docker run --rm ai-slop python3 junk/slop.py
-          docker run --rm ai-slop bash junk/slop.sh -n 1
-          docker run --rm ai-slop excuses use
-      - name: Run tally in Docker
-        run: docker run --rm -v "$PWD:/app" ai-slop npm run tally
+      # テストも集計も junk/ も、コンテナの中の Kubernetes の中で動く
+      - name: Run everything in Kubernetes in Docker
+        run: bash k8s/run.sh
+
+      - name: Tear down
+        if: always()
+        run: bash k8s/run.sh down

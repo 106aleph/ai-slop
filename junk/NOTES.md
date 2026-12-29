@@ -17,6 +17,7 @@
 | `slop.awk` | awk | 文書の「それっぽさ」を計測 | 不要 |
 | `slop.sql` | SQL | 正規化しすぎて中身を失う | 不要 |
 | `slop.bf` | Brainfuck | 読む気をなくさせる | 不要 |
+| `bf.mjs` | Node.js | `slop.bf` を動かすためだけのインタプリタ | 不要の付き添い |
 | `Makefile` | make | 何も作らない | とても不要 |
 | `Dockerfile` | Docker | `slop.sh` を Alpine コンテナで実行 | 不要 |
 | `compose.yaml` | Docker Compose | 上記スクリプトをコンテナで実行 | 不要 |
@@ -59,6 +60,16 @@ docker compose -f junk/compose.yaml run --rm shell
 ```sh
 docker run --rm ghcr.io/106aleph/ai-slop
 ```
+
+全部まとめて Kubernetes で動かすこともできます。Kubernetes は Docker コンテナの中で動きます。
+
+```sh
+bash k8s/run.sh
+bash k8s/run.sh down
+```
+
+スクリプトごとに別のコンテナへ分散するので、手元で直接動かすより確実に遅くなります。
+特権コンテナを使うため、信用できる環境でだけ動かしてください。
 
 「いい感じ」の管理には、PostgreSQL が必要です。
 

@@ -125,6 +125,20 @@ test('awk の junk スクリプトが動作する', () => {
   assert.match(run(''), /何も書かれていません/);
 });
 
+test('Brainfuck の junk スクリプトが動作する', () => {
+  assert.equal(execFileSync('node', ['junk/bf.mjs', 'junk/slop.bf'], { cwd: ROOT, encoding: 'utf8' }), 'SLOP\n');
+});
+
+test('Kubernetes ではスクリプトごとに Job を分ける', () => {
+  const jobs = [...read('k8s/slop.yaml').matchAll(/^kind: Job\nmetadata:\n  name: (\S+)$/gm)].map(([, name]) => name);
+  assert.equal(new Set(jobs).size, jobs.length);
+  for (const script of readdirSync(join(ROOT, 'junk')).filter((name) => /^slop\.\w+$/.test(name))) {
+    const name = script.replace('slop.rs', 'slop.rust').replace('.', '-');
+    assert.ok(jobs.includes(name), `${script} の Job がある`);
+  }
+  for (const name of ['test', 'tally', 'excuses', 'iikanji']) assert.ok(jobs.includes(name), `${name} の Job がある`);
+});
+
 test('Docker は Go / Rust をビルドしてから実行する', () => {
   const dockerfile = read('Dockerfile');
   assert.match(dockerfile, /FROM golang:[^\s]+ AS go-build/);
