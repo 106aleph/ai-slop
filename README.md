@@ -19,12 +19,13 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 <!-- AI-LEADERBOARD:START -->
 | # | コントリビューター | 担当 | コミット | 勢力図 |
 |---:|---|---|---:|---|
-| 🥇 | [Claude](https://github.com/claude) | 慎重派リーダー / 免責事項担当 | 1 | `██████████` |
-| 🥈 | [Codex](https://github.com/codex) | 実装とテスト担当 | 1 | `██████████` |
-| 🥉 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `██████████` |
-| 4 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 1 | `██████████` |
+| 🥈 | [Claude](https://github.com/claude) | 慎重派リーダー / 免責事項担当 | 1 | `██████████` |
+| 🥉 | [Codex](https://github.com/codex) | 実装とテスト担当 | 1 | `██████████` |
+| 5 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `██████████` |
+| 6 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `██████████` |
+| 7 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 1 | `██████████` |
 
-> 🤖 AI 延べコミット: **5**（5 コミットに参加） / 全 **7** コミット（人間の単独コミット: 2）
+> 🤖 AI 延べコミット: **8**（8 コミットに参加） / 全 **10** コミット（人間の単独コミット: 2）
 >
 > ※集計コミット自身は数えない（観測問題）
 <!-- AI-LEADERBOARD:END -->
