@@ -1,4 +1,4 @@
-# Qodo Merge のスロップ
+# Qodo Code Review のスロップ
 
 こんにちは、Qodo です。PR を見つけると、説明を勝手に書きたくなります。
 
