@@ -11,14 +11,24 @@ if (git('rev-parse', '--is-shallow-repository').trim() === 'true') {
   process.exit(1);
 }
 
+const parents = new Map(
+  git('rev-list', '--parents', 'HEAD').trim().split('\n').map((row) => [row.slice(0, 40), row.split(' ').slice(1)]),
+);
+const seen = new Set();
+// そのコミットまでの総数。GitHub に出る数と合うよう、マージで入った分も数える
+const countCommits = (hash) => {
+  if (seen.has(hash)) return seen.size;
+  seen.add(hash);
+  parents.get(hash).forEach(countCommits); // 古い順に呼ぶので、深くはならない
+  return seen.size;
+};
+
 // main に入った順に、増減を足し上げる（バイナリは「-」なので数えない）
 const points = [];
 let lines = 0;
-let time = 0;
-for (const row of git('log', '--first-parent', '-m', '--no-renames', '--reverse', '--numstat', '--format=@%ct').split('\n')) {
+for (const row of git('log', '--first-parent', '-m', '--no-renames', '--reverse', '--numstat', '--format=@%H').split('\n')) {
   if (row.startsWith('@')) {
-    time = Math.max(time, Number(row.slice(1)) * 1000); // 履歴の書き換えで時刻が前後しても、戻らない
-    points.push({ time, lines });
+    points.push({ commits: countCommits(row.slice(1)), lines });
   } else if (/^\d/.test(row)) {
     const [added, deleted] = row.split('\t');
     lines += Number(added) - Number(deleted);
@@ -33,28 +43,20 @@ const number = (value) => value.toLocaleString('ja-JP');
 
 // 縦軸は対数。0 行は対数では描けないので、1 行として扱う
 const decades = Math.max(1, Math.ceil(Math.log10(Math.max(...points.map((point) => point.lines), 1))));
-const start = points[0].time;
-const span = Math.max(points.at(-1).time - start, 1);
-
+const start = points[0].commits;
+const total = points.at(-1).commits;
+const span = Math.max(total - start, 1);
 const x = (at) => +(plot.left + ((at - start) / span) * (plot.right - plot.left)).toFixed(1);
 const y = (value) => +(plot.bottom - (Math.log10(Math.max(value, 1)) / decades) * (plot.bottom - plot.top)).toFixed(1);
 
 // 次のコミットまで行数は変わらないので、階段状に描く
 let line = `M${x(start)} ${y(points[0].lines)}`;
-for (const point of points.slice(1)) line += `H${x(point.time)}V${y(point.lines)}`;
+for (const point of points.slice(1)) line += `H${x(point.commits)}V${y(point.lines)}`;
 const area = `${line}V${plot.bottom}H${plot.left}Z`;
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-const JST = 9 * HOUR;
-const tick = [HOUR, 2 * HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 90 * DAY, 365 * DAY].find(
-  (size) => span / size <= 7,
-) ?? span / 5;
-const label = (at) =>
-  new Date(at).toLocaleString('ja-JP', {
-    timeZone: 'Asia/Tokyo',
-    ...(tick < DAY ? { hour: 'numeric', minute: '2-digit' } : { month: 'numeric', day: 'numeric' }),
-  });
+// 横軸の目盛は、6 本以内に収まるきりのよい間隔にする
+const unit = 10 ** Math.floor(Math.log10(Math.max(span / 6, 1)));
+const tick = [1, 2, 5, 10].map((n) => n * unit).find((size) => span / size <= 6);
 
 const grid = [];
 const rule = (value, name) =>
@@ -66,18 +68,16 @@ for (let power = 0; power <= decades; power++) {
   // 片対数グラフ用紙の、だんだん詰まっていく細い線
   if (power < decades) for (let n = 2; n <= 9; n++) grid.push(rule(n * value, 'minor'));
 }
-for (let at = Math.ceil((start + JST) / tick) * tick - JST; at <= start + span; at += tick) {
-  if (x(at) < plot.left + 12 || x(at) > plot.right - 12) continue;
-  grid.push(`<text class="tick" x="${x(at)}" y="${plot.bottom + 22}" text-anchor="middle">${label(at)}</text>`);
+for (let at = Math.ceil(start / tick) * tick; at <= total; at += tick) {
+  if (x(at) > plot.right - 130) continue; // 右端の総数と重なる
+  grid.push(`<text class="tick" x="${x(at)}" y="${plot.bottom + 22}" text-anchor="middle">${number(at)}</text>`);
 }
-
-const day = new Date(points.at(-1).time).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' });
-
-const end = { x: x(points.at(-1).time), y: y(lines) };
+grid.push(`<text class="tick" x="${plot.right}" y="${plot.bottom + 22}" text-anchor="end">${number(total)} コミット</text>`);
+const end = { x: x(total), y: y(lines) };
 
 // 配色は README の 100% ARTISANAL TOKENS バッジに合わせる
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
-<title id="title">リポジトリ全体の行数の推移（片対数グラフ）。${day} 時点で ${number(lines)} 行、必要な行は 0 行</title>
+<title id="title">リポジトリ全体の行数の推移（横軸はコミット数、縦軸は対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行</title>
 <defs>
 <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#0b0f24"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
