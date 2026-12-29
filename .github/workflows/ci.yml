@@ -26,5 +26,6 @@ jobs:
           docker run --rm ai-slop slop-rust 3
           docker run --rm ai-slop python3 junk/slop.py
           docker run --rm ai-slop bash junk/slop.sh -n 1
+          docker run --rm ai-slop excuses use
       - name: Run tally in Docker
         run: docker run --rm -v "$PWD:/app" ai-slop npm run tally
