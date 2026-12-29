@@ -48,6 +48,11 @@ jobs:
         run: tofu apply -auto-approve
       - name: もう一度見ても、することがないのを確認する
         run: tofu plan -detailed-exitcode
+      - name: 状態を画面にする
+        run: |
+          tofu show -json | node screen.mjs > /tmp/infra.html
+          grep -c '建っています' /tmp/infra.html
+          grep -q 'もうありません' /tmp/infra.html
       - name: 消す
         if: always()
         run: tofu destroy -auto-approve

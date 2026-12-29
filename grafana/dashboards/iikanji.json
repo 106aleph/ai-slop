@@ -1,0 +1,153 @@
+{
+  "uid": "iikanji",
+  "title": "いい感じの監視",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "今、いい感じのもの",
+      "type": "stat",
+      "datasource": {
+        "type": "postgres",
+        "uid": "iikanji"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 6
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/.*/"
+        },
+        "colorMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "iikanji"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT coalesce((SELECT 対象 FROM いい感じ WHERE 期間 @> clock_timestamp()), 'ありません') AS 対象"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "いい感じの残り時間（分）",
+      "type": "stat",
+      "datasource": {
+        "type": "postgres",
+        "uid": "iikanji"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 7,
+        "h": 6
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/.*/"
+        },
+        "colorMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "iikanji"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT coalesce((SELECT ceil(extract(epoch FROM upper(期間) - clock_timestamp()) / 60) FROM いい感じ WHERE 期間 @> clock_timestamp()), 0)::int AS 残り"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "必要性",
+      "type": "stat",
+      "datasource": {
+        "type": "postgres",
+        "uid": "iikanji"
+      },
+      "gridPos": {
+        "x": 17,
+        "y": 0,
+        "w": 7,
+        "h": 6
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/.*/"
+        },
+        "colorMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "iikanji"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT 0 AS 必要性"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "いい感じの歴史",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "iikanji"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 12
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "iikanji"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT * FROM いい感じの歴史 LIMIT 100"
+        }
+      ]
+    }
+  ]
+}

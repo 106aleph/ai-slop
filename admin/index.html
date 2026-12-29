@@ -135,6 +135,25 @@ h2.plate { font-size: 1rem; }
 .toggle[aria-checked="false"]::before { transform: rotate(-45deg); }
 .state { font-size: .85rem; margin-top: 8px; min-height: 1.6em; }
 
+.screens { margin-top: 36px; }
+#screens { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+#screens a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  height: 100%;
+  min-height: 60px;
+  padding: 8px 14px;
+  background: var(--plate);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+}
+#screens a:hover strong { text-decoration: underline; }
+#screens small { display: block; font-size: .85rem; }
+#screens .found { font-size: .85rem; font-weight: 700; }
+.screens .row { align-items: center; flex-wrap: wrap; }
+
 .lower { display: grid; grid-template-columns: 1.25fr 1fr; gap: 36px; margin-top: 36px; }
 .controls { display: grid; gap: 34px; align-content: start; }
 .row { display: flex; gap: 12px; margin-top: 14px; }
@@ -242,6 +261,15 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
 
   <ul id="units" class="units" aria-label="設備"></ul>
 
+  <section class="screens">
+    <h2 class="plate">ほかの画面</h2>
+    <ul id="screens"></ul>
+    <div class="row">
+      <button id="probe" class="push" type="button">開いているか確認する</button>
+      <p id="probe-note" role="status"><code>bash admin/open.sh</code> で全部開けるようになります。</p>
+    </div>
+  </section>
+
   <div class="lower">
     <div class="controls">
       <section>
@@ -295,7 +323,7 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
     </div>
   </div>
 
-  <p class="note">この盤のスイッチは、どこにもつながっていません。本物なのは「API」のランプと、計器の上の 2 つだけです。再読み込みすると、あなたのことも忘れます。</p>
+  <p class="note">この盤のスイッチは、どこにもつながっていません。本物なのは「API」のランプと、「ほかの画面」と、計器の上の 2 つだけです。再読み込みすると、あなたのことも忘れます。</p>
 </main>
 
 <script>
@@ -428,6 +456,45 @@ for (const [name, status] of UNITS) {
   unit.setStatus = set;
   $('units').append(unit);
 }
+
+/* ほかの画面。こちらは本物 */
+const SCREENS = [
+  ['Kubernetes', 'Job とログ', 'http://localhost:14466/'],
+  ['OpenTofu', '建てたものの一覧', 'infra.html'],
+  ['いい感じの監視', 'Grafana', 'http://localhost:13000/d/iikanji'],
+  ['PostgreSQL', 'パスワードは slop', 'http://localhost:18081/?pgsql=slop-db&username=slop&db=slop'],
+  ['Prometheus', '自分だけを監視', 'http://localhost:19090/'],
+  ['RabbitMQ', 'slop / slop', 'http://localhost:15672/'],
+  ['SeaweedFS', 'ファイル置き場（空）', 'http://localhost:19001/'],
+  ['メール', '届いていません', 'http://localhost:18025/'],
+];
+for (const [name, detail, url] of SCREENS) {
+  const item = document.createElement('li');
+  item.innerHTML = '<a target="_blank" rel="noopener"><span><strong></strong><small></small></span><span class="found"></span></a>';
+  item.querySelector('strong').textContent = name;
+  item.querySelector('small').textContent = detail;
+  item.querySelector('a').href = url;
+  item.querySelector('a').addEventListener('click', () => record(`${name}の画面を開きました`));
+  $('screens').append(item);
+}
+$('probe').addEventListener('click', async () => {
+  $('probe').disabled = true;
+  $('probe-note').textContent = '確認しています。';
+  const results = await Promise.all(SCREENS.map(async ([, , url], i) => {
+    const mark = $('screens').children[i].querySelector('.found');
+    if (!url.startsWith('http')) {
+      mark.textContent = '';
+      return false;
+    }
+    const open = await fetch(url, { mode: 'no-cors', signal: AbortSignal.timeout(4000) }).then(() => true, () => false);
+    mark.textContent = open ? '開けます' : '閉じています';
+    return open;
+  }));
+  const count = results.filter(Boolean).length;
+  $('probe-note').textContent = `${count} 個の画面が開けます。OpenTofu はファイルなので、開いてみないと分かりません。`;
+  record(`画面を確認。${count} 個が応答（本物）`);
+  $('probe').disabled = false;
+});
 
 /* いい感じ */
 let good = null;

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# 画面をいろいろ開けるようにする。
+# 使い方: bash admin/open.sh        全部起動して、URL を表示する
+#         bash admin/open.sh down   全部止める（データは残る）
+
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+screens=(slop-admin slop-dashboards slop-metrics slop-queue slop-storage slop-mail)
+
+if [[ "${1:-}" == "down" ]]; then
+  docker compose rm -sf slop-db "${screens[@]}"
+  bash k8s/run.sh down
+  rm -f admin/infra.html
+  exit
+fi
+
+echo "==> 「いい感じ」の PostgreSQL を起動します"
+docker compose up -d --wait slop-db
+docker compose exec -T slop-db psql -q -U slop -v ON_ERROR_STOP=1 < junk/iikanji/schema.sql
+docker compose exec -T slop-db psql -qAt -U slop -c "SELECT いい感じにして('管理画面')"
+
+echo "==> 画面を起動します"
+docker compose up -d "${screens[@]}"
+bash k8s/run.sh
+
+if command -v tofu > /dev/null && [[ -s infra/terraform.tfstate ]]; then
+  tofu -chdir=infra show -json | node infra/screen.mjs > admin/infra.html
+  tofu_screen="admin/infra.html をブラウザで開く"
+else
+  tofu_screen="まだありません（infra/README.md のとおり apply してから、もう一度）"
+fi
+
+cat <<TEXT
+
+開けるようになりました。
+
+  監視盤            admin/index.html をブラウザで開く
+  Kubernetes        http://localhost:14466
+  OpenTofu          $tofu_screen
+  いい感じの監視    http://localhost:13000/d/iikanji
+  PostgreSQL        http://localhost:18081/?pgsql=slop-db&username=slop&db=slop （パスワード slop）
+  Prometheus        http://localhost:19090
+  RabbitMQ          http://localhost:15672 （slop / slop）
+  SeaweedFS         http://localhost:19001 （ファイル置き場。空です）
+  メール            http://localhost:18025
+
+閉じるときは bash admin/open.sh down です。
+TEXT

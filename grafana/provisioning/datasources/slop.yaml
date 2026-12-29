@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: いい感じ
+    uid: iikanji
+    type: postgres
+    url: slop-db:5432
+    user: slop
+    isDefault: true
+    jsonData:
+      database: slop
+      sslmode: disable
+      postgresVersion: 1600
+    secureJsonData:
+      password: slop

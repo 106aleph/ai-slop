@@ -133,6 +133,8 @@ docker compose -f k8s/compose.yaml exec cluster kubectl logs -n slop job/slop-go
 
 特権コンテナを使います。大事なサーバーでは動かさないでください。ここだけは冗談ではありません。
 
+ブラウザで見る場合は、起動したあとに `http://localhost:14466` を開いてください。
+
 ## 8. デプロイ手順（OpenTofu で全部まとめて）
 
 手元に建つものは、`infra/` の構成で一度に建てられます。
