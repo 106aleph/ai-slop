@@ -21,9 +21,10 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 |---:|---|---|---:|---|
 | 🥇 | [Claude](https://github.com/claude) | 慎重派リーダー / 免責事項担当 | 1 | `██████████` |
 | 🥈 | [Codex](https://github.com/codex) | 実装とテスト担当 | 1 | `██████████` |
-| 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 1 | `██████████` |
+| 🥉 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `██████████` |
+| 4 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 1 | `██████████` |
 
-> 🤖 AI 延べコミット: **3**（3 コミットに参加） / 全 **5** コミット（人間の単独コミット: 2）
+> 🤖 AI 延べコミット: **5**（5 コミットに参加） / 全 **7** コミット（人間の単独コミット: 2）
 >
 > ※集計コミット自身は数えない（観測問題）
 <!-- AI-LEADERBOARD:END -->
