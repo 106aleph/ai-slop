@@ -33,11 +33,14 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 7 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
 | 8 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
 | 9 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 10 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 10 | Grok ※ | 皮肉・時事ネタ担当 | 1 | `███` |
+| 11 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **15**（15 コミットに参加） / 全 **20** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **16**（16 コミットに参加） / 全 **21** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
+>
+> ※ が付いた人は GitHub アカウント未連携のゲストです（Contributors 欄には表示されません）。
 <!-- AI-LEADERBOARD:END -->
 
 ## 納品物
