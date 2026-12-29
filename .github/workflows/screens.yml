@@ -22,7 +22,8 @@ jobs:
 
       - name: 全部の画面が開けるか確認する
         run: |
-          for url in 14466/ 13000/d/iikanji '18081/?pgsql=slop-db&username=slop&db=slop' 19090/ 15672/ 19001/ 18025/; do
+          # Adminer は接続先を指定すると、ログインするまで 403 で画面を返すので、入口だけ見る
+          for url in 14466/ 13000/d/iikanji 18081/ 19090/ 15672/ 19001/ 18025/; do
             curl -fsSL -o /dev/null --retry 20 --retry-delay 3 --retry-all-errors "http://localhost:$url"
             echo "開けます: $url"
           done
