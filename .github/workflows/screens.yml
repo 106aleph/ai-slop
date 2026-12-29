@@ -3,9 +3,9 @@ name: Screens
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/screens.yml, admin/**, grafana/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
+    paths: [.github/workflows/screens.yml, admin/**, grafana/**, ledger/**, bulk/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
   pull_request:
-    paths: [.github/workflows/screens.yml, admin/**, grafana/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
+    paths: [.github/workflows/screens.yml, admin/**, grafana/**, ledger/**, bulk/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       - name: 全部の画面が開けるか確認する
         run: |
           # Adminer は接続先を指定すると、ログインするまで 403 で画面を返すので、入口だけ見る
-          for url in 14466/ 13000/d/iikanji 18081/ 19090/ 15672/ 19001/ 18025/; do
+          for url in 14466/ 13000/d/iikanji 18081/ 18000/ 19090/ 15672/ 19001/ 18025/; do
             curl -fsSL -o /dev/null --retry 20 --retry-delay 3 --retry-all-errors "http://localhost:$url"
             echo "開けます: $url"
           done
@@ -40,6 +40,14 @@ jobs:
           curl -sS -H 'Content-Type: application/json' -d @query.json http://localhost:13000/api/ds/query | tee result.json
           jq -e '[.results[] | select(.error)] | length == 0' result.json
           grep -q '管理画面' result.json
+
+      - name: 台帳がファイルと一致し、必要な行を断るか確認する
+        run: |
+          docker compose exec -T slop-ledger python manage.py export_lines --check
+          if docker compose exec -T slop-db psql -U slop -c 'UPDATE lines_line SET necessary = true'; then
+            echo "必要な行が登録できてしまいました"
+            exit 1
+          fi
 
       - if: failure()
         run: |

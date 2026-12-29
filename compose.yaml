@@ -99,6 +99,30 @@ services:
     ports:
       - "127.0.0.1:15432:5432"
 
+  # 無駄に追加した行の台帳（Django）
+  slop-ledger:
+    <<: *slop-common
+    build: ./ledger
+    environment:
+      PGHOST: slop-db
+      PGPORT: "5432"
+      REPO_DIR: /repo
+      DJANGO_SUPERUSER_USERNAME: slop
+      DJANGO_SUPERUSER_PASSWORD: slop
+      DJANGO_SUPERUSER_EMAIL: slop@slop.invalid
+    volumes:
+      - .:/repo
+    ports:
+      - "127.0.0.1:18000:8000"
+    depends_on:
+      slop-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8000/admin/login/"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
   slop-cache:
     <<: *slop-common
     image: redis:7-alpine
