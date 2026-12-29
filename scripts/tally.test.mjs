@@ -98,8 +98,7 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
     commitFiles(dir, `feat: alice and bob\n\n${alice}\n${bob}`, { 'slop/b.md': 'b\n' });
     commitFiles(dir, `feat: bob and carol\n\n${bob}\n${carol}`, { 'slop/c.md': 'c\n' });
 
-    runTally(dir);
-    const first = readFileSync(join(dir, 'README.md'), 'utf8');
+    const first = runTally(dir);
     assert.match(first, /🥇 \[Alice\]\(https:\/\/github\.com\/alice\) \(2\)/);
     assert.match(first, /🥇 \[Bob\]\(https:\/\/github\.com\/bob\) \(2\)/);
     assert.match(first, /🥉 \[Carol\]\(https:\/\/github\.com\/carol\) \(1\)/);
@@ -107,11 +106,9 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
     assert.match(first, /集計コミット/);
     assert.doesNotMatch(first, /^\|/m);
 
-    commitFiles(dir, 'chore: 第 1 幕の最終集計（人間の仕事）');
-    runTally(dir);
-    const second = readFileSync(join(dir, 'README.md'), 'utf8');
-    runTally(dir);
-    const third = readFileSync(join(dir, 'README.md'), 'utf8');
+    commitFiles(dir, 'chore: 第 1 幕の最終集計（人間の仕事）', { 'tally.txt': 'tally\n' });
+    const second = runTally(dir);
+    const third = runTally(dir);
 
     assert.equal(second, third);
     assert.match(second, /全 4 コミット（人間の単独コミット: 1）/);
