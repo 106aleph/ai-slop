@@ -10,7 +10,7 @@
 |---|---|---|---|
 | `slop.go` | Go | goroutine でスロップを並列生成 | 不要 |
 | `slop.py` | Python | スロップ指数を計算 | 不要 |
-| `excuses.py` | Python / SQLite | 言い訳の在庫を管理 | 不要（ただし在庫は減る） |
+| `excuses/` | Rust / SQLite | 言い訳の在庫を管理 | 不要（ただし在庫は減る） |
 | `slop.rs` | Rust | 所有権を確認しながらスロップを出力 | 不要 |
 | `slop.sh` | shell | スロップを指定回数出力 | 不要 |
 | `slop.awk` | awk | 文書の「それっぽさ」を計測 | 不要 |
@@ -35,7 +35,7 @@
 ```sh
 go run junk/slop.go
 python3 junk/slop.py
-python3 junk/excuses.py use
+cargo run --manifest-path junk/excuses/Cargo.toml -- use
 rustc --edition 2021 junk/slop.rs -o /tmp/slop && /tmp/slop
 bash junk/slop.sh
 awk -f junk/slop.awk slop/*.md

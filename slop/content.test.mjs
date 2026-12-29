@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -100,26 +99,6 @@ test('Python の junk スクリプトが動作する', () => {
   assert.equal(custom.verdict, 'ちょっとしたスロップです');
 });
 
-test('言い訳の在庫は使うと減り、尽きても言い訳できる', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ai-slop-excuses-'));
-  const run = (command) =>
-    execFileSync('python3', ['junk/excuses.py', command, '--db', join(dir, 'excuses.db')], {
-      cwd: ROOT,
-      encoding: 'utf8',
-    });
-  try {
-    assert.match(run('list'), /合計 22 個/);
-    for (let i = 0; i < 22; i++) assert.doesNotMatch(run('use'), /在庫を切らして/);
-    assert.match(run('list'), /合計 0 個/);
-    assert.match(run('use'), /言い訳の在庫を切らしておりまして/);
-    assert.match(run('audit'), /22 回、言い訳をしました/);
-    run('restock');
-    assert.match(run('list'), /合計 18 個/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test('shell の junk スクリプトが動作する', () => {
   const output = execFileSync('bash', ['junk/slop.sh', '-n', '2', '-w', 'テスト'], {
     cwd: ROOT,
@@ -155,6 +134,8 @@ test('Docker は Go / Rust をビルドしてから実行する', () => {
   assert.match(dockerfile, /rustc .*slop-rust/);
   assert.match(dockerfile, /COPY --from=go-build .*slop-go/);
   assert.match(dockerfile, /COPY --from=rust-build .*slop-rust/);
+  assert.match(dockerfile, /cargo test .*--locked/);
+  assert.match(dockerfile, /COPY --from=excuses-build .*excuses/);
 
   const junkCompose = read('junk/compose.yaml');
   assert.match(junkCompose, /target: runtime/);
