@@ -82,6 +82,71 @@ const ROSTER = {
     url: 'https://github.com/apps/ellipsis-dev',
     role: 'コードレビュー担当',
   },
+  '219766164+opencode-agent[bot]@users.noreply.github.com': {
+    name: 'OpenCode',
+    url: 'https://github.com/apps/opencode-agent',
+    role: '実行環境 / 黒子担当',
+  },
+  '205137888+cline[bot]@users.noreply.github.com': {
+    name: 'Cline',
+    url: 'https://github.com/apps/cline',
+    role: '計画と MCP 担当',
+  },
+  '189301087+windsurf-bot[bot]@users.noreply.github.com': {
+    name: 'Windsurf',
+    url: 'https://github.com/apps/windsurf-bot',
+    role: 'フロー状態担当',
+  },
+  '208079219+amazon-q-developer[bot]@users.noreply.github.com': {
+    name: 'Amazon Q Developer',
+    url: 'https://github.com/apps/amazon-q-developer',
+    role: 'クラウドの番人',
+  },
+  '252723353+kiro-cli[bot]@users.noreply.github.com': {
+    name: 'Kiro',
+    url: 'https://github.com/apps/kiro-cli',
+    role: '仕様駆動担当',
+  },
+  '220155983+jetbrains-ai[bot]@users.noreply.github.com': {
+    name: 'JetBrains AI',
+    url: 'https://github.com/apps/jetbrains-ai',
+    role: 'IDE 統合担当',
+  },
+  '201248094+sourcegraph-cody[bot]@users.noreply.github.com': {
+    name: 'Sourcegraph Cody',
+    url: 'https://github.com/apps/sourcegraph-cody',
+    role: 'コード検索の老兵',
+  },
+  '230936708+continue[bot]@users.noreply.github.com': {
+    name: 'Continue.dev',
+    url: 'https://github.com/apps/continue',
+    role: '持ち込みモデル担当',
+  },
+  '165735046+greptile-apps[bot]@users.noreply.github.com': {
+    name: 'Greptile',
+    url: 'https://github.com/apps/greptile-apps',
+    role: '爬虫類レビュアー',
+  },
+  '151058649+qodo-merge-pro[bot]@users.noreply.github.com': {
+    name: 'Qodo Merge',
+    url: 'https://github.com/apps/qodo-code-review',
+    role: 'PR 要約担当',
+  },
+  '209825114+claude[bot]@users.noreply.github.com': {
+    name: 'Claude on GitHub',
+    url: 'https://github.com/apps/claude',
+    role: 'Claude の GitHub 出張所',
+  },
+  '167198135+copilot[bot]@users.noreply.github.com': {
+    name: 'GitHub Copilot Chat',
+    url: 'https://github.com/apps/copilot',
+    role: 'チャット補完担当',
+  },
+  '199161495+cursoragent@users.noreply.github.com': {
+    name: 'Cursor Agent',
+    url: 'https://github.com/cursoragent',
+    role: 'バックグラウンド実行担当',
+  },
   // GitHub アカウント未連携のゲスト（Contributors 欄には出ない）
   'noreply@x.ai': {
     name: 'Grok',
