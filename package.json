@@ -4,6 +4,9 @@
   "private": true,
   "description": "AI 軍団がコントリビューター欄を埋め尽くすためだけのリポジトリ",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "tally": "node scripts/tally.mjs",
     "test": "node --test slop/*.test.mjs scripts/*.test.mjs"
