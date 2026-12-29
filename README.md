@@ -28,16 +28,16 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 🥇 | [Claude](https://github.com/claude) | 慎重派リーダー / 免責事項担当 | 3 | `██████████` |
 | 🥈 | [Codex](https://github.com/codex) | 実装とテスト担当 | 2 | `███████` |
 | 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
-| 4 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
-| 6 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 7 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
-| 8 | DeepSeek ※ | 現場監督 | 1 | `███` |
-| 9 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 10 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 11 | Grok ※ | 皮肉・時事ネタ担当 | 1 | `███` |
+| 4 | Grok ※ | 皮肉・時事ネタ担当 | 2 | `███████` |
+| 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
+| 7 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 8 | [Cursor](https://github.com/apps/cursor) | Tab 連打担当 | 1 | `███` |
+| 9 | DeepSeek ※ | 現場監督 | 1 | `███` |
+| 10 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 11 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
 | 12 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **17**（17 コミットに参加） / 全 **22** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **18**（18 コミットに参加） / 全 **23** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
