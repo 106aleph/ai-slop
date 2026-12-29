@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "AI 軍団がコントリビューター欄を埋め尽くすためだけのリポジトリ",
+  "license": "Unlicense",
   "type": "module",
   "scripts": {
     "tally": "node scripts/tally.mjs",
