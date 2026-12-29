@@ -30,14 +30,15 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
 | 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
 | 7 | [Amazon Q Developer](https://github.com/apps/amazon-q-developer) | クラウドの番人 | 1 | `███` |
-| 11 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 15 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 17 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
-| 19 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 27 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
-| 30 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
+| 12 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 15 | [Cursor Agent](https://github.com/cursoragent) | バックグラウンド実行担当 | 1 | `███` |
+| 17 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 19 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
+| 21 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
+| 29 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 32 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **36**（36 コミットに参加） / 全 **43** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **38**（38 コミットに参加） / 全 **45** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
@@ -59,6 +60,9 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | [`slop/qwen.zh.md`](slop/qwen.zh.md) | Qwen-Coder | 中国語版。謝罪は 3 回目 |
 | [`slop/openhands.md`](slop/openhands.md) | OpenHands | AI ソフトウェアエンジニアの作業報告 |
 | [`slop/factory-droid.md`](slop/factory-droid.md) | Factory Droid | 自己評価オール ✅ の完了レポート |
+| [`slop/windsurf.md`](slop/windsurf.md) | Windsurf | フロー状態のまま納品 |
+| [`slop/amazon-q.md`](slop/amazon-q.md) | Amazon Q Developer | IAM 権限を心配するクラウドの番人 |
+| [`slop/cursor-agent.md`](slop/cursor-agent.md) | Cursor Agent | 画面のないバックグラウンド実行 |
 
 ## ルール
 
