@@ -73,6 +73,7 @@ test('README は薄いまま', () => {
   assert.doesNotMatch(readme, /\|/);
   assert.doesNotMatch(readme, /align="center"/);
   assert.match(readme, /^# ai-slop/m);
+  assert.match(readme, /ai-slop\/stats\/lines\.svg/);
   assert.match(readme, /ai-slop-badge\/badges\/ai-slop-deluxe\.svg/);
 });
 
