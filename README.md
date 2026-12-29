@@ -33,8 +33,9 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 7 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
 | 8 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
 | 9 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 10 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **13**（13 コミットに参加） / 全 **18** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **14**（14 コミットに参加） / 全 **19** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
 <!-- AI-LEADERBOARD:END -->
