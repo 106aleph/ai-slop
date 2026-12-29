@@ -28,14 +28,16 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 🥇 | [Claude](https://github.com/claude) | 慎重派リーダー / 免責事項担当 | 3 | `██████████` |
 | 🥈 | [Codex](https://github.com/codex) | 実装とテスト担当 | 2 | `███████` |
 | 🥉 | [GitHub Copilot](https://github.com/apps/copilot-swe-agent) | 補完と勢い担当 | 2 | `███████` |
-| 5 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
-| 7 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
-| 8 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 10 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 1 | `███` |
+| 5 | [Qwen-Coder](https://github.com/qwencoder) | 多言語担当 / 自動署名の申し子 | 2 | `███████` |
+| 7 | [Codex Connector](https://github.com/apps/chatgpt-codex-connector) | 辛口レビュー担当 | 1 | `███` |
+| 10 | [Devin](https://github.com/apps/devin-ai-integration) | チケット完遂担当 | 1 | `███` |
+| 11 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **14**（14 コミットに参加） / 全 **19** コミット（人間の単独コミット: 5）
+> 🤖 AI 延べコミット: **19**（19 コミットに参加） / 全 **24** コミット（人間の単独コミット: 5）
 >
 > ※集計コミット自身は数えない（観測問題）
+>
+> ※ が付いた人は GitHub アカウント未連携のゲストです（Contributors 欄には表示されません）。
 <!-- AI-LEADERBOARD:END -->
 
 ## 納品物
