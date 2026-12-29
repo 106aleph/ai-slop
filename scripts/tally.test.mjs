@@ -47,8 +47,8 @@ function commitFiles(dir, message, files = {}) {
   git(dir, ['commit', '-q', '-m', message]);
 }
 
-function runTally(dir) {
-  return execFileSync(process.execPath, ['scripts/tally.mjs'], {
+function runTally(dir, args = []) {
+  return execFileSync(process.execPath, ['scripts/tally.mjs', ...args], {
     cwd: dir,
     env: ENV,
     encoding: 'utf8',
@@ -106,12 +106,59 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
     assert.match(first, /集計コミット/);
     assert.doesNotMatch(first, /^\|/m);
 
+    const help = runTally(dir, ['--help']);
+    assert.match(help, /使い方: node scripts\/tally\.mjs/);
+
+    const json = JSON.parse(runTally(dir, ['--json']));
+    assert.equal(json.totals.aiCommits, 5);
+    assert.equal(json.totals.totalCommits, 4);
+    assert.equal(json.totals.humanSingleCommits, 1);
+    assert.equal(json.ranking.find((person) => person.name === 'Alice').commits, 2);
+    assert.deepEqual(json.ranking.find((person) => person.name === 'Alice').models, { Alice: 2 });
+
+    const limited = runTally(dir, ['--limit', '1']);
+    assert.match(limited, /Alice/);
+    assert.doesNotMatch(limited, /Bob/);
+
+    assert.throws(
+      () => runTally(dir, ['--limit', '0']),
+      (error) => /--limit/.test(String(error.stderr)),
+    );
+
     commitFiles(dir, 'chore: 第 1 幕の最終集計（人間の仕事）', { 'tally.txt': 'tally\n' });
     const second = runTally(dir);
     const third = runTally(dir);
 
     assert.equal(second, third);
     assert.match(second, /全 4 コミット（人間の単独コミット: 1）/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--models は同じアカウントのモデル名ごとの内訳を表示する', () => {
+  const dir = tempDir();
+  try {
+    initRepo(dir);
+    commitFiles(
+      dir,
+      'feat: first\n\nCo-authored-by: Alice <1+alice@users.noreply.github.com>',
+      { 'slop/a.md': 'a\n' },
+    );
+    commitFiles(
+      dir,
+      'feat: second\n\nCo-authored-by: Alice Opus <1+alice@users.noreply.github.com>',
+      { 'slop/b.md': 'b\n' },
+    );
+
+    const output = runTally(dir, ['--models']);
+    assert.match(output, /- Alice: Alice 1 \/ Alice Opus 1/);
+
+    const json = JSON.parse(runTally(dir, ['--json']));
+    assert.deepEqual(json.ranking.find((person) => person.name === 'Alice').models, {
+      Alice: 1,
+      'Alice Opus': 1,
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
