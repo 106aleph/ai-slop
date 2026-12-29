@@ -41,16 +41,17 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 15 | [Ellipsis](https://github.com/apps/ellipsis-dev) | コードレビュー担当 | 1 | `███` |
 | 16 | [Factory Droid](https://github.com/apps/factory-droid) | 自律実行担当 | 1 | `███` |
 | 17 | [Gemini Code Assist](https://github.com/apps/gemini-code-assist) | マルチモーダル担当 | 1 | `███` |
-| 18 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
-| 19 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
-| 20 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
-| 21 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
-| 22 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
-| 23 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
-| 24 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
-| 25 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
+| 18 | [Greptile](https://github.com/apps/greptile-apps) | 爬虫類レビュアー | 1 | `███` |
+| 19 | [JetBrains AI](https://github.com/apps/jetbrains-ai) | IDE 統合担当 | 1 | `███` |
+| 20 | [Jules](https://github.com/apps/google-labs-jules) | 非同期タスク担当 | 1 | `███` |
+| 21 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
+| 22 | [Kiro](https://github.com/apps/kiro-cli) | 仕様駆動担当 | 1 | `███` |
+| 23 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
+| 24 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 25 | [Sourcegraph Cody](https://github.com/apps/sourcegraph-cody) | コード検索の老兵 | 1 | `███` |
+| 26 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **31**（31 コミットに参加） / 全 **38** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **32**（32 コミットに参加） / 全 **39** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
