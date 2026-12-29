@@ -1,52 +1,64 @@
-# DETAILED_DESIGN.md の API 設計を、実装しないまま正式な仕様にしたもの。
+# サーバーもクライアントもアプリもない API の仕様。
+# `api/v1/` に置いた JSON を、GitHub がそのまま返しています。
 openapi: 3.1.0
 info:
   title: ai-slop API
-  version: 0.0.1
+  version: 1.0.0
   description: |
-    すべてのエンドポイントが 501 Not Implemented を返す設計です。
-    サーバーがないので、501 も返りません。
+    GET だけ動きます。
+    POST したい場合は PR を出してください。DELETE したい場合も PR を出してください。閉じます。
 servers:
-  - url: https://slop.invalid/api/v1
-    description: 本番環境（存在しません）
+  - url: https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1
+    description: 本番環境（サーバーは GitHub のもの）
 paths:
-  /slop:
+  /index:
     get:
-      summary: スロップ一覧を取得しない
+      summary: エンドポイントの一覧
       responses:
-        "501": { $ref: "#/components/responses/NotImplemented" }
-    post:
-      summary: スロップを追加しない
-      description: 追加したい場合は PR を出してください。
-      requestBody:
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/Slop" }
+        "200": { $ref: "#/components/responses/Json" }
+  /health:
+    get:
+      summary: 健康状態（確認していません）
       responses:
-        "501": { $ref: "#/components/responses/NotImplemented" }
-    delete:
-      summary: スロップを削除しない
-      description: この操作だけは、実装しないことが正式に決まっています。
+        "200": { $ref: "#/components/responses/Json" }
+  /slop/{page}:
+    get:
+      summary: スロップ一覧
+      description: 最後のページの次は最初のページです。`hasMore` が false になることはありません。
+      parameters:
+        - name: page
+          in: path
+          required: true
+          schema: { type: integer, enum: [1, 2, 3] }
       responses:
-        "501": { $ref: "#/components/responses/NotImplemented" }
+        "200": { $ref: "#/components/responses/Json" }
+  /excuse:
+    get:
+      summary: 言い訳を無作為に 1 つ返す（毎回同じ）
+      responses:
+        "200": { $ref: "#/components/responses/Json" }
+  /iikanji:
+    get:
+      summary: いい感じかどうか
+      responses:
+        "200": { $ref: "#/components/responses/Json" }
   /contributors:
     get:
-      summary: 軍団一覧を取得しない
-      description: "`npm run tally` をご利用ください。"
+      summary: 軍団一覧（未実装）
+      description: 本文では 501 と言っていますが、HTTP ステータスは 200 です。
       responses:
-        "501": { $ref: "#/components/responses/NotImplemented" }
+        "200": { $ref: "#/components/responses/Json" }
+  /teapot:
+    get:
+      summary: ティーポットかどうか
+      responses:
+        "200": { $ref: "#/components/responses/Json" }
 components:
   responses:
-    NotImplemented:
-      description: 仕様どおりです
+    Json:
+      description: 何が起きても 200 です
       content:
-        application/json:
-          example: { code: SLOP-999, message: たぶんスロップなので無視してください }
-  schemas:
-    Slop:
-      type: object
-      required: [body, appendix]
-      properties:
-        body: { type: string, description: 本体 }
-        appendix: { type: string, description: 本体より長いこと }
-        value: { type: number, const: 0 }
+        text/plain:
+          schema:
+            type: string
+            description: 中身は JSON ですが、Content-Type は text/plain です

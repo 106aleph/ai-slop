@@ -1,0 +1,19 @@
+{
+  "page": 1,
+  "items": [
+    {
+      "title": "自己紹介",
+      "value": 0
+    },
+    {
+      "title": "設計書",
+      "value": 0
+    },
+    {
+      "title": "設計書の設計書",
+      "value": 0
+    }
+  ],
+  "hasMore": true,
+  "next": "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/slop/2"
+}

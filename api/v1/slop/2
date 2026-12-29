@@ -1,0 +1,15 @@
+{
+  "page": 2,
+  "items": [
+    {
+      "title": "付録",
+      "value": 0
+    },
+    {
+      "title": "付録の付録",
+      "value": 0
+    }
+  ],
+  "hasMore": true,
+  "next": "https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/slop/3"
+}
