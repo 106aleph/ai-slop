@@ -1,6 +1,7 @@
 //! 不要な Rust スクリプト。`rustc --edition 2021 junk/slop.rs -o /tmp/slop && /tmp/slop 5 スロップ` で動きます。
 
 use std::env;
+use std::process;
 
 #[derive(Debug, Clone)]
 struct Slop {
@@ -27,17 +28,22 @@ impl Slop {
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
-    let count: usize = args
-        .first()
-        .and_then(|s| s.parse::<usize>().ok())
-        .unwrap_or(3);
+    let count: usize = match args.first() {
+        None => 3,
+        Some(raw) => raw.parse().unwrap_or_else(|_| {
+            eprintln!("COUNT は 0 以上の整数で指定してください: {raw}");
+            process::exit(2);
+        }),
+    };
     let word = args
         .get(1)
         .cloned()
         .unwrap_or_else(|| "スロップ".to_string());
     let slop = Slop::new(word, count);
 
-    println!("{}", slop.render());
+    if slop.count > 0 {
+        println!("{}", slop.render());
+    }
     println!(
         "Rust が所有権を確認しました。スロップ {} 個、{} 文字。",
         slop.count,
