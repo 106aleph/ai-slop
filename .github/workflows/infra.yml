@@ -7,25 +7,23 @@ on:
       - .github/workflows/infra.yml
       - infra/**
       - microvm/**
+      - k8s/**
+      - junk/**
       - compose.yaml
-      - junk/slop.sh
-      - junk/iikanji/**
+      - Dockerfile
   pull_request:
     paths:
       - .github/workflows/infra.yml
       - infra/**
       - microvm/**
+      - k8s/**
+      - junk/**
       - compose.yaml
-      - junk/slop.sh
-      - junk/iikanji/**
+      - Dockerfile
   workflow_dispatch:
 
 permissions:
   contents: read
-
-env:
-  # Kubernetes は CI ワークフローで毎回建てているので、ここでは休ませる
-  TF_VAR_components: "{cluster=false}"
 
 jobs:
   apply:
@@ -43,8 +41,8 @@ jobs:
       - run: tofu init
       - run: tofu validate
       - name: Test
-        run: TF_VAR_components='{}' tofu test
-      - name: 建てる
+        run: tofu test
+      - name: 3 つとも建てる
         run: tofu apply -auto-approve
       - name: もう一度見ても、することがないのを確認する
         run: tofu plan -detailed-exitcode
