@@ -12,7 +12,7 @@ FROM alpine:3.20
 
 LABEL org.opencontainers.image.title="ai-slop-junk" \
       org.opencontainers.image.description="不要なスロップを表示するだけのコンテナ" \
-      org.opencontainers.image.licenses="Unlicense"
+      org.opencontainers.image.licenses="MIT"
 
 RUN apk add --no-cache bash \
     && adduser -D -H slop
