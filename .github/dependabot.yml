@@ -35,6 +35,9 @@ updates:
       docker:
         patterns:
           - "*"
+    ignore:
+      # relay/ の 35 言語は 24.04 でそろえた。上げると、なくなるパッケージがある
+      - dependency-name: ubuntu
   - package-ecosystem: docker-compose
     directories:
       - /
