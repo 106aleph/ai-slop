@@ -1,5 +1,5 @@
 # 0 を足すためだけに、数十言語の処理系を入れる
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     clojure default-jdk-headless elixir emacs-nox erlang-base fp-compiler fp-units-rtl g++ gcc gfortran \
