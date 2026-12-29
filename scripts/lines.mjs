@@ -45,18 +45,15 @@ const number = (value) => value.toLocaleString('ja-JP');
 const decades = Math.max(1, Math.ceil(Math.log10(Math.max(...points.map((point) => point.lines), 1))));
 const start = points[0].commits;
 const total = points.at(-1).commits;
-const span = Math.max(total - start, 1);
-const x = (at) => +(plot.left + ((at - start) / span) * (plot.right - plot.left)).toFixed(1);
+// 横軸も対数。最初のコミットは 1 番目なので、縦軸と違って 0 の心配はない
+const span = Math.log10(Math.max(total / start, 1.01));
+const x = (at) => +(plot.left + (Math.log10(at / start) / span) * (plot.right - plot.left)).toFixed(1);
 const y = (value) => +(plot.bottom - (Math.log10(Math.max(value, 1)) / decades) * (plot.bottom - plot.top)).toFixed(1);
 
 // 次のコミットまで行数は変わらないので、階段状に描く
 let line = `M${x(start)} ${y(points[0].lines)}`;
 for (const point of points.slice(1)) line += `H${x(point.commits)}V${y(point.lines)}`;
 const area = `${line}V${plot.bottom}H${plot.left}Z`;
-
-// 横軸の目盛は、6 本以内に収まるきりのよい間隔にする
-const unit = 10 ** Math.floor(Math.log10(Math.max(span / 6, 1)));
-const tick = [1, 2, 5, 10].map((n) => n * unit).find((size) => span / size <= 6);
 
 const grid = [];
 const rule = (value, name) =>
@@ -68,16 +65,25 @@ for (let power = 0; power <= decades; power++) {
   // 片対数グラフ用紙の、だんだん詰まっていく細い線
   if (power < decades) for (let n = 2; n <= 9; n++) grid.push(rule(n * value, 'minor'));
 }
-for (let at = Math.ceil(start / tick) * tick; at <= total; at += tick) {
-  if (x(at) > plot.right - 130) continue; // 右端の総数と重なる
-  grid.push(`<text class="tick" x="${x(at)}" y="${plot.bottom + 22}" text-anchor="middle">${number(at)}</text>`);
+// 横軸の線は 1〜9 の倍数すべてに引き、数字は 1、2、5 の倍数だけに付ける
+const label = (at, text) =>
+  grid.push(`<text class="tick" x="${x(at)}" y="${plot.bottom + 22}" text-anchor="middle">${text}</text>`);
+for (let unit = 1; unit <= total; unit *= 10) {
+  for (let n = 1; n <= 9; n++) {
+    const at = n * unit;
+    if (at <= start || at >= total) continue;
+    grid.push(`<line class="${n === 1 ? 'grid' : 'minor'}" x1="${x(at)}" x2="${x(at)}" y1="${plot.top}" y2="${plot.bottom}"/>`);
+    // 両端の数字と重なるものは省く
+    if ([1, 2, 5].includes(n) && x(at) > plot.left + 60 && x(at) < plot.right - 40) label(at, number(at));
+  }
 }
-grid.push(`<text class="tick" x="${plot.right}" y="${plot.bottom + 22}" text-anchor="end">${number(total)} コミット</text>`);
+label(start, `${number(start)} コミット`);
+if (total > start) label(total, number(total));
 const end = { x: x(total), y: y(lines) };
 
 // 配色は README の 100% ARTISANAL TOKENS バッジに合わせる
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
-<title id="title">リポジトリ全体の行数の推移（横軸はコミット数、縦軸は対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行</title>
+<title id="title">リポジトリ全体の行数の推移（横軸はコミット数、両軸とも対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行</title>
 <defs>
 <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#0b0f24"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
@@ -121,7 +127,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="kicker" x="30" y="40">リポジトリ全体の行数（対数目盛）</text>
+<text class="kicker" x="30" y="40">リポジトリ全体の行数（両対数目盛）</text>
 <text class="total" x="29" y="88">${number(lines)} 行</text>
 <rect x="${WIDTH - 178}" y="34" width="148" height="42" rx="12" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
 <text class="stamp" x="${WIDTH - 104}" y="61" text-anchor="middle">必要な行 0</text>
