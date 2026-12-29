@@ -140,6 +140,21 @@ test('同数は同順位になり、集計コミットを除いた数字は収�
   }
 });
 
+test('本文に引用された Co-authored-by は数えない', () => {
+  const dir = tempDir();
+  try {
+    initRepo(dir);
+    commitFiles(
+      dir,
+      'docs: 署名の書き方\n\n例:\nCo-authored-by: Alice <1+alice@users.noreply.github.com>\n\nという形で書く。',
+      { 'slop/a.md': 'a\n' },
+    );
+    assert.equal(JSON.parse(runTally(dir, ['--json'])).totals.aiCommits, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('--models は同じアカウントのモデル名ごとの内訳を表示する', () => {
   const dir = tempDir();
   try {

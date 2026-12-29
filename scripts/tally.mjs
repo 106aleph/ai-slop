@@ -148,7 +148,8 @@ if (shallow === 'true') {
   throw new Error('shallow clone では集計できません。git fetch --unshallow してください');
 }
 
-const raw = git(['log', '--format=%B%x00']);
+// 本文中の引用を署名と間違えないよう、末尾のトレーラーだけを読む。
+const raw = git(['log', '--format=%s%n%(trailers:key=Co-authored-by,unfold)%x00']);
 // 集計しただけのコミットは成果物ではないので数えない。
 const commits = raw
   .split('\0')
