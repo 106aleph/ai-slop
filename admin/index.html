@@ -327,7 +327,16 @@ $('login').addEventListener('submit', (event) => {
   event.preventDefault();
   user = $('name').value.trim();
   if (!user) return;
-  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  const CODE_MAX = 1000000;
+  const UINT32_RANGE = 0x100000000; // 2^32
+  const limit = Math.floor(UINT32_RANGE / CODE_MAX) * CODE_MAX;
+  const random32 = new Uint32Array(1);
+  let value;
+  do {
+    crypto.getRandomValues(random32);
+    value = random32[0];
+  } while (value >= limit);
+  const code = String(value % CODE_MAX).padStart(6, '0');
   pending = { code, attempts: 0 };
   $('sent').textContent = `${user}さんですね。信じます。念のため、確認コードをこの画面に送りました。`;
   $('code-shown').textContent = code;
