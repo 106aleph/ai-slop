@@ -43,8 +43,9 @@ GitHub のコントリビューター欄は、コミットの `Co-authored-by:` 
 | 17 | [Kimi Agent](https://github.com/kimi-agent-bot) | 長文コンテキスト担当 | 1 | `███` |
 | 18 | [OpenCode](https://github.com/apps/opencode-agent) | 実行環境 / 黒子担当 | 1 | `███` |
 | 19 | [OpenHands](https://github.com/openhands-agent) | AI ソフトウェアエンジニア | 1 | `███` |
+| 20 | [Windsurf](https://github.com/apps/windsurf-bot) | フロー状態担当 | 1 | `███` |
 
-> 🤖 AI 延べコミット: **25**（25 コミットに参加） / 全 **32** コミット（人間の単独コミット: 7）
+> 🤖 AI 延べコミット: **26**（26 コミットに参加） / 全 **33** コミット（人間の単独コミット: 7）
 >
 > ※集計コミット自身は数えない（観測問題）
 >
