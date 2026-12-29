@@ -1,0 +1,12 @@
+# 不要なもののうち、さらに不要なもの
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+
+# junk/ を手元でビルドしたときの成果物
+/slop-go
+/slop-rust
+/junk/slop
+/junk/slop-go
+/junk/slop-rust
