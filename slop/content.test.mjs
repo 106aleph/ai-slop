@@ -95,6 +95,10 @@ test('Python の junk スクリプトが動作する', () => {
   const custom = JSON.parse(
     execFileSync('python3', ['junk/slop.py', '--json', 'AI スロップ'], { cwd: ROOT, encoding: 'utf8' }),
   );
+  const unrelated = JSON.parse(
+    execFileSync('python3', ['junk/slop.py', '--json', 'EMAIL'], { cwd: ROOT, encoding: 'utf8' }),
+  );
+  assert.equal(unrelated.score, 0);
   assert.equal(custom.score, 3);
   assert.equal(custom.verdict, 'ちょっとしたスロップです');
 });

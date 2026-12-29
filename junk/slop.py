@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 
 KEYWORDS = {
     "AI": 1,
@@ -19,7 +20,13 @@ DEFAULT_TEXT = "AI が書いたスロップです。念のため TODO を残し�
 
 
 def count_keywords(text: str) -> dict[str, int]:
-    return {word: text.count(word) for word in KEYWORDS if text.count(word)}
+    counts = {}
+    for word in KEYWORDS:
+        # 英字のキーワードは単語単位で数える（EMAIL の中の AI は数えない）
+        pattern = rf"(?<![A-Za-z]){word}(?![A-Za-z])" if word.isascii() else word
+        if found := len(re.findall(pattern, text)):
+            counts[word] = found
+    return counts
 
 
 def slop_index(counts: dict[str, int]) -> int:
