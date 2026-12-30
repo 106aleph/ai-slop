@@ -15,6 +15,7 @@
 - 監視盤の「いい感じ」を、本物の PostgreSQL につなぎました（#221）
 - 監視盤の「言い訳」を、本物の在庫につなぎました（#223）
 - DeepSeek V4.1 Flash による、11 回目のデプロイの記録（#229）。Kubernetes は、前回と別の理由で建ちませんでした
+- 監視盤を触れる形でデプロイする手順書 `docs/ADMIN_PANEL_DEPLOY.md`（#232）。4ster1sk さんと Muse によるものです。`admin/server.mjs` を公開しないよう、注意も足しました（#234）
 
 ### Changed
 
