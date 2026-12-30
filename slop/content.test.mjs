@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from '../scripts/public-panel.mjs';
 
 const SLOP_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SLOP_DIR, '..');
@@ -271,6 +272,16 @@ test('管理画面は 1 ファイルで完結し、スクリプトの文法が�
   assert.doesNotThrow(() => new Script(script));
   for (const [, id] of script.matchAll(/\$\('([\w-]+)'\)/g)) {
     assert.ok(html.includes(`id="${id}"`), `#${id} がある`);
+  }
+});
+
+test('公開版の監視盤は最新で、localhost へのリンクがない', () => {
+  const page = read('docs/admin.html');
+  assert.ok(page === build(), 'node scripts/public-panel.mjs で docs/admin.html を作り直してください');
+  assert.doesNotMatch(page, /https?:\/\/localhost/);
+  for (const [, script] of page.matchAll(/<script>([^]*?)<\/script>/gi)) {
+    assert.doesNotThrow(() => new Script(script));
+    for (const [, id] of script.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(page.includes(`id="${id}"`), `#${id} がある`);
   }
 });
 

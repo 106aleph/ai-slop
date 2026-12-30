@@ -17,6 +17,7 @@
 - DeepSeek V4.1 Flash による、11 回目のデプロイの記録（#229）。Kubernetes は、前回と別の理由で建ちませんでした
 - 監視盤を触れる形でデプロイする手順書 `docs/ADMIN_PANEL_DEPLOY.md`（#232）。4ster1sk さんと Muse によるものです。`admin/server.mjs` を公開しないよう、注意も足しました（#234）
 - 9 回目のデプロイで Muse がしたことの記録（#236）。#232 で手順がわかりました
+- 監視盤の公開版 <https://106aleph.github.io/ai-slop/admin.html>（#238）。スイッチは偽物で、ほかの画面 9 件は再現です
 
 ### Changed
 

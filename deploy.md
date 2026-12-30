@@ -18,7 +18,7 @@
 | Kubernetes | `bash k8s/run.sh` | 7 章 |
 | 手元に建つもの全部 | `tofu -chdir=infra apply` | 8 章 |
 | 画面だけ全部 | `bash admin/open.sh` | [auth/](auth/README.md) |
-| 管理画面（触れる形） | 静的ホスティングに置く | [docs/ADMIN_PANEL_DEPLOY.md](docs/ADMIN_PANEL_DEPLOY.md) |
+| 管理画面（触れる形） | `main` に入れる。<https://106aleph.github.io/ai-slop/admin.html> に出る | [docs/ADMIN_PANEL_DEPLOY.md](docs/ADMIN_PANEL_DEPLOY.md) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。

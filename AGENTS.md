@@ -61,7 +61,7 @@
 - `scripts/`: 集計（`tally.mjs`）と、README の行数グラフ（`lines.mjs`）と CI の図（`ci-figure.mjs`）と、そのテスト。
 - `api/`: サーバーのない API。置いた JSON を GitHub が返します。
 - `auth/`: 守るもののない認証。
-- `admin/`: 監視盤と、それを本物につなぐ `server.mjs` と、本物の画面を全部開く `open.sh`。
+- `admin/`: 監視盤と、それを本物につなぐ `server.mjs` と、本物の画面を全部開く `open.sh`。`index.html` か `replica.html` を直したら、`node scripts/public-panel.mjs` で公開版を作り直す。
 - `ledger/`: 無駄に追加した行を管理する Django の台帳。
 - `grafana/`: 「いい感じ」を監視するダッシュボードの設定。
 - `k8s/`: Docker の中の Kubernetes。CI のテストもこの中で動きます。

@@ -23,6 +23,10 @@
 つまり「守るものがない部分はそのまま公開し、守るべきものがある部分は
 localhost に閉じたままにする」という、原本の設計どおりの切り分けです。
 
+実物は <https://106aleph.github.io/ai-slop/admin.html> にあります。方法 B です。
+`docs/admin.html` は、`node scripts/public-panel.mjs` が `admin/index.html` と `admin/replica.html` から作ります。
+自分のところに置く場合は、このファイルを 1 つ置くだけで済みます。
+
 この文書の「スイッチはどこにもつながっていない」は、`admin/index.html` を
 そのまま開いたり、静的ホスティングに置いたりしたときの話です。
 手元で `node admin/server.mjs` を動かして開くと、スイッチは本物になり、Docker を動かします。
