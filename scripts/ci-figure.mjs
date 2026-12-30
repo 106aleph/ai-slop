@@ -184,12 +184,19 @@ function route(points) {
   return `${d}L${points.at(-1).x} ${points.at(-1).y}`;
 }
 const heads = new Set();
+const CHAIN = '18 4 2 4'; // 一点鎖線
 function drawWire(points, edge) {
   const color = edge.color ?? '#c9d1d9';
-  const dash = { dashed: ' stroke-dasharray="7 4"', dotted: ' stroke-dasharray="2 4"' }[edge.style] ?? '';
+  // 破線は短く、一点鎖線は長くして、線の途中だけを見ても区別できるようにする
+  const dash = edge.style === 'dashed' ? ' stroke-dasharray="7 4"' : '';
+  const ring = `url(#o${color.slice(1)})`;
   // check を付けた線は、先を矢印ではなく ✕ か ✓ にする
   const head = edge.dir === 'none' ? '' : ` marker-end="url(#${{ まだ: 'yet', 済み: 'done' }[edge.check] ?? `h${color.slice(1)}`})"`;
   heads.add(color);
+  if (edge.borrow) {
+    wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="1.3" stroke-dasharray="${CHAIN}" marker-start="${ring}" marker-end="${ring}"/>`);
+    return;
+  }
   wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
 }
 
@@ -277,13 +284,13 @@ const LEGEND_SCALE = 1.8;
 const rows = Map.groupBy([...boxes.values()].map(({ object }) => object).filter((object) => inside(object._gvid, legend)), (object) => object.row);
 const CHECK = '<circle cx="7" cy="7" r="7" fill="#ffffff"/><path d="M3.6 7.2L6.1 9.7L10.4 4.6" fill="none" stroke="#0d1117" stroke-width="2"/>';
 const samples = {
-  color: (x, y, color) => `<path d="M${x} ${y}h34" stroke="${color}" stroke-width="3"/>`,
-  thick: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="3"/>`,
-  thin: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/>`,
-  dashed: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/>`,
-  dotted: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="2 4"/>`,
-  yet: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>`,
-  done: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/><g transform="translate(${x + 24} ${y - 7})">${CHECK}</g>`,
+  color: (x, y, color) => `<path d="M${x} ${y}h48" stroke="${color}" stroke-width="3"/>`,
+  thick: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="3"/>`,
+  thin: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.3"/>`,
+  dashed: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/>`,
+  borrow: (x, y) => `<path d="M${x + 4} ${y}h42" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="${CHAIN}"/>${[4, 46].map((dx) => `<circle cx="${x + dx}" cy="${y}" r="4" fill="#0d1117" stroke="#ffffff" stroke-width="1.6"/>`).join('')}`,
+  yet: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>`,
+  done: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.3"/><g transform="translate(${x + 38} ${y - 7})">${CHECK}</g>`,
   box: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
   dashedbox: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="6 4"/>`,
   diamond: (x, y) => `<path d="M${x} ${y}l17 -10l17 10l-17 10Z" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
@@ -296,8 +303,8 @@ for (const [row, items] of rows) {
   let x = 104;
   for (const object of items) {
     legendItems.push(samples[object.sample](x, y, object.fontcolor));
-    legendItems.push(text(x + 44, y + 5, object.label, { size: 15, color: object.fontcolor, anchor: 'start' }));
-    x += 72 + measure(object.label, 15);
+    legendItems.push(text(x + 58, y + 5, object.label, { size: 15, color: object.fontcolor, anchor: 'start' }));
+    x += 86 + measure(object.label, 15);
   }
   legendWidth = Math.max(legendWidth, x);
   y += 34;
@@ -311,7 +318,7 @@ const height = Math.ceil(layout.height + TOP);
 writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">
 <title id="title">CI の処理フロー（全部）</title>
 <defs>
-${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker>`).join('\n')}
+${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker><marker id="o${color.slice(1)}" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#0d1117" stroke="${color}" stroke-width="1.8"/></marker>`).join('\n')}
 <marker id="yet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="#ffffff" stroke-width="2"/></marker>
 <marker id="done" viewBox="0 0 14 14" refX="7" refY="14" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse">${CHECK}</marker>
 </defs>
