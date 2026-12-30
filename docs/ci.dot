@@ -87,8 +87,13 @@ digraph ci {
   subgraph cluster_changed {
     label="関係するところを変えたときだけ"; style="rounded,filled"; color="#ffa657"; fillcolor="#2b1c0e"; fontcolor="#ffa657"; node [color="#ffa657", fillcolor="#0d1117"]; edge [color="#ffa657"]
     subgraph cluster_screens { label="Screens"; color="#ffa657"; fillcolor="#402a14"
-      s1 [label="admin/open.sh", desc="DB、台帳、Grafana、Kubernetes などを\n全部起動する"]; s2 [label="画面が開くか", desc="8 つの画面に順番に\nアクセスする"]; s3 [label="Job が見えるか", desc="Headlamp 経由で数えて\n12 個あるか"]; s4 [label="Grafana で見えるか", desc="「いい感じ」の履歴を\n問い合わせる"]; s5 [label="見る以外は断るか", desc="ファイルの読み取り、削除、\nほかの表の参照を試みて断られる"]; s6 [label="台帳は必要な行を断るか", desc="ファイルと一致するか比べ、\n「必要な行」の登録を試みて断られる"]; s7 [label="全部閉じる", desc="コンテナを全部止める"]
-      s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 }
+      s1 [label="admin/open.sh", desc="画面をいろいろ開けるようにする"]; s2 [label="画面が開くか", desc="8 つの画面に順番に\nアクセスする"]; s3 [label="Job が見えるか", desc="Headlamp 経由で数えて\n12 個あるか"]; s4 [label="Grafana で見えるか", desc="「いい感じ」の履歴を\n問い合わせる"]; s5 [label="見る以外は断るか", desc="ファイルの読み取り、削除、\nほかの表の参照を試みて断られる"]; s6 [label="台帳は必要な行を断るか", desc="ファイルと一致するか比べ、\n「必要な行」の登録を試みて断られる"]; s7 [label="全部閉じる", desc="コンテナを全部止める"]
+      subgraph cluster_open { label="open.sh の動作"; color="#ffa657"; fillcolor="#5a3a1a"
+        o1 [label="PostgreSQL を起動", desc="返事をするまで待つ"]; o2 [label="表を用意", desc="ついでに「管理画面」を\nいい感じにする"]
+        o3 [label="画面を 7 つ起動", desc="台帳、Adminer、Grafana、Prometheus、\nRabbitMQ、SeaweedFS、Mailpit"]; o4 [label="k8s/run.sh", desc="CI と同じクラスターを建てる"]
+        o5 [label="OpenTofu で建てた物がある？", shape=diamond]; o6 [label="infra.html を作る", desc="建てた物の一覧を画面にする"]; o7 [label="URL を全部表示", desc="開けるようになりました"]
+        o1 -> o2 -> o3 -> o4 -> o5; o5 -> o6 [label="はい"]; o5 -> o7 [label="いいえ"]; o6 -> o7 }
+      s1 -> o1; o7 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 }
     subgraph cluster_infra { label="Infra"; color="#ffa657"; fillcolor="#402a14"
       i1 [label="fmt / init / validate / test", desc="書式、準備、文法、模擬試験"]; i2 [label="tofu apply", desc="下の 3 つを宣言どおりに建てる"]; i3 [label="PostgreSQL", desc="「いい感じ」の DB"]; i4 [label="Kubernetes", desc="CI と同じクラスター"]; i5 [label="MicroVM", desc="建った時点で、もういない"]; i6 [label="することがないのを確認", desc="もう一度計画して、差がないか"]; i7 [label="画面にする", desc="状態を HTML にして、\n3 つの生死を確かめる"]; i8 [label="全部消す", desc="tofu destroy"]
       i1 -> i2 -> {i3 i4 i5} -> i6 -> i7 -> i8 }
@@ -243,6 +248,39 @@ digraph ci {
     h1 -> h2 -> h3; h3 -> h4 [label="はい"]; h3 -> h1 [label="3 回間違えた", style=dashed, constraint=false]
     h4 -> {h5 h6} -> h7 }
 
+  // 操作盤。ボタンを押したあと、何が起きるか
+  subgraph cluster_panel { label="スロップ中央監視盤（admin/index.html。スイッチはどこにもつながっていない）"; style="rounded,filled"; color="#e0b088"; fillcolor="#2a2118"; fontcolor="#e0b088"; node [color="#e0b088", fillcolor="#0d1117"]; edge [color="#e0b088"]
+    subgraph cluster_gate { label="入室"; color="#e0b088"; fillcolor="#3d3022"
+      y1 [label="お名前を入れる", desc="パスワードは聞かずに、信じる"]; y2 [label="確認コードを出す", desc="6 桁の乱数を、\n聞いた本人の画面に出す"]
+      y3 [label="コードは合っている？", shape=diamond]; y4 [label="盤が開く", desc="15 分だけ、ご本人になる"]; y5 [label="退室", desc="ログアウトするか、\n15 分たつと追い出される"]
+      y1 -> y2 -> y3; y3 -> y4 [label="はい"]; y3 -> y2 [label="2 回までやり直し", style=dashed, constraint=false]; y3 -> y1 [label="3 回間違えた", style=dashed, constraint=false] }
+    subgraph cluster_units { label="設備 6 台"; color="#e0b088"; fillcolor="#3d3022"
+      y10 [label="スイッチを切り替える", desc="API、コンテナ配布、Kubernetes、\nMicroVM、PostgreSQL、門番"]; y11 [label="ランプが変わる", desc="運転は赤、停止は緑。\n変わるのは画面の中だけ"]
+      y12 [label="1.5 秒待つ"]; y13 [label="MicroVM？", shape=diamond]; y14 [label="自動復帰", desc="不要なものは止められない"]; y15 [label="役目を終えて消滅", desc="起動しても、すぐいなくなる"]
+      y10 -> y11 -> y12 -> y13; y13 -> y14 [label="いいえ"]; y13 -> y15 [label="はい"] }
+    subgraph cluster_links { label="ほかの画面（本物）"; color="#e0b088"; fillcolor="#3d3022"
+      y20 [label="開いているか確認する", desc="8 つの画面に同時に聞き、\n4 秒だけ返事を待つ"]; y21 [label="返事がある？", shape=diamond]; y22 [label="開けます", desc="押すと本物の画面が開く"]; y23 [label="閉じています", desc="open.sh を動かしていない"]
+      y20 -> y21; y21 -> y22 [label="はい"]; y21 -> y23 [label="いいえ"] }
+    subgraph cluster_good { label="いい感じ"; color="#e0b088"; fillcolor="#3d3022"
+      y30 [label="いい感じにする", desc="前にいい感じだったものは、\nここで終わる"]; y31 [label="15:00 から数える", desc="1 秒ずつ減る"]; y32 [label="いい感じが切れる", desc="何も起きない"]
+      y30 -> y31 -> y32 }
+    subgraph cluster_excuse { label="言い訳"; color="#e0b088"; fillcolor="#3d3022"
+      y40 [label="1 つ使う"]; y41 [label="在庫がある？", shape=diamond]; y42 [label="言い訳が出る", desc="くじで選び、在庫が 1 つ減る"]; y43 [label="在庫切れ", desc="在庫がないことを\n言い訳にする"]; y44 [label="入荷する", desc="全品 3 個ずつ増える"]
+      y40 -> y41; y41 -> y42 [label="はい"]; y41 -> y43 [label="いいえ"]; y43 -> y44 [style=dashed] }
+    subgraph cluster_amount { label="スロップの量"; color="#e0b088"; fillcolor="#3d3022"
+      y50 [label="つまみを動かす"]; y51 [label="増やした？", shape=diamond]; y52 [label="増える", desc="目盛りは「多い」から\n「とても多い」まで"]; y53 [label="元の位置に戻る", desc="減らすことはできない"]
+      y50 -> y51; y51 -> y52 [label="はい"]; y51 -> y53 [label="いいえ"] }
+    subgraph cluster_wipe { label="全部消す"; color="#e0b088"; fillcolor="#3d3022"
+      y60 [label="カバーを開ける"]; y61 [label="押す？", shape=diamond]; y62 [label="403 で断られる", desc="何も消えず、\nカバーが勝手に閉じる"]; y63 [label="思いとどまる", desc="カバーを閉じる"]
+      y60 -> y61; y61 -> y62 [label="はい"]; y61 -> y63 [label="いいえ"] }
+    subgraph cluster_meters { label="計器（本物）"; color="#e0b088"; fillcolor="#3d3022"
+      y70 [label="GitHub に聞く", desc="最新リリースと、開いている\nIssue と PR の数を表示する"]; y71 [label="API の生死を見る", desc="返事がなければ、\nAPI のランプを停止にする"] }
+    y80 [label="操作記録", desc="何をしても、時刻を付けて残す。\n再読み込みすると全部忘れる"]
+    y4 -> {y10 y20 y30 y40 y50 y60 y70 y71 y5}
+    {y5 y14 y15 y22 y32 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
+    y5 -> y1 [constraint=false]
+  }
+
   // CI の外で起きたこと。確かめた人間がいないので、報告のとおりに書く
   subgraph cluster_deploy { label="CI の外（報告）"; style="rounded,filled"; color="#e6edf3"; fillcolor="#22272e"; fontcolor="#e6edf3"; node [color="#e6edf3", fillcolor="#0d1117"]; edge [color="#e6edf3"]
     x1 [label="Muse がデプロイ", desc="AI。1 回デプロイした"]; x2 [label="Muse が動作確認", desc="デプロイした本人が確かめた"]; x3 [label="人間が動作確認", desc="まだ 0 回", style="dashed"]
@@ -268,13 +306,17 @@ digraph ci {
   release -> k0 [color="#d2a8ff", penwidth=2]
   // 使い回し
   edge [color="#ffffff"]
-  s1 -> ci0 [label="k8s/run.sh", style=dotted, constraint=false]
+  o4 -> ci0 [label="k8s/run.sh", style=dotted, constraint=false]
   i4 -> ci0 [label="k8s/run.sh", style=dotted, constraint=false]
   i5 -> v0 [style=dotted, constraint=false]
+  human -> y1 [label="「管理画面見たい」"]
+  y71 -> a1 [style=dotted, constraint=false]
+  y22 -> {headlamp dl dn dd dm dq do de} [style=dotted, constraint=false]
   j1 -> h1 [label="試験する", style=dotted]
   // Docker の部品を起動する
   edge [color="#9ea7ff"]
-  s1 -> {db dl dn dd dm dq do de} [style=dashed]
+  o1 -> db [style=dashed]
+  o3 -> {dl dn dd dm dq do de} [style=dashed]
   c3 -> db
   i3 -> db [style=dashed]
   // 結果

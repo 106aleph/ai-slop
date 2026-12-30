@@ -184,6 +184,14 @@ test('CI の図に、すべての Compose の部品とその説明が載って�
   }
 });
 
+test('CI の図に、監視盤のすべての区画が載っている', () => {
+  const figure = read('docs/ci.svg');
+  const panel = read('admin/index.html').split('id="panel"')[1];
+  for (const [, title] of panel.matchAll(/<h2 class="plate"[^>]*>(?:<label[^>]*>)?([^<]+)/g)) {
+    assert.match(figure, new RegExp(`>${title}(（本物）)?<`), `docs/ci.svg に監視盤の「${title}」がない`);
+  }
+});
+
 test('CI の図に、すべての API とその説明が載っている', () => {
   const source = read('docs/ci.dot');
   const figure = read('docs/ci.svg');
