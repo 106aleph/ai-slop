@@ -2,6 +2,7 @@
 // 監視盤の制御サーバーを起動して、スイッチが本当に効くか確かめる。CI 用。Docker がいる。
 
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
@@ -85,6 +86,19 @@ await order('on', 'Kubernetes');
 check((await state('ai-slop-k8s/cluster')) === 'running', 'Kubernetes が動いている');
 await order('off', 'Kubernetes');
 check((await state('ai-slop-k8s/cluster')) === undefined, 'Kubernetes が消えた');
+
+// ほかの画面。一覧は監視盤に書いてあるものを使う
+const page = readFileSync(new URL('index.html', import.meta.url), 'utf8');
+const screens = page.match(/http:\/\/localhost:\d{4,5}\/[^']*/g);
+const opened = (address) => fetch(address, { signal: AbortSignal.timeout(4000) }).then(() => true, () => false);
+await order('screens-on', '全部');
+for (const address of screens) {
+  let ok = false;
+  for (let i = 0; i < 30 && !(ok = await opened(address)); i += 1) await sleep(2000);
+  check(ok, `開けます: ${address}`);
+}
+await order('screens-off', '全部');
+for (const address of screens) check(!(await opened(address)), `閉じています: ${address}`);
 
 console.log('スイッチは本物です。');
 process.exit(0);

@@ -46,6 +46,7 @@ const part = (verb, command) => (target) => {
   const found = PARTS.get(target);
   return found && { name: `${found.name}を${verb}`, steps: [compose('-f', found.file, ...command(found))] };
 };
+const whole = (name, ...steps) => (target) => target === '全部' && { name, steps };
 const project = (verb, ...command) => (target) => Object.hasOwn(FILES, target) && { name: `${FILES[target]} の部品を全部${verb}`, steps: [compose('-f', FILES[target], ...command)] };
 
 // 操作の名前 → 記録に残す名前と、実行するコマンドの列。知らない相手なら何も返さない
@@ -57,6 +58,8 @@ const ACTIONS = {
   'part-log': part('確認', ({ name }) => ['logs', '--no-color', '--tail', '40', name]),
   'project-on': project('起動', 'up', '-d'),
   'project-off': project('停止', 'down'),
+  'screens-on': whole('ほかの画面を起動', ['bash', 'admin/open.sh']),
+  'screens-off': whole('ほかの画面を停止', ['bash', 'admin/open.sh', 'down']),
 };
 
 /** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。終了コードを返す。 */
@@ -97,7 +100,7 @@ export function createPanel({ key, port, run = execute }) {
     const plan = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target) : undefined;
     if (!plan) return [404, { error: 'そのスイッチはありません' }];
     if (job?.running) return [409, { error: `${job.name}の途中です。1 つずつお願いします` }];
-    const current = { id: (job?.id ?? 0) + 1, name: plan.name, running: true, ok: null, lines: [] };
+    const current = { id: (job?.id ?? 0) + 1, action, name: plan.name, running: true, ok: null, lines: [] };
     job = current;
     const onLine = (line) => {
       // 色や進捗表示の制御文字は、記録紙に印刷できない
