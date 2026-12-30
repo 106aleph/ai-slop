@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+// CI の図（docs/ci.svg）を docs/ci.dot から作り直す。
+// 使い方: npm install --no-save elkjs && node scripts/ci-figure.mjs && rm -r node_modules（Graphviz の dot コマンドもいる）
+//
+// Graphviz の配線は、近くを通る線を束ねて重ねてしまう。そこで Graphviz には .dot を読ませるだけにして、
+// 配置と配線は ELK に任せる。線 1 本ごとに出入り口と通り道が別なので、線どうしは交差しても重ならない。
+
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const { default: ELK } = await import('elkjs/lib/elk.bundled.js');
+const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
+const graph = JSON.parse(execFileSync('dot', ['-Tdot_json', path('docs/ci.dot')], { encoding: 'utf8', maxBuffer: 1024 ** 3 }));
+
+const PER_ROW = 5; // Relay の走者を 1 段に並べる人数
+const lines = (text) => (text ? text.split('\\n') : []);
+// 全角は 1 文字分、半角はその 6 割ほどの幅とみなす（どのフォントでもはみ出さないよう、少し広め）
+const measure = (text, size) => [...text].reduce((sum, char) => sum + (char.charCodeAt(0) < 0x2000 ? 0.62 : 1.02), 0) * size;
+const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const objects = graph.objects.map((object) => ({ ...object, edgesOut: [] }));
+const clusters = objects.filter((object) => object.name.startsWith('cluster_'));
+const parentOf = new Map(); // 部品 → いちばん内側の枠
+const depth = (cluster) => (parentOf.has(cluster._gvid) ? 1 + depth(objects[parentOf.get(cluster._gvid)]) : 0);
+for (const cluster of clusters) for (const child of cluster.subgraphs ?? []) if (objects[child].name.startsWith('cluster_')) parentOf.set(child, cluster._gvid);
+for (const cluster of [...clusters].sort((a, b) => depth(a) - depth(b))) for (const node of cluster.nodes ?? []) parentOf.set(node, cluster._gvid);
+
+const boxes = new Map();
+for (const object of objects.filter((item) => !item.name.startsWith('cluster_') && item.label !== undefined && item.nodes === undefined)) {
+  const size = Number(object.fontsize ?? 13);
+  const name = lines(object.label === '\\N' ? object.name : object.label);
+  const desc = lines(object.desc);
+  const wide = Math.max(...name.map((row) => measure(row, size)), ...desc.map((row) => measure(row, 11)));
+  const diamond = object.shape === 'diamond';
+  boxes.set(object._gvid, {
+    object, name, desc, size, diamond,
+    width: Math.ceil(wide + (diamond ? 90 : 24)),
+    height: Math.ceil(name.length * (size + 3) + desc.length * 14 + (diamond ? 34 : 14)),
+  });
+}
+
+const cluster = (name) => clusters.find((item) => item.name === `cluster_${name}`);
+const legend = cluster('legend');
+const runners = cluster('runners');
+const inside = (id, group) => parentOf.get(id) === group._gvid;
+
+// 走者は折り返しながら並べる。隣としか線がつながらないので、中の配線は自分で引く
+const track = [...boxes.keys()].filter((id) => inside(id, runners));
+const cell = {
+  width: Math.max(...track.map((id) => boxes.get(id).width)) + 34,
+  height: Math.max(...track.map((id) => boxes.get(id).height)) + 30,
+};
+const seat = (index) => {
+  const row = Math.floor(index / PER_ROW);
+  const column = row % 2 ? PER_ROW - 1 - (index % PER_ROW) : index % PER_ROW;
+  return { row, column };
+};
+const runnersSize = { width: cell.width * PER_ROW + 20, height: cell.height * Math.ceil(track.length / PER_ROW) + 44 };
+
+const edges = graph.edges.filter((edge) => {
+  if (edge.style === 'invis') return false;
+  return ![edge.tail, edge.head].some((id) => inside(id, legend)) && !(inside(edge.tail, runners) && inside(edge.head, runners));
+});
+const holder = (id) => (inside(id, runners) ? runners._gvid : id);
+
+const ports = new Map();
+const port = (id, side, key) => {
+  if (!ports.has(id)) ports.set(id, []);
+  ports.get(id).push({ id: key, width: 0, height: 0, layoutOptions: { 'elk.port.side': side } });
+  return key;
+};
+const elkEdges = edges.map((edge) => {
+  const back = edge.constraint === 'false';
+  const loop = edge.tail === edge.head;
+  return {
+    id: `e${edge._gvid}`,
+    sources: [port(holder(edge.tail), loop ? 'EAST' : 'SOUTH', `e${edge._gvid}s`)],
+    targets: [port(holder(edge.head), loop ? 'EAST' : 'NORTH', `e${edge._gvid}t`)],
+    labels: edge.label ? [{ text: edge.label, width: measure(edge.label, 12) + 8, height: 18 }] : [],
+    layoutOptions: { 'elk.layered.priority.direction': back ? '0' : '20', 'elk.layered.priority.straightness': back ? '0' : '5' },
+  };
+});
+
+const nodeOptions = {
+  'elk.portConstraints': 'FIXED_SIDE',
+  'elk.nodeSize.constraints': 'PORTS MINIMUM_SIZE',
+  'elk.spacing.portPort': '12',
+};
+const build = (parent) => [
+  ...clusters
+    .filter((item) => item !== legend && parentOf.get(item._gvid) === parent)
+    .map((item) => {
+      if (item === runners) {
+        return {
+          id: `n${item._gvid}`, ...runnersSize, ports: ports.get(item._gvid),
+          layoutOptions: { ...nodeOptions, 'elk.nodeSize.minimum': `(${runnersSize.width},${runnersSize.height})` },
+        };
+      }
+      return { id: `n${item._gvid}`, children: build(item._gvid), layoutOptions: { 'elk.padding': '[top=40,left=18,bottom=18,right=18]' } };
+    }),
+  ...[...boxes]
+    .filter(([id]) => parentOf.get(id) === parent)
+    .map(([id, box]) => ({
+      id: `n${id}`, width: box.width, height: box.height, ports: ports.get(id) ?? [],
+      layoutOptions: { ...nodeOptions, 'elk.nodeSize.minimum': `(${box.width},${box.height})` },
+    })),
+];
+
+const layout = await new ELK().layout({
+  id: 'root',
+  layoutOptions: {
+    'elk.algorithm': 'layered',
+    'elk.direction': 'DOWN',
+    'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+    'elk.edgeRouting': 'ORTHOGONAL',
+    'elk.json.shapeCoords': 'ROOT',
+    'elk.json.edgeCoords': 'ROOT',
+    'elk.layered.spacing.edgeEdgeBetweenLayers': '12',
+    'elk.layered.spacing.edgeNodeBetweenLayers': '16',
+    'elk.layered.spacing.nodeNodeBetweenLayers': '30',
+    'elk.spacing.edgeEdge': '12',
+    'elk.spacing.edgeNode': '16',
+    'elk.spacing.nodeNode': '22',
+    'elk.spacing.edgeLabel': '4',
+    'elk.layered.thoroughness': '40',
+    'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+    'elk.padding': '[top=30,left=30,bottom=30,right=30]',
+  },
+  children: build(undefined),
+  edges: elkEdges,
+});
+
+const place = new Map();
+const walk = (node) => {
+  place.set(node.id, node);
+  (node.children ?? []).forEach(walk);
+};
+walk(layout);
+
+const frames = [];
+const wires = [];
+const shapes = [];
+const texts = [];
+const text = (x, y, body, { size, color = '#ffffff', bold = false, anchor = 'middle' }) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}"${bold ? ' font-weight="700"' : ''}>${escape(body)}</text>`;
+
+function drawBox(id, x, y, width, height) {
+  const { object, name, desc, size, diamond } = boxes.get(id);
+  const paint = `fill="${object.fillcolor ?? '#21262d'}" stroke="${object.color ?? '#8b949e'}" stroke-width="${object.penwidth ?? 1.2}"`;
+  shapes.push(diamond
+    ? `<path d="M${x} ${y + height / 2}L${x + width / 2} ${y}L${x + width} ${y + height / 2}L${x + width / 2} ${y + height}Z" ${paint}/>`
+    : `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="9" ${paint}/>`);
+  let line = y + (height - name.length * (size + 3) - desc.length * 14) / 2;
+  for (const row of name) texts.push(text(x + width / 2, (line += size + 3) - 3, row, { size, bold: true }));
+  for (const row of desc) texts.push(text(x + width / 2, (line += 14) - 2, row, { size: 11, color: '#d0d7de' }));
+}
+
+// 線の角を少しだけ丸める
+function route(points) {
+  let d = `M${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, b, c] = [points[i - 1], points[i], points[i + 1]];
+    const r = Math.min(5, Math.hypot(b.x - a.x, b.y - a.y) / 2, Math.hypot(c.x - b.x, c.y - b.y) / 2);
+    const toward = (p) => {
+      const far = Math.hypot(p.x - b.x, p.y - b.y) || 1;
+      return `${+(b.x + ((p.x - b.x) / far) * r).toFixed(1)} ${+(b.y + ((p.y - b.y) / far) * r).toFixed(1)}`;
+    };
+    d += `L${toward(a)}Q${b.x} ${b.y} ${toward(c)}`;
+  }
+  return `${d}L${points.at(-1).x} ${points.at(-1).y}`;
+}
+const heads = new Set();
+function drawWire(points, edge) {
+  const color = edge.color ?? '#c9d1d9';
+  const dash = { dashed: ' stroke-dasharray="7 4"', dotted: ' stroke-dasharray="2 4"' }[edge.style] ?? '';
+  const head = edge.dir === 'none' ? '' : ` marker-end="url(#h${color.slice(1)})"`;
+  heads.add(color);
+  wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
+}
+
+for (const item of clusters.filter((one) => one !== legend).sort((a, b) => depth(a) - depth(b))) {
+  const { x, y, width, height } = place.get(`n${item._gvid}`);
+  frames.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="12" fill="${item.fillcolor}" stroke="${item.color}"/>`);
+  // 見出しの上を線が通ることがあるので、地の色を敷いて読めるようにする
+  texts.push(`<rect x="${x + 9}" y="${y + 7}" width="${Math.ceil(measure(item.label, 17)) + 10}" height="24" rx="4" fill="${item.fillcolor}"/>`);
+  texts.push(text(x + 14, y + 25, item.label, { size: 17, color: item.fontcolor ?? '#ffffff', bold: true, anchor: 'start' }));
+}
+for (const [id, box] of boxes) {
+  const spot = place.get(`n${id}`);
+  if (spot) drawBox(id, spot.x, spot.y, spot.width, spot.height);
+  else if (inside(id, runners)) {
+    const { row, column } = seat(track.indexOf(id));
+    const base = place.get(`n${runners._gvid}`);
+    const left = base.x + (base.width - cell.width * PER_ROW) / 2;
+    box.x = left + column * cell.width + (cell.width - box.width) / 2;
+    box.y = base.y + 40 + row * cell.height;
+    drawBox(id, box.x, box.y, box.width, box.height);
+  }
+}
+const relay = graph.edges.find((edge) => inside(edge.tail, runners) && edge.style !== 'invis');
+for (let i = 1; i < track.length; i++) {
+  const [a, b] = [boxes.get(track[i - 1]), boxes.get(track[i])];
+  const middle = (box) => box.y + box.height / 2;
+  if (seat(i).row !== seat(i - 1).row) {
+    const x = a.x + a.width / 2;
+    drawWire([{ x, y: a.y + a.height }, { x, y: b.y }], relay);
+  } else if (b.x > a.x) drawWire([{ x: a.x + a.width, y: middle(a) }, { x: b.x, y: middle(b) }], relay);
+  else drawWire([{ x: a.x, y: middle(a) }, { x: b.x + b.width, y: middle(b) }], relay);
+}
+
+const routes = [];
+for (const edge of edges) {
+  const found = layout.edges.find((item) => item.id === `e${edge._gvid}`);
+  const [section] = found.sections;
+  const points = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
+  routes.push({ name: `${objects[edge.tail].name} -> ${objects[edge.head].name}`, ends: [holder(edge.tail), holder(edge.head)], points });
+  drawWire(points, edge);
+  for (const label of found.labels ?? []) {
+    texts.push(`<rect x="${label.x}" y="${label.y}" width="${label.width}" height="${label.height}" rx="4" fill="#0d1117"/>`);
+    texts.push(text(label.x + label.width / 2, label.y + 13, label.text, { size: 12, color: edge.fontcolor ?? '#ffffff' }));
+  }
+}
+
+// 重なりの検査。見た目で判断せず、全部の線の組み合わせを計算で確かめる
+const segments = routes.flatMap(({ name, ends, points }) => points.slice(1).map((to, i) => ({ name, ends, from: points[i], to })));
+const problems = [];
+let crossings = 0;
+const span = (a, b) => [Math.min(a, b), Math.max(a, b)];
+for (const [i, a] of segments.entries()) {
+  const flat = Math.abs(a.from.y - a.to.y) < 0.5;
+  for (const b of segments.slice(i + 1)) {
+    if (a.name === b.name) continue;
+    if (flat !== Math.abs(b.from.y - b.to.y) < 0.5) {
+      const [h, v] = flat ? [a, b] : [b, a];
+      const [x1, x2] = span(h.from.x, h.to.x);
+      const [y1, y2] = span(v.from.y, v.to.y);
+      if (v.from.x > x1 && v.from.x < x2 && h.from.y > y1 && h.from.y < y2) crossings++;
+      continue;
+    }
+    const [along, across] = flat ? ['x', 'y'] : ['y', 'x'];
+    if (Math.abs(a.from[across] - b.from[across]) >= 4) continue;
+    const [a1, a2] = span(a.from[along], a.to[along]);
+    const [b1, b2] = span(b.from[along], b.to[along]);
+    if (Math.min(a2, b2) - Math.max(a1, b1) > 0.5) problems.push(`線が重なっています: ${a.name} と ${b.name}`);
+  }
+  const [x1, x2] = span(a.from.x, a.to.x);
+  const [y1, y2] = span(a.from.y, a.to.y);
+  for (const [id, spot] of [...boxes.keys(), runners._gvid].map((key) => [key, place.get(`n${key}`)])) {
+    if (!spot || a.ends.includes(id)) continue;
+    if (x2 > spot.x + 1 && x1 < spot.x + spot.width - 1 && y2 > spot.y + 1 && y1 < spot.y + spot.height - 1) {
+      problems.push(`線が箱を突き抜けています: ${a.name} が ${objects[id].name} を`);
+    }
+  }
+}
+if (problems.length > 0) {
+  console.error([...new Set(problems)].join('\n'));
+  process.exitCode = 1;
+}
+
+// 凡例は左上
+const keys = [...boxes.values()].filter(({ object }) => inside(object._gvid, legend));
+const legendWidth = 30 + keys.reduce((sum, { object }) => sum + 58 + measure(object.label, 15), 0);
+let at = 46;
+frames.push(`<rect x="30" y="20" width="${legendWidth}" height="44" rx="10" fill="#161b22" stroke="#6e7681"/>`);
+for (const { object } of keys) {
+  frames.push(`<path d="M${at} 42h30" stroke="${object.fontcolor}" stroke-width="3"/>`);
+  texts.push(text(at + 38, 47, object.label, { size: 15, color: object.fontcolor, anchor: 'start' }));
+  at += 58 + measure(object.label, 15);
+}
+
+const TOP = 60;
+const width = Math.ceil(Math.max(layout.width, legendWidth + 60));
+const height = Math.ceil(layout.height + TOP);
+const shifted = (items) => `<g transform="translate(0 ${TOP})">\n${items.join('\n')}\n</g>`;
+const own = (items, count) => [items.slice(-count), items.slice(0, -count)];
+const [legendFrames, mainFrames] = own(frames, 1 + keys.length);
+const [legendTexts, mainTexts] = own(texts, keys.length);
+writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">
+<title id="title">CI の処理フロー（全部）</title>
+<defs>
+${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker>`).join('\n')}
+</defs>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+.wire { fill: none; }
+</style>
+<rect width="${width}" height="${height}" fill="#0d1117"/>
+${legendFrames.join('\n')}
+${legendTexts.join('\n')}
+${shifted([...mainFrames, ...wires, ...shapes, ...mainTexts])}
+</svg>
+`);
+console.log(`${width}×${height}、線 ${wires.length} 本、交差 ${crossings} か所、重なり ${new Set(problems).size} 件`);
