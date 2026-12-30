@@ -18,6 +18,7 @@
 | Kubernetes | `bash k8s/run.sh` | 7 章 |
 | 手元に建つもの全部 | `tofu -chdir=infra apply` | 8 章 |
 | 画面だけ全部 | `bash admin/open.sh` | [auth/](auth/README.md) |
+| 管理画面（触れる形） | 静的ホスティングに置く | [docs/ADMIN_PANEL_DEPLOY.md](docs/ADMIN_PANEL_DEPLOY.md) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。
@@ -334,6 +335,7 @@ A. AI SLOP だからです。
 | 5.0 | 2026-12-30 | 初めてデプロイされたため、実績の表を追加。人間の欄は 0 回 |
 | 6.0 | 2026-12-30 | 初めてデプロイに失敗したため、同じ日に改訂 |
 | 7.0 | 2026-12-30 | 別の理由でまた失敗したため、同じ日に改訂 |
+| 8.0 | 2026-12-30 | 管理画面を触れる形でデプロイする方法を、別の文書に分けて追加 |
 
 ## 20. まとめ
 
