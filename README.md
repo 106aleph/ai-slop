@@ -6,4 +6,4 @@
 
 ![リポジトリ全体の行数の推移](https://raw.githubusercontent.com/106aleph/ai-slop/stats/lines.svg)
 
-![CI の処理フロー](docs/ci.svg)
+[![CI の処理フロー](docs/ci.svg)](https://raw.githubusercontent.com/106aleph/ai-slop/main/docs/ci.svg)
