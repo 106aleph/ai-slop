@@ -297,9 +297,11 @@ digraph ci {
     x1 [label="Muse がデプロイ", desc="AI。1 回デプロイした"]; x2 [label="Muse が動作確認", desc="デプロイした本人が確かめた"]
     x4 [label="Claude Sonnet がデプロイ", desc="AI。使い捨ての VM で\nopen.sh を動かした"]; x5 [label="画面は開いた", desc="台帳の不具合も見つけた"]; x6 [label="Kubernetes は失敗", desc="特権コンテナを断られた", color="#ff6b61", fillcolor="#4a1a17"]
     x1 -> x2; x4 -> x5; x4 -> x6 [color="#ff6b61"] }
-  // 人間が確認していないのは全部なので、行き止まりになっているところを全部つなぐ
-  x3 [label="人間が動作確認", desc="全部まだ。0 回", style="dashed", fontsize=40, color="#ffffff", fillcolor="#30363d", penwidth=2]
-  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 h7 y80 x2 x5 x6} -> x3 [never=true, color="#ffffff"]
+  // 人間が確認したかどうか。何か所のうち何か所かは、ここの線を数えて自動で書く。
+  // 1 つ確認したら、その箱を「まだ」の行から抜いて、次の 1 行を足す。ここにない箱でも足してよい。
+  //   y80 -> x3 [check="済み", label="2027-01-01", color="#ffffff"]
+  x3 [label="人間が動作確認", fontsize=40, color="#ffffff", fillcolor="#30363d", penwidth=2]
+  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 h7 y80 x2 x5 x6} -> x3 [check="まだ", color="#ffffff"]
   k4 -> x1 [label="たぶん", style=dashed]
   o7 -> x4 [label="同じ手順", style=dotted, constraint=false]
 
@@ -368,7 +370,8 @@ digraph ci {
     g9 [row="線の種類", sample="thin", label="細い実線: 次に進む順番、頼っている相手"]
     g10 [row="線の種類", sample="dashed", label="破線: 条件に合ったときだけ動く"]
     g11 [row="線の種類", sample="dotted", label="点線: ほかの処理を使い回す、のぞく、任せる"]
-    g15 [row="線の種類", sample="never", label="先が ✕ の線: まだ一度もしていない"]
+    g15 [row="線の種類", sample="yet", label="先が ✕ の線: 人間はまだ確認していない"]
+    g16 [row="線の種類", sample="done", label="先が ✓ の線: 人間が確認した"]
     g12 [row="箱の種類", sample="box", label="実線の箱: 実際に動く"]
     g13 [row="箱の種類", sample="dashedbox", label="破線の箱: 一度も動いていない"]
     g14 [row="箱の種類", sample="diamond", label="ひし形: 分かれ道"]
