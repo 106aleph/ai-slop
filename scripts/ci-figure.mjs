@@ -174,7 +174,8 @@ const heads = new Set();
 function drawWire(points, edge) {
   const color = edge.color ?? '#c9d1d9';
   const dash = { dashed: ' stroke-dasharray="7 4"', dotted: ' stroke-dasharray="2 4"' }[edge.style] ?? '';
-  const head = edge.dir === 'none' ? '' : ` marker-end="url(#h${color.slice(1)})"`;
+  // never を付けた線は、まだ起きていないこと。先を矢印ではなく ✕ にする
+  const head = edge.dir === 'none' ? '' : ` marker-end="url(#${edge.never ? 'never' : `h${color.slice(1)}`})"`;
   heads.add(color);
   wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
 }
@@ -267,6 +268,7 @@ const samples = {
   thin: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/>`,
   dashed: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/>`,
   dotted: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="2 4"/>`,
+  never: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3" marker-end="url(#never)"/>`,
   box: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
   dashedbox: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="6 4"/>`,
   diamond: (x, y) => `<path d="M${x} ${y}l17 -10l17 10l-17 10Z" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
@@ -295,6 +297,7 @@ writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" widt
 <title id="title">CI の処理フロー（全部）</title>
 <defs>
 ${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker>`).join('\n')}
+<marker id="never" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="#ffffff" stroke-width="2"/></marker>
 </defs>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
