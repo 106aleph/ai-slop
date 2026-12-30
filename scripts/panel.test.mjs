@@ -69,6 +69,18 @@ test('部品の一覧を compose.yaml から読み、1 回きりのものを見�
   ]);
 });
 
+test('「いい感じ」に頼まれた文字は、SQL にもシェルにも混ぜない', async () => {
+  const asked = [];
+  await withPanel(async (step, onLine, input) => asked.push({ step, input }) && 0, async (call) => {
+    for (const [target, status] of [["'; DROP TABLE x", 202], ['', 404], ['  ', 404], ['改\n行', 404], ['あ'.repeat(21), 404]]) {
+      assert.equal((await call('POST', '/api/run', { data: { action: 'iikanji', target } })).status, status, target);
+    }
+    assert.equal((await call('GET', '/api/iikanji')).text, '{"good":null}');
+  });
+  assert.equal(asked[1].step.at(-1), "what='; DROP TABLE x");
+  assert.ok(asked[1].input.endsWith("SELECT いい感じにして(:'what');\n") && !asked[1].input.includes('DROP TABLE x'));
+});
+
 test('途中で頼まれたら断り、終わったら結果を残す', async () => {
   let finish;
   const run = (step, onLine) => {

@@ -511,7 +511,10 @@ async function refresh() {
   refreshing = true;
   try {
     const state = await ask('/api/state');
-    if (!live) record('制御サーバーにつながりました。スイッチは本物です');
+    if (!live) {
+      record('制御サーバーにつながりました。スイッチは本物です');
+      await readGood();
+    }
     live = true;
     $('wire').textContent = state.docker
       ? '制御サーバーにつながっています。スイッチは本物です。'
@@ -686,12 +689,27 @@ $('iikanji').addEventListener('submit', (event) => {
   event.preventDefault();
   const target = $('target').value.trim();
   if (!target) return;
+  if (live) {
+    order('iikanji', target);
+    $('target').value = '';
+    return;
+  }
   if (good && good.target !== target) record(`${good.target}は、もういい感じではありません`);
   good = { target, ends: Date.now() + 15 * 60 * 1000 };
   record(`${target}をいい感じにしました`);
   $('target').value = '';
   tick();
 });
+
+async function readGood() {
+  const { good: now } = await ask('/api/iikanji');
+  good = now && { target: now.target, ends: Date.now() + now.seconds * 1000 };
+  tick();
+}
+AFTER.iikanji = (job) => {
+  if (job.ok) record(job.lines.at(-1));
+  readGood();
+};
 
 /* 言い訳 */
 const SEED = [['手元では動いていました', 5], ['仕様です', 5], ['念のため残しました', 4], ['次の PR で直します', 3], ['借用チェッカーに止められまして', 3], ['スロップなので', 2]];
