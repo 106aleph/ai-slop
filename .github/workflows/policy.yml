@@ -37,11 +37,15 @@ jobs:
         run: |
           set -euo pipefail
           # -w: decline のような無関係な単語に反応しないよう、単語単位で探す
-          if git grep -qiwE 'jules|kimi|coderabbit(ai)?|ellipsis(dev)?|opencode|cline(bot)?|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'; then
-            echo "削除したはずのアカウントへの参照が見つかりました"
-            git grep -niwE 'jules|kimi|coderabbit(ai)?|ellipsis(dev)?|opencode|cline(bot)?|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|deepseek|cursor\[bot\]' -- . ':(exclude).github'
-            exit 1
-          fi
+          check() {
+            if git grep -niwE "$1" -- . ':(exclude).github' "${@:2}"; then
+              echo "削除したはずのアカウントへの参照が見つかりました"
+              exit 1
+            fi
+          }
+          check 'jules|kimi|coderabbit(ai)?|ellipsis(dev)?|cline(bot)?|sourcegraph cody|continue\.dev|jetbrains|kiro|qodo|claude\[bot\]|copilot\[bot\]|greptile|grok|cursor\[bot\]'
+          # この 2 つは、デプロイを担当した記録にだけ書いてよい
+          check 'deepseek|opencode' ':(exclude)deploy.md' ':(exclude)docs/DEPLOY_LOG.md' ':(exclude)docs/CHANGELOG.md' ':(exclude)docs/ci.dot' ':(exclude)docs/ci.svg'
           echo "OK: 削除済みアカウントへの参照はありません"
 
       - name: ROSTER must contain only default co-author accounts
