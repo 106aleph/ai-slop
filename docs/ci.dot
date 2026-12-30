@@ -169,8 +169,8 @@ digraph ci {
       e1 -> e2 -> z0
       z30 -> e3 [style=invis]; z34 -> e3 }
     subgraph cluster_switch { label="Panel"; color="#ffa657"; fillcolor="#402a14"
-      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="部品を全部起動", desc="一度も動いたことのなかった\n24 個も動かす"]; t7 [label="ほかの画面を開け閉め", desc="8 つとも開き、\n8 つとも閉じるか"]; t5 [label="全部止める"]
-      t1 -> t2 -> t3 -> t4 -> t6 -> t7 -> t5 }
+      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="compose.yaml を全部起動", desc="一度も動いたことのなかった\n10 個も動かす"]; t8 [label="junk/compose.yaml を全部起動", desc="こちらは 14 個とも初めて"]; t9 [label="言い訳を使う", desc="在庫が 1 つ減り、\n入荷すると増えるか"]; t7 [label="ほかの画面を開け閉め", desc="8 つとも開き、\n8 つとも閉じるか"]; t5 [label="全部止める"]
+      t1 -> t2 -> t3 -> t4 -> t6 -> t8 -> t9 -> t7 -> t5 }
     subgraph cluster_images { label="Images"; color="#ffa657"; fillcolor="#402a14"
       m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
       m1 -> m2
@@ -276,8 +276,8 @@ digraph ci {
       y30 [label="いい感じにする", desc="前にいい感じだったものは、\nここで終わる"]; y33 [label="PostgreSQL に頼む", desc="つながっていれば、\n本物の表に記録する"]; y31 [label="15:00 から数える", desc="1 秒ずつ減る"]; y32 [label="いい感じが切れる", desc="何も起きない"]
       y30 -> y33 [style=dashed]; y33 -> y31; y30 -> y31 -> y32 }
     subgraph cluster_excuse { label="言い訳"; color="#e0b088"; fillcolor="#3d3022"
-      y40 [label="1 つ使う"]; y41 [label="在庫がある？", shape=diamond]; y42 [label="言い訳が出る", desc="くじで選び、在庫が 1 つ減る"]; y43 [label="在庫切れ", desc="在庫がないことを\n言い訳にする"]; y44 [label="入荷する", desc="全品 3 個ずつ増える"]
-      y40 -> y41; y41 -> y42 [label="はい"]; y41 -> y43 [label="いいえ"]; y43 -> y44 [style=dashed] }
+      y40 [label="1 つ使う"]; y41 [label="在庫がある？", shape=diamond]; y42 [label="言い訳が出る", desc="くじで選び、在庫が 1 つ減る"]; y43 [label="在庫切れ", desc="在庫がないことを\n言い訳にする"]; y44 [label="入荷する", desc="全品 3 個ずつ増える"]; y45 [label="本物の在庫を使う", desc="つながっていれば、Rust が\nSQLite の在庫を減らす"]
+      y40 -> y41; y41 -> y42 [label="はい"]; y41 -> y43 [label="いいえ"]; y43 -> y44 [style=dashed]; y40 -> y45 [style=dashed] }
     subgraph cluster_amount { label="スロップの量"; color="#e0b088"; fillcolor="#3d3022"
       y50 [label="つまみを動かす"]; y51 [label="増やした？", shape=diamond]; y52 [label="増える", desc="目盛りは「多い」から\n「とても多い」まで"]; y53 [label="元の位置に戻る", desc="減らすことはできない"]
       y50 -> y51; y51 -> y52 [label="はい"]; y51 -> y53 [label="いいえ"] }
@@ -288,7 +288,7 @@ digraph ci {
       y70 [label="GitHub に聞く", desc="最新リリースと、開いている\nIssue と PR の数を表示する"]; y71 [label="API の生死を見る", desc="返事がなければ、\nAPI のランプを停止にする"] }
     y80 [label="操作記録", desc="何をしても、時刻を付けて残す。\n再読み込みすると全部忘れる"]
     y4 -> {y10 y24 y25a y20 y30 y40 y50 y60 y70 y71 y5}
-    {y5 y14 y15 y18 y22 y32 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
+    {y5 y14 y15 y18 y22 y32 y45 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
     y5 -> y1 [constraint=false]
   }
 
@@ -335,7 +335,8 @@ digraph ci {
   o1 -> db [style=dashed]
   o3 -> {dl dn dd dm dq do de} [style=dashed]
   c3 -> db
-  t6 -> {dt dy dg da dw ds dc dx dk dh ug up1 ur us uo uc u1 u2 u3 uq ub uw ul uh} [style=dashed]
+  t6 -> {dt dy dg da dw ds dc dx dk dh} [style=dashed]
+  t8 -> {ug up1 ur us uo uc u1 u2 u3 uq ub uw ul uh} [style=dashed]
   i3 -> db [style=dashed]
   // 結果
   edge [color="#a5b1be"]

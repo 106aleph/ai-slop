@@ -61,6 +61,9 @@ const iikanji = (target) => /^[^\p{Cc}]{1,20}$/u.test(target) && target.trim() !
 const GOOD = `SELECT json_build_object('target', 対象, 'seconds', ceil(extract(epoch FROM upper(期間) - clock_timestamp())))
   FROM いい感じ WHERE 期間 @> clock_timestamp()`;
 
+// 言い訳。在庫は junk/excuses.db にある。使ったあとに、残りも数える
+const excuses = (command) => ['cargo', 'run', '--quiet', '--manifest-path', 'junk/excuses/Cargo.toml', '--', command];
+
 // 操作の名前 → 記録に残す名前と、実行するコマンドの列。知らない相手なら何も返さない
 const ACTIONS = {
   on: unit('on', '起動'),
@@ -73,6 +76,9 @@ const ACTIONS = {
   'screens-on': whole('ほかの画面を起動', ['bash', 'admin/open.sh']),
   'screens-off': whole('ほかの画面を停止', ['bash', 'admin/open.sh', 'down']),
   iikanji,
+  'excuse-use': whole('言い訳を使用', excuses('use'), excuses('list')),
+  'excuse-restock': whole('言い訳を入荷', excuses('restock'), excuses('list')),
+  'excuse-list': whole('言い訳を確認', excuses('list')),
 };
 
 /** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。input があれば標準入力に流す。終了コードを返す。 */
