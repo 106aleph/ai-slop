@@ -22,7 +22,7 @@ PostgreSQL、Kubernetes、MicroVM、部品 32 個、ほかの画面、「いい�
 
 https://106aleph.github.io/ai-slop/admin.html
 
-手順書は、4ster1sk さんと Muse が書いてくれました。
+手順書は、人間と Muse が書いてくれました。
 
 ### Rust が約 9 割に（#240）
 
