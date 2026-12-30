@@ -56,7 +56,14 @@ check((await ask('/api/run', { action: 'on', target: '; rm -rf /' })).status ===
 
 await order('on', 'PostgreSQL');
 check((await state('ai-slop/slop-db')) === 'running', 'PostgreSQL が動いている');
+// 引用符が入っていても、SQL としては読まれない
+const what = "README'); DROP--";
+check((await order('iikanji', what)).lines.at(-1).startsWith(`${what}をいい感じにしました`), 'いい感じになった');
+const { good } = await ask('/api/iikanji');
+check(good.target === what && good.seconds > 800 && good.seconds <= 900, `PostgreSQL に聞いても、いい感じ（あと ${good.seconds} 秒）`);
+check((await order('iikanji', '設計書')).lines.at(-1).endsWith('もういい感じではありません。'), 'いい感じのものは、同時に 1 つだけ');
 await order('off', 'PostgreSQL');
+check((await ask('/api/iikanji')).good === null, 'PostgreSQL が止まっていると、いい感じのものはない');
 check((await state('ai-slop/slop-db')) === 'exited', 'PostgreSQL が止まっている');
 
 check((await order('on', 'コンテナ配布')).lines.join().includes('3回目'), '配布したコンテナがスロップを 3 回出した');

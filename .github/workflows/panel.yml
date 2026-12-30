@@ -3,9 +3,9 @@ name: Panel
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**]
+    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**, junk/iikanji/**]
   pull_request:
-    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**]
+    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**, junk/iikanji/**]
   workflow_dispatch:
 
 permissions:

@@ -49,6 +49,18 @@ const part = (verb, command) => (target) => {
 const whole = (name, ...steps) => (target) => target === '全部' && { name, steps };
 const project = (verb, ...command) => (target) => Object.hasOwn(FILES, target) && { name: `${FILES[target]} の部品を全部${verb}`, steps: [compose('-f', FILES[target], ...command)] };
 
+// 「いい感じ」。頼まれた文字は psql の変数として渡し、SQL の一部にはしない
+const psql = (...args) => compose('exec', '-T', 'slop-db', 'psql', '-qAt', '-U', 'slop', '-v', 'ON_ERROR_STOP=1', ...args);
+const SCHEMA = readFileSync(`${ROOT}junk/iikanji/schema.sql`, 'utf8');
+const iikanji = (target) => /^[^\p{Cc}]{1,20}$/u.test(target) && target.trim() !== '' && {
+  name: `${target}をいい感じに`,
+  steps: [compose('up', '-d', '--wait', 'slop-db'), psql('-v', `what=${target}`)],
+  // 表がなければ作ってから頼む。最後のコマンドに渡す
+  input: `SET client_min_messages = warning;\n${SCHEMA}\nSELECT いい感じにして(:'what');\n`,
+};
+const GOOD = `SELECT json_build_object('target', 対象, 'seconds', ceil(extract(epoch FROM upper(期間) - clock_timestamp())))
+  FROM いい感じ WHERE 期間 @> clock_timestamp()`;
+
 // 操作の名前 → 記録に残す名前と、実行するコマンドの列。知らない相手なら何も返さない
 const ACTIONS = {
   on: unit('on', '起動'),
@@ -60,12 +72,15 @@ const ACTIONS = {
   'project-off': project('停止', 'down'),
   'screens-on': whole('ほかの画面を起動', ['bash', 'admin/open.sh']),
   'screens-off': whole('ほかの画面を停止', ['bash', 'admin/open.sh', 'down']),
+  iikanji,
 };
 
-/** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。終了コードを返す。 */
-function execute([command, ...args], onLine) {
+/** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。input があれば標準入力に流す。終了コードを返す。 */
+function execute([command, ...args], onLine, input) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, args, { cwd: ROOT, stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+    // 読む前に相手が終わっても、結果は終了コードで分かる
+    child.stdin?.on('error', () => {}).end(input);
     for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on('line', onLine);
     child.on('error', (error) => {
       onLine(error.code === 'ENOENT' ? `${command} が入っていません` : error.message);
@@ -96,6 +111,13 @@ export function createPanel({ key, port, run = execute }) {
     return { docker: true, services: found };
   }
 
+  /** 今、いい感じのもの。PostgreSQL が止まっていれば、いい感じのものはない。 */
+  async function good() {
+    const lines = [];
+    const code = await run(psql('-c', GOOD), (line) => lines.push(line));
+    return code === 0 && lines[0] ? JSON.parse(lines[0]) : null;
+  }
+
   function start(action, target) {
     const plan = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target) : undefined;
     if (!plan) return [404, { error: 'そのスイッチはありません' }];
@@ -109,7 +131,7 @@ export function createPanel({ key, port, run = execute }) {
     };
     (async () => {
       let code = 0;
-      for (const step of plan.steps) if ((code = await run(step, onLine)) !== 0) break;
+      for (const step of plan.steps) if ((code = await run(step, onLine, step === plan.steps.at(-1) ? plan.input : undefined)) !== 0) break;
       current.ok = code === 0;
       current.running = false;
     })();
@@ -150,6 +172,7 @@ export function createPanel({ key, port, run = execute }) {
       const parts = [...PARTS].map(([id, { file, name, once }]) => ({ id, file, name, once }));
       return json(200, { ...(await services()), parts, job });
     }
+    if (request.method === 'GET' && pathname === '/api/iikanji') return json(200, { good: await good() });
     if (request.method === 'POST' && pathname === '/api/run') {
       let body = '';
       for await (const chunk of request) if ((body += chunk).length > 4096) return json(413, { error: '長すぎます' });

@@ -273,8 +273,8 @@ digraph ci {
       y20 [label="開いているか確認する", desc="8 つの画面に同時に聞き、\n4 秒だけ返事を待つ"]; y21 [label="返事がある？", shape=diamond]; y22 [label="開けます", desc="押すと本物の画面が開く"]; y23 [label="閉じています", desc="open.sh を動かしていない"]; y25a [label="全部開ける、全部閉じる", desc="open.sh を動かし、\n終わったら確認する"]
       y25a -> y20; y20 -> y21; y21 -> y22 [label="はい"]; y21 -> y23 [label="いいえ"] }
     subgraph cluster_good { label="いい感じ"; color="#e0b088"; fillcolor="#3d3022"
-      y30 [label="いい感じにする", desc="前にいい感じだったものは、\nここで終わる"]; y31 [label="15:00 から数える", desc="1 秒ずつ減る"]; y32 [label="いい感じが切れる", desc="何も起きない"]
-      y30 -> y31 -> y32 }
+      y30 [label="いい感じにする", desc="前にいい感じだったものは、\nここで終わる"]; y33 [label="PostgreSQL に頼む", desc="つながっていれば、\n本物の表に記録する"]; y31 [label="15:00 から数える", desc="1 秒ずつ減る"]; y32 [label="いい感じが切れる", desc="何も起きない"]
+      y30 -> y33 [style=dashed]; y33 -> y31; y30 -> y31 -> y32 }
     subgraph cluster_excuse { label="言い訳"; color="#e0b088"; fillcolor="#3d3022"
       y40 [label="1 つ使う"]; y41 [label="在庫がある？", shape=diamond]; y42 [label="言い訳が出る", desc="くじで選び、在庫が 1 つ減る"]; y43 [label="在庫切れ", desc="在庫がないことを\n言い訳にする"]; y44 [label="入荷する", desc="全品 3 個ずつ増える"]
       y40 -> y41; y41 -> y42 [label="はい"]; y41 -> y43 [label="いいえ"]; y43 -> y44 [style=dashed] }
@@ -325,6 +325,7 @@ digraph ci {
   human -> y1 [label="「管理画面見たい」"]
   y71 -> a1 [style=dotted, constraint=false]
   y17 -> {db k3s v0 k4} [style=dotted, constraint=false]
+  y33 -> db [style=dotted, constraint=false]
   y25a -> o1 [style=dotted, constraint=false]
   t7 -> o1 [style=dotted, constraint=false]
   y22 -> {headlamp dl dn dd dm dq do de} [style=dotted, constraint=false]
