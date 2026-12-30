@@ -158,14 +158,15 @@ test('Kubernetes ではスクリプトごとに Job を分ける', () => {
 });
 
 test('CI の図に、すべてのワークフローと Job が載っている', () => {
-  const figure = read('docs/ci.svg');
+  const figure = read('docs/ci.mmd');
   for (const file of readdirSync(join(ROOT, '.github', 'workflows'))) {
     const [, name] = read(join('.github', 'workflows', file)).match(/^name: (.+)$/m);
-    assert.ok(figure.includes(`>${name}</text>`), `docs/ci.svg に ${name} がない`);
+    assert.match(figure, new RegExp(`^subgraph \\w+\\["${name}"\\]$`, 'm'), `docs/ci.mmd に ${name} がない`);
   }
   for (const [, job] of read('k8s/slop.yaml').matchAll(/^kind: Job\nmetadata:\n  name: (\S+)$/gm)) {
-    assert.ok(figure.includes(`>${job}<`), `docs/ci.svg に Job の ${job} がない`);
+    assert.match(figure, new RegExp(`j\\d+\\["${job}"\\]`), `docs/ci.mmd に Job の ${job} がない`);
   }
+  execFileSync('node', ['scripts/ci-figure.mjs', '--check'], { cwd: ROOT, stdio: 'pipe' });
 });
 
 test('Docker は Go / Rust をビルドしてから実行する', () => {
