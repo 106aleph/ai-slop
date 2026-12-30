@@ -26,6 +26,19 @@ const depth = (cluster) => (parentOf.has(cluster._gvid) ? 1 + depth(objects[pare
 for (const cluster of clusters) for (const child of cluster.subgraphs ?? []) if (objects[child].name.startsWith('cluster_')) parentOf.set(child, cluster._gvid);
 for (const cluster of [...clusters].sort((a, b) => depth(a) - depth(b))) for (const node of cluster.nodes ?? []) parentOf.set(node, cluster._gvid);
 
+// 人間が確認したかどうかは、check を付けた線で書く。確認した数は、線を数えて箱に書く
+const checks = (graph.edges ?? []).filter((edge) => edge.check);
+for (const { check, tail, head } of checks) {
+  if (!['まだ', '済み'].includes(check)) throw new Error(`check は「まだ」か「済み」: ${check}`);
+  if (checks.filter((other) => other.tail === tail && other.head === head).length > 1) throw new Error(`${objects[tail].name} の確認が 2 回書いてあります`);
+}
+for (const id of new Set(checks.map(({ head }) => head))) {
+  const mine = checks.filter(({ head }) => head === id);
+  const done = mine.filter(({ check }) => check === '済み').length;
+  objects[id].desc = `${mine.length} か所のうち ${done} か所`;
+  objects[id].style = done ? 'rounded' : 'dashed';
+}
+
 const boxes = new Map();
 for (const object of objects.filter((item) => !item.name.startsWith('cluster_') && item.label !== undefined && item.nodes === undefined)) {
   const size = Number(object.fontsize ?? 13);
@@ -174,8 +187,8 @@ const heads = new Set();
 function drawWire(points, edge) {
   const color = edge.color ?? '#c9d1d9';
   const dash = { dashed: ' stroke-dasharray="7 4"', dotted: ' stroke-dasharray="2 4"' }[edge.style] ?? '';
-  // never を付けた線は、まだ起きていないこと。先を矢印ではなく ✕ にする
-  const head = edge.dir === 'none' ? '' : ` marker-end="url(#${edge.never ? 'never' : `h${color.slice(1)}`})"`;
+  // check を付けた線は、先を矢印ではなく ✕ か ✓ にする
+  const head = edge.dir === 'none' ? '' : ` marker-end="url(#${{ まだ: 'yet', 済み: 'done' }[edge.check] ?? `h${color.slice(1)}`})"`;
   heads.add(color);
   wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
 }
@@ -262,13 +275,15 @@ if (problems.length > 0) {
 // 凡例は左上。図が大きいので、中身より大きく描く
 const LEGEND_SCALE = 1.8;
 const rows = Map.groupBy([...boxes.values()].map(({ object }) => object).filter((object) => inside(object._gvid, legend)), (object) => object.row);
+const CHECK = '<circle cx="7" cy="7" r="7" fill="#ffffff"/><path d="M3.6 7.2L6.1 9.7L10.4 4.6" fill="none" stroke="#0d1117" stroke-width="2"/>';
 const samples = {
   color: (x, y, color) => `<path d="M${x} ${y}h34" stroke="${color}" stroke-width="3"/>`,
   thick: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="3"/>`,
   thin: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/>`,
   dashed: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/>`,
   dotted: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="2 4"/>`,
-  never: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3" marker-end="url(#never)"/>`,
+  yet: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>`,
+  done: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/><g transform="translate(${x + 24} ${y - 7})">${CHECK}</g>`,
   box: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
   dashedbox: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="6 4"/>`,
   diamond: (x, y) => `<path d="M${x} ${y}l17 -10l17 10l-17 10Z" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
@@ -297,7 +312,8 @@ writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" widt
 <title id="title">CI の処理フロー（全部）</title>
 <defs>
 ${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker>`).join('\n')}
-<marker id="never" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="#ffffff" stroke-width="2"/></marker>
+<marker id="yet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="#ffffff" stroke-width="2"/></marker>
+<marker id="done" viewBox="0 0 14 14" refX="7" refY="14" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse">${CHECK}</marker>
 </defs>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
