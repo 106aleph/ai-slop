@@ -132,7 +132,7 @@ digraph ci {
         z25 [label="Ruby", desc="n + 0"]
         z26 [label="REXX", desc="20 桁で足す"]
         z27 [label="Racket", desc="(+ n 0)"]
-        z28 [label="Rust", desc="答えの表を引く"]
+        z28 [label="Rust", desc="12 冊の答え集を引く"]
         z29 [label="アセンブリ", desc="addq $0"]
         z30 [label="Scala", desc="JVM で足す"]
         z31 [label="Scheme", desc="(+ n 0)"]

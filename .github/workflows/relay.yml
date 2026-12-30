@@ -30,3 +30,6 @@ jobs:
       # 答えの表にない数も、足し算して運べるか確認する
       - name: 大きい数も変わらずに届くか確認する
         run: docker run --rm --network none slop-relay 999999999999999
+
+      - name: Rust の答え集に載っている数も、変わらずに届くか確認する
+        run: docker run --rm --network none slop-relay 29999
