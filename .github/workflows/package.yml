@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 配布するリリースのタグ（例 v1.0.10）
+        description: 配布するリリースのタグ（例 v1.0.2）
         required: true
 
 permissions:
