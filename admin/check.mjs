@@ -58,7 +58,7 @@ check((await state('ai-slop/slop-db')) === 'running', 'PostgreSQL が動いて�
 await order('off', 'PostgreSQL');
 check((await state('ai-slop/slop-db')) === 'exited', 'PostgreSQL が止まっている');
 
-check((await order('on', 'コンテナ配布')).lines.join().includes('3 回目'), '配布したコンテナがスロップを 3 回出した');
+check((await order('on', 'コンテナ配布')).lines.join().includes('3回目'), '配布したコンテナがスロップを 3 回出した');
 check((await order('on', 'MicroVM')).lines.join().includes('役目を終えました'), 'MicroVM が役目を終えた');
 
 await order('on', 'Kubernetes');
