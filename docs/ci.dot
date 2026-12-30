@@ -222,6 +222,27 @@ digraph ci {
   readme [label="README のグラフが伸びる", desc="必要な行は 0 のまま", color="#56d364", fillcolor="#14401f", penwidth=2]
   giveup [label="次の実行に任せる", desc="何も置かずに終わる"]
 
+  // main に入った時点で配られるもの
+  subgraph cluster_publish { label="配布（main に入ったら終わり）"; style="rounded,filled"; color="#4fd1a5"; fillcolor="#0c2a22"; fontcolor="#4fd1a5"; node [color="#4fd1a5", fillcolor="#0d1117"]; edge [color="#4fd1a5"]
+    subgraph cluster_api { label="api/v1（サーバーなし。GitHub が JSON をそのまま返す）"; color="#4fd1a5"; fillcolor="#123d31"
+      a0 [label="index", desc="API の入口。サーバーもクライアントも\nアプリもない、と答える"]
+      a1 [label="health", desc="確認せずに ok と答える"]; a2 [label="excuse", desc="抽選の結果、毎回\n「手元では動いていました」"]
+      a3 [label="iikanji", desc="いつ聞いても、あと 15 分"]; a4 [label="contributors", desc="未実装の 501 を、\nHTTP 200 で返す"]
+      a5 [label="teapot", desc="ティーポットですらない"]; a6 [label="me", desc="誰が見ても「あなた」"]
+      a7 [label="numbers", desc="数字を並べる。値は全部 0"]
+      a8 [label="slop/1", desc="スロップの一覧。全部 0"]; a9 [label="slop/2", desc="付録と、付録の付録"]; a10 [label="slop/3", desc="空なのに、続きがある\nと言って 1 に戻す"]
+      a0 -> {a1 a2 a3 a4 a5 a6 a8}; a8 -> a9 -> a10; a10 -> a8 [constraint=false] }
+    subgraph cluster_pages { label="GitHub Pages"; color="#4fd1a5"; fillcolor="#123d31"
+      w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。README から開く"]
+      w1 -> w2 }
+  }
+  subgraph cluster_auth { label="auth（守るものはない）"; style="rounded,filled"; color="#cdd65f"; fillcolor="#25280f"; fontcolor="#cdd65f"; node [color="#cdd65f", fillcolor="#0d1117"]; edge [color="#cdd65f"]
+    h1 [label="login", desc="名前を聞いて、信じる。\n確認コードを同じ画面に出す"]; h2 [label="verify", desc="画面のコードを打ち直させる。\n本物の TOTP で確かめる"]
+    h3 [label="合っている？", shape=diamond]; h4 [label="トークンを発行", desc="Ed25519 で署名した JWT。\n15 分だけ本人になれる"]
+    h5 [label="whoami", desc="あと何分、本人かを答える"]; h6 [label="can", desc="読む、書く、デプロイは許す。\nスロップを減らすのは断る"]; h7 [label="logout", desc="全部忘れる"]
+    h1 -> h2 -> h3; h3 -> h4 [label="はい"]; h3 -> h1 [label="3 回間違えた", style=dashed, constraint=false]
+    h4 -> {h5 h6} -> h7 }
+
   // CI の外で起きたこと。確かめた人間がいないので、報告のとおりに書く
   subgraph cluster_deploy { label="CI の外（報告）"; style="rounded,filled"; color="#e6edf3"; fillcolor="#22272e"; fontcolor="#e6edf3"; node [color="#e6edf3", fillcolor="#0d1117"]; edge [color="#e6edf3"]
     x1 [label="Muse がデプロイ", desc="AI。1 回デプロイした"]; x2 [label="Muse が動作確認", desc="デプロイした本人が確かめた"]; x3 [label="人間が動作確認", desc="まだ 0 回", style="dashed"]
@@ -238,6 +259,7 @@ digraph ci {
   main -> {ci0 c1 l1 p1 q1 q2 q3 r1} [penwidth=2, constraint=false]
   main -> {s1 i1 v0 e1} [style=dashed, constraint=false]
   main -> n1 [penwidth=2]
+  main -> {a0 a7 w1} [penwidth=2]
   // 時間のとき
   edge [color="#f2cc60"]
   cron -> r1 [label="毎日", penwidth=2, constraint=false]
@@ -249,6 +271,7 @@ digraph ci {
   s1 -> ci0 [label="k8s/run.sh", style=dotted, constraint=false]
   i4 -> ci0 [label="k8s/run.sh", style=dotted, constraint=false]
   i5 -> v0 [style=dotted, constraint=false]
+  j1 -> h1 [label="試験する", style=dotted]
   // Docker の部品を起動する
   edge [color="#9ea7ff"]
   s1 -> {db dl dn dd dm dq do de} [style=dashed]

@@ -57,7 +57,7 @@ export function verifyToken(privateKey, token, now) {
 const RULES = {
   read: [true, 'どうぞ。ログインしなくても読めます'],
   write: [true, 'どうぞ。PR を出してください'],
-  deploy: [true, '許可されています。まだ誰もしていません（#96）'],
+  deploy: [true, '許可されています。人間は、まだ誰もしていません（#96）'],
   review: [true, 'ぜひお願いします（#95）'],
   delete: [false, 'スロップは減らせません。権限の問題ではありません'],
 };
