@@ -159,6 +159,9 @@ test('Kubernetes ではスクリプトごとに Job を分ける', () => {
 
 test('CI の図に、すべてのワークフローと Job が載っている', () => {
   const figure = read('docs/ci.svg');
+  for (const kind of ['太い実線', '細い実線', '破線', '点線', '実線の箱', '破線の箱', 'ひし形']) {
+    assert.ok(figure.includes(`>${kind}: `), `docs/ci.svg の凡例に ${kind} の意味がない`);
+  }
   assert.match(read('docs/ci.html'), /fetch\('ci\.svg'\)/);
   for (const file of readdirSync(join(ROOT, '.github', 'workflows'))) {
     const [, name] = read(join('.github', 'workflows', file)).match(/^name: (.+)$/m);

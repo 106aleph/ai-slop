@@ -258,24 +258,39 @@ if (problems.length > 0) {
   process.exitCode = 1;
 }
 
-// 凡例は左上
-const keys = [...boxes.values()].filter(({ object }) => inside(object._gvid, legend));
-const legendWidth = 30 + keys.reduce((sum, { object }) => sum + 58 + measure(object.label, 15), 0);
-let at = 46;
-frames.push(`<rect x="30" y="20" width="${legendWidth}" height="44" rx="10" fill="#161b22" stroke="#6e7681"/>`);
-for (const { object } of keys) {
-  frames.push(`<path d="M${at} 42h30" stroke="${object.fontcolor}" stroke-width="3"/>`);
-  texts.push(text(at + 38, 47, object.label, { size: 15, color: object.fontcolor, anchor: 'start' }));
-  at += 58 + measure(object.label, 15);
+// 凡例は左上。図が大きいので、中身より大きく描く
+const LEGEND_SCALE = 1.8;
+const rows = Map.groupBy([...boxes.values()].map(({ object }) => object).filter((object) => inside(object._gvid, legend)), (object) => object.row);
+const samples = {
+  color: (x, y, color) => `<path d="M${x} ${y}h34" stroke="${color}" stroke-width="3"/>`,
+  thick: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="3"/>`,
+  thin: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/>`,
+  dashed: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/>`,
+  dotted: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="2 4"/>`,
+  box: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
+  dashedbox: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="6 4"/>`,
+  diamond: (x, y) => `<path d="M${x} ${y}l17 -10l17 10l-17 10Z" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
+};
+const legendItems = [];
+let legendWidth = 0;
+let y = 28;
+for (const [row, items] of rows) {
+  legendItems.push(text(18, y + 5, row, { size: 15, color: '#ffffff', bold: true, anchor: 'start' }));
+  let x = 104;
+  for (const object of items) {
+    legendItems.push(samples[object.sample](x, y, object.fontcolor));
+    legendItems.push(text(x + 44, y + 5, object.label, { size: 15, color: object.fontcolor, anchor: 'start' }));
+    x += 72 + measure(object.label, 15);
+  }
+  legendWidth = Math.max(legendWidth, x);
+  y += 34;
 }
+const legendHeight = y - 6;
+legendItems.unshift(`<rect width="${legendWidth}" height="${legendHeight}" rx="10" fill="#161b22" stroke="#6e7681"/>`);
 
-const TOP = 60;
-const width = Math.ceil(Math.max(layout.width, legendWidth + 60));
+const TOP = Math.ceil(legendHeight * LEGEND_SCALE + 30);
+const width = Math.ceil(Math.max(layout.width, legendWidth * LEGEND_SCALE + 60));
 const height = Math.ceil(layout.height + TOP);
-const shifted = (items) => `<g transform="translate(0 ${TOP})">\n${items.join('\n')}\n</g>`;
-const own = (items, count) => [items.slice(-count), items.slice(0, -count)];
-const [legendFrames, mainFrames] = own(frames, 1 + keys.length);
-const [legendTexts, mainTexts] = own(texts, keys.length);
 writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">
 <title id="title">CI の処理フロー（全部）</title>
 <defs>
@@ -286,9 +301,12 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 .wire { fill: none; }
 </style>
 <rect width="${width}" height="${height}" fill="#0d1117"/>
-${legendFrames.join('\n')}
-${legendTexts.join('\n')}
-${shifted([...mainFrames, ...wires, ...shapes, ...mainTexts])}
+<g transform="translate(30 24) scale(${LEGEND_SCALE})">
+${legendItems.join('\n')}
+</g>
+<g transform="translate(0 ${TOP})">
+${[...frames, ...wires, ...shapes, ...texts].join('\n')}
+</g>
 </svg>
 `);
 console.log(`${width}×${height}、線 ${wires.length} 本、交差 ${crossings} か所、重なり ${new Set(problems).size} 件`);
