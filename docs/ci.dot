@@ -168,6 +168,9 @@ digraph ci {
       }
       e1 -> e2 -> z0
       z30 -> e3 [style=invis]; z34 -> e3 }
+    subgraph cluster_switch { label="Panel"; color="#ffa657"; fillcolor="#402a14"
+      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t5 [label="全部止める"]
+      t1 -> t2 -> t3 -> t4 -> t5 }
     subgraph cluster_images { label="Images"; color="#ffa657"; fillcolor="#402a14"
       m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
       m1 -> m2
@@ -249,7 +252,7 @@ digraph ci {
     h4 -> {h5 h6} -> h7 }
 
   // 操作盤。ボタンを押したあと、何が起きるか
-  subgraph cluster_panel { label="スロップ中央監視盤（admin/index.html。スイッチはどこにもつながっていない）"; style="rounded,filled"; color="#e0b088"; fillcolor="#2a2118"; fontcolor="#e0b088"; node [color="#e0b088", fillcolor="#0d1117"]; edge [color="#e0b088"]
+  subgraph cluster_panel { label="スロップ中央監視盤（admin/index.html）"; style="rounded,filled"; color="#e0b088"; fillcolor="#2a2118"; fontcolor="#e0b088"; node [color="#e0b088", fillcolor="#0d1117"]; edge [color="#e0b088"]
     subgraph cluster_gate { label="入室"; color="#e0b088"; fillcolor="#3d3022"
       y1 [label="お名前を入れる", desc="パスワードは聞かずに、信じる"]; y2 [label="確認コードを出す", desc="6 桁の乱数を、\n聞いた本人の画面に出す"]
       y3 [label="コードは合っている？", shape=diamond]; y4 [label="盤が開く", desc="15 分だけ、ご本人になる"]; y5 [label="退室", desc="ログアウトするか、\n15 分たつと追い出される"]
@@ -257,7 +260,11 @@ digraph ci {
     subgraph cluster_units { label="設備 6 台"; color="#e0b088"; fillcolor="#3d3022"
       y10 [label="スイッチを切り替える", desc="API、コンテナ配布、Kubernetes、\nMicroVM、PostgreSQL、門番"]; y11 [label="ランプが変わる", desc="運転は赤、停止は緑。\n変わるのは画面の中だけ"]
       y12 [label="1.5 秒待つ"]; y13 [label="MicroVM？", shape=diamond]; y14 [label="自動復帰", desc="不要なものは止められない"]; y15 [label="役目を終えて消滅", desc="起動しても、すぐいなくなる"]
-      y10 -> y11 -> y12 -> y13; y13 -> y14 [label="いいえ"]; y13 -> y15 [label="はい"] }
+      y16 [label="制御サーバーにつながっている？", shape=diamond]; y17 [label="admin/server.mjs に頼む", desc="鍵を見せる。決めた操作だけを、\n1 つずつ本当に実行する"]
+      y10 -> y16; y16 -> y11 [label="いいえ"]; y16 -> y17 [label="はい"]; y11 -> y12 -> y13; y13 -> y14 [label="いいえ"]; y13 -> y15 [label="はい"] }
+    subgraph cluster_job { label="作業の様子"; color="#e0b088"; fillcolor="#3d3022"
+      y18 [label="コマンドの出力", desc="終わるまで 2 秒ごとに聞き、\n成功か失敗かを出す"] }
+    y17 -> y18
     subgraph cluster_links { label="ほかの画面（本物）"; color="#e0b088"; fillcolor="#3d3022"
       y20 [label="開いているか確認する", desc="8 つの画面に同時に聞き、\n4 秒だけ返事を待つ"]; y21 [label="返事がある？", shape=diamond]; y22 [label="開けます", desc="押すと本物の画面が開く"]; y23 [label="閉じています", desc="open.sh を動かしていない"]
       y20 -> y21; y21 -> y22 [label="はい"]; y21 -> y23 [label="いいえ"] }
@@ -277,7 +284,7 @@ digraph ci {
       y70 [label="GitHub に聞く", desc="最新リリースと、開いている\nIssue と PR の数を表示する"]; y71 [label="API の生死を見る", desc="返事がなければ、\nAPI のランプを停止にする"] }
     y80 [label="操作記録", desc="何をしても、時刻を付けて残す。\n再読み込みすると全部忘れる"]
     y4 -> {y10 y20 y30 y40 y50 y60 y70 y71 y5}
-    {y5 y14 y15 y22 y32 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
+    {y5 y14 y15 y18 y22 y32 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
     y5 -> y1 [constraint=false]
   }
 
@@ -293,11 +300,11 @@ digraph ci {
   // PR のとき
   edge [color="#ff7eb6"]
   pr -> {ci0 c1 l1 p1 q1 q2 q3 r1} [penwidth=2]
-  pr -> {s1 i1 v0 e1 m1 k0} [style=dashed]
+  pr -> {s1 i1 v0 e1 m1 k0 t1} [style=dashed]
   // main のとき
   edge [color="#56d364"]
   main -> {ci0 c1 l1 p1 q1 q2 q3 r1} [penwidth=2, constraint=false]
-  main -> {s1 i1 v0 e1} [style=dashed, constraint=false]
+  main -> {s1 i1 v0 e1 t1} [style=dashed, constraint=false]
   main -> n1 [penwidth=2]
   main -> {a0 a7 w1} [penwidth=2]
   // 時間のとき
@@ -313,6 +320,7 @@ digraph ci {
   i5 -> v0 [style=dotted, constraint=false]
   human -> y1 [label="「管理画面見たい」"]
   y71 -> a1 [style=dotted, constraint=false]
+  y17 -> {db k3s v0 k4} [style=dotted, constraint=false]
   y22 -> {headlamp dl dn dd dm dq do de} [style=dotted, constraint=false]
   j1 -> h1 [label="試験する", style=dotted]
   // Docker の部品を起動する
@@ -324,7 +332,7 @@ digraph ci {
   // 結果
   edge [color="#a5b1be"]
   {ci9 c4 l6 p3 q4 r2} -> green
-  {s7 i8 v3 e3 m2} -> green [style=dashed]
+  {s7 i8 v3 e3 m2 t5} -> green [style=dashed]
   k3 -> green [label="PR だった", style=dashed]
   green -> ai [label="落ちた", color="#ff6b61", fontcolor="#ff6b61", penwidth=2.5, constraint=false]
   green -> merge [label="はい", color="#56d364", penwidth=2.5]

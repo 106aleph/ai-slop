@@ -35,7 +35,7 @@ cat <<TEXT
 
 開けるようになりました。
 
-  監視盤            admin/index.html をブラウザで開く
+  監視盤            node admin/server.mjs を動かして、表示された URL を開く
   Kubernetes        http://localhost:14466
   OpenTofu          $tofu_screen
   いい感じの監視    http://localhost:13000/d/iikanji

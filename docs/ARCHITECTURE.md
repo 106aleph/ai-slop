@@ -94,7 +94,8 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 
 ### 4.7 admin/ と grafana/
 
-`admin/index.html` は監視盤です。スイッチはどこにもつながっていません。
+`admin/index.html` は監視盤です。そのまま開くと、スイッチはどこにもつながっていません。
+`node admin/server.mjs` を動かして表示された URL を開くと、スイッチが本物になります。Docker を操作できるので、自分のマシンからしか使えず、起動するたびに変わる鍵がいります。
 `admin/open.sh` を動かすと、Kubernetes、Grafana、台帳などの本物の画面が全部開けるようになります。
 
 ### 4.8 .github/
@@ -105,6 +106,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 |---|---|
 | CI | Kubernetes の中で、テスト、集計、junk スクリプトを動かす |
 | Screens | 画面を全部起動して、開けるか確認する |
+| Panel | 監視盤のスイッチが、本当に効くか確認する |
 | Infra | OpenTofu で全部建てて、全部消す |
 | MicroVM | VM を立てて、スロップを出して、電源を切る |
 | Package | リリースを公開したら、コンテナを ghcr.io に配布する |
