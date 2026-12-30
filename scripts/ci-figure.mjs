@@ -147,7 +147,7 @@ const text = (x, y, body, { size, color = '#ffffff', bold = false, anchor = 'mid
 
 function drawBox(id, x, y, width, height) {
   const { object, name, desc, size, diamond } = boxes.get(id);
-  const paint = `fill="${object.fillcolor ?? '#21262d'}" stroke="${object.color ?? '#8b949e'}" stroke-width="${object.penwidth ?? 1.2}"`;
+  const paint = `fill="${object.fillcolor ?? '#21262d'}" stroke="${object.color ?? '#8b949e'}" stroke-width="${object.penwidth ?? 1.2}"${object.style === 'dashed' ? ' stroke-dasharray="6 4"' : ''}`;
   shapes.push(diamond
     ? `<path d="M${x} ${y + height / 2}L${x + width / 2} ${y}L${x + width} ${y + height / 2}L${x + width / 2} ${y + height}Z" ${paint}/>`
     : `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="9" ${paint}/>`);

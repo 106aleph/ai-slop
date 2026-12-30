@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="5156" height="4436" viewBox="0 0 5156 4436" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="7232" height="4866" viewBox="0 0 7232 4866" role="img" aria-labelledby="title">
 <title id="title">CI の処理フロー（全部）</title>
 <defs>
 <marker id="hffa657" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffa657"/></marker>
@@ -11,684 +11,860 @@
 <marker id="h39c5cf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#39c5cf"/></marker>
 <marker id="ha5b1be" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a5b1be"/></marker>
 <marker id="h79c0ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#79c0ff"/></marker>
+<marker id="h9ea7ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#9ea7ff"/></marker>
 <marker id="hffffff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffffff"/></marker>
 </defs>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
 .wire { fill: none; }
 </style>
-<rect width="5156" height="4436" fill="#0d1117"/>
-<rect x="30" y="20" width="865.4999999999999" height="44" rx="10" fill="#161b22" stroke="#6e7681"/>
+<rect width="7232" height="4866" fill="#0d1117"/>
+<rect x="30" y="20" width="1122.3999999999999" height="44" rx="10" fill="#161b22" stroke="#6e7681"/>
 <path d="M46 42h30" stroke="#ff7eb6" stroke-width="3"/>
 <path d="M193.1 42h30" stroke="#56d364" stroke-width="3"/>
 <path d="M358.79999999999995 42h30" stroke="#f2cc60" stroke-width="3"/>
 <path d="M493.29999999999995 42h30" stroke="#d2a8ff" stroke-width="3"/>
 <path d="M643.0999999999999 42h30" stroke="#ff6b61" stroke-width="3"/>
 <path d="M746.9999999999999 42h30" stroke="#a5b1be" stroke-width="3"/>
+<path d="M881.4999999999999 42h30" stroke="#9ea7ff" stroke-width="3"/>
 <text x="84" y="47" font-size="15" fill="#ff7eb6" text-anchor="start">PR を出した</text>
 <text x="231.1" y="47" font-size="15" fill="#56d364" text-anchor="start">main に入った</text>
 <text x="396.79999999999995" y="47" font-size="15" fill="#f2cc60" text-anchor="start">時間が来た</text>
 <text x="531.3" y="47" font-size="15" fill="#d2a8ff" text-anchor="start">リリースした</text>
 <text x="681.0999999999999" y="47" font-size="15" fill="#ff6b61" text-anchor="start">落ちた</text>
 <text x="784.9999999999999" y="47" font-size="15" fill="#a5b1be" text-anchor="start">検査の結果</text>
+<text x="919.4999999999999" y="47" font-size="15" fill="#9ea7ff" text-anchor="start">部品を起動する、部品に頼る</text>
 <g transform="translate(0 60)">
-<rect x="3468" y="3030" width="1577" height="518" rx="12" fill="#0f2038" stroke="#79c0ff"/>
-<rect x="754" y="2646" width="2644" height="1254" rx="12" fill="#0c2430" stroke="#39c5cf"/>
-<rect x="576" y="848" width="2067.9333333333334" height="1206" rx="12" fill="#2b1c0e" stroke="#ffa657"/>
-<rect x="401" y="2168" width="267.16666666666663" height="316" rx="12" fill="#231a36" stroke="#d2a8ff"/>
-<rect x="46" y="133" width="248.33333333333331" height="318" rx="12" fill="#0f2616" stroke="#56d364"/>
-<rect x="4264" y="3122.3333333333335" width="247" height="308" rx="12" fill="#17304f" stroke="#79c0ff"/>
-<rect x="4531" y="3075" width="238" height="450" rx="12" fill="#17304f" stroke="#79c0ff"/>
-<rect x="3735" y="3103.4" width="509" height="166" rx="12" fill="#17304f" stroke="#79c0ff"/>
-<rect x="4789" y="3133.6666666666665" width="238" height="274" rx="12" fill="#17304f" stroke="#79c0ff"/>
-<rect x="3486" y="3146" width="229" height="166" rx="12" fill="#17304f" stroke="#79c0ff"/>
-<rect x="1080.6666666666665" y="2775" width="550" height="194" rx="12" fill="#123543" stroke="#39c5cf"/>
-<rect x="772" y="3157" width="2608" height="412" rx="12" fill="#123543" stroke="#39c5cf"/>
-<rect x="2315.1" y="1035" width="310.8333333333333" height="570" rx="12" fill="#402a14" stroke="#ffa657"/>
-<rect x="616" y="1137.8" width="493" height="446" rx="12" fill="#402a14" stroke="#ffa657"/>
-<rect x="752" y="1787" width="261" height="244" rx="12" fill="#402a14" stroke="#ffa657"/>
-<rect x="1444.1" y="893" width="851" height="854" rx="12" fill="#402a14" stroke="#ffa657"/>
-<rect x="1129" y="1117.6666666666665" width="295.1" height="180" rx="12" fill="#402a14" stroke="#ffa657"/>
-<rect x="790" y="3266" width="2572" height="280" rx="12" fill="#123543" stroke="#39c5cf"/>
-<rect x="1462.1" y="1089" width="815" height="562" rx="12" fill="#5a3a1a" stroke="#ffa657"/>
-<path class="wire" d="M1581.1 1151L1681.1 1151" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1740.1 1151L1829.1 1151" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1910.1 1151L1982.1 1151" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2075.1 1151L2136.1 1151" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2187.6 1173L2187.6 1203" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2158.1 1225L2081.1 1225" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1976.1 1225L1921.1 1225" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1818.1 1225L1760.6 1225" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1660.6 1225L1592.1 1225" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1551.6 1247L1551.6 1277" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1609.1 1299L1659.1 1299" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1762.1 1299L1829.1 1299" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1910.1 1299L1966.1 1299" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2091.1 1299L2136.1 1299" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2187.6 1321L2187.6 1351" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2131.1 1373L2058.1 1373" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1999.1 1373L1926.6 1373" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1812.6 1373L1740.1 1373" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1681.1 1373L1588.1 1373" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1551.6 1395L1551.6 1425" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1608.6 1447L1681.1 1447" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1740.1 1447L1837.1 1447" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1902.1 1447L1971.6 1447" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2085.6 1447L2158.1 1447" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2187.6 1469L2187.6 1499" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2158.1 1521L2073.6 1521" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1983.6 1521L1906.1 1521" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1833.1 1521L1762.1 1521" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1659.1 1521L1597.1 1521" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1551.6 1543L1551.6 1573" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1594.1 1595L1674.1 1595" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1747.1 1595L1813.1 1595" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1926.1 1595L1982.6 1595" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2074.6 1595L2129.1 1595" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
-<path class="wire" d="M422 712L422 726Q422 731 417 731L256 731Q251 731 251 736L251 4117Q251 4122 246 4122L184 4122Q179 4122 179 4127L179 4138" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
-<path class="wire" d="M475 712L475 1429" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
-<path class="wire" d="M179 4182L179 4214" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
-<path class="wire" d="M258 4182L258 4193Q258 4198 263 4198L349 4198Q354 4198 354 4193L354 665Q354 660 359 660L3639 660Q3644 660 3644 665L3644 676" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
-<path class="wire" d="M179 4258L179 4269Q179 4274 174 4274L77 4274Q72 4274 72 4269L72 653Q72 648 77 648L3676 648Q3681 648 3681 653L3681 676" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
-<path class="wire" d="M3676 715L3676 798Q3676 803 3671 803L3418 803Q3413 803 3413 808L3413 2500Q3413 2505 3408 2505L1071 2505Q1066 2505 1066 2510L1065.9 2636Q1065.8666666666668 2641 1065.9 2646L1065.8666666666668 2686" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3726 715L3726 750Q3726 755 3731 755L3908 755Q3913 755 3913 760L3913 2548Q3913 2553 3918 2553L4347 2553Q4352 2553 4352 2558L4352.3 3020Q4352.333333333333 3025 4352.3 3030L4352.333333333333 3162.3333333333335" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3736 715L3736 738Q3736 743 3741 743L3921 743Q3926 743 3926 748L3926 2536Q3926 2541 3931 2541L4621 2541Q4626 2541 4626 2546L4626 3115" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3746 715L3746 726Q3746 731 3751 731L3934 731Q3939 731 3939 736L3939 2500Q3939 2505 3944 2505L4869 2505Q4874 2505 4874 2510L4874.3 3020Q4874.333333333333 3025 4874.3 3030L4874.333333333333 3173.6666666666665" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3706 715L3706 774Q3706 779 3711 779L3856 779Q3861 779 3861 784L3861 2608Q3861 2613 3866 2613L3934 2613Q3939 2613 3939 2618L3938.8 3020Q3938.75 3025 3938.8 3030L3938.75 3143.4" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3696 715L3696 786Q3696 791 3701 791L3811 791Q3816 791 3816 796L3816 3143.4" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3716 715L3716 762Q3716 767 3721 767L3882 767Q3887 767 3887 772L3887 2572Q3887 2577 3892 2577L4110 2577Q4115 2577 4115 2582L4115 3143.4" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3686 715L3686 810Q3686 815 3681 815L3606 815Q3601 815 3601 820L3600.5 3020Q3600.5 3025 3600.5 3030L3600.5 3186" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3666 715L3666 786Q3666 791 3661 791L2446 791Q2441 791 2441 796L2440.6 838Q2440.6 843 2440.6 848L2440.6 1075" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3636 715L3636 750Q3636 755 3631 755L903 755Q898 755 898 760L898.2 838Q898.1666666666665 843 898.2 848L898.1666666666665 1177.8" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3626 715L3626 738Q3626 743 3621 743L610 743Q605 743 605 748L605 1757Q605 1762 610 1762L933.8 1762Q938.75 1762 938.8 1767L938.75 1827" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3656 715L3656 774Q3656 779 3651 779L1853 779Q1848 779 1848 784L1848.2 838Q1848.2666666666664 843 1848.3 848L1848.2666666666664 933" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3646 715L3646 762Q3646 767 3641 767L1305 767Q1300 767 1300 772L1299.7 838Q1299.6666666666665 843 1299.7 848L1299.6666666666665 1157.6666666666665" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3616 715L3616 726Q3616 731 3611 731L564 731Q559 731 559 736L559 2070Q559 2075 564 2075L582 2075Q587 2075 587 2080L586.8 2158Q586.8333333333333 2163 586.8 2168L586.8333333333333 2208" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
-<path class="wire" d="M3493 4253L3493 4293Q3493 4298 3488 4298L3418 4298Q3413 4298 3413 4293L3413 3993.5Q3413 3993 3413.5 3993L3413.5 3993Q3414 3993 3414 3992.5L3414 2630Q3414 2625 3409 2625L1118 2625Q1113 2625 1113.1 2630L1113.3 2636Q1113.4666666666667 2641 1113.5 2646L1113.4666666666667 2686" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3598 4253L3598 4293Q3598 4298 3603 4298L5068 4298Q5073 4298 5073 4293L5073 2618Q5073 2613 5068 2613L4428 2613Q4423 2613 4423 2618L4422.7 3020Q4422.666666666667 3025 4422.7 3030L4422.666666666667 3162.3333333333335" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3559 4253L3559 4329Q3559 4334 3564 4334L5107 4334Q5112 4334 5112 4329L5112 2546Q5112 2541 5107 2541L4679 2541Q4674 2541 4674 2546L4674 3115" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3572 4253L3572 4317Q3572 4322 3577 4322L5094 4322Q5099 4322 5099 4317L5099 2630Q5099 2625 5094 2625L4947 2625Q4942 2625 4942 2630L4941.7 3020Q4941.666666666667 3025 4941.7 3030L4941.666666666667 3173.6666666666665" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3585 4253L3585 4305Q3585 4310 3590 4310L5081 4310Q5086 4310 5086 4305L5086 2534Q5086 2529 5081 2529L4023 2529Q4018 2529 4018 2534L4018.2 3020Q4018.25 3025 4018.3 3030L4018.25 3143.4" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3611 4253L3611 4281Q3611 4286 3616 4286L5055 4286Q5060 4286 5060 4281L5060 3921.5Q5060 3921 5060.5 3921L5060.5 3921Q5061 3921 5061 3920.5L5061 2606Q5061 2601 5056 2601L3790 2601Q3785 2601 3785 2606L3784.5 3020Q3784.5 3025 3784.5 3030L3784.5 3143.4" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3546 4253L3546 4341Q3546 4346 3551 4346L5120 4346Q5125 4346 5125 4341L5125 2522Q5125 2517 5120 2517L4194 2517Q4189 2517 4189 2522L4189 3143.4" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3624 4253L3624 4269Q3624 4274 3629 4274L3648 4274Q3653 4274 3653 4269L3653 3998Q3653 3993 3648 3993L3457 3993Q3452 3993 3452 3988L3452 2630Q3452 2625 3457 2625L3547 2625Q3552 2625 3552 2630L3552.2 3020Q3552.25 3025 3552.3 3030L3552.25 3186" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3467 4253L3467 4269Q3467 4274 3462 4274L3443 4274Q3438 4274 3438 4269L3438 4198.5Q3438 4198 3438.5 4198L3438.5 4198Q3439 4198 3439 4197.5L3439 832Q3439 827 3434 827L2529 827Q2524 827 2524.1 832L2524.2 838Q2524.2666666666664 843 2524.3 848L2524.2666666666664 1075" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3519 4253L3519 4317Q3519 4322 3514 4322L376 4322Q371 4322 371 4317L371 760Q371 755 376 755L810 755Q815 755 815 760L814.8 838Q814.8333333333333 843 814.8 848L814.8333333333333 1177.8" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3506 4253L3506 4305Q3506 4310 3501 4310L389 4310Q384 4310 384 4305L384 832Q384 827 389 827L589 827Q594 827 594 832L594 1767Q594 1772 599 1772L821.3 1772Q826.25 1772 826.3 1777L826.25 1827" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3480 4253L3480 4281Q3480 4286 3475 4286L3431 4286Q3426 4286 3426 4281L3426 820Q3426 815 3421 815L1896 815Q1891 815 1891 820L1890.9 838Q1890.9333333333334 843 1890.9 848L1890.9333333333334 933" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3532 4253L3532 4329Q3532 4334 3527 4334L35 4334Q30 4334 30 4329L30 117Q30 112 35 112L129 112Q134 112 133.9 117L133.8 123Q133.66666666666674 128 133.7 133L133.66666666666674 173" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M475 1473L475 2070Q475 2075 480 2075L519 2075Q524 2075 524 2080L523.5 2158Q523.5 2163 523.5 2168L523.5 2208" stroke="#d2a8ff" stroke-width="2" marker-end="url(#hd2a8ff)"/>
-<path class="wire" d="M3719 60L3719 488" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
-<path class="wire" d="M3783 60L3783 83Q3783 88 3788 88L3869 88Q3874 88 3874 93L3874 2584Q3874 2589 3879 2589L3974 2589Q3979 2589 3979 2594L3978.5 3020Q3978.5 3025 3978.5 3030L3978.5 3143.4" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
-<path class="wire" d="M3762 60L3762 95Q3762 100 3767 100L3843 100Q3848 100 3848 105L3847.5 3020Q3847.5 3025 3847.5 3030L3847.5 3143.4" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
-<path class="wire" d="M3805 60L3805 71Q3805 76 3810 76L3895 76Q3900 76 3900 81L3900 2560Q3900 2565 3905 2565L4147 2565Q4152 2565 4152 2570L4152 3143.4" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
-<path class="wire" d="M3740 60L3740 107Q3740 112 3745 112L3798 112Q3803 112 3803 117L3803 2500Q3803 2505 3798 2505L3654 2505Q3649 2505 3649 2510L3648.8 3020Q3648.75 3025 3648.8 3030L3648.75 3186" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
-<path class="wire" d="M3697 60L3697 71Q3697 76 3692 76L1228 76Q1223 76 1223 81L1223.3 838Q1223.3333333333335 843 1223.3 848L1223.333333333333 1157.6666666666665" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
-<path class="wire" d="M3719 546L3719 676" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
-<path class="wire" d="M719 4056L719 4067Q719 4072 714 4072L342 4072Q337 4072 337 4077L337 4117Q337 4122 332 4122L263 4122Q258 4122 258 4127L258 4138" stroke="#ff6b61" stroke-width="2.5" marker-end="url(#hff6b61)"/>
-<path class="wire" d="M787 4056L787 4067Q787 4072 792 4072L3532 4072Q3537 4072 3537 4077L3537 4138" stroke="#56d364" stroke-width="2.5" marker-end="url(#h56d364)"/>
-<path class="wire" d="M3537 4182L3537 4193.5Q3537 4198 3541.5 4198L3541.5 4198Q3546 4198 3546 4202.5L3546 4214" stroke="#56d364" stroke-width="2.5" marker-end="url(#h56d364)"/>
-<path class="wire" d="M1113.4666666666667 2730L1113.5 2735Q1113.4666666666667 2740 1118.5 2740L1534.7 2740Q1539.6666666666665 2740 1539.7 2745L1539.6666666666665 2822" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1065.8666666666668 2730L1065.9 2745Q1065.8666666666668 2750 1070.9 2750L1368.7 2750Q1373.6666666666665 2750 1373.7 2755L1373.6666666666665 2822" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1018.2666666666667 2730L1018.3 2755Q1018.2666666666667 2760 1023.3 2760L1184.7 2760Q1189.6666666666665 2760 1189.7 2765L1189.6666666666665 2815" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M970.6666666666666 2730L970.6666666666666 2850" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1539.6666666666665 2866L1539.7 2878Q1539.6666666666665 2883 1534.7 2883L1434.2 2883Q1429.1666666666665 2883 1429.2 2888L1429.1666666666665 2893" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1373.6666666666665 2866L1373.6666666666665 2893" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1189.6666666666665 2873L1189.7 2878Q1189.6666666666665 2883 1194.7 2883L1313.2 2883Q1318.1666666666665 2883 1318.2 2888L1318.1666666666665 2893" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1373.6666666666665 2951L1373.7 2979Q1373.666666666667 2984 1368.7 2984L1039.3 2984Q1034.3333333333335 2984 1034.3 2989L1034.3333333333335 2994" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M970.6666666666666 2894L970.6666666666666 2994" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1034.3333333333333 3052L1034.3 3057Q1034.3333333333333 3062 1039.3 3062L1118.7 3062Q1123.6666666666665 3062 1123.7 3067L1123.6666666666665 3072" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M970.6666666666666 3052L970.6666666666665 3197" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1123.6666666666665 3132L1123.7 3137Q1123.6666666666665 3142 1118.7 3142L1074.7 3142Q1069.6666666666665 3142 1069.7 3147L1069.7 3246Q1069.6666666666665 3251 1064.7 3251L1049.3 3251Q1044.3333333333333 3251 1044.3 3256L1044.3333333333333 3306" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M970.6666666666666 3241L970.6666666666666 3306" stroke="#39c5cf" stroke-width="1.3" stroke-dasharray="2 4"/>
-<path class="wire" d="M931 3350L931 3455Q931 3460 936 3460L1130.5 3460Q1135.5 3460 1135.5 3465L1135.5 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M948 3350L948 3445Q948 3450 953 3450L1320 3450Q1325 3450 1325 3455L1325 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M965 3350L965 3435Q965 3440 970 3440L1496 3440Q1501 3440 1501 3445L1501 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M982 3350L982 3425Q982 3430 987 3430L1699 3430Q1704 3430 1704 3435L1704 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M999 3350L999 3415Q999 3420 1004 3420L1927.5 3420Q1932.5 3420 1932.5 3425L1932.5 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1016 3350L1016 3405Q1016 3410 1021 3410L2133.5 3410Q2138.5 3410 2138.5 3415L2138.5 3477" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1033 3350L1033 3395Q1033 3400 1038 3400L2334 3400Q2339 3400 2339 3405L2339 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1050 3350L1050 3385Q1050 3390 1055 3390L2562.5 3390Q2567.5 3390 2567.5 3395L2567.5 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1067 3350L1067 3375Q1067 3380 1072 3380L2796.5 3380Q2801.5 3380 2801.5 3385L2801.5 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1084 3350L1084 3365Q1084 3370 1089 3370L3045 3370Q3050 3370 3050 3375L3050 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1101 3350L1101 3355Q1101 3360 1106 3360L3262.5 3360Q3267.5 3360 3267.5 3365L3267.5 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M914 3350L914 3470" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1135.5 3528L1135.5 3579Q1135.5000000000002 3584 1130.5 3584L934 3584Q929.0000000000002 3584 929 3589L929.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1325 3528L1325 3589Q1325.0000000000002 3594 1320 3594L949 3594Q944.0000000000002 3594 944 3599L944.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1501 3528L1501 3599Q1501.0000000000002 3604 1496 3604L964 3604Q959.0000000000002 3604 959 3609L959.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1704 3528L1704 3609Q1704.0000000000002 3614 1699 3614L979 3614Q974.0000000000002 3614 974 3619L974.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1932.5 3528L1932.5 3619Q1932.5000000000002 3624 1927.5 3624L994 3624Q989.0000000000002 3624 989 3629L989.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M2138.5 3521L2138.5 3629Q2138.5 3634 2133.5 3634L1009 3634Q1004.0000000000002 3634 1004 3639L1004.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M2339 3528L2339 3639Q2339 3644 2334 3644L1024 3644Q1019.0000000000002 3644 1019 3649L1019.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M2567.5 3528L2567.5 3649Q2567.5 3654 2562.5 3654L1039 3654Q1034.0000000000002 3654 1034 3659L1034.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M2801.5 3528L2801.5 3659Q2801.5 3664 2796.5 3664L1054 3664Q1049.0000000000002 3664 1049 3669L1049.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M3050 3528L3050 3669Q3050 3674 3045 3674L1069 3674Q1064.0000000000002 3674 1064 3679L1064.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M3267.5 3528L3267.5 3679Q3267.5 3684 3262.5 3684L1084 3684Q1079.0000000000002 3684 1079 3689L1079.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M914 3528L914.0000000000002 3694" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M1094 3734L1099 3734Q1104 3734 1104 3729L1104 3719Q1104 3714 1099 3714L1094 3714" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M996.5 3754L996.5 3774" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M996.5 3818L996.5 3838" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
-<path class="wire" d="M996.5000000000001 3882L996.9 3900Q997 3905 997 3910L997 3916Q997 3921 992 3921L766 3921Q761 3921 761 3926L761 4009" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M4387.5 3206.3333333333335L4387.5 3226.3333333333335" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4387.5 3270.3333333333335L4387.5 3290.3333333333335" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4387.5 3348.3333333333335L4387.5 3368.3333333333335" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4387.5 3412.3333333333335L4388 3548Q4388 3553 4388 3558L4388 3952Q4388 3957 4383 3957L813 3957Q808 3957 808 3962L808 4009" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M4650 3159L4650 3179" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4650 3237L4650 3257" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4650 3301L4650 3321" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4650 3365L4650 3385" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4650 3443L4650 3463" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4650 3507L4650 3964Q4650 3969 4645 3969L829 3969Q824 3969 824 3974L824 4009" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M4908 3217.6666666666665L4908 3237.6666666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4908 3311.6666666666665L4908 3331.6666666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4908 3389.6666666666665L4908 3976Q4908 3981 4903 3981L844 3981Q839 3981 839 3986L839 4009" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M3978.5 3187.4L3978.5 3207.4" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M3816 3187.4L3816 3192.4Q3816 3197.4 3821 3197.4L3925.8 3197.4Q3930.75 3197.4 3930.8 3202.4L3930.75 3207.4" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M4152 3187.4L4152 3192.4Q4152 3197.4 4147 3197.4L4031.3 3197.4Q4026.25 3197.4 4026.3 3202.4L4026.25 3207.4" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M3978.5 3251.4L3979 3548Q3979 3553 3979 3558L3979 3940Q3979 3945 3974 3945L797 3945Q792 3945 792 3950L792 4009" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M3600.5 3230L3600.5 3250" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
-<path class="wire" d="M3600.5 3294L3601 3548Q3601 3553 3601 3558L3601 3928Q3601 3933 3596 3933L782 3933Q777 3933 777 3938L777 4009" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M2524.2666666666664 1133L2524.3 1138Q2524.2666666666664 1143 2529.3 1143L2553.1 1143Q2558.1 1143 2558.1 1148L2558 2054Q2557.9999999999995 2059 2558 2064L2558 2142Q2557.9999999999995 2147 2553 2147L1023 2147Q1017.9999999999995 2147 1018 2152L1018.3 2636Q1018.2666666666669 2641 1018.3 2646L1018.2666666666669 2686" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#hffffff)"/>
-<path class="wire" d="M2440.6 1133L2440.6 1153" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2440.6 1211L2440.6 1231" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2440.6 1289L2440.6 1309" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2440.6 1367L2440.6 1387" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2440.6 1445L2440.6 1465" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2440.6 1523L2440.6 1543" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M2440.6 1587L2441 2054Q2440.9999999999995 2059 2441 2064L2441 2118Q2440.9999999999995 2123 2436 2123L742 2123Q736.9999999999995 2123 737 2128L737 3917Q736.9999999999995 3921 741 3921L741 3921Q744.9999999999995 3921 745 3925L744.9999999999995 4009" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M856.5 1221.8L856.5 1241.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M808.75 1285.8L808.8 1290.8Q808.75 1295.8 803.8 1295.8L700.5 1295.8Q695.5 1295.8 695.5 1300.8L695.5 1305.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M904.25 1285.8L904.3 1290.8Q904.25 1295.8 909.3 1295.8L1018.5 1295.8Q1023.5 1295.8 1023.5 1300.8L1023.5 1305.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M856.5 1285.8L856.5 1305.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M695.5 1349.8L695.5 1379.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1046 1349.8L1046 1757Q1046 1762 1051 1762L2446.6 1762Q2451.6 1762 2451.6 1767L2452 2054Q2452 2059 2452 2064L2452 2130Q2452 2135 2447 2135L976 2135Q971 2135 971 2140L970.7 2636Q970.6666666666667 2641 970.7 2646L970.6666666666667 2686" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#hffffff)"/>
-<path class="wire" d="M1001 1349.8L1001 1364.8Q1001 1369.8 996 1369.8L791.5 1369.8Q786.5 1369.8 786.5 1374.8L786.5 1379.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M830 1349.8L830 1354.8Q830 1359.8 825 1359.8L746 1359.8Q741 1359.8 741 1364.8L741 1379.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M883 1349.8L883 1771.8Q883 1772 882.8 1772L882.8 1772Q882.5 1772 882.5 1772.3L882.5 1827" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#hffffff)"/>
-<path class="wire" d="M741 1423.8L741 1443.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M741 1501.8L741 1521.8" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M741 1565.8L741 2070Q741 2075 736 2075L690 2075Q685 2075 685 2080L685 3919.5Q685 3921 683.5 3921L683.5 3921Q682 3921 682 3922.5L682 4009" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M882.5 1871L882.5 1891" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M882.5 1949L882.5 1969" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M882.5 2013L882.9 2054Q883 2059 883 2064L883 2082Q883 2087 878 2087L703 2087Q698 2087 698 2092L698 4009" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M1869.6 991L1869.6 1011" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1869.6 1069L1869.6 1089" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1869.6 1729L1870 2054Q1870 2059 1870 2064L1870 2106Q1870 2111 1865 2111L729 2111Q724 2111 724 2116L724 3918.5Q724 3921 726.5 3921L726.5 3921Q729 3921 729 3923.5L729 4009" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M1869.6 1651L1869.6 1671" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1261.5 1215.6666666666665L1261.5 1235.6666666666665" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M1261.5 1279.6666666666665L1262 2054Q1261.9999999999998 2059 1262 2064L1262 2094Q1261.9999999999998 2099 1257 2099L716 2099Q710.9999999999998 2099 711 2104L711 3919.5Q710.9999999999998 3921 712.5 3921L712.5 3921Q713.9999999999998 3921 714 3922.5L713.9999999999998 4009" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M1334.5 1264.9999999999998L1339.5 1265Q1344.5 1264.9999999999998 1344.5 1260L1344.5 1255.3Q1344.5 1250.3333333333333 1339.5 1250.3L1334.5 1250.3333333333333" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
-<path class="wire" d="M555.1666666666666 2252L555.1666666666666 2272" stroke="#d2a8ff" stroke-width="1.3" marker-end="url(#hd2a8ff)"/>
-<path class="wire" d="M555.1666666666666 2332L555.1666666666666 2352" stroke="#d2a8ff" stroke-width="1.3" marker-end="url(#hd2a8ff)"/>
-<path class="wire" d="M585.3333333333334 2402L585.3 2407Q585.3333333333334 2412 590.3 2412L636 2412Q641 2412 641 2417L641 3916Q641 3921 646 3921L662 3921Q667 3921 667 3926L667 4009" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M525 2402L525 2422" stroke="#d2a8ff" stroke-width="1.3" marker-end="url(#hd2a8ff)"/>
-<path class="wire" d="M168.5 231L168.5 251" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
-<path class="wire" d="M201.33333333333331 301L201.33333333333331 359" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
-<path class="wire" d="M135.66666666666666 301L135.7 306Q135.66666666666666 311 130.7 311L120.3 311Q115.33333333333331 311 115.3 316L115 451Q114.99999999999969 456 115 461L114.99999999999969 576" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
-<path class="wire" d="M201.33333333333331 433L201.1 451Q200.9999999999997 456 201 461L201 467Q200.9999999999997 472 206 472L444 472Q448.99999999999966 472 449 477L448.99999999999966 495" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
-<path class="wire" d="M449 539L449 682" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
-<path class="wire" d="M115 620L115 631Q115 636 120 636L306 636Q311 636 311 631L311 117Q311 112 306 112L208 112Q203 112 203.1 117L203.2 123Q203.33333333333348 128 203.3 133L203.33333333333348 173" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#ha5b1be)"/>
-<rect x="370" y="682" width="157" height="30" rx="9" fill="#3d3010" stroke="#f2cc60" stroke-width="2"/>
-<rect x="99" y="4138" width="239" height="44" rx="9" fill="#4a1a33" stroke="#ff7eb6" stroke-width="2"/>
-<rect x="88" y="4214" width="182" height="44" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
-<rect x="3606" y="676" width="150" height="39" rx="9" fill="#4a1a33" stroke="#ff7eb6" stroke-width="2"/>
-<rect x="3454" y="4214" width="183" height="39" rx="9" fill="#14401f" stroke="#56d364" stroke-width="2"/>
-<rect x="406" y="1429" width="137" height="44" rx="9" fill="#3a2a57" stroke="#d2a8ff" stroke-width="2"/>
-<rect x="3676" y="30" width="150" height="30" rx="9" fill="#3d3010" stroke="#f2cc60" stroke-width="2"/>
-<rect x="3650" y="488" width="137" height="58" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
-<rect x="651" y="4009" width="204" height="47" rx="9" fill="#30363d" stroke="#ffffff" stroke-width="2"/>
-<rect x="3456" y="4138" width="162" height="44" rx="9" fill="#14401f" stroke="#56d364" stroke-width="2"/>
-<rect x="923.0666666666666" y="2686" width="238" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1466.6666666666665" y="2822" width="146" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1300.6666666666665" y="2822" width="146" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1098.6666666666665" y="2815" width="182" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1262.6666666666665" y="2893" width="222" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="880.6666666666666" y="2850" width="180" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="907" y="2994" width="191" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="981.6666666666666" y="3072" width="284" height="60" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="881.6666666666666" y="3197" width="178" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="897" y="3306" width="221" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1040" y="3470" width="191" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1251" y="3470" width="148" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1419" y="3470" width="164" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1603" y="3470" width="202" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="1825" y="3470" width="215" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="2060" y="3477" width="157" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="2237" y="3470" width="204" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="2461" y="3470" width="213" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="2694" y="3470" width="215" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="2929" y="3470" width="242" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="3191" y="3470" width="153" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="808" y="3470" width="212" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="899" y="3694" width="195" height="60" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="891" y="3774" width="211" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="911.5" y="3838" width="170" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
-<rect x="4282" y="3162.3333333333335" width="211" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4313.5" y="3226.3333333333335" width="148" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4295.5" y="3290.3333333333335" width="184" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4319" y="3368.3333333333335" width="137" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4578" y="3115" width="144" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4581.5" y="3179" width="137" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4581.5" y="3257" width="137" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4549" y="3321" width="202" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4565" y="3385" width="170" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4565" y="3463" width="170" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4807" y="3173.6666666666665" width="202" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4826" y="3237.6666666666665" width="164" height="74" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4835" y="3331.6666666666665" width="146" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="3899" y="3143.4" width="159" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="3753" y="3143.4" width="126" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="4078" y="3143.4" width="148" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="3883" y="3207.4" width="191" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="3504" y="3186" width="193" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="3521" y="3250" width="159" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
-<rect x="2356.9333333333334" y="1075" width="251" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2376.6" y="1153" width="128" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2364.1" y="1231" width="153" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2363.1" y="1309" width="155" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2344.1" y="1387" width="193" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2333.1" y="1465" width="215" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2372.1" y="1543" width="137" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="731.5" y="1177.8" width="250" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="761" y="1241.8" width="191" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="634" y="1305.8" width="123" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="956" y="1305.8" width="135" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="777" y="1305.8" width="159" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="650" y="1379.8" width="182" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="669" y="1443.8" width="144" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="688" y="1521.8" width="106" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="770" y="1827" width="225" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="809.5" y="1891" width="146" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="797.5" y="1969" width="170" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1805.6" y="933" width="128" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1790.1" y="1011" width="159" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1791.6" y="1671" width="156" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1522.1" y="1129" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1681.1" y="1129" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1829.1" y="1129" width="81" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1982.1" y="1129" width="93" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2136.1" y="1129" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2158.1" y="1203" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1976.1" y="1203" width="105" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1818.1" y="1203" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1660.6" y="1203" width="100" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1511.1" y="1203" width="81" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1494.1" y="1277" width="115" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1659.1" y="1277" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1829.1" y="1277" width="81" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1966.1" y="1277" width="125" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2136.1" y="1277" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2131.1" y="1351" width="113" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1999.1" y="1351" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1812.6" y="1351" width="114" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1681.1" y="1351" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1515.1" y="1351" width="73" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1494.6" y="1425" width="114" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1681.1" y="1425" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1837.1" y="1425" width="65" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1971.6" y="1425" width="114" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2158.1" y="1425" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2158.1" y="1499" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1983.6" y="1499" width="90" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1833.1" y="1499" width="73" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1659.1" y="1499" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1506.1" y="1499" width="91" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1509.1" y="1573" width="85" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1674.1" y="1573" width="73" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1813.1" y="1573" width="113" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1982.6" y="1573" width="92" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="2129.1" y="1573" width="117" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1147" y="1157.6666666666665" width="229" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="1188.5" y="1235.6666666666665" width="146" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="460.1666666666667" y="2208" width="190" height="44" rx="9" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
-<rect x="470.16666666666663" y="2272" width="170" height="60" rx="9" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
-<path d="M464.6666666666667 2377L555.1666666666667 2352L645.6666666666667 2377L555.1666666666667 2402Z" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
-<rect x="419" y="2422" width="212" height="44" rx="9" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
-<rect x="64" y="173" width="209" height="58" rx="9" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
-<path d="M70 276L168.5 251L267 276L168.5 301Z" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
-<rect x="126.33333333333331" y="359" width="150" height="74" rx="9" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
-<rect x="355" y="495" width="187" height="44" rx="9" fill="#14401f" stroke="#56d364" stroke-width="2"/>
-<rect x="49" y="576" width="131" height="44" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
-<rect x="3477" y="3037" width="45" height="24" rx="4" fill="#0f2038"/>
-<text x="3482" y="3055" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">毎回</text>
-<rect x="763" y="2653" width="32" height="24" rx="4" fill="#0c2430"/>
-<text x="768" y="2671" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">CI</text>
-<rect x="585" y="855" width="271" height="24" rx="4" fill="#2b1c0e"/>
-<text x="590" y="873" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">関係するところを変えたときだけ</text>
-<rect x="410" y="2175" width="84" height="24" rx="4" fill="#231a36"/>
-<text x="415" y="2193" font-size="17" fill="#d2a8ff" text-anchor="start" font-weight="700">Package</text>
-<rect x="55" y="140" width="63" height="24" rx="4" fill="#0f2616"/>
-<text x="60" y="158" font-size="17" fill="#56d364" text-anchor="start" font-weight="700">Lines</text>
-<rect x="4273" y="3129.3333333333335" width="84" height="24" rx="4" fill="#17304f"/>
-<text x="4278" y="3147.3333333333335" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Compose</text>
-<rect x="4540" y="3082" width="53" height="24" rx="4" fill="#17304f"/>
-<text x="4545" y="3100" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Lint</text>
-<rect x="3744" y="3110.4" width="74" height="24" rx="4" fill="#17304f"/>
-<text x="3749" y="3128.4" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">CodeQL</text>
-<rect x="4798" y="3140.6666666666665" width="74" height="24" rx="4" fill="#17304f"/>
-<text x="4803" y="3158.6666666666665" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Policy</text>
-<rect x="3495" y="3153" width="126" height="24" rx="4" fill="#17304f"/>
-<text x="3500" y="3171" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Slop Report</text>
-<rect x="1089.6666666666665" y="2782" width="137" height="24" rx="4" fill="#123543"/>
-<text x="1094.6666666666665" y="2800" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">docker build</text>
-<rect x="781" y="3164" width="154" height="24" rx="4" fill="#123543"/>
-<text x="786" y="3182" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">Docker コンテナ</text>
-<rect x="2324.1" y="1042" width="84" height="24" rx="4" fill="#402a14"/>
-<text x="2329.1" y="1060" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Screens</text>
-<rect x="625" y="1144.8" width="63" height="24" rx="4" fill="#402a14"/>
-<text x="630" y="1162.8" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Infra</text>
-<rect x="761" y="1794" width="84" height="24" rx="4" fill="#402a14"/>
-<text x="766" y="1812" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">MicroVM</text>
-<rect x="1453.1" y="900" width="63" height="24" rx="4" fill="#402a14"/>
-<text x="1458.1" y="918" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Relay</text>
-<rect x="1138" y="1124.6666666666665" width="74" height="24" rx="4" fill="#402a14"/>
-<text x="1143" y="1142.6666666666665" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Images</text>
-<rect x="799" y="3273" width="182" height="24" rx="4" fill="#123543"/>
-<text x="804" y="3291" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">Kubernetes（k3s）</text>
-<rect x="1471.1" y="1096" width="129" height="24" rx="4" fill="#5a3a1a"/>
-<text x="1476.1" y="1114" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">35 言語の走者</text>
-<text x="448.5" y="702" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">人間「なんかやって」</text>
-<text x="218.5" y="4158" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">AI がスロップを書く</text>
-<text x="218.5" y="4173" font-size="11" fill="#d0d7de" text-anchor="middle">Co-authored-by を付けてコミットする</text>
-<text x="179" y="4234" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Issue</text>
-<text x="179" y="4249" font-size="11" fill="#d0d7de" text-anchor="middle">足りないスロップを書き留める</text>
-<text x="3681" y="705" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="700">PR</text>
-<text x="3545.5" y="4243" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="700">main へ push</text>
-<text x="474.5" y="1449" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">リリースを公開</text>
-<text x="474.5" y="1464" font-size="11" fill="#d0d7de" text-anchor="middle">タグを付けて公開する</text>
-<text x="3751" y="50" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">時間が来る（cron）</text>
-<text x="3718.5" y="508" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Dependabot</text>
-<text x="3718.5" y="523" font-size="11" fill="#d0d7de" text-anchor="middle">古くなったイメージや</text>
-<text x="3718.5" y="537" font-size="11" fill="#d0d7de" text-anchor="middle">ライブラリを見つける</text>
-<text x="753" y="4032" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="700">全部成功？</text>
-<text x="753" y="4047" font-size="11" fill="#d0d7de" text-anchor="middle">落ちたら直す、通れば人間に見せる</text>
-<text x="3537" y="4158" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">人間「マージして」</text>
-<text x="3537" y="4173" font-size="11" fill="#d0d7de" text-anchor="middle">1 個のコミットにまとめる</text>
-<text x="1042.0666666666666" y="2706" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">checkout（履歴ごと）</text>
-<text x="1042.0666666666666" y="2721" font-size="11" fill="#d0d7de" text-anchor="middle">集計に使うので、全コミットを取ってくる</text>
-<text x="1539.6666666666665" y="2842" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">go-build</text>
-<text x="1539.6666666666665" y="2857" font-size="11" fill="#d0d7de" text-anchor="middle">slop.go をコンパイル</text>
-<text x="1373.6666666666665" y="2842" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">rust-build</text>
-<text x="1373.6666666666665" y="2857" font-size="11" fill="#d0d7de" text-anchor="middle">slop.rs をコンパイル</text>
-<text x="1189.6666666666665" y="2835" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">excuses-build</text>
-<text x="1189.6666666666665" y="2850" font-size="11" fill="#d0d7de" text-anchor="middle">言い訳の在庫管理を試験して、</text>
-<text x="1189.6666666666665" y="2864" font-size="11" fill="#d0d7de" text-anchor="middle">SQLite ごとコンパイル</text>
-<text x="1373.6666666666665" y="2913" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">runtime</text>
-<text x="1373.6666666666665" y="2928" font-size="11" fill="#d0d7de" text-anchor="middle">Node、Python、SQLite などと</text>
-<text x="1373.6666666666665" y="2942" font-size="11" fill="#d0d7de" text-anchor="middle">上の 3 つを 1 つのイメージに詰める</text>
-<text x="970.6666666666666" y="2870" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">postgres を pull</text>
-<text x="970.6666666666666" y="2885" font-size="11" fill="#d0d7de" text-anchor="middle">iikanji が使うデータベース</text>
-<text x="1002.5" y="3014" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">compose up</text>
-<text x="1002.5" y="3029" font-size="11" fill="#d0d7de" text-anchor="middle">特権コンテナを 1 つ起動して、</text>
-<text x="1002.5" y="3043" font-size="11" fill="#d0d7de" text-anchor="middle">中で k3s が動くまで待つ</text>
-<text x="1123.6666666666665" y="3092" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">イメージを docker save して</text>
-<text x="1123.6666666666665" y="3108" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">コンテナの中のコンテナへ</text>
-<text x="1123.6666666666665" y="3123" font-size="11" fill="#d0d7de" text-anchor="middle">外の Docker から中の containerd へ流し込む</text>
-<text x="970.6666666666666" y="3217" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Headlamp</text>
-<text x="970.6666666666666" y="3232" font-size="11" fill="#d0d7de" text-anchor="middle">Kubernetes の中を見る画面</text>
-<text x="1007.5" y="3326" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">kubectl apply</text>
-<text x="1007.5" y="3341" font-size="11" fill="#d0d7de" text-anchor="middle">名前空間 slop と Job 12 個を作る</text>
-<text x="1135.5" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">test</text>
-<text x="1135.5" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">npm test。文書、集計、認証、</text>
-<text x="1135.5" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">グラフ、この図を試験する</text>
-<text x="1325" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">tally</text>
-<text x="1325" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">コミットの署名を数えて</text>
-<text x="1325" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">AI ごとの順位を出す</text>
-<text x="1501" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-go</text>
-<text x="1501" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">worker 2 つで手分けして</text>
-<text x="1501" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">スロップを 3 個作る</text>
-<text x="1704" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-rust</text>
-<text x="1704" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">スロップ 3 個の所有権を確認し、</text>
-<text x="1704" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">文字数を数える</text>
-<text x="1932.5" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-py</text>
-<text x="1932.5" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">「スロップ」「たぶん」などを数えて</text>
-<text x="1932.5" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">スロップ指数を出す</text>
-<text x="2138.5" y="3497" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-sh</text>
-<text x="2138.5" y="3512" font-size="11" fill="#d0d7de" text-anchor="middle">「スロップ」と 3 回言う</text>
-<text x="2339" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-awk</text>
-<text x="2339" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">文書の見出しと箇条書きの割合から</text>
-<text x="2339" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">それっぽさを測る</text>
-<text x="2567.5" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-sql</text>
-<text x="2567.5" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">スロップを 3 つの表に正規化して、</text>
-<text x="2567.5" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">中身を見失う</text>
-<text x="2801.5" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-make</text>
-<text x="2801.5" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">計画、レビュー、承認、ビルドをして</text>
-<text x="2801.5" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">何も作らない</text>
-<text x="3050" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-bf</text>
-<text x="3050" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">JavaScript 製の Brainfuck 処理系で</text>
-<text x="3050" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">SLOP と 1 回出す</text>
-<text x="3267.5" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">excuses</text>
-<text x="3267.5" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">在庫 22 個の言い訳から</text>
-<text x="3267.5" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">1 つ選んで使う</text>
-<text x="914" y="3490" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">iikanji</text>
-<text x="914" y="3505" font-size="11" fill="#d0d7de" text-anchor="middle">横の PostgreSQL を試験してから</text>
-<text x="914" y="3519" font-size="11" fill="#d0d7de" text-anchor="middle">Kubernetes を「いい感じ」にする</text>
-<text x="996.5" y="3714" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Complete か Failed が</text>
-<text x="996.5" y="3730" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">そろうまで 2 秒ごとに見る</text>
-<text x="996.5" y="3745" font-size="11" fill="#d0d7de" text-anchor="middle">5 分たったらあきらめる</text>
-<text x="996.5" y="3794" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Job のログを全部出す</text>
-<text x="996.5" y="3809" font-size="11" fill="#d0d7de" text-anchor="middle">1 つでも失敗していたら CI も失敗</text>
-<text x="996.5" y="3858" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">クラスターごと消す</text>
-<text x="996.5" y="3873" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナもデータも残さない</text>
-<text x="4387.5" y="3182.3333333333335" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">compose.yaml を検査</text>
-<text x="4387.5" y="3197.3333333333335" font-size="11" fill="#d0d7de" text-anchor="middle">書式が正しいか。junk/ の分も見る</text>
-<text x="4387.5" y="3246.3333333333335" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">部品を数える</text>
-<text x="4387.5" y="3261.3333333333335" font-size="11" fill="#d0d7de" text-anchor="middle">サービスの数を表示する</text>
-<text x="4387.5" y="3310.3333333333335" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">「いい感じ」を管理</text>
-<text x="4387.5" y="3325.3333333333335" font-size="11" fill="#d0d7de" text-anchor="middle">PostgreSQL で試験してから</text>
-<text x="4387.5" y="3339.3333333333335" font-size="11" fill="#d0d7de" text-anchor="middle">README を「いい感じ」にする</text>
-<text x="4387.5" y="3388.3333333333335" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">後片付け</text>
-<text x="4387.5" y="3403.3333333333335" font-size="11" fill="#d0d7de" text-anchor="middle">データベースごと消す</text>
-<text x="4650" y="3135" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Node</text>
-<text x="4650" y="3150" font-size="11" fill="#d0d7de" text-anchor="middle">全 .mjs の文法を見る</text>
-<text x="4650" y="3199" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">ShellCheck</text>
-<text x="4650" y="3214" font-size="11" fill="#d0d7de" text-anchor="middle">全シェルスクリプトの</text>
-<text x="4650" y="3228" font-size="11" fill="#d0d7de" text-anchor="middle">危ない書き方を探す</text>
-<text x="4650" y="3277" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Python</text>
-<text x="4650" y="3292" font-size="11" fill="#d0d7de" text-anchor="middle">全 .py の文法を見る</text>
-<text x="4650" y="3341" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">gofmt / vet</text>
-<text x="4650" y="3356" font-size="11" fill="#d0d7de" text-anchor="middle">slop.go の書式と怪しい所を見る</text>
-<text x="4650" y="3405" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Django</text>
-<text x="4650" y="3420" font-size="11" fill="#d0d7de" text-anchor="middle">台帳の設定と、</text>
-<text x="4650" y="3434" font-size="11" fill="#d0d7de" text-anchor="middle">マイグレーション忘れを見る</text>
-<text x="4650" y="3483" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">--help</text>
-<text x="4650" y="3498" font-size="11" fill="#d0d7de" text-anchor="middle">集計の使い方が表示できるか</text>
-<text x="4908" y="3193.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">README は薄いか</text>
-<text x="4908" y="3208.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">20 行以内、表なし、中央揃えなし</text>
-<text x="4908" y="3257.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">消えたアカウントが</text>
-<text x="4908" y="3273.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">戻っていないか</text>
-<text x="4908" y="3288.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">消したはずの AI の名前を</text>
-<text x="4908" y="3302.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">全ファイルから探す</text>
-<text x="4908" y="3351.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">ROSTER は本物か</text>
-<text x="4908" y="3366.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">集計の名簿が、決めた</text>
-<text x="4908" y="3380.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">12 アカウントと同じか</text>
-<text x="3978.5" y="3163.4" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">JavaScript</text>
-<text x="3978.5" y="3178.4" font-size="11" fill="#d0d7de" text-anchor="middle">集計、認証、グラフを解析</text>
-<text x="3816" y="3163.4" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Python</text>
-<text x="3816" y="3178.4" font-size="11" fill="#d0d7de" text-anchor="middle">台帳、junk を解析</text>
-<text x="4152" y="3163.4" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Actions</text>
-<text x="4152" y="3178.4" font-size="11" fill="#d0d7de" text-anchor="middle">ワークフロー自身を解析</text>
-<text x="3978.5" y="3227.4" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">たまに見つける</text>
-<text x="3978.5" y="3242.4" font-size="11" fill="#d0d7de" text-anchor="middle">危ない所を GitHub に報告する</text>
-<text x="3600.5" y="3206" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">集計を貼る</text>
-<text x="3600.5" y="3221" font-size="11" fill="#d0d7de" text-anchor="middle">集計を実行結果のページに載せる</text>
-<text x="3600.5" y="3270" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">JSON を検査</text>
-<text x="3600.5" y="3285" font-size="11" fill="#d0d7de" text-anchor="middle">順位と合計が入っているか</text>
-<text x="2482.4333333333334" y="1095" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">admin/open.sh</text>
-<text x="2482.4333333333334" y="1110" font-size="11" fill="#d0d7de" text-anchor="middle">DB、台帳、Grafana、Kubernetes などを</text>
-<text x="2482.4333333333334" y="1124" font-size="11" fill="#d0d7de" text-anchor="middle">全部起動する</text>
-<text x="2440.6" y="1173" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">画面が開くか</text>
-<text x="2440.6" y="1188" font-size="11" fill="#d0d7de" text-anchor="middle">8 つの画面に順番に</text>
-<text x="2440.6" y="1202" font-size="11" fill="#d0d7de" text-anchor="middle">アクセスする</text>
-<text x="2440.6" y="1251" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Job が見えるか</text>
-<text x="2440.6" y="1266" font-size="11" fill="#d0d7de" text-anchor="middle">Headlamp 経由で数えて</text>
-<text x="2440.6" y="1280" font-size="11" fill="#d0d7de" text-anchor="middle">12 個あるか</text>
-<text x="2440.6" y="1329" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Grafana で見えるか</text>
-<text x="2440.6" y="1344" font-size="11" fill="#d0d7de" text-anchor="middle">「いい感じ」の履歴を</text>
-<text x="2440.6" y="1358" font-size="11" fill="#d0d7de" text-anchor="middle">問い合わせる</text>
-<text x="2440.6" y="1407" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">見る以外は断るか</text>
-<text x="2440.6" y="1422" font-size="11" fill="#d0d7de" text-anchor="middle">ファイルの読み取り、削除、</text>
-<text x="2440.6" y="1436" font-size="11" fill="#d0d7de" text-anchor="middle">ほかの表の参照を試みて断られる</text>
-<text x="2440.6" y="1485" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">台帳は必要な行を断るか</text>
-<text x="2440.6" y="1500" font-size="11" fill="#d0d7de" text-anchor="middle">ファイルと一致するか比べ、</text>
-<text x="2440.6" y="1514" font-size="11" fill="#d0d7de" text-anchor="middle">「必要な行」の登録を試みて断られる</text>
-<text x="2440.6" y="1563" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">全部閉じる</text>
-<text x="2440.6" y="1578" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナを全部止める</text>
-<text x="856.5" y="1197.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">fmt / init / validate / test</text>
-<text x="856.5" y="1212.8" font-size="11" fill="#d0d7de" text-anchor="middle">書式、準備、文法、模擬試験</text>
-<text x="856.5" y="1261.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">tofu apply</text>
-<text x="856.5" y="1276.8" font-size="11" fill="#d0d7de" text-anchor="middle">下の 3 つを宣言どおりに建てる</text>
-<text x="695.5" y="1325.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">PostgreSQL</text>
-<text x="695.5" y="1340.8" font-size="11" fill="#d0d7de" text-anchor="middle">「いい感じ」の DB</text>
-<text x="1023.5" y="1325.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Kubernetes</text>
-<text x="1023.5" y="1340.8" font-size="11" fill="#d0d7de" text-anchor="middle">CI と同じクラスター</text>
-<text x="856.5" y="1325.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">MicroVM</text>
-<text x="856.5" y="1340.8" font-size="11" fill="#d0d7de" text-anchor="middle">建った時点で、もういない</text>
-<text x="741" y="1399.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">することがないのを確認</text>
-<text x="741" y="1414.8" font-size="11" fill="#d0d7de" text-anchor="middle">もう一度計画して、差がないか</text>
-<text x="741" y="1463.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">画面にする</text>
-<text x="741" y="1478.8" font-size="11" fill="#d0d7de" text-anchor="middle">状態を HTML にして、</text>
-<text x="741" y="1492.8" font-size="11" fill="#d0d7de" text-anchor="middle">3 つの生死を確かめる</text>
-<text x="741" y="1541.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">全部消す</text>
-<text x="741" y="1556.8" font-size="11" fill="#d0d7de" text-anchor="middle">tofu destroy</text>
-<text x="882.5" y="1847" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">VM を立てる</text>
-<text x="882.5" y="1862" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナの中で Firecracker を起動</text>
-<text x="882.5" y="1911" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">スロップを出す</text>
-<text x="882.5" y="1926" font-size="11" fill="#d0d7de" text-anchor="middle">VM の中の唯一の住人が</text>
-<text x="882.5" y="1940" font-size="11" fill="#d0d7de" text-anchor="middle">slop.sh を実行する</text>
-<text x="882.5" y="1989" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">電源を切る</text>
-<text x="882.5" y="2004" font-size="11" fill="#d0d7de" text-anchor="middle">生存期間を言い残して止まる</text>
-<text x="1869.6" y="953" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">35 言語を入れる</text>
-<text x="1869.6" y="968" font-size="11" fill="#d0d7de" text-anchor="middle">0 を足すためだけに</text>
-<text x="1869.6" y="982" font-size="11" fill="#d0d7de" text-anchor="middle">処理系を全部入れる</text>
-<text x="1869.6" y="1031" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">0 を運ぶ</text>
-<text x="1869.6" y="1046" font-size="11" fill="#d0d7de" text-anchor="middle">前の人から数を受け取り、</text>
-<text x="1869.6" y="1060" font-size="11" fill="#d0d7de" text-anchor="middle">0 を足して次に渡す</text>
-<text x="1869.6" y="1691" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">大きい数も運ぶ</text>
-<text x="1869.6" y="1706" font-size="11" fill="#d0d7de" text-anchor="middle">999999999999999 でも</text>
-<text x="1869.6" y="1720" font-size="11" fill="#d0d7de" text-anchor="middle">変わらずに届くか</text>
-<text x="1551.6" y="1149" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Ada</text>
-<text x="1551.6" y="1164" font-size="11" fill="#d0d7de" text-anchor="middle">N + 0</text>
-<text x="1710.6" y="1149" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">C</text>
-<text x="1710.6" y="1164" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="1869.6" y="1149" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Clojure</text>
-<text x="1869.6" y="1164" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
-<text x="2028.6" y="1149" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">COBOL</text>
-<text x="2028.6" y="1164" font-size="11" fill="#d0d7de" text-anchor="middle">ADD 0 TO N</text>
-<text x="2187.6" y="1149" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">C++</text>
-<text x="2187.6" y="1164" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
-<text x="2187.6" y="1223" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">D</text>
-<text x="2187.6" y="1238" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="2028.6" y="1223" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Emacs Lisp</text>
-<text x="2028.6" y="1238" font-size="11" fill="#d0d7de" text-anchor="middle">エディタが足す</text>
-<text x="1869.6" y="1223" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Erlang</text>
-<text x="1869.6" y="1238" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
-<text x="1710.6" y="1223" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Elixir</text>
-<text x="1710.6" y="1238" font-size="11" fill="#d0d7de" text-anchor="middle">Kernel.+(0)</text>
-<text x="1551.6" y="1223" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Fortran</text>
-<text x="1551.6" y="1238" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="1551.6" y="1297" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Forth</text>
-<text x="1551.6" y="1312" font-size="11" fill="#d0d7de" text-anchor="middle">積んで 0 + する</text>
-<text x="1710.6" y="1297" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Go</text>
-<text x="1710.6" y="1312" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
-<text x="1869.6" y="1297" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Haskell</text>
-<text x="1869.6" y="1312" font-size="11" fill="#d0d7de" text-anchor="middle">純粋に足す</text>
-<text x="2028.6" y="1297" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Java</text>
-<text x="2028.6" y="1312" font-size="11" fill="#d0d7de" text-anchor="middle">クラスを作って足す</text>
-<text x="2187.6" y="1297" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Kotlin</text>
-<text x="2187.6" y="1312" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
-<text x="2187.6" y="1371" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Common Lisp</text>
-<text x="2187.6" y="1386" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
-<text x="2028.6" y="1371" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Lua</text>
-<text x="2028.6" y="1386" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="1869.6" y="1371" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">OCaml</text>
-<text x="1869.6" y="1386" font-size="11" fill="#d0d7de" text-anchor="middle">型を確かめて足す</text>
-<text x="1710.6" y="1371" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Nim</text>
-<text x="1710.6" y="1386" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="1551.6" y="1371" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Pascal</text>
-<text x="1551.6" y="1386" font-size="11" fill="#d0d7de" text-anchor="middle">N + 0</text>
-<text x="1551.6" y="1445" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">PHP</text>
-<text x="1551.6" y="1460" font-size="11" fill="#d0d7de" text-anchor="middle">ページなしで足す</text>
-<text x="1710.6" y="1445" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Pike</text>
-<text x="1710.6" y="1460" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="1869.6" y="1445" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Perl</text>
-<text x="1869.6" y="1460" font-size="11" fill="#d0d7de" text-anchor="middle">$n + 0</text>
-<text x="2028.6" y="1445" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Prolog</text>
-<text x="2028.6" y="1460" font-size="11" fill="#d0d7de" text-anchor="middle">足した結果を質問</text>
-<text x="2187.6" y="1445" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">R</text>
-<text x="2187.6" y="1460" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="2187.6" y="1519" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Ruby</text>
-<text x="2187.6" y="1534" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="2028.6" y="1519" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">REXX</text>
-<text x="2028.6" y="1534" font-size="11" fill="#d0d7de" text-anchor="middle">20 桁で足す</text>
-<text x="1869.6" y="1519" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Racket</text>
-<text x="1869.6" y="1534" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
-<text x="1710.6" y="1519" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Rust</text>
-<text x="1710.6" y="1534" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
-<text x="1551.6" y="1519" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">アセンブリ</text>
-<text x="1551.6" y="1534" font-size="11" fill="#d0d7de" text-anchor="middle">addq $0</text>
-<text x="1551.6" y="1593" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Scala</text>
-<text x="1551.6" y="1608" font-size="11" fill="#d0d7de" text-anchor="middle">JVM で足す</text>
-<text x="1710.6" y="1593" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Scheme</text>
-<text x="1710.6" y="1608" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
-<text x="1869.6" y="1593" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Standard ML</text>
-<text x="1869.6" y="1608" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
-<text x="2028.6" y="1593" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Tcl</text>
-<text x="2028.6" y="1608" font-size="11" fill="#d0d7de" text-anchor="middle">文字列を足す</text>
-<text x="2187.6" y="1593" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Vala</text>
-<text x="2187.6" y="1608" font-size="11" fill="#d0d7de" text-anchor="middle">C に変換して足す</text>
-<text x="1261.5" y="1177.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">イメージを集める</text>
-<text x="1261.5" y="1192.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">compose.yaml と Dockerfile から</text>
-<text x="1261.5" y="1206.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">名前を抜き出す</text>
-<text x="1261.5" y="1255.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">消えていないか</text>
-<text x="1261.5" y="1270.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">配布元に 1 つずつ聞く</text>
-<text x="555.1666666666667" y="2228" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk を build</text>
-<text x="555.1666666666667" y="2243" font-size="11" fill="#d0d7de" text-anchor="middle">slop.sh を Alpine に入れる</text>
-<text x="555.1666666666666" y="2292" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">3 回目のスロップが</text>
-<text x="555.1666666666666" y="2308" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">出るか</text>
-<text x="555.1666666666666" y="2323" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナを動かして確かめる</text>
-<text x="555.1666666666667" y="2382" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">PR ではない？</text>
-<text x="525" y="2442" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">ghcr.io へ push</text>
-<text x="525" y="2457" font-size="11" fill="#d0d7de" text-anchor="middle">版の番号と latest の 2 つで配る</text>
-<text x="168.5" y="193" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">全コミットの行数を数える</text>
-<text x="168.5" y="208" font-size="11" fill="#d0d7de" text-anchor="middle">git の記録を最初から足し上げて、</text>
-<text x="168.5" y="222" font-size="11" fill="#d0d7de" text-anchor="middle">両対数グラフの SVG を描く</text>
-<text x="168.5" y="281" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">main が進んだ？</text>
-<text x="201.33333333333331" y="379" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">stats ブランチを</text>
-<text x="201.33333333333331" y="395" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">上書き</text>
-<text x="201.33333333333331" y="410" font-size="11" fill="#d0d7de" text-anchor="middle">履歴を持たない</text>
-<text x="201.33333333333331" y="424" font-size="11" fill="#d0d7de" text-anchor="middle">1 コミットだけの置き場</text>
-<text x="448.5" y="515" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">README のグラフが伸びる</text>
-<text x="448.5" y="530" font-size="11" fill="#d0d7de" text-anchor="middle">必要な行は 0 のまま</text>
-<text x="114.5" y="596" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">次の実行に任せる</text>
-<text x="114.5" y="611" font-size="11" fill="#d0d7de" text-anchor="middle">何も置かずに終わる</text>
-<rect x="268" y="3264" width="81.92" height="18" rx="4" fill="#0d1117"/>
-<text x="308.96" y="3277" font-size="12" fill="#ffffff" text-anchor="middle">直して push</text>
-<rect x="3683" y="283" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
-<text x="3699.24" y="296" font-size="12" fill="#ffffff" text-anchor="middle">毎週</text>
-<rect x="3767" y="589" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
-<text x="3783.24" y="602" font-size="12" fill="#ffffff" text-anchor="middle">毎日</text>
-<rect x="3648" y="589" width="67.03999999999999" height="18" rx="4" fill="#0d1117"/>
-<text x="3681.52" y="602" font-size="12" fill="#ffffff" text-anchor="middle">更新の PR</text>
-<rect x="288" y="4088" width="44.72" height="18" rx="4" fill="#0d1117"/>
-<text x="310.36" y="4101" font-size="12" fill="#ff6b61" text-anchor="middle">落ちた</text>
-<rect x="3501" y="4088" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
-<text x="3517.24" y="4101" font-size="12" fill="#ffffff" text-anchor="middle">はい</text>
-<rect x="1106" y="3715" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
-<text x="1122.24" y="3728" font-size="12" fill="#ffffff" text-anchor="middle">まだ</text>
-<rect x="1023" y="2317" width="82.4" height="18" rx="4" fill="#0d1117"/>
-<text x="1064.2" y="2330" font-size="12" fill="#ffffff" text-anchor="middle">k8s/run.sh</text>
-<rect x="885" y="2317" width="82.4" height="18" rx="4" fill="#0d1117"/>
-<text x="926.2" y="2330" font-size="12" fill="#ffffff" text-anchor="middle">k8s/run.sh</text>
-<rect x="1346.5" y="1248.6666666666665" width="59.599999999999994" height="18" rx="4" fill="#0d1117"/>
-<text x="1376.3" y="1261.6666666666665" font-size="12" fill="#ffffff" text-anchor="middle">3 回まで</text>
-<rect x="570" y="3264" width="67.03999999999999" height="18" rx="4" fill="#0d1117"/>
-<text x="603.52" y="3277" font-size="12" fill="#ffffff" text-anchor="middle">PR だった</text>
-<rect x="204.33333333333331" y="321" width="44.72" height="18" rx="4" fill="#0d1117"/>
-<text x="226.69333333333333" y="334" font-size="12" fill="#ffffff" text-anchor="middle">いいえ</text>
-<rect x="78.99999999999991" y="508" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
-<text x="95.23999999999992" y="521" font-size="12" fill="#ffffff" text-anchor="middle">はい</text>
-<rect x="327" y="589" width="118.15999999999997" height="18" rx="4" fill="#0d1117"/>
-<text x="386.08" y="602" font-size="12" fill="#ffffff" text-anchor="middle">満足して、また言う</text>
+<rect x="5518" y="1406.4166666666665" width="1577" height="538" rx="12" fill="#0f2038" stroke="#79c0ff"/>
+<rect x="297" y="2986" width="2644" height="1346" rx="12" fill="#0c2430" stroke="#39c5cf"/>
+<rect x="2233" y="920" width="2129.918181818182" height="1436" rx="12" fill="#2b1c0e" stroke="#ffa657"/>
+<rect x="3121" y="2494" width="3768.5666666666666" height="455" rx="12" fill="#15172e" stroke="#9ea7ff"/>
+<rect x="2027" y="2508" width="277.16666666666663" height="408" rx="12" fill="#231a36" stroke="#d2a8ff"/>
+<rect x="4177" y="157" width="248.33333333333334" height="318" rx="12" fill="#0f2616" stroke="#56d364"/>
+<rect x="5536" y="1522.4166666666665" width="247" height="308" rx="12" fill="#17304f" stroke="#79c0ff"/>
+<rect x="6839" y="1451.4166666666665" width="238" height="450" rx="12" fill="#17304f" stroke="#79c0ff"/>
+<rect x="6061" y="1479.8166666666666" width="509" height="166" rx="12" fill="#17304f" stroke="#79c0ff"/>
+<rect x="5803" y="1510.0833333333333" width="238" height="274" rx="12" fill="#17304f" stroke="#79c0ff"/>
+<rect x="6590" y="1522.4166666666665" width="229" height="166" rx="12" fill="#17304f" stroke="#79c0ff"/>
+<rect x="623.6666666666667" y="3115" width="550" height="194" rx="12" fill="#123543" stroke="#39c5cf"/>
+<rect x="315" y="3497" width="2608" height="504" rx="12" fill="#123543" stroke="#39c5cf"/>
+<rect x="3972.1000000000004" y="1135" width="372.8181818181818" height="650" rx="12" fill="#402a14" stroke="#ffa657"/>
+<rect x="2273" y="1237" width="493" height="446" rx="12" fill="#402a14" stroke="#ffa657"/>
+<rect x="2928.5" y="1919" width="273" height="414" rx="12" fill="#402a14" stroke="#ffa657"/>
+<rect x="2786" y="965" width="851" height="854" rx="12" fill="#402a14" stroke="#ffa657"/>
+<rect x="3657" y="1189.6666666666665" width="295.1" height="180" rx="12" fill="#402a14" stroke="#ffa657"/>
+<rect x="3139" y="2539" width="2227.7666666666664" height="392" rx="12" fill="#22264a" stroke="#9ea7ff"/>
+<rect x="5386.766666666666" y="2593.5" width="1484.8" height="278" rx="12" fill="#22264a" stroke="#9ea7ff"/>
+<rect x="333" y="3698" width="2572" height="280" rx="12" fill="#123543" stroke="#39c5cf"/>
+<rect x="2804" y="1161" width="815" height="562" rx="12" fill="#5a3a1a" stroke="#ffa657"/>
+<path class="wire" d="M2923 1223L3023 1223" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3082 1223L3171 1223" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3252 1223L3324 1223" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3417 1223L3478 1223" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3529.5 1245L3529.5 1275" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3500 1297L3423 1297" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3318 1297L3263 1297" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3160 1297L3102.5 1297" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3002.5 1297L2934 1297" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2893.5 1319L2893.5 1349" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2951 1371L3001 1371" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3104 1371L3171 1371" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3252 1371L3308 1371" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3433 1371L3478 1371" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3529.5 1393L3529.5 1423" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3473 1445L3400 1445" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3341 1445L3268.5 1445" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3154.5 1445L3082 1445" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3023 1445L2930 1445" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2893.5 1467L2893.5 1497" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2950.5 1519L3023 1519" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3082 1519L3179 1519" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3244 1519L3313.5 1519" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3427.5 1519L3500 1519" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3529.5 1541L3529.5 1571" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3500 1593L3415.5 1593" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3325.5 1593L3248 1593" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3175 1593L3104 1593" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3001 1593L2939 1593" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2893.5 1615L2893.5 1645" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2936 1667L3016 1667" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3089 1667L3155 1667" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3268 1667L3324.5 1667" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3416.5 1667L3471 1667" stroke="#ffa657" stroke-width="1.5" marker-end="url(#hffa657)"/>
+<path class="wire" d="M255 748L255 4568" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
+<path class="wire" d="M308 748L308 822Q308 827 313 827L2127 827Q2132 827 2132 832L2132 1616" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
+<path class="wire" d="M334 4612L334 4623Q334 4628 329 4628L328 4628Q323 4628 323 4633L323 4644" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
+<path class="wire" d="M255 4612L255 4623Q255 4628 250 4628L164 4628Q159 4628 159 4623L159 689Q159 684 164 684L4037 684Q4042 684 4042 689L4042 712" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
+<path class="wire" d="M323 4688L323 4771Q323 4776 318 4776L35 4776Q30 4776 30 4771L30 677Q30 672 35 672L4074 672Q4079 672 4079 677L4079 712" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
+<path class="wire" d="M4014 751L4014 762Q4014 767 4009 767L2015 767Q2010 767 2010 772L2010 2960Q2010 2965 2005 2965L661 2965Q656 2965 656.1 2970L656.3 2976Q656.4666666666667 2981 656.5 2986L656.4666666666667 3026" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4084 751L4084 882Q4084 887 4089 887L5690 887Q5695 887 5695 892L5694.7 1396.4Q5694.666666666667 1401.4166666666665 5694.7 1406.4L5694.666666666667 1562.4166666666665" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4144 751L4144 762Q4144 767 4149 767L6929 767Q6934 767 6934 772L6934 1491.4166666666665" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4094 751L4094 858Q4094 863 4099 863L5951 863Q5956 863 5956 868L5955.7 1396.4Q5955.666666666667 1401.4166666666665 5955.7 1406.4L5955.666666666667 1550.0833333333333" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4124 751L4124 822Q4124 827 4129 827L6428 827Q6433 827 6433 832L6432.8 1396.4Q6432.75 1401.4166666666665 6432.8 1406.4L6432.75 1519.8166666666666" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4114 751L4114 834Q4114 839 4119 839L6305 839Q6310 839 6310 844L6310 1519.8166666666666" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4104 751L4104 846Q4104 851 4109 851L6185 851Q6190 851 6190 856L6190 1519.8166666666666" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4134 751L4134 810Q4134 815 4139 815L6700 815Q6705 815 6705 820L6704.5 1396.4Q6704.5 1401.4166666666665 6704.5 1406.4L6704.5 1562.4166666666665" stroke="#ff7eb6" stroke-width="2" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4074 751L4073.8 910Q4073.7666666666673 915 4073.8 920L4073.766666666667 1175" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4044 751L4044 822Q4044 827 4039 827L2572 827Q2567 827 2567 832L2567.2 910Q2567.166666666667 915 2567.2 920L2567.1666666666665 1277" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4034 751L4034 810Q4034 815 4029 815L2267 815Q2262 815 2262 820L2262 1879Q2262.0000000000005 1884 2267 1884L3110.3 1884Q3115.2500000000005 1884 3115.3 1889L3115.25 1959" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4054 751L4054 834Q4054 839 4049 839L3238 839Q3233 839 3233 844L3232.8 910Q3232.833333333334 915 3232.8 920L3232.833333333333 1005" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4064 751L4064 882Q4064 887 4059 887L3833 887Q3828 887 3827.9 892L3827.7 910Q3827.666666666667 915 3827.7 920L3827.6666666666665 1229.6666666666665" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M4024 751L4024 798Q4024 803 4019 803L2221 803Q2216 803 2216 808L2216.2 2498Q2216.1666666666665 2503 2216.2 2508L2216.1666666666665 2548" stroke="#ff7eb6" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hff7eb6)"/>
+<path class="wire" d="M6963 4683L6963 4723Q6963 4728 6958 4728L448 4728Q443 4728 443 4723L443 4485Q443 4480 438 4480L286 4480Q281 4480 281 4475L281 2970Q281 2965 286 2965L509 2965Q514 2965 513.9 2970L513.8 2976Q513.6666666666667 2981 513.7 2986L513.6666666666667 3026" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7094 4683L7094 4699Q7094 4704 7099 4704L7118 4704Q7123 4704 7123 4699L7123 808Q7123 803 7118 803L5629 803Q5624 803 5624 808L5624.3 1396.4Q5624.333333333334 1401.4166666666665 5624.3 1406.4L5624.333333333333 1562.4166666666665" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7029 4683L7029 4759Q7029 4764 7034 4764L7183 4764Q7188 4764 7188 4759L7188 904Q7188 899 7183 899L6987 899Q6982 899 6982 904L6982 1491.4166666666665" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7055 4683L7055 4735Q7055 4740 7060 4740L7157 4740Q7162 4740 7162 4735L7162 796Q7162 791 7157 791L5893 791Q5888 791 5888 796L5888.3 1396.4Q5888.333333333334 1401.4166666666665 5888.3 1406.4L5888.333333333334 1550.0833333333333" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7042 4683L7042 4747Q7042 4752 7047 4752L7170 4752Q7175 4752 7175 4747L7175 784Q7175 779 7170 779L6517 779Q6512 779 6512 784L6512.2 1396.4Q6512.25 1401.4166666666665 6512.3 1406.4L6512.25 1519.8166666666666" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7068 4683L7068 4723Q7068 4728 7073 4728L7144 4728Q7149 4728 7149 4723L7149 856Q7149 851 7144 851L6284 851Q6279 851 6279 856L6278.5 1396.4Q6278.5 1401.4166666666665 6278.5 1406.4L6278.5 1519.8166666666666" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M6937 4683L6937 4699Q6937 4704 6932 4704L6913 4704Q6908 4704 6908 4699L6908 4628.5Q6908 4628 6908.5 4628L6908.5 4628Q6909 4628 6909 4627.5L6909 4497Q6909 4492 6914 4492L7105 4492Q7110 4492 7110 4487L7110 2377.5Q7110 2377 7110.5 2377L7110.5 2377Q7111 2377 7111 2376.5L7111 868Q7111 863 7106 863L6121 863Q6116 863 6116 868L6116 1519.8166666666666" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7081 4683L7081 4711Q7081 4716 7086 4716L7131 4716Q7136 4716 7136 4711L7136 880Q7136 875 7131 875L6661 875Q6656 875 6656 880L6656.2 1396.4Q6656.25 1401.4166666666665 6656.3 1406.4L6656.25 1562.4166666666665" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M6950 4683L6950 4711Q6950 4716 6945 4716L6901 4716Q6896 4716 6896 4711L6896 4485Q6896 4480 6901 4480L6966 4480Q6971 4480 6971 4475L6971 2478Q6971 2473 6966 2473L5507 2473Q5502 2473 5502 2468L5502 904Q5502 899 5497 899L4162 899Q4157 899 4157.1 904L4157.3 910Q4157.433333333334 915 4157.4 920L4157.433333333333 1175" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7002 4683L7002 4759Q7002 4764 6997 4764L48 4764Q43 4764 43 4759L43 796Q43 791 48 791L2479 791Q2484 791 2484 796L2483.8 910Q2483.833333333334 915 2483.8 920L2483.8333333333335 1277" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
+<path class="wire" d="M6976 4683L6976 4735Q6976 4740 6971 4740L435 4740Q430 4740 430 4735L430 4509Q430 4504 425 4504L273 4504Q268 4504 268 4499L268 820Q268 815 273 815L2246 815Q2251 815 2251 820L2251 1899Q2251.0000000000005 1904 2256 1904L3009.8 1904Q3014.7500000000005 1904 3014.8 1909L3014.75 1959" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
+<path class="wire" d="M6989 4683L6989 4747Q6989 4752 6984 4752L61 4752Q56 4752 56 4747L56 784Q56 779 61 779L3185 779Q3190 779 3190 784L3190.2 910Q3190.166666666667 915 3190.2 920L3190.1666666666665 1005" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7016 4683L7016 4771Q7016 4776 7021 4776L7196 4776Q7201 4776 7201 4771L7201 141Q7201 136 7196 136L4343 136Q4338 136 4337.9 141L4337.8 147Q4337.666666666667 152 4337.7 157L4337.666666666667 197" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M2132 1660L2132 2396Q2132 2401 2137 2401L2141 2401Q2146 2401 2146 2406L2146.2 2498Q2146.1666666666665 2503 2146.2 2508L2146.1666666666665 2548" stroke="#d2a8ff" stroke-width="2" marker-end="url(#hd2a8ff)"/>
+<path class="wire" d="M4117 60L4117 512" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
+<path class="wire" d="M4203 60L4203 83Q4203 88 4208 88L6468 88Q6473 88 6473 93L6472.5 1396.4Q6472.5 1401.4166666666665 6472.5 1406.4L6472.5 1519.8166666666666" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
+<path class="wire" d="M4182 60L4182 95Q4182 100 4187 100L6337 100Q6342 100 6342 105L6341.5 1396.4Q6341.5 1401.4166666666665 6341.5 1406.4L6341.5 1519.8166666666666" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
+<path class="wire" d="M4160 60L4160 107Q4160 112 4165 112L6148 112Q6153 112 6153 117L6153 1519.8166666666666" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
+<path class="wire" d="M4225 60L4225 71Q4225 76 4230 76L6748 76Q6753 76 6753 81L6752.8 1396.4Q6752.75 1401.4166666666665 6752.8 1406.4L6752.75 1562.4166666666665" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
+<path class="wire" d="M4139 60L4139 119Q4139 124 4144 124L4437 124Q4442 124 4442 129L4442 870Q4442 875 4437 875L3756 875Q3751 875 3751 880L3751.3 910Q3751.333333333334 915 3751.3 920L3751.333333333333 1229.6666666666665" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
+<path class="wire" d="M4117 570L4117 712" stroke="#c9d1d9" stroke-width="1.3" marker-end="url(#hc9d1d9)"/>
+<path class="wire" d="M3073 4464L3073 4487Q3073 4492 3068 4492L339 4492Q334 4492 334 4497L334 4568" stroke="#ff6b61" stroke-width="2.5" marker-end="url(#hff6b61)"/>
+<path class="wire" d="M3141 4464L3141 4499Q3141 4504 3146 4504L7002 4504Q7007 4504 7007 4509L7007 4568" stroke="#56d364" stroke-width="2.5" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7007 4612L7007 4623.5Q7007 4628 7011.5 4628L7011.5 4628Q7016 4628 7016 4632.5L7016 4644" stroke="#56d364" stroke-width="2.5" marker-end="url(#h56d364)"/>
+<path class="wire" d="M656.4666666666667 3070L656.5 3075Q656.4666666666667 3080 661.5 3080L1077.7 3080Q1082.6666666666667 3080 1082.7 3085L1082.6666666666667 3162" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M608.8666666666667 3070L608.9 3085Q608.8666666666667 3090 613.9 3090L911.7 3090Q916.6666666666667 3090 916.7 3095L916.6666666666667 3162" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M561.2666666666667 3070L561.3 3095Q561.2666666666667 3100 566.3 3100L727.7 3100Q732.6666666666667 3100 732.7 3105L732.6666666666667 3155" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M513.6666666666667 3070L513.6666666666667 3190" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M1082.6666666666667 3206L1082.7 3218Q1082.6666666666667 3223 1077.7 3223L977.2 3223Q972.1666666666667 3223 972.2 3228L972.1666666666667 3233" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M916.6666666666667 3206L916.6666666666667 3233" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M732.6666666666667 3213L732.7 3218Q732.6666666666667 3223 737.7 3223L856.2 3223Q861.1666666666667 3223 861.2 3228L861.1666666666667 3233" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M916.6666666666667 3291L916.7 3319Q916.6666666666666 3324 911.7 3324L602.3 3324Q597.3333333333333 3324 597.3 3329L597.3333333333333 3334" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M513.6666666666667 3234L513.6666666666667 3334" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M597.3333333333334 3392L597.3 3397Q597.3333333333334 3402 602.3 3402L661.7 3402Q666.6666666666667 3402 666.7 3407L666.6666666666667 3412" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M513.6666666666667 3392L513.6666666666666 3537" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M666.6666666666667 3472L666.7 3477Q666.6666666666667 3482 661.7 3482L644.7 3482Q639.6666666666666 3482 639.7 3487L639.7 3678Q639.6666666666666 3683 634.7 3683L592.3 3683Q587.3333333333333 3683 587.3 3688L587.3333333333333 3738" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M513.6666666666666 3595L513.6666666666666 3615" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M513.6666666666666 3673L513.6666666666666 3738" stroke="#39c5cf" stroke-width="1.3" stroke-dasharray="2 4"/>
+<path class="wire" d="M474 3782L474 3887Q474 3892 479 3892L673.5 3892Q678.5 3892 678.5 3897L678.5 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M491 3782L491 3877Q491 3882 496 3882L863 3882Q868 3882 868 3887L868 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M508 3782L508 3867Q508 3872 513 3872L1039 3872Q1044 3872 1044 3877L1044 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M525 3782L525 3857Q525 3862 530 3862L1242 3862Q1247 3862 1247 3867L1247 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M542 3782L542 3847Q542 3852 547 3852L1470.5 3852Q1475.5 3852 1475.5 3857L1475.5 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M559 3782L559 3837Q559 3842 564 3842L1676.5 3842Q1681.5 3842 1681.5 3847L1681.5 3909" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M576 3782L576 3827Q576 3832 581 3832L1877 3832Q1882 3832 1882 3837L1882 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M593 3782L593 3817Q593 3822 598 3822L2105.5 3822Q2110.5 3822 2110.5 3827L2110.5 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M610 3782L610 3807Q610 3812 615 3812L2339.5 3812Q2344.5 3812 2344.5 3817L2344.5 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M627 3782L627 3797Q627 3802 632 3802L2588 3802Q2593 3802 2593 3807L2593 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M644 3782L644 3787Q644 3792 649 3792L2805.5 3792Q2810.5 3792 2810.5 3797L2810.5 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M457 3782L457 3902" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M678.5 3960L678.5 4011Q678.5 4016 673.5 4016L477 4016Q472 4016 472 4021L472 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M868 3960L868 4021Q868 4026 863 4026L492 4026Q487 4026 487 4031L487 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M1044 3960L1044 4031Q1044 4036 1039 4036L507 4036Q502 4036 502 4041L502 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M1247 3960L1247 4041Q1247 4046 1242 4046L522 4046Q517 4046 517 4051L517 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M1475.5 3960L1475.5 4051Q1475.5 4056 1470.5 4056L537 4056Q532 4056 532 4061L532 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M1681.5 3953L1681.5 4061Q1681.5 4066 1676.5 4066L552 4066Q547 4066 547 4071L547 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M1882 3960L1882 4071Q1882 4076 1877 4076L567 4076Q562 4076 562 4081L562 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M2110.5 3960L2110.5 4081Q2110.5 4086 2105.5 4086L582 4086Q577 4086 577 4091L577 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M2344.5 3960L2344.5 4091Q2344.5 4096 2339.5 4096L597 4096Q592 4096 592 4101L592 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M2593 3960L2593 4101Q2593 4106 2588 4106L612 4106Q607 4106 607 4111L607 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M2810.5 3960L2810.5 4111Q2810.5 4116 2805.5 4116L627 4116Q622 4116 622 4121L622 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M457 3960L457 4126" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M637 4166L642 4166Q647 4166 647 4161L647 4151Q647 4146 642 4146L637 4146" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M539.5 4186L539.5 4206" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M539.5 4250L539.5 4270" stroke="#39c5cf" stroke-width="1.3" marker-end="url(#h39c5cf)"/>
+<path class="wire" d="M539.5 4314L539.9 4332Q540 4337 540 4342L540 4348Q540 4353 545 4353L3016 4353Q3021 4353 3021 4358L3021 4417" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M5659.5 1606.4166666666665L5659.5 1626.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M5659.5 1670.4166666666665L5659.5 1690.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M5690.166666666667 1748.4166666666665L5690.166666666667 1768.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M5628.833333333333 1748.4166666666665L5628.8 1753.4Q5628.833333333333 1758.4166666666665 5623.8 1758.4L5615.7 1758.4Q5610.666666666667 1758.4166666666665 5610.7 1763.4L5611 1944.4Q5611 1949.4166666666665 5611 1954.4L5611 2456Q5611 2461 5606 2461L3886 2461Q3881 2461 3881 2466L3881 2800Q3881 2805 3886 2805L4318.4 2805Q4323.433333333333 2805 4323.4 2810L4323.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M5690.166666666667 1812.4166666666665L5690.2 1911.4Q5690.166666666667 1916.4166666666665 5695.2 1916.4L5927 1916.4Q5932 1916.4166666666665 5932 1921.4L5932 2396Q5932 2401 5937 2401L6914 2401Q6919 2401 6919 2406L6919 4360Q6919 4365 6914 4365L3151 4365Q3146 4365 3146 4370L3146 4417" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M6958 1535.4166666666665L6958 1555.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6958 1613.4166666666665L6958 1633.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6958 1677.4166666666665L6958 1697.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6958 1741.4166666666665L6958 1761.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6958 1819.4166666666665L6958 1839.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6958 1883.4166666666665L6958 4396Q6958 4401 6953 4401L3198 4401Q3193 4401 3193 4406L3193 4417" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M5922 1594.0833333333333L5922 1614.0833333333333" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M5922 1688.0833333333333L5922 1708.0833333333333" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M5922 1766.0833333333333L5922 2408Q5922 2413 5927 2413L6901 2413Q6906 2413 6906 2418L6906 4348Q6906 4353 6901 4353L3136 4353Q3131 4353 3131 4358L3131 4417" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M6472.5 1563.8166666666666L6472.5 1568.8Q6472.5 1573.8166666666666 6467.5 1573.8L6362.8 1573.8Q6357.75 1573.8166666666666 6357.8 1578.8L6357.75 1583.8166666666666" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6310 1563.8166666666666L6310 1583.8166666666666" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6153 1563.8166666666666L6153 1568.8Q6153 1573.8166666666666 6158 1573.8L6257.3 1573.8Q6262.25 1573.8166666666666 6262.3 1578.8L6262.25 1583.8166666666666" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6310 1627.8166666666666L6310 2384Q6310 2389 6315 2389L6927 2389Q6932 2389 6932 2394L6932 4372Q6932 4377 6927 4377L3167 4377Q3162 4377 3162 4382L3162 4417" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M6704.5 1606.4166666666665L6704.5 1626.4166666666665" stroke="#79c0ff" stroke-width="1.3" marker-end="url(#h79c0ff)"/>
+<path class="wire" d="M6704.5 1670.4166666666665L6705 1944.4Q6705 1949.4166666666665 6705 1954.4L6705 2372Q6705 2377 6710 2377L6940 2377Q6945 2377 6945 2382L6945 4384Q6945 4389 6940 4389L3183 4389Q3178 4389 3178 4394L3178 4417" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M4012.9181818181823 1233L4012.9 1889Q4012.918181818183 1894 4007.9 1894L2420.5 1894Q2415.500000000001 1894 2415.5 1899L2416 2356Q2416 2361 2416 2366L2416 2384Q2416 2389 2411 2389L614 2389Q609 2389 609 2394L608.9 2976Q608.8666666666672 2981 608.9 2986L608.8666666666672 3026" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#hffffff)"/>
+<path class="wire" d="M4035.736363636364 1233L4035.7 1318Q4035.736363636364 1323 4040.7 1323L4126.4 1323Q4131.418181818182 1323 4131.4 1328L4131.418181818182 1333" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M4058.554545454546 1233L4058.6 1308Q4058.554545454546 1313 4063.6 1313L4243.9 1313Q4248.918181818182 1313 4248.9 1318L4248.9 1829Q4248.918181818182 1834 4243.9 1834L4242.9 1834Q4237.918181818182 1834 4237.9 1839L4238 2356Q4238 2361 4238 2366L4238 2408Q4238 2413 4233 2413L3162 2413Q3157 2413 3157 2418L3157 2840Q3157.0000000000005 2845 3162 2845L4210.4 2845Q4215.433333333333 2845 4215.4 2850L4215.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4081.372727272728 1233L4081.4 1298Q4081.372727272728 1303 4086.4 1303L4254.9 1303Q4259.918181818182 1303 4259.9 1308L4259.9 1839Q4259.918181818182 1844 4254.9 1844L4253.9 1844Q4248.918181818182 1844 4248.9 1849L4249 2356Q4249 2361 4249 2366L4249 2420Q4249 2425 4244 2425L3279 2425Q3274 2425 3274 2430L3273.5 2484Q3273.5000000000005 2489 3273.5 2494L3273.5000000000005 2677" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4127.009090909091 1233L4127 1278Q4127.009090909091 1283 4132 1283L4276.9 1283Q4281.918181818182 1283 4281.9 1288L4282 2356Q4282 2361 4282 2366L4282 2468Q4282 2473 4277 2473L3897 2473Q3892 2473 3892 2478L3892 2790Q3892.0000000000005 2795 3897 2795L4479.4 2795Q4484.433333333333 2795 4484.4 2800L4484.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4172.645454545455 1233L4172.6 1258Q4172.645454545455 1263 4177.6 1263L4298.9 1263Q4303.918181818182 1263 4303.9 1268L4304 2356Q4304 2361 4304 2366L4304 2396Q4304 2401 4309 2401L4682 2401Q4687 2401 4687 2406L4686.8 2484Q4686.766666666666 2489 4686.8 2494L4686.8 2642Q4686.766666666666 2647 4691.8 2647L4755.8 2647Q4760.766666666666 2647 4760.8 2652L4760.766666666666 2677" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4195.463636363636 1233L4195.5 1248Q4195.463636363636 1253 4200.5 1253L4309.9 1253Q4314.918181818182 1253 4314.9 1258L4315 2356Q4315 2361 4315 2366L4315 2384Q4315 2389 4320 2389L5137 2389Q5142 2389 5142 2394L5141.8 2484Q5141.766666666666 2489 5141.8 2494L5141.766666666666 2855" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4149.827272727273 1233L4149.8 1268Q4149.827272727273 1273 4154.8 1273L4287.9 1273Q4292.918181818182 1273 4292.9 1278L4293 2356Q4293 2361 4293 2366L4293 2468Q4293 2473 4298 2473L4438 2473Q4443 2473 4442.9 2478L4442.8 2484Q4442.766666666666 2489 4442.8 2494L4442.766666666666 2677" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4104.190909090909 1233L4104.2 1288Q4104.190909090909 1293 4109.2 1293L4265.9 1293Q4270.918181818182 1293 4270.9 1298L4270.9 1849Q4270.918181818182 1854 4265.9 1854L4264.9 1854Q4259.918181818182 1854 4259.9 1859L4260 2356Q4260 2361 4260 2366L4260 2432Q4260 2437 4255 2437L3500 2437Q3495 2437 3495 2442L3495.0000000000005 2677" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4218.281818181818 1233L4218.3 1238Q4218.281818181818 1243 4223.3 1243L4320.9 1243Q4325.918181818182 1243 4325.9 1248L4326 2356Q4326 2361 4326 2366L4326 2372Q4326 2377 4331 2377L5246 2377Q5251 2377 5251 2382L5250.8 2484Q5250.766666666666 2489 5250.8 2494L5250.766666666666 2579" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4131.418181818182 1391L4131.418181818182 1411" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M4131.418181818182 1469L4131.418181818182 1489" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M4131.418181818182 1547L4131.418181818182 1567" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M4131.418181818182 1625L4131.418181818182 1645" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M4131.418181818182 1703L4131.418181818182 1723" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M4131.418181818182 1767L4131 2356Q4131 2361 4131 2366L4131 2396Q4131 2401 4126 2401L3109 2401Q3104 2401 3104 2406L3104 4348Q3104 4353 3109 4353L3110 4353Q3115 4353 3115 4358L3115 4417" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M2525.5 1321L2525.5 1341" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2573.25 1385L2573.3 1390Q2573.25 1395 2578.3 1395L2681.5 1395Q2686.5 1395 2686.5 1400L2686.5 1405" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2477.75 1385L2477.8 1390Q2477.75 1395 2472.8 1395L2363.5 1395Q2358.5 1395 2358.5 1400L2358.5 1405" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2525.5 1385L2525.5 1405" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2666 1449L2666 1464Q2666 1469 2661 1469L2477 1469Q2472 1469 2472 1474L2472 1479" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2707 1449L2707 1859Q2707.0000000000005 1864 2712 1864L4265.9 1864Q4270.918181818182 1864 4270.9 1869L4271 2356Q4271 2361 4271 2366L4271 2444Q4271 2449 4266 2449L3728 2449Q3723 2449 3723 2454L3723 2810Q3723 2815 3728 2815L4291.4 2815Q4296.433333333333 2815 4296.4 2820L4296.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M2336 1449L2336 1454Q2336 1459 2331 1459L2329.5 1459Q2324.5 1459 2324.5 1464L2325 2356Q2325 2361 2325 2366L2325 2372Q2325 2377 2320 2377L566 2377Q561 2377 561 2382L561.3 2976Q561.2666666666667 2981 561.3 2986L561.2666666666667 3026" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#hffffff)"/>
+<path class="wire" d="M2381 1449L2381 1479" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2499 1449L2499 1454Q2499 1459 2494 1459L2431.5 1459Q2426.5 1459 2426.5 1464L2426.5 1479" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2552 1449L2552 1869Q2552.0000000000005 1874 2557 1874L3060 1874Q3065.0000000000005 1874 3065 1879L3065.0000000000005 1959" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#hffffff)"/>
+<path class="wire" d="M2426.5 1523L2426.5 1543" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2426.5 1601L2426.5 1621" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M2426.5 1665L2427 2356Q2427 2361 2427 2366L2427 2372Q2427 2377 2432 2377L3047 2377Q3052 2377 3052 2382L3052 4417" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M3065 2017L3065 2037" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3065 2095L3065 2115" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3065 2173L3065 2193" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3065 2251L3065 2271" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3065 2315L3065 4351.5Q3065 4353 3066.5 4353L3066.5 4353Q3068 4353 3068 4354.5L3068 4417" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M3211.5 1063L3211.5 1083" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3211.5 1141L3211.5 1161" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3211.5 1801L3212 2356Q3212.0000000000005 2361 3212 2366L3212 2372Q3212.0000000000005 2377 3207 2377L3083 2377Q3078.0000000000005 2377 3078 2382L3078 4350.5Q3078.0000000000005 4353 3080.5 4353L3080.5 4353Q3083.0000000000005 4353 3083 4355.5L3083.0000000000005 4417" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M3211.5 1723L3211.5 1743" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3789.5 1287.6666666666665L3789.5 1307.6666666666665" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M3789.5 1351.6666666666665L3790 2356Q3790 2361 3790 2366L3790 2384Q3790 2389 3785 2389L3096 2389Q3091 2389 3091 2394L3091 4361Q3091 4365 3095 4365L3095 4365Q3099 4365 3099 4369L3099 4417" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M3862.5 1336.9999999999998L3867.5 1337Q3872.5 1336.9999999999998 3872.5 1332L3872.5 1327.3Q3872.5 1322.3333333333333 3867.5 1322.3L3862.5 1322.3333333333333" stroke="#ffa657" stroke-width="1.3" marker-end="url(#hffa657)"/>
+<path class="wire" d="M4195.6 2735L4195.6 2750Q4195.6 2755 4200.6 2755L4897.4 2755Q4902.433333333333 2755 4902.4 2760L4902.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M3968.1 2735L3968.1 2780Q3968.1 2785 3973.1 2785L4345.4 2785Q4350.433333333333 2785 4350.4 2790L4350.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4042.1 2735L4042.1 2760Q4042.1 2765 4047.1 2765L4699.4 2765Q4704.433333333333 2765 4704.4 2770L4704.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4005.1 2735L4005.1 2770Q4005.1 2775 4010.1 2775L4539.4 2775Q4544.433333333333 2775 4544.4 2780L4544.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M3273.5 2735L3273.5 2830Q3273.5 2835 3278.5 2835L4237.4 2835Q4242.433333333333 2835 4242.4 2840L4242.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4377.433333333333 2735L4377.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4442.766666666666 2735L4442.8 2740Q4442.766666666666 2745 4447.8 2745L5076.1 2745Q5081.099999999999 2745 5081.1 2750L5081.099999999999 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M3495 2735L3495 2820Q3495 2825 3500 2825L4264.4 2825Q4269.433333333333 2825 4269.4 2830L4269.433333333333 2855" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4810.266666666666 2637L4810.266666666666 2677" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4195.6 2637L4195.6 2677" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4153.8 2637L4153.8 2642Q4153.8 2647 4148.8 2647L4010.1 2647Q4005.1 2647 4005.1 2652L4005.1 2677" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4279.2 2637L4279.2 2652Q4279.2 2657 4284.2 2657L4706.3 2657Q4711.266666666666 2657 4711.3 2662L4711.266666666666 2677" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M4237.4 2637L4237.4 2662Q4237.4 2667 4242.4 2667L4372.4 2667Q4377.433333333333 2667 4377.4 2672L4377.433333333333 2677" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M5831.099999999999 2784.8333333333335L5831.099999999999 2809.5" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M5898.433333333333 2784.8333333333335L5898.4 2794.5Q5898.433333333333 2799.5 5903.4 2799.5L5989.1 2799.5Q5994.099999999999 2799.5 5994.1 2804.5L5994.099999999999 2809.5" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M5864.766666666666 2691.5L5864.766666666666 2740.8333333333335" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M6058.766666666666 2691.5L6058.766666666666 2731.5" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M6096.966666666666 2691.5L6097 2716.5Q6096.966666666666 2721.5 6102 2721.5L6219.8 2721.5Q6224.766666666666 2721.5 6224.8 2726.5L6224.766666666666 2731.5" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M6173.366666666667 2691.5L6173.4 2696.5Q6173.366666666667 2701.5 6178.4 2701.5L6575.8 2701.5Q6580.766666666666 2701.5 6580.8 2706.5L6580.766666666666 2731.5" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M6135.166666666666 2691.5L6135.2 2706.5Q6135.166666666666 2711.5 6140.2 2711.5L6397.8 2711.5Q6402.766666666666 2711.5 6402.8 2716.5L6402.766666666666 2731.5" stroke="#9ea7ff" stroke-width="1.3" marker-end="url(#h9ea7ff)"/>
+<path class="wire" d="M2181.1666666666665 2606L2181.1666666666665 2626" stroke="#d2a8ff" stroke-width="1.3" marker-end="url(#hd2a8ff)"/>
+<path class="wire" d="M2181.1666666666665 2684L2181.1666666666665 2704" stroke="#d2a8ff" stroke-width="1.3" marker-end="url(#hd2a8ff)"/>
+<path class="wire" d="M2181.1666666666665 2764L2181.1666666666665 2784" stroke="#d2a8ff" stroke-width="1.3" marker-end="url(#hd2a8ff)"/>
+<path class="wire" d="M2211.3333333333335 2834L2211.3 2839Q2211.3333333333335 2844 2216.3 2844L2262 2844Q2267 2844 2267 2849L2267 2960Q2267 2965 2272 2965L3029 2965Q3034 2965 3034 2970L3034 4352Q3034 4353 3035 4353L3035 4353Q3036 4353 3036 4354L3036 4417" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M2151 2834L2151 2854" stroke="#d2a8ff" stroke-width="1.3" marker-end="url(#hd2a8ff)"/>
+<path class="wire" d="M4302.833333333333 255L4302.833333333333 275" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
+<path class="wire" d="M4270 325L4270 383" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
+<path class="wire" d="M4335.666666666667 325L4335.7 330Q4335.666666666667 335 4340.7 335L4350 335Q4355 335 4355 340L4355 600" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M4270 457L4270 491Q4270 496 4265 496L3926 496Q3921 496 3921 501L3921 519" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
+<path class="wire" d="M3921 563L3921 691Q3921 696 3916 696L287 696Q282 696 282 701L282 718" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
+<path class="wire" d="M4355 644L4355 655Q4355 660 4350 660L4035 660Q4030 660 4030 655L4030 141Q4030 136 4035 136L4263 136Q4268 136 4268 141L4268 197" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#ha5b1be)"/>
+<rect x="203" y="718" width="157" height="30" rx="9" fill="#3d3010" stroke="#f2cc60" stroke-width="2"/>
+<rect x="175" y="4568" width="239" height="44" rx="9" fill="#4a1a33" stroke="#ff7eb6" stroke-width="2"/>
+<rect x="232" y="4644" width="182" height="44" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
+<rect x="4004" y="712" width="150" height="39" rx="9" fill="#4a1a33" stroke="#ff7eb6" stroke-width="2"/>
+<rect x="6924" y="4644" width="183" height="39" rx="9" fill="#14401f" stroke="#56d364" stroke-width="2"/>
+<rect x="2063" y="1616" width="137" height="44" rx="9" fill="#3a2a57" stroke="#d2a8ff" stroke-width="2"/>
+<rect x="4096" y="30" width="150" height="30" rx="9" fill="#3d3010" stroke="#f2cc60" stroke-width="2"/>
+<rect x="4048" y="512" width="137" height="58" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
+<rect x="3005" y="4417" width="204" height="47" rx="9" fill="#30363d" stroke="#ffffff" stroke-width="2"/>
+<rect x="6926" y="4568" width="162" height="44" rx="9" fill="#14401f" stroke="#56d364" stroke-width="2"/>
+<rect x="466.0666666666667" y="3026" width="238" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="1009.6666666666667" y="3162" width="146" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="843.6666666666667" y="3162" width="146" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="641.6666666666667" y="3155" width="182" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="805.6666666666667" y="3233" width="222" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="423.6666666666667" y="3190" width="180" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="430" y="3334" width="251" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="524.6666666666667" y="3412" width="284" height="60" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="397.66666666666663" y="3537" width="232" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="401.16666666666663" y="3615" width="225" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="440" y="3738" width="221" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="583" y="3902" width="191" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="794" y="3902" width="148" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="962" y="3902" width="164" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="1146" y="3902" width="202" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="1368" y="3902" width="215" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="1603" y="3909" width="157" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="1780" y="3902" width="204" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="2004" y="3902" width="213" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="2237" y="3902" width="215" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="2472" y="3902" width="242" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="2734" y="3902" width="153" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="351" y="3902" width="212" height="58" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="442" y="4126" width="195" height="60" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="434" y="4206" width="211" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="454.5" y="4270" width="170" height="44" rx="9" fill="#0d1117" stroke="#39c5cf" stroke-width="1.2"/>
+<rect x="5554" y="1562.4166666666665" width="211" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="5585.5" y="1626.4166666666665" width="148" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="5567.5" y="1690.4166666666665" width="184" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="5621.666666666667" y="1768.4166666666665" width="137" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6886" y="1491.4166666666665" width="144" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6889.5" y="1555.4166666666665" width="137" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6889.5" y="1633.4166666666665" width="137" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6857" y="1697.4166666666665" width="202" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6873" y="1761.4166666666665" width="170" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6873" y="1839.4166666666665" width="170" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="5821" y="1550.0833333333333" width="202" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="5840" y="1614.0833333333333" width="164" height="74" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="5849" y="1708.0833333333333" width="146" height="58" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6393" y="1519.8166666666666" width="159" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6247" y="1519.8166666666666" width="126" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6079" y="1519.8166666666666" width="148" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6214.5" y="1583.8166666666666" width="191" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6608" y="1562.4166666666665" width="193" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="6625" y="1626.4166666666665" width="159" height="44" rx="9" fill="#0d1117" stroke="#79c0ff" stroke-width="1.2"/>
+<rect x="3990.1000000000004" y="1175" width="251" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="4067.4181818181823" y="1333" width="128" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="4054.9181818181823" y="1411" width="153" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="4053.9181818181823" y="1489" width="155" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="4034.9181818181823" y="1567" width="193" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="4023.9181818181823" y="1645" width="215" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="4062.9181818181823" y="1723" width="137" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2400.5" y="1277" width="250" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2430" y="1341" width="191" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2625" y="1405" width="123" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2291" y="1405" width="135" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2446" y="1405" width="159" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2335.5" y="1479" width="182" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2354.5" y="1543" width="144" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2373.5" y="1621" width="106" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2964.5" y="1959" width="201" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2952.5" y="2037" width="225" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2946.5" y="2115" width="237" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2992" y="2193" width="146" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2980" y="2271" width="170" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3147.5" y="1005" width="128" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3132" y="1083" width="159" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3133.5" y="1743" width="156" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2864" y="1201" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3023" y="1201" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3171" y="1201" width="81" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3324" y="1201" width="93" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3478" y="1201" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3500" y="1275" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3318" y="1275" width="105" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3160" y="1275" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3002.5" y="1275" width="100" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2853" y="1275" width="81" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2836" y="1349" width="115" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3001" y="1349" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3171" y="1349" width="81" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3308" y="1349" width="125" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3478" y="1349" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3473" y="1423" width="113" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3341" y="1423" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3154.5" y="1423" width="114" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3023" y="1423" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2857" y="1423" width="73" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2836.5" y="1497" width="114" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3023" y="1497" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3179" y="1497" width="65" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3313.5" y="1497" width="114" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3500" y="1497" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3500" y="1571" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3325.5" y="1571" width="90" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3175" y="1571" width="73" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3001" y="1571" width="103" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2848" y="1571" width="91" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="2851" y="1645" width="85" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3016" y="1645" width="73" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3155" y="1645" width="113" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3324.5" y="1645" width="92" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3471" y="1645" width="117" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3675" y="1229.6666666666665" width="229" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3716.5" y="1307.6666666666665" width="146" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="3506" y="2586" width="207" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="3903" y="2586" width="189" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="4099.1" y="2677" width="193" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="4804.433333333333" y="2855" width="196" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="3931.1" y="2677" width="148" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="3734" y="2579" width="137" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="4188.433333333333" y="2855" width="216" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="3168" y="2677" width="211" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="4624.433333333333" y="2855" width="160" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="4424.433333333333" y="2855" width="180" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="4661.766666666666" y="2677" width="198" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="4942.766666666666" y="2586" width="189" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5020.433333333333" y="2855" width="182" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="4312.1" y="2677" width="196" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="3399" y="2677" width="192" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="5152.766666666666" y="2579" width="196" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2"/>
+<rect x="4697.766666666666" y="2579" width="225" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="4112" y="2579" width="209" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="6653.566666666667" y="2640.5" width="200" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5404.766666666666" y="2640.5" width="202" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="6231.566666666667" y="2640.5" width="225" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5626.766666666666" y="2640.5" width="144" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5763.766666666666" y="2740.8333333333335" width="202" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="6476.566666666667" y="2633.5" width="157" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5985.766666666666" y="2731.5" width="146" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="6151.766666666666" y="2731.5" width="146" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="6507.766666666666" y="2731.5" width="146" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5762.599999999999" y="2809.5" width="137" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5919.599999999999" y="2809.5" width="149" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="5790.766666666666" y="2647.5" width="148" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="6317.766666666666" y="2731.5" width="170" height="58" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="6020.566666666667" y="2647.5" width="191" height="44" rx="9" fill="#0d1117" stroke="#9ea7ff" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="2076.1666666666665" y="2548" width="210" height="58" rx="9" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
+<rect x="2101.6666666666665" y="2626" width="159" height="58" rx="9" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
+<rect x="2096.1666666666665" y="2704" width="170" height="60" rx="9" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
+<path d="M2090.6666666666665 2809L2181.1666666666665 2784L2271.6666666666665 2809L2181.1666666666665 2834Z" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
+<rect x="2045" y="2854" width="212" height="44" rx="9" fill="#0d1117" stroke="#d2a8ff" stroke-width="1.2"/>
+<rect x="4198.333333333333" y="197" width="209" height="58" rx="9" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
+<path d="M4204.333333333333 300L4302.833333333333 275L4401.333333333333 300L4302.833333333333 325Z" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
+<rect x="4195" y="383" width="150" height="74" rx="9" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
+<rect x="3827" y="519" width="187" height="44" rx="9" fill="#14401f" stroke="#56d364" stroke-width="2"/>
+<rect x="4289" y="600" width="131" height="44" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
+<rect x="5527" y="1413.4166666666665" width="45" height="24" rx="4" fill="#0f2038"/>
+<text x="5532" y="1431.4166666666665" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">毎回</text>
+<rect x="306" y="2993" width="32" height="24" rx="4" fill="#0c2430"/>
+<text x="311" y="3011" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">CI</text>
+<rect x="2242" y="927" width="271" height="24" rx="4" fill="#2b1c0e"/>
+<text x="2247" y="945" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">関係するところを変えたときだけ</text>
+<rect x="3130" y="2501" width="480" height="24" rx="4" fill="#15172e"/>
+<text x="3135" y="2519" font-size="17" fill="#9ea7ff" text-anchor="start" font-weight="700">Docker の部品（破線の箱は、CI では一度も起動しない）</text>
+<rect x="2036" y="2515" width="84" height="24" rx="4" fill="#231a36"/>
+<text x="2041" y="2533" font-size="17" fill="#d2a8ff" text-anchor="start" font-weight="700">Package</text>
+<rect x="4186" y="164" width="63" height="24" rx="4" fill="#0f2616"/>
+<text x="4191" y="182" font-size="17" fill="#56d364" text-anchor="start" font-weight="700">Lines</text>
+<rect x="5545" y="1529.4166666666665" width="84" height="24" rx="4" fill="#17304f"/>
+<text x="5550" y="1547.4166666666665" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Compose</text>
+<rect x="6848" y="1458.4166666666665" width="53" height="24" rx="4" fill="#17304f"/>
+<text x="6853" y="1476.4166666666665" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Lint</text>
+<rect x="6070" y="1486.8166666666666" width="74" height="24" rx="4" fill="#17304f"/>
+<text x="6075" y="1504.8166666666666" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">CodeQL</text>
+<rect x="5812" y="1517.0833333333333" width="74" height="24" rx="4" fill="#17304f"/>
+<text x="5817" y="1535.0833333333333" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Policy</text>
+<rect x="6599" y="1529.4166666666665" width="126" height="24" rx="4" fill="#17304f"/>
+<text x="6604" y="1547.4166666666665" font-size="17" fill="#79c0ff" text-anchor="start" font-weight="700">Slop Report</text>
+<rect x="632.6666666666667" y="3122" width="137" height="24" rx="4" fill="#123543"/>
+<text x="637.6666666666667" y="3140" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">docker build</text>
+<rect x="324" y="3504" width="154" height="24" rx="4" fill="#123543"/>
+<text x="329" y="3522" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">Docker コンテナ</text>
+<rect x="3981.1000000000004" y="1142" width="84" height="24" rx="4" fill="#402a14"/>
+<text x="3986.1000000000004" y="1160" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Screens</text>
+<rect x="2282" y="1244" width="63" height="24" rx="4" fill="#402a14"/>
+<text x="2287" y="1262" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Infra</text>
+<rect x="2937.5" y="1926" width="84" height="24" rx="4" fill="#402a14"/>
+<text x="2942.5" y="1944" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">MicroVM</text>
+<rect x="2795" y="972" width="63" height="24" rx="4" fill="#402a14"/>
+<text x="2800" y="990" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Relay</text>
+<rect x="3666" y="1196.6666666666665" width="74" height="24" rx="4" fill="#402a14"/>
+<text x="3671" y="1214.6666666666665" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">Images</text>
+<rect x="3148" y="2546" width="137" height="24" rx="4" fill="#22264a"/>
+<text x="3153" y="2564" font-size="17" fill="#9ea7ff" text-anchor="start" font-weight="700">compose.yaml</text>
+<rect x="5395.766666666666" y="2600.5" width="190" height="24" rx="4" fill="#22264a"/>
+<text x="5400.766666666666" y="2618.5" font-size="17" fill="#9ea7ff" text-anchor="start" font-weight="700">junk/compose.yaml</text>
+<rect x="342" y="3705" width="182" height="24" rx="4" fill="#123543"/>
+<text x="347" y="3723" font-size="17" fill="#39c5cf" text-anchor="start" font-weight="700">Kubernetes（k3s）</text>
+<rect x="2813" y="1168" width="129" height="24" rx="4" fill="#5a3a1a"/>
+<text x="2818" y="1186" font-size="17" fill="#ffa657" text-anchor="start" font-weight="700">35 言語の走者</text>
+<text x="281.5" y="738" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">人間「なんかやって」</text>
+<text x="294.5" y="4588" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">AI がスロップを書く</text>
+<text x="294.5" y="4603" font-size="11" fill="#d0d7de" text-anchor="middle">Co-authored-by を付けてコミットする</text>
+<text x="323" y="4664" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Issue</text>
+<text x="323" y="4679" font-size="11" fill="#d0d7de" text-anchor="middle">足りないスロップを書き留める</text>
+<text x="4079" y="741" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="700">PR</text>
+<text x="7015.5" y="4673" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="700">main へ push</text>
+<text x="2131.5" y="1636" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">リリースを公開</text>
+<text x="2131.5" y="1651" font-size="11" fill="#d0d7de" text-anchor="middle">タグを付けて公開する</text>
+<text x="4171" y="50" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">時間が来る（cron）</text>
+<text x="4116.5" y="532" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Dependabot</text>
+<text x="4116.5" y="547" font-size="11" fill="#d0d7de" text-anchor="middle">古くなったイメージや</text>
+<text x="4116.5" y="561" font-size="11" fill="#d0d7de" text-anchor="middle">ライブラリを見つける</text>
+<text x="3107" y="4440" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="700">全部成功？</text>
+<text x="3107" y="4455" font-size="11" fill="#d0d7de" text-anchor="middle">落ちたら直す、通れば人間に見せる</text>
+<text x="7007" y="4588" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">人間「マージして」</text>
+<text x="7007" y="4603" font-size="11" fill="#d0d7de" text-anchor="middle">1 個のコミットにまとめる</text>
+<text x="585.0666666666667" y="3046" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">checkout（履歴ごと）</text>
+<text x="585.0666666666667" y="3061" font-size="11" fill="#d0d7de" text-anchor="middle">集計に使うので、全コミットを取ってくる</text>
+<text x="1082.6666666666667" y="3182" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">go-build</text>
+<text x="1082.6666666666667" y="3197" font-size="11" fill="#d0d7de" text-anchor="middle">slop.go をコンパイル</text>
+<text x="916.6666666666667" y="3182" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">rust-build</text>
+<text x="916.6666666666667" y="3197" font-size="11" fill="#d0d7de" text-anchor="middle">slop.rs をコンパイル</text>
+<text x="732.6666666666667" y="3175" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">excuses-build</text>
+<text x="732.6666666666667" y="3190" font-size="11" fill="#d0d7de" text-anchor="middle">言い訳の在庫管理を試験して、</text>
+<text x="732.6666666666667" y="3204" font-size="11" fill="#d0d7de" text-anchor="middle">SQLite ごとコンパイル</text>
+<text x="916.6666666666667" y="3253" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">runtime</text>
+<text x="916.6666666666667" y="3268" font-size="11" fill="#d0d7de" text-anchor="middle">Node、Python、SQLite などと</text>
+<text x="916.6666666666667" y="3282" font-size="11" fill="#d0d7de" text-anchor="middle">上の 3 つを 1 つのイメージに詰める</text>
+<text x="513.6666666666667" y="3210" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">postgres を pull</text>
+<text x="513.6666666666667" y="3225" font-size="11" fill="#d0d7de" text-anchor="middle">iikanji が使うデータベース</text>
+<text x="555.5" y="3354" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">compose up</text>
+<text x="555.5" y="3369" font-size="11" fill="#d0d7de" text-anchor="middle">k8s/compose.yaml の 2 つを起動して、</text>
+<text x="555.5" y="3383" font-size="11" fill="#d0d7de" text-anchor="middle">k3s が動くまで待つ</text>
+<text x="666.6666666666667" y="3432" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">イメージを docker save して</text>
+<text x="666.6666666666667" y="3448" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">コンテナの中のコンテナへ</text>
+<text x="666.6666666666667" y="3463" font-size="11" fill="#d0d7de" text-anchor="middle">外の Docker から中の containerd へ流し込む</text>
+<text x="513.6666666666666" y="3557" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">cluster</text>
+<text x="513.6666666666666" y="3572" font-size="11" fill="#d0d7de" text-anchor="middle">k3s。Kubernetes の司令塔と作業員を</text>
+<text x="513.6666666666666" y="3586" font-size="11" fill="#d0d7de" text-anchor="middle">1 つのコンテナで兼ねる</text>
+<text x="513.6666666666666" y="3635" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">headlamp</text>
+<text x="513.6666666666666" y="3650" font-size="11" fill="#d0d7de" text-anchor="middle">cluster と同じネットワークに入り、</text>
+<text x="513.6666666666666" y="3664" font-size="11" fill="#d0d7de" text-anchor="middle">Kubernetes の中を画面に出す</text>
+<text x="550.5" y="3758" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">kubectl apply</text>
+<text x="550.5" y="3773" font-size="11" fill="#d0d7de" text-anchor="middle">名前空間 slop と Job 12 個を作る</text>
+<text x="678.5" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">test</text>
+<text x="678.5" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">npm test。文書、集計、認証、</text>
+<text x="678.5" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">グラフ、この図を試験する</text>
+<text x="868" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">tally</text>
+<text x="868" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">コミットの署名を数えて</text>
+<text x="868" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">AI ごとの順位を出す</text>
+<text x="1044" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-go</text>
+<text x="1044" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">worker 2 つで手分けして</text>
+<text x="1044" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">スロップを 3 個作る</text>
+<text x="1247" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-rust</text>
+<text x="1247" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">スロップ 3 個の所有権を確認し、</text>
+<text x="1247" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">文字数を数える</text>
+<text x="1475.5" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-py</text>
+<text x="1475.5" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">「スロップ」「たぶん」などを数えて</text>
+<text x="1475.5" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">スロップ指数を出す</text>
+<text x="1681.5" y="3929" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-sh</text>
+<text x="1681.5" y="3944" font-size="11" fill="#d0d7de" text-anchor="middle">「スロップ」と 3 回言う</text>
+<text x="1882" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-awk</text>
+<text x="1882" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">文書の見出しと箇条書きの割合から</text>
+<text x="1882" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">それっぽさを測る</text>
+<text x="2110.5" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-sql</text>
+<text x="2110.5" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">スロップを 3 つの表に正規化して、</text>
+<text x="2110.5" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">中身を見失う</text>
+<text x="2344.5" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-make</text>
+<text x="2344.5" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">計画、レビュー、承認、ビルドをして</text>
+<text x="2344.5" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">何も作らない</text>
+<text x="2593" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-bf</text>
+<text x="2593" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">JavaScript 製の Brainfuck 処理系で</text>
+<text x="2593" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">SLOP と 1 回出す</text>
+<text x="2810.5" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">excuses</text>
+<text x="2810.5" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">在庫 22 個の言い訳から</text>
+<text x="2810.5" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">1 つ選んで使う</text>
+<text x="457" y="3922" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">iikanji</text>
+<text x="457" y="3937" font-size="11" fill="#d0d7de" text-anchor="middle">横の PostgreSQL を試験してから</text>
+<text x="457" y="3951" font-size="11" fill="#d0d7de" text-anchor="middle">Kubernetes を「いい感じ」にする</text>
+<text x="539.5" y="4146" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Complete か Failed が</text>
+<text x="539.5" y="4162" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">そろうまで 2 秒ごとに見る</text>
+<text x="539.5" y="4177" font-size="11" fill="#d0d7de" text-anchor="middle">5 分たったらあきらめる</text>
+<text x="539.5" y="4226" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Job のログを全部出す</text>
+<text x="539.5" y="4241" font-size="11" fill="#d0d7de" text-anchor="middle">1 つでも失敗していたら CI も失敗</text>
+<text x="539.5" y="4290" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">クラスターごと消す</text>
+<text x="539.5" y="4305" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナもデータも残さない</text>
+<text x="5659.5" y="1582.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">compose.yaml を検査</text>
+<text x="5659.5" y="1597.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">書式が正しいか。junk/ の分も見る</text>
+<text x="5659.5" y="1646.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">部品を数える</text>
+<text x="5659.5" y="1661.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">サービスの数を表示する</text>
+<text x="5659.5" y="1710.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">「いい感じ」を管理</text>
+<text x="5659.5" y="1725.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">PostgreSQL で試験してから</text>
+<text x="5659.5" y="1739.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">README を「いい感じ」にする</text>
+<text x="5690.166666666667" y="1788.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">後片付け</text>
+<text x="5690.166666666667" y="1803.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">データベースごと消す</text>
+<text x="6958" y="1511.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Node</text>
+<text x="6958" y="1526.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">全 .mjs の文法を見る</text>
+<text x="6958" y="1575.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">ShellCheck</text>
+<text x="6958" y="1590.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">全シェルスクリプトの</text>
+<text x="6958" y="1604.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">危ない書き方を探す</text>
+<text x="6958" y="1653.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Python</text>
+<text x="6958" y="1668.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">全 .py の文法を見る</text>
+<text x="6958" y="1717.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">gofmt / vet</text>
+<text x="6958" y="1732.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">slop.go の書式と怪しい所を見る</text>
+<text x="6958" y="1781.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Django</text>
+<text x="6958" y="1796.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">台帳の設定と、</text>
+<text x="6958" y="1810.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">マイグレーション忘れを見る</text>
+<text x="6958" y="1859.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">--help</text>
+<text x="6958" y="1874.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">集計の使い方が表示できるか</text>
+<text x="5922" y="1570.0833333333333" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">README は薄いか</text>
+<text x="5922" y="1585.0833333333333" font-size="11" fill="#d0d7de" text-anchor="middle">20 行以内、表なし、中央揃えなし</text>
+<text x="5922" y="1634.0833333333333" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">消えたアカウントが</text>
+<text x="5922" y="1650.0833333333333" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">戻っていないか</text>
+<text x="5922" y="1665.0833333333333" font-size="11" fill="#d0d7de" text-anchor="middle">消したはずの AI の名前を</text>
+<text x="5922" y="1679.0833333333333" font-size="11" fill="#d0d7de" text-anchor="middle">全ファイルから探す</text>
+<text x="5922" y="1728.0833333333333" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">ROSTER は本物か</text>
+<text x="5922" y="1743.0833333333333" font-size="11" fill="#d0d7de" text-anchor="middle">集計の名簿が、決めた</text>
+<text x="5922" y="1757.0833333333333" font-size="11" fill="#d0d7de" text-anchor="middle">12 アカウントと同じか</text>
+<text x="6472.5" y="1539.8166666666666" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">JavaScript</text>
+<text x="6472.5" y="1554.8166666666666" font-size="11" fill="#d0d7de" text-anchor="middle">集計、認証、グラフを解析</text>
+<text x="6310" y="1539.8166666666666" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Python</text>
+<text x="6310" y="1554.8166666666666" font-size="11" fill="#d0d7de" text-anchor="middle">台帳、junk を解析</text>
+<text x="6153" y="1539.8166666666666" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Actions</text>
+<text x="6153" y="1554.8166666666666" font-size="11" fill="#d0d7de" text-anchor="middle">ワークフロー自身を解析</text>
+<text x="6310" y="1603.8166666666666" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">たまに見つける</text>
+<text x="6310" y="1618.8166666666666" font-size="11" fill="#d0d7de" text-anchor="middle">危ない所を GitHub に報告する</text>
+<text x="6704.5" y="1582.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">集計を貼る</text>
+<text x="6704.5" y="1597.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">集計を実行結果のページに載せる</text>
+<text x="6704.5" y="1646.4166666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">JSON を検査</text>
+<text x="6704.5" y="1661.4166666666665" font-size="11" fill="#d0d7de" text-anchor="middle">順位と合計が入っているか</text>
+<text x="4115.6" y="1195" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">admin/open.sh</text>
+<text x="4115.6" y="1210" font-size="11" fill="#d0d7de" text-anchor="middle">DB、台帳、Grafana、Kubernetes などを</text>
+<text x="4115.6" y="1224" font-size="11" fill="#d0d7de" text-anchor="middle">全部起動する</text>
+<text x="4131.418181818182" y="1353" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">画面が開くか</text>
+<text x="4131.418181818182" y="1368" font-size="11" fill="#d0d7de" text-anchor="middle">8 つの画面に順番に</text>
+<text x="4131.418181818182" y="1382" font-size="11" fill="#d0d7de" text-anchor="middle">アクセスする</text>
+<text x="4131.418181818182" y="1431" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Job が見えるか</text>
+<text x="4131.418181818182" y="1446" font-size="11" fill="#d0d7de" text-anchor="middle">Headlamp 経由で数えて</text>
+<text x="4131.418181818182" y="1460" font-size="11" fill="#d0d7de" text-anchor="middle">12 個あるか</text>
+<text x="4131.418181818182" y="1509" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Grafana で見えるか</text>
+<text x="4131.418181818182" y="1524" font-size="11" fill="#d0d7de" text-anchor="middle">「いい感じ」の履歴を</text>
+<text x="4131.418181818182" y="1538" font-size="11" fill="#d0d7de" text-anchor="middle">問い合わせる</text>
+<text x="4131.418181818182" y="1587" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">見る以外は断るか</text>
+<text x="4131.418181818182" y="1602" font-size="11" fill="#d0d7de" text-anchor="middle">ファイルの読み取り、削除、</text>
+<text x="4131.418181818182" y="1616" font-size="11" fill="#d0d7de" text-anchor="middle">ほかの表の参照を試みて断られる</text>
+<text x="4131.418181818182" y="1665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">台帳は必要な行を断るか</text>
+<text x="4131.418181818182" y="1680" font-size="11" fill="#d0d7de" text-anchor="middle">ファイルと一致するか比べ、</text>
+<text x="4131.418181818182" y="1694" font-size="11" fill="#d0d7de" text-anchor="middle">「必要な行」の登録を試みて断られる</text>
+<text x="4131.418181818182" y="1743" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">全部閉じる</text>
+<text x="4131.418181818182" y="1758" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナを全部止める</text>
+<text x="2525.5" y="1297" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">fmt / init / validate / test</text>
+<text x="2525.5" y="1312" font-size="11" fill="#d0d7de" text-anchor="middle">書式、準備、文法、模擬試験</text>
+<text x="2525.5" y="1361" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">tofu apply</text>
+<text x="2525.5" y="1376" font-size="11" fill="#d0d7de" text-anchor="middle">下の 3 つを宣言どおりに建てる</text>
+<text x="2686.5" y="1425" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">PostgreSQL</text>
+<text x="2686.5" y="1440" font-size="11" fill="#d0d7de" text-anchor="middle">「いい感じ」の DB</text>
+<text x="2358.5" y="1425" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Kubernetes</text>
+<text x="2358.5" y="1440" font-size="11" fill="#d0d7de" text-anchor="middle">CI と同じクラスター</text>
+<text x="2525.5" y="1425" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">MicroVM</text>
+<text x="2525.5" y="1440" font-size="11" fill="#d0d7de" text-anchor="middle">建った時点で、もういない</text>
+<text x="2426.5" y="1499" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">することがないのを確認</text>
+<text x="2426.5" y="1514" font-size="11" fill="#d0d7de" text-anchor="middle">もう一度計画して、差がないか</text>
+<text x="2426.5" y="1563" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">画面にする</text>
+<text x="2426.5" y="1578" font-size="11" fill="#d0d7de" text-anchor="middle">状態を HTML にして、</text>
+<text x="2426.5" y="1592" font-size="11" fill="#d0d7de" text-anchor="middle">3 つの生死を確かめる</text>
+<text x="2426.5" y="1641" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">全部消す</text>
+<text x="2426.5" y="1656" font-size="11" fill="#d0d7de" text-anchor="middle">tofu destroy</text>
+<text x="3065" y="1979" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">guest</text>
+<text x="3065" y="1994" font-size="11" fill="#d0d7de" text-anchor="middle">VM の中身。Alpine に bash と</text>
+<text x="3065" y="2008" font-size="11" fill="#d0d7de" text-anchor="middle">slop.sh と init だけを入れる</text>
+<text x="3065" y="2057" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">build</text>
+<text x="3065" y="2072" font-size="11" fill="#d0d7de" text-anchor="middle">カーネルと Firecracker を用意し、</text>
+<text x="3065" y="2086" font-size="11" fill="#d0d7de" text-anchor="middle">guest を 1 つのファイルに固める</text>
+<text x="3065" y="2135" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">VM を立てる</text>
+<text x="3065" y="2150" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナの中で Firecracker を起動。</text>
+<text x="3065" y="2164" font-size="11" fill="#d0d7de" text-anchor="middle">CPU 1 個、メモリ 256 MB</text>
+<text x="3065" y="2213" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">スロップを出す</text>
+<text x="3065" y="2228" font-size="11" fill="#d0d7de" text-anchor="middle">VM の中の唯一の住人が</text>
+<text x="3065" y="2242" font-size="11" fill="#d0d7de" text-anchor="middle">slop.sh を実行する</text>
+<text x="3065" y="2291" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">電源を切る</text>
+<text x="3065" y="2306" font-size="11" fill="#d0d7de" text-anchor="middle">生存期間を言い残して止まる</text>
+<text x="3211.5" y="1025" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">35 言語を入れる</text>
+<text x="3211.5" y="1040" font-size="11" fill="#d0d7de" text-anchor="middle">0 を足すためだけに</text>
+<text x="3211.5" y="1054" font-size="11" fill="#d0d7de" text-anchor="middle">処理系を全部入れる</text>
+<text x="3211.5" y="1103" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">0 を運ぶ</text>
+<text x="3211.5" y="1118" font-size="11" fill="#d0d7de" text-anchor="middle">前の人から数を受け取り、</text>
+<text x="3211.5" y="1132" font-size="11" fill="#d0d7de" text-anchor="middle">0 を足して次に渡す</text>
+<text x="3211.5" y="1763" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">大きい数も運ぶ</text>
+<text x="3211.5" y="1778" font-size="11" fill="#d0d7de" text-anchor="middle">999999999999999 でも</text>
+<text x="3211.5" y="1792" font-size="11" fill="#d0d7de" text-anchor="middle">変わらずに届くか</text>
+<text x="2893.5" y="1221" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Ada</text>
+<text x="2893.5" y="1236" font-size="11" fill="#d0d7de" text-anchor="middle">N + 0</text>
+<text x="3052.5" y="1221" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">C</text>
+<text x="3052.5" y="1236" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="3211.5" y="1221" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Clojure</text>
+<text x="3211.5" y="1236" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
+<text x="3370.5" y="1221" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">COBOL</text>
+<text x="3370.5" y="1236" font-size="11" fill="#d0d7de" text-anchor="middle">ADD 0 TO N</text>
+<text x="3529.5" y="1221" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">C++</text>
+<text x="3529.5" y="1236" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
+<text x="3529.5" y="1295" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">D</text>
+<text x="3529.5" y="1310" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="3370.5" y="1295" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Emacs Lisp</text>
+<text x="3370.5" y="1310" font-size="11" fill="#d0d7de" text-anchor="middle">エディタが足す</text>
+<text x="3211.5" y="1295" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Erlang</text>
+<text x="3211.5" y="1310" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
+<text x="3052.5" y="1295" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Elixir</text>
+<text x="3052.5" y="1310" font-size="11" fill="#d0d7de" text-anchor="middle">Kernel.+(0)</text>
+<text x="2893.5" y="1295" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Fortran</text>
+<text x="2893.5" y="1310" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="2893.5" y="1369" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Forth</text>
+<text x="2893.5" y="1384" font-size="11" fill="#d0d7de" text-anchor="middle">積んで 0 + する</text>
+<text x="3052.5" y="1369" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Go</text>
+<text x="3052.5" y="1384" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
+<text x="3211.5" y="1369" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Haskell</text>
+<text x="3211.5" y="1384" font-size="11" fill="#d0d7de" text-anchor="middle">純粋に足す</text>
+<text x="3370.5" y="1369" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Java</text>
+<text x="3370.5" y="1384" font-size="11" fill="#d0d7de" text-anchor="middle">クラスを作って足す</text>
+<text x="3529.5" y="1369" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Kotlin</text>
+<text x="3529.5" y="1384" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
+<text x="3529.5" y="1443" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Common Lisp</text>
+<text x="3529.5" y="1458" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
+<text x="3370.5" y="1443" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Lua</text>
+<text x="3370.5" y="1458" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="3211.5" y="1443" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">OCaml</text>
+<text x="3211.5" y="1458" font-size="11" fill="#d0d7de" text-anchor="middle">型を確かめて足す</text>
+<text x="3052.5" y="1443" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Nim</text>
+<text x="3052.5" y="1458" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="2893.5" y="1443" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Pascal</text>
+<text x="2893.5" y="1458" font-size="11" fill="#d0d7de" text-anchor="middle">N + 0</text>
+<text x="2893.5" y="1517" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">PHP</text>
+<text x="2893.5" y="1532" font-size="11" fill="#d0d7de" text-anchor="middle">ページなしで足す</text>
+<text x="3052.5" y="1517" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Pike</text>
+<text x="3052.5" y="1532" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="3211.5" y="1517" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Perl</text>
+<text x="3211.5" y="1532" font-size="11" fill="#d0d7de" text-anchor="middle">$n + 0</text>
+<text x="3370.5" y="1517" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Prolog</text>
+<text x="3370.5" y="1532" font-size="11" fill="#d0d7de" text-anchor="middle">足した結果を質問</text>
+<text x="3529.5" y="1517" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">R</text>
+<text x="3529.5" y="1532" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="3529.5" y="1591" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Ruby</text>
+<text x="3529.5" y="1606" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="3370.5" y="1591" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">REXX</text>
+<text x="3370.5" y="1606" font-size="11" fill="#d0d7de" text-anchor="middle">20 桁で足す</text>
+<text x="3211.5" y="1591" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Racket</text>
+<text x="3211.5" y="1606" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
+<text x="3052.5" y="1591" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Rust</text>
+<text x="3052.5" y="1606" font-size="11" fill="#d0d7de" text-anchor="middle">答えの表を引く</text>
+<text x="2893.5" y="1591" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">アセンブリ</text>
+<text x="2893.5" y="1606" font-size="11" fill="#d0d7de" text-anchor="middle">addq $0</text>
+<text x="2893.5" y="1665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Scala</text>
+<text x="2893.5" y="1680" font-size="11" fill="#d0d7de" text-anchor="middle">JVM で足す</text>
+<text x="3052.5" y="1665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Scheme</text>
+<text x="3052.5" y="1680" font-size="11" fill="#d0d7de" text-anchor="middle">(+ n 0)</text>
+<text x="3211.5" y="1665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Standard ML</text>
+<text x="3211.5" y="1680" font-size="11" fill="#d0d7de" text-anchor="middle">n + 0</text>
+<text x="3370.5" y="1665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Tcl</text>
+<text x="3370.5" y="1680" font-size="11" fill="#d0d7de" text-anchor="middle">文字列を足す</text>
+<text x="3529.5" y="1665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Vala</text>
+<text x="3529.5" y="1680" font-size="11" fill="#d0d7de" text-anchor="middle">C に変換して足す</text>
+<text x="3789.5" y="1249.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">イメージを集める</text>
+<text x="3789.5" y="1264.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">compose.yaml と Dockerfile から</text>
+<text x="3789.5" y="1278.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">名前を抜き出す</text>
+<text x="3789.5" y="1327.6666666666665" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">消えていないか</text>
+<text x="3789.5" y="1342.6666666666665" font-size="11" fill="#d0d7de" text-anchor="middle">配布元に 1 つずつ聞く</text>
+<text x="3609.5" y="2606" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">test</text>
+<text x="3609.5" y="2621" font-size="11" fill="#d0d7de" text-anchor="middle">npm test を 1 回動かして終わる</text>
+<text x="3997.5" y="2606" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">tally</text>
+<text x="3997.5" y="2621" font-size="11" fill="#d0d7de" text-anchor="middle">AI の順位を 1 回出して終わる</text>
+<text x="4195.6" y="2697" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-gateway</text>
+<text x="4195.6" y="2712" font-size="11" fill="#d0d7de" text-anchor="middle">nginx。初期画面を出すだけで、</text>
+<text x="4195.6" y="2726" font-size="11" fill="#d0d7de" text-anchor="middle">API にはつながっていない</text>
+<text x="4902.433333333333" y="2875" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-api</text>
+<text x="4902.433333333333" y="2890" font-size="11" fill="#d0d7de" text-anchor="middle">Node。5 秒ごとに「200 OK」と</text>
+<text x="4902.433333333333" y="2904" font-size="11" fill="#d0d7de" text-anchor="middle">書くだけで、返事はしない</text>
+<text x="4005.1" y="2697" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-worker</text>
+<text x="4005.1" y="2712" font-size="11" fill="#d0d7de" text-anchor="middle">Node。7 秒ごとに</text>
+<text x="4005.1" y="2726" font-size="11" fill="#d0d7de" text-anchor="middle">「処理しました」と書く</text>
+<text x="3802.5" y="2599" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-scheduler</text>
+<text x="3802.5" y="2614" font-size="11" fill="#d0d7de" text-anchor="middle">Alpine。1 分ごとに</text>
+<text x="3802.5" y="2628" font-size="11" fill="#d0d7de" text-anchor="middle">何もしないと宣言する</text>
+<text x="4296.433333333333" y="2875" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-db</text>
+<text x="4296.433333333333" y="2890" font-size="11" fill="#d0d7de" text-anchor="middle">PostgreSQL。「いい感じ」の歴史と</text>
+<text x="4296.433333333333" y="2904" font-size="11" fill="#d0d7de" text-anchor="middle">無駄行台帳をしまう</text>
+<text x="3273.5" y="2697" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-ledger</text>
+<text x="3273.5" y="2712" font-size="11" fill="#d0d7de" text-anchor="middle">Django。表を作り、行を取り込み、</text>
+<text x="3273.5" y="2726" font-size="11" fill="#d0d7de" text-anchor="middle">管理者を作って、台帳の画面を出す</text>
+<text x="4704.433333333333" y="2875" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-cache</text>
+<text x="4704.433333333333" y="2890" font-size="11" fill="#d0d7de" text-anchor="middle">Redis。何もためていない</text>
+<text x="4514.433333333333" y="2875" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-queue</text>
+<text x="4514.433333333333" y="2890" font-size="11" fill="#d0d7de" text-anchor="middle">RabbitMQ。何も並んでいない</text>
+<text x="4514.433333333333" y="2904" font-size="11" fill="#d0d7de" text-anchor="middle">行列の管理画面を出す</text>
+<text x="4760.766666666666" y="2697" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-storage</text>
+<text x="4760.766666666666" y="2712" font-size="11" fill="#d0d7de" text-anchor="middle">SeaweedFS。空のファイル置き場</text>
+<text x="5037.266666666666" y="2606" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-search</text>
+<text x="5037.266666666666" y="2621" font-size="11" fill="#d0d7de" text-anchor="middle">Meilisearch。探すものがない</text>
+<text x="5111.433333333333" y="2875" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-metrics</text>
+<text x="5111.433333333333" y="2890" font-size="11" fill="#d0d7de" text-anchor="middle">Prometheus。自分自身だけを</text>
+<text x="5111.433333333333" y="2904" font-size="11" fill="#d0d7de" text-anchor="middle">監視している</text>
+<text x="4410.1" y="2697" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-dashboards</text>
+<text x="4410.1" y="2712" font-size="11" fill="#d0d7de" text-anchor="middle">Grafana。「いい感じ」の推移を</text>
+<text x="4410.1" y="2726" font-size="11" fill="#d0d7de" text-anchor="middle">見るだけの権限で描く</text>
+<text x="3495" y="2697" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-admin</text>
+<text x="3495" y="2712" font-size="11" fill="#d0d7de" text-anchor="middle">Adminer。PostgreSQL の中を</text>
+<text x="3495" y="2726" font-size="11" fill="#d0d7de" text-anchor="middle">見たり直したりする</text>
+<text x="5250.766666666666" y="2599" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-mail</text>
+<text x="5250.766666666666" y="2614" font-size="11" fill="#d0d7de" text-anchor="middle">Mailpit。誰も送らないメールを</text>
+<text x="5250.766666666666" y="2628" font-size="11" fill="#d0d7de" text-anchor="middle">待っている</text>
+<text x="4810.266666666666" y="2599" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-backup</text>
+<text x="4810.266666666666" y="2614" font-size="11" fill="#d0d7de" text-anchor="middle">Alpine。1 時間ごとに、取っていない</text>
+<text x="4810.266666666666" y="2628" font-size="11" fill="#d0d7de" text-anchor="middle">バックアップを報告する</text>
+<text x="4216.5" y="2599" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">slop-healthcheck</text>
+<text x="4216.5" y="2614" font-size="11" fill="#d0d7de" text-anchor="middle">Alpine。30 秒ごとに、確認せずに</text>
+<text x="4216.5" y="2628" font-size="11" fill="#d0d7de" text-anchor="middle">正常だと言う</text>
+<text x="6753.566666666667" y="2660.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">go</text>
+<text x="6753.566666666667" y="2675.5" font-size="11" fill="#d0d7de" text-anchor="middle">slop-go でスロップを 3 個作る</text>
+<text x="5505.766666666666" y="2660.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">python</text>
+<text x="5505.766666666666" y="2675.5" font-size="11" fill="#d0d7de" text-anchor="middle">slop.py で内訳つきの指数を出す</text>
+<text x="6344.066666666667" y="2660.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">rust</text>
+<text x="6344.066666666667" y="2675.5" font-size="11" fill="#d0d7de" text-anchor="middle">slop-rust でスロップを 3 個並べる</text>
+<text x="5698.766666666666" y="2660.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">shell</text>
+<text x="5698.766666666666" y="2675.5" font-size="11" fill="#d0d7de" text-anchor="middle">slop.sh で 3 回言う</text>
+<text x="5864.766666666666" y="2760.8333333333335" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-orchestrator</text>
+<text x="5864.766666666666" y="2775.8333333333335" font-size="11" fill="#d0d7de" text-anchor="middle">45 秒ごとに、統括していると言う</text>
+<text x="6555.066666666667" y="2653.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-scheduler</text>
+<text x="6555.066666666667" y="2668.5" font-size="11" fill="#d0d7de" text-anchor="middle">90 秒ごとに、実行しない</text>
+<text x="6555.066666666667" y="2682.5" font-size="11" fill="#d0d7de" text-anchor="middle">予定を立てる</text>
+<text x="6058.766666666666" y="2751.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-worker-1</text>
+<text x="6058.766666666666" y="2766.5" font-size="11" fill="#d0d7de" text-anchor="middle">11 秒ごとに「処理中」</text>
+<text x="6224.766666666666" y="2751.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-worker-2</text>
+<text x="6224.766666666666" y="2766.5" font-size="11" fill="#d0d7de" text-anchor="middle">13 秒ごとに「処理中」</text>
+<text x="6580.766666666666" y="2751.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-worker-3</text>
+<text x="6580.766666666666" y="2766.5" font-size="11" fill="#d0d7de" text-anchor="middle">17 秒ごとに「処理中」</text>
+<text x="5831.099999999999" y="2829.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-queue</text>
+<text x="5831.099999999999" y="2844.5" font-size="11" fill="#d0d7de" text-anchor="middle">Redis。誰も並ばない</text>
+<text x="5994.099999999999" y="2829.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-db</text>
+<text x="5994.099999999999" y="2844.5" font-size="11" fill="#d0d7de" text-anchor="middle">PostgreSQL。空のまま</text>
+<text x="5864.766666666666" y="2667.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-gateway</text>
+<text x="5864.766666666666" y="2682.5" font-size="11" fill="#d0d7de" text-anchor="middle">nginx。初期画面を出す</text>
+<text x="6402.766666666666" y="2751.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-log-collector</text>
+<text x="6402.766666666666" y="2766.5" font-size="11" fill="#d0d7de" text-anchor="middle">23 秒ごとに、集めたログを</text>
+<text x="6402.766666666666" y="2780.5" font-size="11" fill="#d0d7de" text-anchor="middle">どこにも送らない</text>
+<text x="6116.066666666667" y="2667.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">junk-healthcheck</text>
+<text x="6116.066666666667" y="2682.5" font-size="11" fill="#d0d7de" text-anchor="middle">37 秒ごとに、たぶん元気と言う</text>
+<text x="2181.1666666666665" y="2568" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">builder</text>
+<text x="2181.1666666666665" y="2583" font-size="11" fill="#d0d7de" text-anchor="middle">Alpine で slop.sh を 1 回だけ</text>
+<text x="2181.1666666666665" y="2597" font-size="11" fill="#d0d7de" text-anchor="middle">動かして、壊れていないか見る</text>
+<text x="2181.1666666666665" y="2646" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">完成品のイメージ</text>
+<text x="2181.1666666666665" y="2661" font-size="11" fill="#d0d7de" text-anchor="middle">slop.sh だけを移し、</text>
+<text x="2181.1666666666665" y="2675" font-size="11" fill="#d0d7de" text-anchor="middle">権限のない利用者で動かす</text>
+<text x="2181.1666666666665" y="2724" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">3 回目のスロップが</text>
+<text x="2181.1666666666665" y="2740" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">出るか</text>
+<text x="2181.1666666666665" y="2755" font-size="11" fill="#d0d7de" text-anchor="middle">コンテナを動かして確かめる</text>
+<text x="2181.1666666666665" y="2814" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">PR ではない？</text>
+<text x="2151" y="2874" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">ghcr.io へ push</text>
+<text x="2151" y="2889" font-size="11" fill="#d0d7de" text-anchor="middle">版の番号と latest の 2 つで配る</text>
+<text x="4302.833333333333" y="217" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">全コミットの行数を数える</text>
+<text x="4302.833333333333" y="232" font-size="11" fill="#d0d7de" text-anchor="middle">git の記録を最初から足し上げて、</text>
+<text x="4302.833333333333" y="246" font-size="11" fill="#d0d7de" text-anchor="middle">両対数グラフの SVG を描く</text>
+<text x="4302.833333333333" y="305" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">main が進んだ？</text>
+<text x="4270" y="403" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">stats ブランチを</text>
+<text x="4270" y="419" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">上書き</text>
+<text x="4270" y="434" font-size="11" fill="#d0d7de" text-anchor="middle">履歴を持たない</text>
+<text x="4270" y="448" font-size="11" fill="#d0d7de" text-anchor="middle">1 コミットだけの置き場</text>
+<text x="3920.5" y="539" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">README のグラフが伸びる</text>
+<text x="3920.5" y="554" font-size="11" fill="#d0d7de" text-anchor="middle">必要な行は 0 のまま</text>
+<text x="4354.5" y="620" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">次の実行に任せる</text>
+<text x="4354.5" y="635" font-size="11" fill="#d0d7de" text-anchor="middle">何も置かずに終わる</text>
+<rect x="73" y="3650" width="81.92" height="18" rx="4" fill="#0d1117"/>
+<text x="113.96000000000001" y="3663" font-size="12" fill="#ffffff" text-anchor="middle">直して push</text>
+<rect x="4122" y="307" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
+<text x="4138.24" y="320" font-size="12" fill="#ffffff" text-anchor="middle">毎週</text>
+<rect x="6717" y="532" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
+<text x="6733.24" y="545" font-size="12" fill="#ffffff" text-anchor="middle">毎日</text>
+<rect x="4046" y="613" width="67.03999999999999" height="18" rx="4" fill="#0d1117"/>
+<text x="4079.52" y="626" font-size="12" fill="#ffffff" text-anchor="middle">更新の PR</text>
+<rect x="285" y="4520" width="44.72" height="18" rx="4" fill="#0d1117"/>
+<text x="307.36" y="4533" font-size="12" fill="#ff6b61" text-anchor="middle">落ちた</text>
+<rect x="6971" y="4520" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
+<text x="6987.24" y="4533" font-size="12" fill="#ffffff" text-anchor="middle">はい</text>
+<rect x="649" y="4147" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
+<text x="665.24" y="4160" font-size="12" fill="#ffffff" text-anchor="middle">まだ</text>
+<rect x="614" y="2710" width="82.4" height="18" rx="4" fill="#0d1117"/>
+<text x="655.2" y="2723" font-size="12" fill="#ffffff" text-anchor="middle">k8s/run.sh</text>
+<rect x="475" y="2710" width="82.4" height="18" rx="4" fill="#0d1117"/>
+<text x="516.2" y="2723" font-size="12" fill="#ffffff" text-anchor="middle">k8s/run.sh</text>
+<rect x="3874.5" y="1320.6666666666665" width="59.599999999999994" height="18" rx="4" fill="#0d1117"/>
+<text x="3904.3" y="1333.6666666666665" font-size="12" fill="#ffffff" text-anchor="middle">3 回まで</text>
+<rect x="2963" y="3650" width="67.03999999999999" height="18" rx="4" fill="#0d1117"/>
+<text x="2996.52" y="3663" font-size="12" fill="#ffffff" text-anchor="middle">PR だった</text>
+<rect x="4223.28" y="345" width="44.72" height="18" rx="4" fill="#0d1117"/>
+<text x="4245.639999999999" y="358" font-size="12" fill="#ffffff" text-anchor="middle">いいえ</text>
+<rect x="4319" y="532" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
+<text x="4335.24" y="545" font-size="12" fill="#ffffff" text-anchor="middle">はい</text>
+<rect x="3799" y="613" width="118.15999999999997" height="18" rx="4" fill="#0d1117"/>
+<text x="3858.08" y="626" font-size="12" fill="#ffffff" text-anchor="middle">満足して、また言う</text>
 </g>
 </svg>
