@@ -56,18 +56,9 @@ jobs:
             jq -e '.results.A.error' result.json
           done
 
-      - name: 仮の診断（あとで消す）
-        run: |
-          docker compose exec -T slop-ledger cat /etc/hosts
-          docker inspect --format '{{json .State.Health}}' "$(docker compose ps -q slop-ledger)"
-          for host in localhost 127.0.0.1; do
-            docker compose exec -T slop-ledger wget -qO /dev/null "http://$host:8000/admin/login/" && echo "NORMAL $host ok" || echo "NORMAL $host NG"
-          done
-          docker compose exec -T slop-ledger sh -c 'cp /etc/hosts /tmp/h; printf "::1 localhost\n" | cat - /tmp/h > /etc/hosts; cat /etc/hosts'
-          for host in localhost 127.0.0.1; do
-            docker compose exec -T slop-ledger wget -O /dev/null "http://$host:8000/admin/login/" && echo "V6HOSTS $host ok" || echo "V6HOSTS $host NG"
-          done
-          docker compose exec -T slop-ledger sh -c 'cat /tmp/h > /etc/hosts'
+      # 画面が開いても、Docker から見て不健康なことがあった
+      - name: 台帳が健康だと判定されるか確認する
+        run: docker compose up -d --wait --wait-timeout 60 slop-ledger
 
       - name: 台帳がファイルと一致し、必要な行を断るか確認する
         run: |
