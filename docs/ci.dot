@@ -1,5 +1,5 @@
 // CI で起きていることと、各プログラムがしていることを全部描いた図。label は名前、desc は説明。
-// 直したら `bash scripts/ci-figure.sh` で docs/ci.svg を作り直す
+// 直したら `scripts/ci-figure.mjs` で docs/ci.svg を作り直す
 digraph ci {
   graph [rankdir=TB, bgcolor="#0d1117", fontname="Noto Sans CJK JP", fontcolor="#ffffff", fontsize=17, compound=true,
          nodesep=0.16, ranksep=0.34, pad=0.35, newrank=true]

@@ -58,7 +58,7 @@
 - `relay/`: 必要な行数の 0 を、35 言語で手渡しするリレー。GitHub の Languages 欄をにぎわせるためのもの。
 - `docs/`: 読まれない文書。読まなくて大丈夫です。
 - `bulk/`: 行数を増やすために自動生成した行。手で直さないでください。
-- `scripts/`: 集計（`tally.mjs`）と、README の行数グラフ（`lines.mjs`）と CI の図（`ci-figure.sh`）と、そのテスト。
+- `scripts/`: 集計（`tally.mjs`）と、README の行数グラフ（`lines.mjs`）と CI の図（`ci-figure.mjs`）と、そのテスト。
 - `api/`: サーバーのない API。置いた JSON を GitHub が返します。
 - `auth/`: 守るもののない認証。
 - `admin/`: どこにもつながっていない監視盤と、本物の画面を全部開く `open.sh`。
