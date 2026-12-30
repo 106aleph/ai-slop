@@ -186,10 +186,16 @@ function route(points) {
 const heads = new Set();
 function drawWire(points, edge) {
   const color = edge.color ?? '#c9d1d9';
-  const dash = { dashed: ' stroke-dasharray="7 4"', dotted: ' stroke-dasharray="2 4"' }[edge.style] ?? '';
+  // 模様は破線だけにする。似た模様を増やすと見分けにくいので、ほかの違いは線の端で表す
+  const dash = edge.style === 'dashed' ? ' stroke-dasharray="7 4"' : '';
+  const ring = `url(#o${color.slice(1)})`;
   // check を付けた線は、先を矢印ではなく ✕ か ✓ にする
   const head = edge.dir === 'none' ? '' : ` marker-end="url(#${{ まだ: 'yet', 済み: 'done' }[edge.check] ?? `h${color.slice(1)}`})"`;
   heads.add(color);
+  if (edge.borrow) {
+    wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="1.3" marker-start="${ring}" marker-end="${ring}"/>`);
+    return;
+  }
   wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
 }
 
@@ -281,7 +287,7 @@ const samples = {
   thick: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="3"/>`,
   thin: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/>`,
   dashed: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/>`,
-  dotted: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="2 4"/>`,
+  borrow: (x, y) => `<path d="M${x + 4} ${y}h26" stroke="#ffffff" stroke-width="1.3"/>${[4, 30].map((dx) => `<circle cx="${x + dx}" cy="${y}" r="4" fill="#0d1117" stroke="#ffffff" stroke-width="1.6"/>`).join('')}`,
   yet: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>`,
   done: (x, y) => `<path d="M${x} ${y}h34" stroke="#ffffff" stroke-width="1.3"/><g transform="translate(${x + 24} ${y - 7})">${CHECK}</g>`,
   box: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
@@ -311,7 +317,7 @@ const height = Math.ceil(layout.height + TOP);
 writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">
 <title id="title">CI の処理フロー（全部）</title>
 <defs>
-${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker>`).join('\n')}
+${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker><marker id="o${color.slice(1)}" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#0d1117" stroke="${color}" stroke-width="1.8"/></marker>`).join('\n')}
 <marker id="yet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="#ffffff" stroke-width="2"/></marker>
 <marker id="done" viewBox="0 0 14 14" refX="7" refY="14" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse">${CHECK}</marker>
 </defs>
