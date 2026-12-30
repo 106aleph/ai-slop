@@ -311,6 +311,8 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
     <h2 class="plate">ほかの画面</h2>
     <ul id="screens"></ul>
     <div class="row">
+      <button id="open-all" class="push" type="button" hidden>全部開ける</button>
+      <button id="close-all" class="push" type="button" hidden>全部閉じる</button>
       <button id="probe" class="push" type="button">開いているか確認する</button>
       <p id="probe-note" role="status"><code>bash admin/open.sh</code> で全部開けるようになります。</p>
     </div>
@@ -484,6 +486,8 @@ async function order(action, target) {
   }
   refresh();
 }
+// 作業が終わったあとにすること。操作の名前 → 関数
+const AFTER = {};
 function printJob(job) {
   if (!job) return;
   if (job.id !== lastJob) {
@@ -498,6 +502,7 @@ function printJob(job) {
   if (!job.running && printed !== job.id) {
     printed = job.id;
     record(`${job.name}: ${job.ok ? '成功' : '失敗'}（本物）`);
+    AFTER[job.action]?.(job);
   }
 }
 let refreshing = false;
@@ -522,6 +527,8 @@ async function refresh() {
   }
   $('live').hidden = !live;
   $('parts').hidden = !live;
+  $('open-all').hidden = !live;
+  $('close-all').hidden = !live;
   refreshing = false;
 }
 const LIVE_UNITS = {
@@ -668,6 +675,10 @@ $('probe').addEventListener('click', async () => {
   record(`画面を確認。${count} 個が応答（本物）`);
   $('probe').disabled = false;
 });
+
+$('open-all').addEventListener('click', () => order('screens-on', '全部'));
+$('close-all').addEventListener('click', () => order('screens-off', '全部'));
+AFTER['screens-on'] = AFTER['screens-off'] = () => $('probe').click();
 
 /* いい感じ */
 let good = null;
