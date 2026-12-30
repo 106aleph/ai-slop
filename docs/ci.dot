@@ -1,0 +1,140 @@
+// CI で起きていることを全部描いた図。直したら `bash scripts/ci-figure.sh` で docs/ci.svg を作り直す
+digraph ci {
+  graph [rankdir=TB, bgcolor="#0d1117", fontname="Noto Sans CJK JP", fontcolor="#ffffff", fontsize=17, compound=true,
+         nodesep=0.16, ranksep=0.34, pad=0.35, newrank=true]
+  node [shape=box, style="rounded,filled", fillcolor="#21262d", color="#8b949e", fontcolor="#ffffff",
+        fontname="Noto Sans CJK JP", fontsize=13, margin="0.12,0.05", height=0.3]
+  edge [color="#c9d1d9", fontname="Noto Sans CJK JP", fontcolor="#ffffff", fontsize=12, arrowsize=0.7]
+
+  // はじまり
+  human [label="人間「なんかやって」", color="#79c0ff", fillcolor="#1f3a5f"]
+  ai [label="AI がスロップを書く", color="#8b949e", fillcolor="#21262d"]
+  issue [label="Issue"]
+  pr [label="PR", color="#79c0ff", fillcolor="#1f3a5f", fontsize=18]
+  main [label="main へ push", color="#79c0ff", fillcolor="#1f3a5f", fontsize=18]
+  release [label="リリースを公開", color="#79c0ff", fillcolor="#1f3a5f"]
+  cron [label="時間が来る（cron）", shape=octagon]
+  dependabot [label="Dependabot", color="#8b949e"]
+  green [label="全部成功？", shape=diamond, color="#79c0ff", fillcolor="#1f3a5f", fontsize=16]
+  merge [label="人間「マージして」", color="#79c0ff", fillcolor="#1f3a5f"]
+  human -> ai -> issue -> pr
+  ai -> pr [label="直して push"]
+  human -> release
+  cron -> dependabot [label="毎週"]
+  dependabot -> pr [label="更新の PR"]
+
+  subgraph cluster_ci {
+    label="CI"; style="rounded,filled"; color="#6e7681"; fillcolor="#161b22"
+    ci0 [label="checkout（履歴ごと）"]
+    subgraph cluster_build {
+      label="docker build"; color="#6e7681"; fillcolor="#161b22"
+      go [label="go-build"]; rust [label="rust-build"]; exc [label="excuses-build"]
+      runtime [label="runtime"]
+      {go rust exc} -> runtime
+    }
+    pg [label="postgres を pull"]
+    up [label="compose up"]
+    save [label="イメージを docker save して\nコンテナの中のコンテナへ"]
+    subgraph cluster_docker {
+      label="Docker コンテナ"; color="#6e7681"; fillcolor="#161b22"
+      headlamp [label="Headlamp"]
+      subgraph cluster_k8s {
+        label="Kubernetes（k3s）"; color="#6e7681"; fillcolor="#161b22"
+        apply [label="kubectl apply", color="#8b949e"]
+        node [color="#8b949e"]
+        j1 [label="test"]; j2 [label="tally"]; j3 [label="slop-go"]; j4 [label="slop-rust"]
+        j5 [label="slop-py"]; j6 [label="slop-sh"]; j7 [label="slop-awk"]; j8 [label="slop-sql"]
+        j9 [label="slop-make"]; j10 [label="slop-bf"]; j11 [label="excuses"]; j12 [label="iikanji\n＋ PostgreSQL"]
+        apply -> {j1 j2 j3 j4 j5 j6 j7 j8 j9 j10 j11 j12}
+        {rank=same; j1 j2 j3 j4 j5 j6}
+        {rank=same; j7 j8 j9 j10 j11 j12}
+        j1 -> j7 [style=invis]; j3 -> j9 [style=invis]; j6 -> j12 [style=invis]
+      }
+    }
+    wait [label="Complete か Failed が\nそろうまで 2 秒ごとに見る", color="#8b949e"]
+    logs [label="Job のログを全部出す", color="#8b949e"]
+    ci9 [label="クラスターごと消す", color="#8b949e"]
+    ci0 -> {go rust exc pg}
+    runtime -> up; pg -> up; up -> headlamp; up -> save -> apply
+    headlamp -> apply [style=dotted, dir=none]
+    {j1 j2 j3 j4 j5 j6 j7 j8 j9 j10 j11 j12} -> wait
+    wait -> wait [label="まだ"]
+    wait -> logs -> ci9
+  }
+
+  subgraph cluster_always {
+    label="毎回"; style="rounded,filled"; color="#6e7681"; fillcolor="#161b22"
+    subgraph cluster_compose { label="Compose"; color="#6e7681"; fillcolor="#161b22"
+      c1 [label="compose.yaml を検査"]; c2 [label="部品を数える"]; c3 [label="「いい感じ」を管理"]; c4 [label="後片付け"]
+      c1 -> c2 -> c3 -> c4 }
+    subgraph cluster_lint { label="Lint"; color="#6e7681"; fillcolor="#161b22"
+      l1 [label="Node"]; l2 [label="ShellCheck"]; l3 [label="Python"]; l4 [label="gofmt / vet"]; l5 [label="Django"]; l6 [label="--help"]
+      l1 -> l2 -> l3 -> l4 -> l5 -> l6 }
+    subgraph cluster_policy { label="Policy"; color="#6e7681"; fillcolor="#161b22"
+      p1 [label="README は薄いか"]; p2 [label="消えたアカウントが\n戻っていないか"]; p3 [label="ROSTER は本物か"]
+      p1 -> p2 -> p3 }
+    subgraph cluster_codeql { label="CodeQL"; color="#6e7681"; fillcolor="#161b22"
+      q1 [label="JavaScript"]; q2 [label="Python"]; q3 [label="Actions"]; q4 [label="たまに見つける"]
+      {q1 q2 q3} -> q4 }
+    subgraph cluster_report { label="Slop Report"; color="#6e7681"; fillcolor="#161b22"
+      r1 [label="集計を貼る"]; r2 [label="JSON を検査"]
+      r1 -> r2 }
+  }
+
+  subgraph cluster_changed {
+    label="関係するところを変えたときだけ"; style="rounded,filled"; color="#6e7681"; fillcolor="#161b22"
+    subgraph cluster_screens { label="Screens"; color="#6e7681"; fillcolor="#161b22"
+      s1 [label="admin/open.sh"]; s2 [label="画面が開くか"]; s3 [label="Job が見えるか"]; s4 [label="Grafana で見えるか"]; s5 [label="見る以外は断るか"]; s6 [label="台帳は必要な行を断るか"]; s7 [label="全部閉じる"]
+      s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 }
+    subgraph cluster_infra { label="Infra"; color="#6e7681"; fillcolor="#161b22"
+      i1 [label="fmt / init / validate / test"]; i2 [label="tofu apply"]; i3 [label="PostgreSQL"]; i4 [label="Kubernetes"]; i5 [label="MicroVM"]; i6 [label="することがないのを確認"]; i7 [label="画面にする"]; i8 [label="全部消す"]
+      i1 -> i2 -> {i3 i4 i5} -> i6 -> i7 -> i8 }
+    subgraph cluster_microvm { label="MicroVM"; color="#6e7681"; fillcolor="#161b22"
+      v1 [label="VM を立てる"]; v2 [label="スロップを出す"]; v3 [label="電源を切る"]
+      v1 -> v2 -> v3 }
+    subgraph cluster_relay { label="Relay"; color="#6e7681"; fillcolor="#161b22"
+      e1 [label="35 言語を入れる"]; e2 [label="0 を運ぶ"]; e3 [label="大きい数も運ぶ"]
+      e1 -> e2 -> e3 }
+    subgraph cluster_images { label="Images"; color="#6e7681"; fillcolor="#161b22"
+      m1 [label="イメージを集める"]; m2 [label="消えていないか"]
+      m1 -> m2
+      m2 -> m2 [label="3 回まで"] }
+  }
+
+  subgraph cluster_package { label="Package"; style="rounded,filled"; color="#6e7681"; fillcolor="#161b22"
+    k1 [label="junk を build"]; k2 [label="3 回目のスロップが\n出るか"]; k3 [label="PR ではない？", shape=diamond]; k4 [label="ghcr.io へ push", color="#8b949e"]
+    k1 -> k2 -> k3 -> k4 }
+
+  subgraph cluster_lines { label="Lines"; style="rounded,filled"; color="#6e7681"; fillcolor="#161b22"
+    n1 [label="全コミットの行数を数える"]; n2 [label="main が進んだ？", shape=diamond]; n3 [label="stats ブランチを\n上書き", color="#8b949e"]
+    n1 -> n2; n2 -> n3 [label="いいえ"] }
+  readme [label="README のグラフが伸びる", color="#8b949e", fillcolor="#21262d"]
+  giveup [label="次の実行に任せる"]
+
+  // PR のとき
+  pr -> {ci0 c1 l1 p1 q1 q2 q3 r1} [class="flow"]
+  pr -> {s1 i1 v1 e1 m1 k1} [style=dashed]
+  // main のとき
+  main -> {ci0 c1 l1 p1 q1 q2 q3 r1} [class="flow", constraint=false]
+  main -> {s1 i1 v1 e1} [style=dashed, constraint=false]
+  // 時間のとき
+  cron -> r1 [label="毎日", constraint=false]
+  cron -> {q1 q2 q3 m1} [constraint=false]
+  release -> k1 [class="flow"]
+  // 使い回し
+  s1 -> ci0 [label="k8s/run.sh", style=dotted, constraint=false]
+  i4 -> ci0 [label="k8s/run.sh", style=dotted, constraint=false]
+  i5 -> v1 [style=dotted, constraint=false]
+  // 結果
+  {ci9 c4 l6 p3 q4 r2} -> green [class="flow"]
+  {s7 i8 v3 e3 m2} -> green [style=dashed]
+  k3 -> green [label="PR だった", style=dashed]
+  green -> ai [label="落ちた", constraint=false]
+  green -> merge [label="はい"]
+  merge -> main
+  main -> n1 [class="flow"]
+  n2 -> giveup [label="はい"]
+  n3 -> readme
+  giveup -> n1 [constraint=false, style=dotted]
+  readme -> human [label="満足して、また言う", constraint=false]
+}

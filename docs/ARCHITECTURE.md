@@ -99,7 +99,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 
 ### 4.8 .github/
 
-流れは `docs/ci.mmd` にあります。直したら `node scripts/ci-figure.mjs` で README に詰め込みます。
+流れは `docs/ci.svg` にあります。README の図はこれで、押すと GitHub Pages の `docs/ci.html` が開き、拡大や移動ができます。直すときは `docs/ci.dot` を書き換えて、`bash scripts/ci-figure.sh` を実行します。
 
 | ワークフロー | やること |
 |---|---|
