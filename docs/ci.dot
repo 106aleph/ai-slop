@@ -169,53 +169,53 @@ digraph ci {
       e1 -> e2 -> z0
       z30 -> e3 [style=invis]; z34 -> e3 }
     subgraph cluster_switch { label="Panel"; color="#ffa657"; fillcolor="#402a14"
-      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t5 [label="全部止める"]
-      t1 -> t2 -> t3 -> t4 -> t5 }
+      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="部品を全部起動", desc="一度も動いたことのなかった\n24 個も動かす"]; t5 [label="全部止める"]
+      t1 -> t2 -> t3 -> t4 -> t6 -> t5 }
     subgraph cluster_images { label="Images"; color="#ffa657"; fillcolor="#402a14"
       m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
       m1 -> m2
       m2 -> m2 [label="3 回まで"] }
   }
 
-  // Docker の部品。矢印は「頼っている相手」。破線の箱は、CI では書式を見られるだけで起動しない
+  // Docker の部品。矢印は「頼っている相手」
   subgraph cluster_parts {
-    label="Docker の部品（破線の箱は、CI では一度も起動しない）"; style="rounded,filled"; color="#9ea7ff"; fillcolor="#15172e"; fontcolor="#9ea7ff"; node [color="#9ea7ff", fillcolor="#0d1117"]; edge [color="#9ea7ff"]
+    label="Docker の部品"; style="rounded,filled"; color="#9ea7ff"; fillcolor="#15172e"; fontcolor="#9ea7ff"; node [color="#9ea7ff", fillcolor="#0d1117"]; edge [color="#9ea7ff"]
     subgraph cluster_root { label="compose.yaml"; color="#9ea7ff"; fillcolor="#22264a"
-      dt [label="test", desc="npm test を 1 回動かして終わる", style="dashed"]
-      dy [label="tally", desc="AI の順位を 1 回出して終わる", style="dashed"]
-      dg [label="slop-gateway", desc="nginx。初期画面を出すだけで、\nAPI にはつながっていない", style="dashed"]
-      da [label="slop-api", desc="Node。5 秒ごとに「200 OK」と\n書くだけで、返事はしない", style="dashed"]
-      dw [label="slop-worker", desc="Node。7 秒ごとに\n「処理しました」と書く", style="dashed"]
-      ds [label="slop-scheduler", desc="Alpine。1 分ごとに\n何もしないと宣言する", style="dashed"]
+      dt [label="test", desc="npm test を 1 回動かして終わる"]
+      dy [label="tally", desc="AI の順位を 1 回出して終わる"]
+      dg [label="slop-gateway", desc="nginx。初期画面を出すだけで、\nAPI にはつながっていない"]
+      da [label="slop-api", desc="Node。5 秒ごとに「200 OK」と\n書くだけで、返事はしない"]
+      dw [label="slop-worker", desc="Node。7 秒ごとに\n「処理しました」と書く"]
+      ds [label="slop-scheduler", desc="Alpine。1 分ごとに\n何もしないと宣言する"]
       db [label="slop-db", desc="PostgreSQL。「いい感じ」の歴史と\n無駄行台帳をしまう"]
       dl [label="slop-ledger", desc="Django。表を作り、行を取り込み、\n管理者を作って、台帳の画面を出す"]
-      dc [label="slop-cache", desc="Redis。何もためていない", style="dashed"]
+      dc [label="slop-cache", desc="Redis。何もためていない"]
       dq [label="slop-queue", desc="RabbitMQ。何も並んでいない\n行列の管理画面を出す"]
       do [label="slop-storage", desc="SeaweedFS。空のファイル置き場"]
-      dx [label="slop-search", desc="Meilisearch。探すものがない", style="dashed"]
+      dx [label="slop-search", desc="Meilisearch。探すものがない"]
       dm [label="slop-metrics", desc="Prometheus。自分自身だけを\n監視している"]
       dd [label="slop-dashboards", desc="Grafana。「いい感じ」の推移を\n見るだけの権限で描く"]
       dn [label="slop-admin", desc="Adminer。PostgreSQL の中を\n見たり直したりする"]
       de [label="slop-mail", desc="Mailpit。誰も送らないメールを\n待っている"]
-      dk [label="slop-backup", desc="Alpine。1 時間ごとに、取っていない\nバックアップを報告する", style="dashed"]
-      dh [label="slop-healthcheck", desc="Alpine。30 秒ごとに、確認せずに\n正常だと言う", style="dashed"]
+      dk [label="slop-backup", desc="Alpine。1 時間ごとに、取っていない\nバックアップを報告する"]
+      dh [label="slop-healthcheck", desc="Alpine。30 秒ごとに、確認せずに\n正常だと言う"]
       dg -> da; dw -> {db dc dq}; dl -> db; dd -> {dm db}; dn -> db; dk -> do; dh -> {dg dw do dd}
     }
     subgraph cluster_junk { label="junk/compose.yaml"; color="#9ea7ff"; fillcolor="#22264a"
-      ug [label="go", desc="slop-go でスロップを 3 個作る", style="dashed"]
-      up1 [label="python", desc="slop.py で内訳つきの指数を出す", style="dashed"]
-      ur [label="rust", desc="slop-rust でスロップを 3 個並べる", style="dashed"]
-      us [label="shell", desc="slop.sh で 3 回言う", style="dashed"]
-      uo [label="junk-orchestrator", desc="45 秒ごとに、統括していると言う", style="dashed"]
-      uc [label="junk-scheduler", desc="90 秒ごとに、実行しない\n予定を立てる", style="dashed"]
-      u1 [label="junk-worker-1", desc="11 秒ごとに「処理中」", style="dashed"]
-      u2 [label="junk-worker-2", desc="13 秒ごとに「処理中」", style="dashed"]
-      u3 [label="junk-worker-3", desc="17 秒ごとに「処理中」", style="dashed"]
-      uq [label="junk-queue", desc="Redis。誰も並ばない", style="dashed"]
-      ub [label="junk-db", desc="PostgreSQL。空のまま", style="dashed"]
-      uw [label="junk-gateway", desc="nginx。初期画面を出す", style="dashed"]
-      ul [label="junk-log-collector", desc="23 秒ごとに、集めたログを\nどこにも送らない", style="dashed"]
-      uh [label="junk-healthcheck", desc="37 秒ごとに、たぶん元気と言う", style="dashed"]
+      ug [label="go", desc="slop-go でスロップを 3 個作る"]
+      up1 [label="python", desc="slop.py で内訳つきの指数を出す"]
+      ur [label="rust", desc="slop-rust でスロップを 3 個並べる"]
+      us [label="shell", desc="slop.sh で 3 回言う"]
+      uo [label="junk-orchestrator", desc="45 秒ごとに、統括していると言う"]
+      uc [label="junk-scheduler", desc="90 秒ごとに、実行しない\n予定を立てる"]
+      u1 [label="junk-worker-1", desc="11 秒ごとに「処理中」"]
+      u2 [label="junk-worker-2", desc="13 秒ごとに「処理中」"]
+      u3 [label="junk-worker-3", desc="17 秒ごとに「処理中」"]
+      uq [label="junk-queue", desc="Redis。誰も並ばない"]
+      ub [label="junk-db", desc="PostgreSQL。空のまま"]
+      uw [label="junk-gateway", desc="nginx。初期画面を出す"]
+      ul [label="junk-log-collector", desc="23 秒ごとに、集めたログを\nどこにも送らない"]
+      uh [label="junk-healthcheck", desc="37 秒ごとに、たぶん元気と言う"]
       uo -> {uq ub}; uw -> uo; uh -> {u1 u2 u3 ul}
     }
   }
@@ -265,6 +265,10 @@ digraph ci {
     subgraph cluster_job { label="作業の様子"; color="#e0b088"; fillcolor="#3d3022"
       y18 [label="コマンドの出力", desc="終わるまで 2 秒ごとに聞き、\n成功か失敗かを出す"] }
     y17 -> y18
+    subgraph cluster_board_parts { label="部品"; color="#e0b088"; fillcolor="#3d3022"
+      y24 [label="部品を選ぶ", desc="Compose の 32 個。\nどれも必要ではない"]; y25 [label="起動、停止、記録を見る", desc="全部まとめて動かすこともできる"]
+      y24 -> y25 }
+    y25 -> y17
     subgraph cluster_links { label="ほかの画面（本物）"; color="#e0b088"; fillcolor="#3d3022"
       y20 [label="開いているか確認する", desc="8 つの画面に同時に聞き、\n4 秒だけ返事を待つ"]; y21 [label="返事がある？", shape=diamond]; y22 [label="開けます", desc="押すと本物の画面が開く"]; y23 [label="閉じています", desc="open.sh を動かしていない"]
       y20 -> y21; y21 -> y22 [label="はい"]; y21 -> y23 [label="いいえ"] }
@@ -283,7 +287,7 @@ digraph ci {
     subgraph cluster_meters { label="計器（本物）"; color="#e0b088"; fillcolor="#3d3022"
       y70 [label="GitHub に聞く", desc="最新リリースと、開いている\nIssue と PR の数を表示する"]; y71 [label="API の生死を見る", desc="返事がなければ、\nAPI のランプを停止にする"] }
     y80 [label="操作記録", desc="何をしても、時刻を付けて残す。\n再読み込みすると全部忘れる"]
-    y4 -> {y10 y20 y30 y40 y50 y60 y70 y71 y5}
+    y4 -> {y10 y24 y20 y30 y40 y50 y60 y70 y71 y5}
     {y5 y14 y15 y18 y22 y32 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
     y5 -> y1 [constraint=false]
   }
@@ -328,6 +332,7 @@ digraph ci {
   o1 -> db [style=dashed]
   o3 -> {dl dn dd dm dq do de} [style=dashed]
   c3 -> db
+  t6 -> {dt dy dg da dw ds dc dx dk dh ug up1 ur us uo uc u1 u2 u3 uq ub uw ul uh} [style=dashed]
   i3 -> db [style=dashed]
   // 結果
   edge [color="#a5b1be"]
@@ -357,7 +362,7 @@ digraph ci {
     g10 [row="線の種類", sample="dashed", label="破線: 条件に合ったときだけ動く"]
     g11 [row="線の種類", sample="dotted", label="点線: ほかの処理を使い回す、のぞく、任せる"]
     g12 [row="箱の種類", sample="box", label="実線の箱: 実際に動く"]
-    g13 [row="箱の種類", sample="dashedbox", label="破線の箱: 一度も動いていない（Docker の部品は、CI での話）"]
+    g13 [row="箱の種類", sample="dashedbox", label="破線の箱: 一度も動いていない"]
     g14 [row="箱の種類", sample="diamond", label="ひし形: 分かれ道"]
   }
 }

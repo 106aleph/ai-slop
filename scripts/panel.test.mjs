@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { UNITS, createPanel } from '../admin/server.mjs';
+import { PARTS, UNITS, createPanel } from '../admin/server.mjs';
 
 const KEY = 'test-key';
 
@@ -49,6 +49,22 @@ test('決めた操作だけを、シェルを通さずに実行する', async ()
     assert.equal((await call('POST', '/api/run', { data: { action: 'on', target: 'PostgreSQL' } })).status, 202);
   });
   assert.deepEqual(asked, UNITS.PostgreSQL.on);
+});
+
+test('部品の一覧を compose.yaml から読み、1 回きりのものを見分ける', async () => {
+  assert.equal(PARTS.size, 32);
+  assert.deepEqual([...PARTS.values()].filter(({ once }) => once).map(({ name }) => name), ['test', 'tally', 'go', 'python', 'rust', 'shell']);
+  const asked = [];
+  await withPanel(async (step) => asked.push(step.join(' ')) && 0, async (call) => {
+    for (const [action, target, status] of [
+      ['part-on', 'ai-slop/slop-cache', 202], ['part-on', 'ai-slop/test', 202], ['part-off', 'ai-slop-junk/junk-db', 202],
+      ['project-off', 'ai-slop', 202], ['part-on', 'ai-slop/--help', 404], ['part-on', 'slop-cache', 404], ['project-on', 'toString', 404],
+    ]) assert.equal((await call('POST', '/api/run', { data: { action, target } })).status, status, `${action} ${target}`);
+  });
+  assert.deepEqual(asked, [
+    'docker compose -f compose.yaml up -d slop-cache', 'docker compose -f compose.yaml run --rm test',
+    'docker compose -f junk/compose.yaml stop junk-db', 'docker compose -f compose.yaml down',
+  ]);
 });
 
 test('途中で頼まれたら断り、終わったら結果を残す', async () => {
