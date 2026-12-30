@@ -370,7 +370,7 @@ digraph ci {
     g8 [row="線の種類", sample="thick", label="太い実線: きっかけ。起きたら必ず動く"]
     g9 [row="線の種類", sample="thin", label="細い実線: 次に進む順番、頼っている相手"]
     g10 [row="線の種類", sample="dashed", label="破線: 条件に合ったときだけ動く"]
-    g11 [row="線の種類", sample="borrow", label="両端が ○ の線: ほかの処理を使い回す、のぞく、任せる"]
+    g11 [row="線の種類", sample="borrow", label="一点鎖線: ほかの処理を使い回す、のぞく、任せる"]
     g15 [row="線の種類", sample="yet", label="先が ✕ の線: 人間はまだ確認していない"]
     g16 [row="線の種類", sample="done", label="先が ✓ の線: 人間が確認した"]
     g12 [row="箱の種類", sample="box", label="実線の箱: 実際に動く"]
