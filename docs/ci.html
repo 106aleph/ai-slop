@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI の処理フロー（全部）</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; }
+  #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+  #view:active { cursor: grabbing; }
+  #view svg { display: block; position: absolute; }
+  nav { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; }
+  button { min-width: 48px; height: 48px; padding: 0 14px; border: 1px solid #8b949e; border-radius: 10px;
+    background: #21262d; color: #fff; font: 600 18px system-ui, sans-serif; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid #79c0ff; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<nav>
+  <button id="out" aria-label="縮小">−</button>
+  <button id="in" aria-label="拡大">＋</button>
+  <button id="fit">全体</button>
+</nav>
+<script type="module">
+// 指 1 本で移動、2 本で拡大、ホイールで拡大、ダブルタップで拡大
+const view = document.getElementById('view');
+view.innerHTML = (await (await fetch('ci.svg')).text()).replace(/^[^]*?(?=<svg)/, '');
+const svg = view.querySelector('svg');
+const { width, height } = svg.viewBox.baseVal;
+let x = 0, y = 0, scale = 1;
+
+const fitScale = () => Math.min(innerWidth / width, innerHeight / height);
+function draw() {
+  // 少なくとも画面の中央には図があるようにして、行方不明を防ぐ
+  x = Math.min(innerWidth / 2, Math.max(innerWidth / 2 - width * scale, x));
+  y = Math.min(innerHeight / 2, Math.max(innerHeight / 2 - height * scale, y));
+  // transform で拡大すると文字がぼやけることがあるので、図そのものの大きさを変える
+  Object.assign(svg.style, { left: `${x}px`, top: `${y}px`, width: `${width * scale}px`, height: `${height * scale}px` });
+}
+function zoom(factor, cx = innerWidth / 2, cy = innerHeight / 2) {
+  const next = Math.min(2, Math.max(fitScale(), scale * factor));
+  x = cx - ((cx - x) * next) / scale;
+  y = cy - ((cy - y) * next) / scale;
+  scale = next;
+  draw();
+}
+function fit() {
+  scale = fitScale();
+  x = (innerWidth - width * scale) / 2;
+  y = (innerHeight - height * scale) / 2;
+  draw();
+}
+
+const fingers = new Map();
+const middle = () => {
+  const all = [...fingers.values()];
+  const cx = all.reduce((sum, p) => sum + p.x, 0) / all.length;
+  const cy = all.reduce((sum, p) => sum + p.y, 0) / all.length;
+  return { cx, cy, spread: all.length > 1 ? Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y) : 0 };
+};
+view.addEventListener('pointerdown', (event) => {
+  if (fingers.size === 2) return;
+  view.setPointerCapture(event.pointerId);
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+});
+view.addEventListener('pointermove', (event) => {
+  if (!fingers.has(event.pointerId)) return;
+  const before = middle();
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  const after = middle();
+  x += after.cx - before.cx;
+  y += after.cy - before.cy;
+  if (before.spread && after.spread) zoom(after.spread / before.spread, after.cx, after.cy);
+  else draw();
+});
+for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, (event) => fingers.delete(event.pointerId));
+view.addEventListener('dblclick', (event) => zoom(2.5, event.clientX, event.clientY));
+view.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  zoom(Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
+}, { passive: false });
+document.getElementById('in').onclick = () => zoom(1.6);
+document.getElementById('out').onclick = () => zoom(1 / 1.6);
+document.getElementById('fit').onclick = fit;
+addEventListener('resize', draw);
+fit();
+</script>
+</body>
+</html>
