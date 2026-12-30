@@ -99,6 +99,8 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 
 ### 4.8 .github/
 
+流れは `docs/ci.svg` にあります。README の図はこれです。
+
 | ワークフロー | やること |
 |---|---|
 | CI | Kubernetes の中で、テスト、集計、junk スクリプトを動かす |
