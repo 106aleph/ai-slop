@@ -170,6 +170,17 @@ test('CI の図に、すべてのワークフローと Job が載っている', 
   }
 });
 
+test('CI の図に、すべての Compose の部品とその説明が載っている', () => {
+  const source = read('docs/ci.dot');
+  const figure = read('docs/ci.svg');
+  for (const file of ['compose.yaml', 'junk/compose.yaml', 'k8s/compose.yaml']) {
+    for (const name of serviceNames(read(file))) {
+      assert.match(source, new RegExp(`label="${name}", desc="[^"]+"`), `docs/ci.dot に ${name} の説明がない`);
+      assert.ok(figure.includes(`>${name}<`), `docs/ci.svg に ${name} がない`);
+    }
+  }
+});
+
 test('Docker は Go / Rust をビルドしてから実行する', () => {
   const dockerfile = read('Dockerfile');
   assert.match(dockerfile, /FROM golang:[^\s]+ AS go-build/);
