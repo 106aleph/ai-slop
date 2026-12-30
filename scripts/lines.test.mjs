@@ -32,6 +32,7 @@ test('行数のグラフは、増えた行と減った行とマージを正し�
     git('merge', '-q', '--no-ff', '-m', 'merge', 'topic');
     const svg = draw();
     assert.match(svg, />1,200 行</);
+    assert.match(svg, />4 コミット</);
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

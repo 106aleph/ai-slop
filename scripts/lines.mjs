@@ -36,9 +36,11 @@ for (const row of git('log', '--first-parent', '-m', '--no-renames', '--reverse'
   }
 }
 
-const WIDTH = 760;
-const HEIGHT = 320;
-const plot = { left: 78, right: WIDTH - 40, top: 122, bottom: HEIGHT - 48 };
+// グラフの枠は正方形。右の余白は、右端の星がはみ出さない幅
+const SIDE = 450;
+const plot = { left: 84, right: 84 + SIDE, top: 124, bottom: 124 + SIDE };
+const WIDTH = plot.right + 36;
+const HEIGHT = plot.bottom + 48;
 const number = (value) => value.toLocaleString('ja-JP');
 
 // 縦軸は対数。0 行は対数では描けないので、1 行として扱う
@@ -74,7 +76,7 @@ for (let unit = 1; unit <= total; unit *= 10) {
     if (at <= start || at >= total) continue;
     grid.push(`<line class="${n === 1 ? 'grid' : 'minor'}" x1="${x(at)}" x2="${x(at)}" y1="${plot.top}" y2="${plot.bottom}"/>`);
     // 両端の数字と重なるものは省く
-    if ([1, 2, 5].includes(n) && x(at) > plot.left + 60 && x(at) < plot.right - 40) label(at, number(at));
+    if ([1, 2, 5].includes(n) && x(at) > plot.left + 50 && x(at) < plot.right - 40) label(at, number(at));
   }
 }
 label(start, `${number(start)} コミット`);
@@ -102,7 +104,8 @@ process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" h
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
 .kicker { fill: url(#gold); font-size: 15px; font-weight: 700; letter-spacing: .08em; }
 .total { fill: url(#pearl); font-size: 46px; font-weight: 900; letter-spacing: .01em; }
-.stamp { fill: #fef3c7; font-size: 16px; font-weight: 800; letter-spacing: .06em; }
+.commits { font-size: 28px; font-weight: 800; }
+.stamp { fill: #fef3c7; font-size: 14px; font-weight: 800; letter-spacing: .06em; }
 .tick { fill: #b3a9d3; font-size: 12px; }
 .grid { stroke: #fff; stroke-opacity: .2; }
 .minor { stroke: #fff; stroke-opacity: .06; }
@@ -128,9 +131,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
 <text class="kicker" x="30" y="40">リポジトリ全体の行数（両対数目盛）</text>
-<text class="total" x="29" y="88">${number(lines)} 行</text>
-<rect x="${WIDTH - 178}" y="34" width="148" height="42" rx="12" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
-<text class="stamp" x="${WIDTH - 104}" y="61" text-anchor="middle">必要な行 0</text>
+<text class="total" x="29" y="92"><tspan>${number(lines)} 行</tspan><tspan class="commits" dx="20">${number(total)} コミット</tspan></text>
+<rect x="${WIDTH - 154}" y="20" width="124" height="32" rx="10" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
+<text class="stamp" x="${WIDTH - 92}" y="41" text-anchor="middle">必要な行 0</text>
 ${grid.join('\n')}
 <path d="${area}" fill="url(#iris)" mask="url(#fading)"/>
 <path class="line" d="${line}" filter="url(#glow)" opacity=".7"/>
