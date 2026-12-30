@@ -61,6 +61,26 @@ check((await state('ai-slop/slop-db')) === 'exited', 'PostgreSQL が止まって
 check((await order('on', 'コンテナ配布')).lines.join().includes('3回目'), '配布したコンテナがスロップを 3 回出した');
 check((await order('on', 'MicroVM')).lines.join().includes('役目を終えました'), 'MicroVM が役目を終えた');
 
+// 一度も動いたことのない部品も、全部動かす
+for (const [project, file] of [['ai-slop', 'compose.yaml'], ['ai-slop-junk', 'junk/compose.yaml']]) {
+  await order('project-on', project);
+  await sleep(20_000);
+  const { parts, services } = await ask('/api/state');
+  const broken = parts.filter((part) => part.file === file).filter(({ id, once }) => {
+    const found = services[id];
+    console.log(`    ${id}: ${found?.status ?? 'ありません'}`);
+    return once ? !found?.status.startsWith('Exited (0)') && found?.state !== 'running' : found?.state !== 'running';
+  });
+  check(broken.length === 0, `${file} の部品が全部動いた${broken.length ? `（だめだったもの: ${broken.map(({ name }) => name)}）` : ''}`);
+  await order('project-off', project);
+}
+check((await order('part-on', 'ai-slop-junk/go')).lines.join().includes('スロップ'), '1 つだけ動かすと、出力が見える');
+await order('part-on', 'ai-slop/slop-api');
+await sleep(6000);
+check((await order('part-log', 'ai-slop/slop-api')).lines.join().includes('200 OK'), 'slop-api が 200 OK と書いている');
+await order('part-off', 'ai-slop/slop-api');
+check((await state('ai-slop/slop-api')) === 'exited', 'slop-api が止まっている');
+
 await order('on', 'Kubernetes');
 check((await state('ai-slop-k8s/cluster')) === 'running', 'Kubernetes が動いている');
 await order('off', 'Kubernetes');

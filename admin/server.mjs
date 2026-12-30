@@ -29,10 +29,34 @@ export const UNITS = {
   コンテナ配布: { on: [['docker', 'run', '--rm', '--pull', 'always', 'ghcr.io/106aleph/ai-slop:latest']] },
 };
 
-// 操作の名前 → 実行するコマンドの列。知らない相手なら undefined を返す
+// 部品。一覧は compose.yaml から読むので、増やしてもここは直さなくてよい
+const FILES = { 'ai-slop': 'compose.yaml', 'ai-slop-junk': 'junk/compose.yaml' };
+export const PARTS = new Map();
+for (const [project, file] of Object.entries(FILES)) {
+  const [, body] = readFileSync(ROOT + file, 'utf8').split(/^services:$/m);
+  const [services] = body.split(/^(?=\S)/m);
+  for (const [, name, settings] of services.matchAll(/^  ([\w-]+):\n((?:(?:   .*)?\n)+)/gm)) {
+    // restart: "no" の部品は、1 回動いたら終わる
+    PARTS.set(`${project}/${name}`, { file, name, once: settings.includes('restart: "no"') });
+  }
+}
+
+const unit = (way, verb) => (target) => Object.hasOwn(UNITS, target) && UNITS[target][way] && { name: `${target}を${verb}`, steps: UNITS[target][way] };
+const part = (verb, command) => (target) => {
+  const found = PARTS.get(target);
+  return found && { name: `${found.name}を${verb}`, steps: [compose('-f', found.file, ...command(found))] };
+};
+const project = (verb, ...command) => (target) => Object.hasOwn(FILES, target) && { name: `${FILES[target]} の部品を全部${verb}`, steps: [compose('-f', FILES[target], ...command)] };
+
+// 操作の名前 → 記録に残す名前と、実行するコマンドの列。知らない相手なら何も返さない
 const ACTIONS = {
-  on: (target) => Object.hasOwn(UNITS, target) ? UNITS[target].on : undefined,
-  off: (target) => Object.hasOwn(UNITS, target) ? UNITS[target].off : undefined,
+  on: unit('on', '起動'),
+  off: unit('off', '停止'),
+  'part-on': part('起動', ({ name, once }) => (once ? ['run', '--rm', name] : ['up', '-d', name])),
+  'part-off': part('停止', ({ name }) => ['stop', name]),
+  'part-log': part('確認', ({ name }) => ['logs', '--no-color', '--tail', '40', name]),
+  'project-on': project('起動', 'up', '-d'),
+  'project-off': project('停止', 'down'),
 };
 
 /** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。終了コードを返す。 */
@@ -70,10 +94,10 @@ export function createPanel({ key, port, run = execute }) {
   }
 
   function start(action, target) {
-    const steps = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target) : undefined;
-    if (!steps) return [404, { error: 'そのスイッチはありません' }];
+    const plan = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target) : undefined;
+    if (!plan) return [404, { error: 'そのスイッチはありません' }];
     if (job?.running) return [409, { error: `${job.name}の途中です。1 つずつお願いします` }];
-    const current = { id: (job?.id ?? 0) + 1, name: `${target}を${action === 'on' ? '起動' : '停止'}`, running: true, ok: null, lines: [] };
+    const current = { id: (job?.id ?? 0) + 1, name: plan.name, running: true, ok: null, lines: [] };
     job = current;
     const onLine = (line) => {
       // 色や進捗表示の制御文字は、記録紙に印刷できない
@@ -82,7 +106,7 @@ export function createPanel({ key, port, run = execute }) {
     };
     (async () => {
       let code = 0;
-      for (const step of steps) if ((code = await run(step, onLine)) !== 0) break;
+      for (const step of plan.steps) if ((code = await run(step, onLine)) !== 0) break;
       current.ok = code === 0;
       current.running = false;
     })();
@@ -119,7 +143,10 @@ export function createPanel({ key, port, run = execute }) {
     }
     if (!pathname.startsWith('/api/')) return json(404, { error: '何もありません' });
     if (!allowed(request)) return json(403, { error: '鍵が違います。端末に表示された URL を開いてください' });
-    if (request.method === 'GET' && pathname === '/api/state') return json(200, { ...(await services()), job });
+    if (request.method === 'GET' && pathname === '/api/state') {
+      const parts = [...PARTS].map(([id, { file, name, once }]) => ({ id, file, name, once }));
+      return json(200, { ...(await services()), parts, job });
+    }
     if (request.method === 'POST' && pathname === '/api/run') {
       let body = '';
       for await (const chunk of request) if ((body += chunk).length > 4096) return json(413, { error: '長すぎます' });

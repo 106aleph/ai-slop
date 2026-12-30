@@ -150,6 +150,23 @@ h2.plate { font-size: 1rem; }
   overflow-wrap: anywhere;
 }
 
+.live details { margin-top: 14px; background: var(--plate); border: 1px solid var(--ink); }
+.live summary { padding: 11px 14px; font-weight: 700; cursor: pointer; }
+.live details .row { padding: 0 14px 14px; margin: 0; flex-wrap: wrap; }
+.parts { list-style: none; margin: 0; padding: 0; }
+.parts li {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(170px, 1.4fr) 276px;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 6px 14px;
+  border-top: 1px solid #b9d5c5;
+}
+.parts strong::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; border: 1px solid var(--ink); background: #1d4430; }
+.parts .on strong::before { background: var(--run); }
+.parts div { display: flex; flex-wrap: wrap; gap: 8px; }
+.parts button { min-height: 40px; padding: 4px 12px; background: var(--panel-light); border: 1px solid var(--ink); border-radius: 4px; cursor: pointer; }
+
 .screens { margin-top: 36px; }
 #screens { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 #screens a {
@@ -235,6 +252,7 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
 
 @media (max-width: 900px) {
   .units { grid-template-columns: repeat(3, 1fr); }
+  .parts li { grid-template-columns: 1fr; padding: 10px 14px; }
   .unit { border-bottom: 1px solid var(--panel-dark); }
   .lower { grid-template-columns: 1fr; }
 }
@@ -281,6 +299,12 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
     <h2 class="plate">作業の様子</h2>
     <p id="job" role="status">まだ何もしていません。</p>
     <pre id="output" class="output" tabindex="0" aria-label="コマンドの出力"></pre>
+  </section>
+
+  <section id="parts" class="live" hidden>
+    <h2 class="plate">部品</h2>
+    <p id="parts-note">Compose の部品です。必要なものはありません。</p>
+    <div id="part-lists"></div>
   </section>
 
   <section class="screens">
@@ -488,6 +512,7 @@ async function refresh() {
       ? '制御サーバーにつながっています。スイッチは本物です。'
       : `制御サーバーにつながっていますが、Docker が返事をしません。${state.reason}`;
     showUnits(state);
+    showParts(state);
     printJob(state.job);
   } catch (error) {
     if (live) record('制御サーバーから返事がなくなりました。スイッチは偽物に戻りました');
@@ -496,6 +521,7 @@ async function refresh() {
     for (const unit of $('units').children) unit.usual();
   }
   $('live').hidden = !live;
+  $('parts').hidden = !live;
   refreshing = false;
 }
 const LIVE_UNITS = {
@@ -513,6 +539,46 @@ function showUnits({ services, job }) {
     const on = LIVE_UNITS[name] ? service?.state === 'running' : Boolean(working);
     unit.setStatus(on, working ? '作業中です' : on ? '本当に動いています' : LIVE_UNITS[name] ? '本当に止まっています' : '押すと 1 回だけ動きます');
   }
+}
+
+/* 部品 */
+const rows = new Map();
+function buildParts(parts) {
+  for (const file of new Set(parts.map((part) => part.file))) {
+    const group = document.createElement('details');
+    group.innerHTML = '<summary></summary><div class="row"><button class="push" type="button">全部起動する</button><button class="push" type="button">全部止める</button></div><ul class="parts"></ul>';
+    group.querySelector('summary').textContent = file;
+    const mine = parts.filter((part) => part.file === file);
+    const project = mine[0].id.split('/')[0];
+    const [allOn, allOff] = group.querySelectorAll('button');
+    allOn.addEventListener('click', () => order('project-on', project));
+    allOff.addEventListener('click', () => order('project-off', project));
+    for (const { id, name, once } of mine) {
+      const row = document.createElement('li');
+      row.innerHTML = '<strong></strong><span></span><div><button type="button"></button><button type="button">止める</button><button type="button">記録を見る</button></div>';
+      row.querySelector('strong').textContent = name;
+      const [on, off, log] = row.querySelectorAll('button');
+      on.textContent = once ? '1 回動かす' : '起動する';
+      for (const [button, action] of [[on, 'part-on'], [off, 'part-off'], [log, 'part-log']]) {
+        button.setAttribute('aria-label', `${name}: ${button.textContent}`);
+        button.addEventListener('click', () => order(action, id));
+      }
+      if (once) off.remove();
+      group.querySelector('ul').append(row);
+      rows.set(id, row);
+    }
+    $('part-lists').append(group);
+  }
+}
+function showParts({ parts, services }) {
+  if (rows.size === 0) buildParts(parts);
+  for (const [id, row] of rows) {
+    const service = services[id];
+    row.classList.toggle('on', service?.state === 'running');
+    row.querySelector('span').textContent = service ? service.status : '動いていません';
+  }
+  const running = parts.filter(({ id }) => services[id]?.state === 'running').length;
+  $('parts-note').textContent = `${parts.length} 個のうち ${running} 個が動いています。必要なものは 0 個です。`;
 }
 
 /* 設備 */
