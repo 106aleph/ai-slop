@@ -184,6 +184,17 @@ test('CI の図に、すべての Compose の部品とその説明が載って�
   }
 });
 
+test('CI の図に、すべての API とその説明が載っている', () => {
+  const source = read('docs/ci.dot');
+  const figure = read('docs/ci.svg');
+  for (const entry of readdirSync(join(ROOT, 'api', 'v1'), { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const name = join(entry.parentPath, entry.name).slice(join(ROOT, 'api', 'v1').length + 1);
+    assert.match(source, new RegExp(`label="${name}", desc="[^"]+"`), `docs/ci.dot に API の ${name} の説明がない`);
+    assert.ok(figure.includes(`>${name}<`), `docs/ci.svg に API の ${name} がない`);
+  }
+});
+
 test('Docker は Go / Rust をビルドしてから実行する', () => {
   const dockerfile = read('Dockerfile');
   assert.match(dockerfile, /FROM golang:[^\s]+ AS go-build/);
