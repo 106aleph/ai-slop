@@ -165,7 +165,6 @@ test('CI の図に、すべてのワークフローと Job の数が載ってい
   }
   const jobs = read('k8s/slop.yaml').match(/^kind: Job$/gm).length;
   assert.ok(figure.includes(`>Job × ${jobs}<`), `Job は ${jobs} 個`);
-  assert.equal(figure.match(/<circle /g).length, jobs);
 });
 
 test('Docker は Go / Rust をビルドしてから実行する', () => {

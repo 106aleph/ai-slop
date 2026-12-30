@@ -1,86 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="708" height="424" viewBox="0 0 708 424" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="398" viewBox="0 0 420 398" role="img" aria-labelledby="title desc">
 <title id="title">CI の処理フロー</title>
-<desc id="desc">PR を出すと、CI、毎回動く検査、関係するところを変えたときだけ動く検査が並んで走る。CI は GitHub のマシンの中の Docker の中の Kubernetes で 12 個の Job を動かす。マージすると同じ検査をもう一度行い、Lines が README のグラフを描き直す。リリースすると Package が ghcr.io に配布する。</desc>
+<desc id="desc">PR を出すと、CI と、毎回動く検査と、関係するところを変えたときだけ動く検査が並んで走る。マージすると同じ検査をもう一度行い、README のグラフを描き直す。リリースするとコンテナを ghcr.io に配布する。</desc>
 <defs>
-<linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#0b0f24"/></linearGradient>
-<linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
-<linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="678" y2="0"><stop stop-color="#fde68a"/><stop offset=".35" stop-color="#f472b6"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
-<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="230" y2="0"><stop stop-color="#fde68a"/><stop offset=".5" stop-color="#f9a8d4"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
-<linearGradient id="stamp" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a" stop-opacity=".24"/><stop offset=".5" stop-color="#ec4899" stop-opacity=".26"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".32"/></linearGradient>
-<radialGradient id="violet"><stop stop-color="#c084fc" stop-opacity=".3"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
-<radialGradient id="amber"><stop stop-color="#f59e0b" stop-opacity=".18"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
-<clipPath id="card"><rect x="2" y="2" width="704" height="420" rx="20"/></clipPath>
-<marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c4b5fd"/></marker>
+<linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a"/><stop offset=".35" stop-color="#f472b6"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+<linearGradient id="rail" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="368"><stop stop-color="#fde68a"/><stop offset=".35" stop-color="#f472b6"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
 </defs>
 <style>
-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; fill: #f5f3ff; }
-.kicker { fill: url(#gold); font-size: 17px; font-weight: 700; letter-spacing: .08em; }
-.node { font-size: 21px; font-weight: 800; }
-.name { font-size: 15px; font-weight: 700; }
-.note { fill: #b3a9d3; font-size: 13px; }
-.box { fill: #fff; fill-opacity: .05; stroke: #fff; stroke-opacity: .2; }
-.wire { fill: none; stroke: #c4b5fd; stroke-opacity: .55; stroke-width: 2; marker-end: url(#head); }
-.maybe { stroke-dasharray: 5 5; }
-.spark { fill: none; stroke: url(#iris); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 14 600; stroke-dashoffset: 14; }
-.c1 { stop-color: #fde68a; }
-.c2 { stop-color: #f472b6; }
-.c3 { stop-color: #a855f7; }
-.c4 { stop-color: #38bdf8; }
-@keyframes iridescent {
-  0%, 100% { stop-color: #fde68a; }
-  25% { stop-color: #f472b6; }
-  50% { stop-color: #a855f7; }
-  75% { stop-color: #38bdf8; }
-}
-@keyframes run { to { stroke-dashoffset: -600; } }
-@media (prefers-reduced-motion: no-preference) { .spark { animation: run 5s linear infinite; } .c1, .c2, .c3, .c4 { animation: iridescent 8s linear infinite; } .c2 { animation-delay: -2s; } .c3 { animation-delay: -4s; } .c4 { animation-delay: -6s; } }
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; fill: #fff; }
+.title { fill: #fde68a; font-size: 17px; font-weight: 700; }
+.step { font-size: 20px; font-weight: 800; }
+.note { fill: #cfc7e8; font-size: 15px; font-weight: 400; }
+.label { fill: #cfc7e8; font-size: 15px; }
+.name { font-size: 16px; font-weight: 600; }
 </style>
-<g clip-path="url(#card)">
-<rect width="708" height="424" fill="url(#velvet)"/>
-<ellipse cx="110" cy="50" rx="260" ry="170" fill="url(#violet)"/>
-<ellipse cx="628" cy="80" rx="240" ry="170" fill="url(#amber)"/>
-</g>
-<rect x="8.5" y="8.5" width="691" height="407" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
-<rect x="2" y="2" width="704" height="420" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="kicker" x="30" y="42">CI の処理フロー</text>
-
-<!-- PR から 3 つに分かれて、マージで合流する -->
-<path class="wire" d="M100 200H118V129H138"/><path class="spark" d="M100 200H118V129H138"/>
-<path class="wire" d="M100 200H118V227H138"/><path class="spark" d="M100 200H118V227H138"/>
-<path class="wire maybe" d="M100 200H118V295H138"/><path class="spark" d="M100 200H118V295H138"/>
-<path class="wire" d="M520 129H536V200H554"/><path class="spark" d="M520 129H536V200H554"/>
-<path class="wire" d="M520 227H536V200H554"/><path class="spark" d="M520 227H536V200H554"/>
-<path class="wire maybe" d="M520 295H536V200H554"/><path class="spark" d="M520 295H536V200H554"/>
-<rect x="30" y="170" width="70" height="60" rx="14" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.6"/>
-<text class="node" x="65" y="208" text-anchor="middle">PR</text>
-
-<!-- CI: 入れ子 -->
-<rect class="box" x="140" y="62" width="380" height="132" rx="14"/>
-<text class="name" x="154" y="84">CI</text><text class="note" x="180" y="84">GitHub のマシンの中の</text>
-<rect class="box" x="154" y="94" width="352" height="92" rx="11"/>
-<text class="note" x="166" y="113">Docker コンテナの中の</text>
-<rect class="box" x="166" y="122" width="328" height="58" rx="9"/>
-<text class="note" x="178" y="146">Kubernetes の中で</text>
-<text class="name" x="178" y="168">Job × 12</text>
-<circle cx="318" cy="140" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="346" cy="140" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="374" cy="140" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="402" cy="140" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="430" cy="140" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="458" cy="140" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="318" cy="162" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="346" cy="162" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="374" cy="162" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="402" cy="162" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="430" cy="162" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/><circle cx="458" cy="162" r="7" fill="url(#iris)" stroke="#fff" stroke-opacity=".35"/>
-
-<rect class="box" x="140" y="202" width="380" height="50" rx="14"/>
-<text class="note" x="154" y="221">毎回</text>
-<text class="name" x="154" y="242">Compose・Lint・Policy・CodeQL・Slop Report</text>
-
-<rect class="box" x="140" y="260" width="380" height="66" rx="14" stroke-dasharray="5 5"/>
-<text class="note" x="154" y="282">関係するところを変えたときだけ</text>
-<text class="name" x="154" y="308">Screens・Infra・MicroVM・Relay・Images</text>
-
-<rect x="556" y="166" width="122" height="68" rx="14" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.6"/>
-<text class="node" x="617" y="196" text-anchor="middle">マージ</text>
-<text class="note" x="617" y="219" text-anchor="middle">もう一度検査</text>
-
-<!-- マージの後 -->
-<path class="wire maybe" d="M617 234V337H187V346"/><path class="spark" d="M617 234V337H187V346"/>
-<path class="wire" d="M617 234V346"/><path class="spark" d="M617 234V346"/>
-<rect class="box" x="414" y="348" width="264" height="50" rx="14"/>
-<text class="name" x="428" y="378">Lines</text><text class="note" x="474" y="378">上のグラフを描き直す</text>
-<rect class="box" x="30" y="348" width="314" height="50" rx="14" stroke-dasharray="5 5"/>
-<text class="name" x="44" y="378">Package</text><text class="note" x="112" y="378">リリースしたら ghcr.io に配る</text>
+<rect x="2" y="2" width="416" height="394" rx="18" fill="#130a2a" stroke="url(#border)" stroke-width="2.4"/>
+<text class="title" x="28" y="38">CI の処理フロー</text>
+<path d="M38 70V367" stroke="url(#rail)" stroke-width="3"/>
+<circle cx="38" cy="71" r="8" fill="#130a2a" stroke="#fde68a" stroke-width="3.5"/>
+<text class="step" x="62" y="78">PR を出す</text>
+<circle cx="38" cy="107" r="8" fill="#130a2a" stroke="#f9a8d4" stroke-width="3.5"/>
+<text class="step" x="62" y="114">検査<tspan class="note" dx="10">3 組が並んで走る</tspan></text>
+<rect x="62" y="129" width="4" height="44" rx="2" fill="#f472b6"/>
+<text class="label" x="76" y="146">CI</text>
+<text class="name" x="140" y="146">Docker の中の Kubernetes で</text>
+<text class="name" x="140" y="168">Job × 12</text>
+<rect x="62" y="183" width="4" height="44" rx="2" fill="#c084fc"/>
+<text class="label" x="76" y="200">毎回</text>
+<text class="name" x="140" y="200">Compose・Lint・Policy</text>
+<text class="name" x="140" y="222">CodeQL・Slop Report</text>
+<rect x="62" y="237" width="4" height="44" rx="2" fill="#818cf8"/>
+<text class="label" x="76" y="254">変更時</text>
+<text class="name" x="140" y="254">Screens・Infra・MicroVM</text>
+<text class="name" x="140" y="276">Relay・Images</text>
+<circle cx="38" cy="301" r="8" fill="#130a2a" stroke="#a855f7" stroke-width="3.5"/>
+<text class="step" x="62" y="308">マージ<tspan class="note" dx="10">もう一度、検査する</tspan></text>
+<circle cx="38" cy="334" r="8" fill="#130a2a" stroke="#818cf8" stroke-width="3.5"/>
+<text class="step" x="62" y="341">Lines<tspan class="note" dx="10">上のグラフを描き直す</tspan></text>
+<circle cx="38" cy="367" r="8" fill="#130a2a" stroke="#38bdf8" stroke-width="3.5"/>
+<text class="step" x="62" y="374">Package<tspan class="note" dx="10">リリースしたら ghcr.io に配る</tspan></text>
 </svg>
