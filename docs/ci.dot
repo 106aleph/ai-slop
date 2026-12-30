@@ -1,4 +1,5 @@
-// CI で起きていることを全部描いた図。直したら `bash scripts/ci-figure.sh` で docs/ci.svg を作り直す
+// CI で起きていることと、各プログラムがしていることを全部描いた図。label は名前、desc は説明。
+// 直したら `bash scripts/ci-figure.sh` で docs/ci.svg を作り直す
 digraph ci {
   graph [rankdir=TB, bgcolor="#0d1117", fontname="Noto Sans CJK JP", fontcolor="#ffffff", fontsize=17, compound=true,
          nodesep=0.16, ranksep=0.34, pad=0.35, newrank=true]
@@ -8,15 +9,15 @@ digraph ci {
 
   // はじまり
   human [label="人間「なんかやって」", color="#f2cc60", fillcolor="#3d3010", penwidth=2]
-  ai [label="AI がスロップを書く", color="#ff7eb6", fillcolor="#4a1a33", penwidth=2]
-  issue [label="Issue"]
+  ai [label="AI がスロップを書く", desc="Co-authored-by を付けてコミットする", color="#ff7eb6", fillcolor="#4a1a33", penwidth=2]
+  issue [label="Issue", desc="足りないスロップを書き留める"]
   pr [label="PR", fontsize=22, color="#ff7eb6", fillcolor="#4a1a33", penwidth=2]
   main [label="main へ push", fontsize=22, color="#56d364", fillcolor="#14401f", penwidth=2]
-  release [label="リリースを公開", color="#d2a8ff", fillcolor="#3a2a57", penwidth=2]
+  release [label="リリースを公開", desc="タグを付けて公開する", color="#d2a8ff", fillcolor="#3a2a57", penwidth=2]
   cron [label="時間が来る（cron）", shape=octagon, color="#f2cc60", fillcolor="#3d3010", penwidth=2]
-  dependabot [label="Dependabot", color="#8b949e"]
-  green [label="全部成功？", fontsize=16, color="#ffffff", fillcolor="#30363d", penwidth=2]
-  merge [label="人間「マージして」", color="#56d364", fillcolor="#14401f", penwidth=2]
+  dependabot [label="Dependabot", desc="古くなったイメージや\nライブラリを見つける", color="#8b949e"]
+  green [label="全部成功？", desc="落ちたら直す、通れば人間に見せる", fontsize=16, color="#ffffff", fillcolor="#30363d", penwidth=2]
+  merge [label="人間「マージして」", desc="1 個のコミットにまとめる", color="#56d364", fillcolor="#14401f", penwidth=2]
   human -> ai -> issue -> pr
   ai -> pr [label="直して push"]
   human -> release
@@ -25,35 +26,36 @@ digraph ci {
 
   subgraph cluster_ci {
     label="CI"; style="rounded,filled"; color="#39c5cf"; fillcolor="#0c2430"; fontcolor="#39c5cf"; node [color="#39c5cf", fillcolor="#0d1117"]; edge [color="#39c5cf"]
-    ci0 [label="checkout（履歴ごと）"]
+    ci0 [label="checkout（履歴ごと）", desc="集計に使うので、全コミットを取ってくる"]
     subgraph cluster_build {
       label="docker build"; color="#39c5cf"; fillcolor="#123543"
-      go [label="go-build"]; rust [label="rust-build"]; exc [label="excuses-build"]
-      runtime [label="runtime"]
+      go [label="go-build", desc="slop.go をコンパイル"]; rust [label="rust-build", desc="slop.rs をコンパイル"]; exc [label="excuses-build", desc="言い訳の在庫管理を試験して、\nSQLite ごとコンパイル"]
+      runtime [label="runtime", desc="Node、Python、SQLite などと\n上の 3 つを 1 つのイメージに詰める"]
       {go rust exc} -> runtime
     }
-    pg [label="postgres を pull"]
-    up [label="compose up"]
-    save [label="イメージを docker save して\nコンテナの中のコンテナへ"]
+    pg [label="postgres を pull", desc="iikanji が使うデータベース"]
+    up [label="compose up", desc="特権コンテナを 1 つ起動して、\n中で k3s が動くまで待つ"]
+    save [label="イメージを docker save して\nコンテナの中のコンテナへ", desc="外の Docker から中の containerd へ流し込む"]
     subgraph cluster_docker {
       label="Docker コンテナ"; color="#39c5cf"; fillcolor="#123543"
-      headlamp [label="Headlamp"]
+      headlamp [label="Headlamp", desc="Kubernetes の中を見る画面"]
       subgraph cluster_k8s {
         label="Kubernetes（k3s）"; color="#39c5cf"; fillcolor="#123543"
-        apply [label="kubectl apply"]
+        apply [label="kubectl apply", desc="名前空間 slop と Job 12 個を作る"]
 
-        j1 [label="test"]; j2 [label="tally"]; j3 [label="slop-go"]; j4 [label="slop-rust"]
-        j5 [label="slop-py"]; j6 [label="slop-sh"]; j7 [label="slop-awk"]; j8 [label="slop-sql"]
-        j9 [label="slop-make"]; j10 [label="slop-bf"]; j11 [label="excuses"]; j12 [label="iikanji\n＋ PostgreSQL"]
+        j1 [label="test", desc="npm test。文書、集計、認証、\nグラフ、この図を試験する"]; j2 [label="tally", desc="コミットの署名を数えて\nAI ごとの順位を出す"]; j3 [label="slop-go", desc="worker 2 つで手分けして\nスロップを 3 個作る"]; j4 [label="slop-rust", desc="スロップ 3 個の所有権を確認し、\n文字数を数える"]
+        j5 [label="slop-py", desc="「スロップ」「たぶん」などを数えて\nスロップ指数を出す"]; j6 [label="slop-sh", desc="「スロップ」と 3 回言う"]; j7 [label="slop-awk", desc="文書の見出しと箇条書きの割合から\nそれっぽさを測る"]; j8 [label="slop-sql", desc="スロップを 3 つの表に正規化して、\n中身を見失う"]
+        j9 [label="slop-make", desc="計画、レビュー、承認、ビルドをして\n何も作らない"]; j10 [label="slop-bf", desc="JavaScript 製の Brainfuck 処理系で\nSLOP と 1 回出す"]; j11 [label="excuses", desc="在庫 22 個の言い訳から\n1 つ選んで使う"]; j12 [label="iikanji", desc="横の PostgreSQL を試験してから\nKubernetes を「いい感じ」にする"]
         apply -> {j1 j2 j3 j4 j5 j6 j7 j8 j9 j10 j11 j12}
-        {rank=same; j1 j2 j3 j4 j5 j6}
-        {rank=same; j7 j8 j9 j10 j11 j12}
-        j1 -> j7 [style=invis]; j3 -> j9 [style=invis]; j6 -> j12 [style=invis]
+        {rank=same; j1 j2 j3 j4}
+        {rank=same; j5 j6 j7 j8}
+        {rank=same; j9 j10 j11 j12}
+        j1 -> j5 -> j9 [style=invis]; j4 -> j8 -> j12 [style=invis]
       }
     }
-    wait [label="Complete か Failed が\nそろうまで 2 秒ごとに見る"]
-    logs [label="Job のログを全部出す"]
-    ci9 [label="クラスターごと消す"]
+    wait [label="Complete か Failed が\nそろうまで 2 秒ごとに見る", desc="5 分たったらあきらめる"]
+    logs [label="Job のログを全部出す", desc="1 つでも失敗していたら CI も失敗"]
+    ci9 [label="クラスターごと消す", desc="コンテナもデータも残さない"]
     ci0 -> {go rust exc pg}
     runtime -> up; pg -> up; up -> headlamp; up -> save -> apply
     headlamp -> apply [style=dotted, dir=none]
@@ -65,51 +67,116 @@ digraph ci {
   subgraph cluster_always {
     label="毎回"; style="rounded,filled"; color="#79c0ff"; fillcolor="#0f2038"; fontcolor="#79c0ff"; node [color="#79c0ff", fillcolor="#0d1117"]; edge [color="#79c0ff"]
     subgraph cluster_compose { label="Compose"; color="#79c0ff"; fillcolor="#17304f"
-      c1 [label="compose.yaml を検査"]; c2 [label="部品を数える"]; c3 [label="「いい感じ」を管理"]; c4 [label="後片付け"]
+      c1 [label="compose.yaml を検査", desc="書式が正しいか。junk/ の分も見る"]; c2 [label="部品を数える", desc="サービスの数を表示する"]; c3 [label="「いい感じ」を管理", desc="PostgreSQL で試験してから\nREADME を「いい感じ」にする"]; c4 [label="後片付け", desc="データベースごと消す"]
       c1 -> c2 -> c3 -> c4 }
     subgraph cluster_lint { label="Lint"; color="#79c0ff"; fillcolor="#17304f"
-      l1 [label="Node"]; l2 [label="ShellCheck"]; l3 [label="Python"]; l4 [label="gofmt / vet"]; l5 [label="Django"]; l6 [label="--help"]
+      l1 [label="Node", desc="全 .mjs の文法を見る"]; l2 [label="ShellCheck", desc="全シェルスクリプトの\n危ない書き方を探す"]; l3 [label="Python", desc="全 .py の文法を見る"]; l4 [label="gofmt / vet", desc="slop.go の書式と怪しい所を見る"]; l5 [label="Django", desc="台帳の設定と、\nマイグレーション忘れを見る"]; l6 [label="--help", desc="集計の使い方が表示できるか"]
       l1 -> l2 -> l3 -> l4 -> l5 -> l6 }
     subgraph cluster_policy { label="Policy"; color="#79c0ff"; fillcolor="#17304f"
-      p1 [label="README は薄いか"]; p2 [label="消えたアカウントが\n戻っていないか"]; p3 [label="ROSTER は本物か"]
+      p1 [label="README は薄いか", desc="20 行以内、表なし、中央揃えなし"]; p2 [label="消えたアカウントが\n戻っていないか", desc="消したはずの AI の名前を\n全ファイルから探す"]; p3 [label="ROSTER は本物か", desc="集計の名簿が、決めた\n12 アカウントと同じか"]
       p1 -> p2 -> p3 }
     subgraph cluster_codeql { label="CodeQL"; color="#79c0ff"; fillcolor="#17304f"
-      q1 [label="JavaScript"]; q2 [label="Python"]; q3 [label="Actions"]; q4 [label="たまに見つける"]
+      q1 [label="JavaScript", desc="集計、認証、グラフを解析"]; q2 [label="Python", desc="台帳、junk を解析"]; q3 [label="Actions", desc="ワークフロー自身を解析"]; q4 [label="たまに見つける", desc="危ない所を GitHub に報告する"]
       {q1 q2 q3} -> q4 }
     subgraph cluster_report { label="Slop Report"; color="#79c0ff"; fillcolor="#17304f"
-      r1 [label="集計を貼る"]; r2 [label="JSON を検査"]
+      r1 [label="集計を貼る", desc="集計を実行結果のページに載せる"]; r2 [label="JSON を検査", desc="順位と合計が入っているか"]
       r1 -> r2 }
   }
 
   subgraph cluster_changed {
     label="関係するところを変えたときだけ"; style="rounded,filled"; color="#ffa657"; fillcolor="#2b1c0e"; fontcolor="#ffa657"; node [color="#ffa657", fillcolor="#0d1117"]; edge [color="#ffa657"]
     subgraph cluster_screens { label="Screens"; color="#ffa657"; fillcolor="#402a14"
-      s1 [label="admin/open.sh"]; s2 [label="画面が開くか"]; s3 [label="Job が見えるか"]; s4 [label="Grafana で見えるか"]; s5 [label="見る以外は断るか"]; s6 [label="台帳は必要な行を断るか"]; s7 [label="全部閉じる"]
+      s1 [label="admin/open.sh", desc="DB、台帳、Grafana、Kubernetes などを\n全部起動する"]; s2 [label="画面が開くか", desc="8 つの画面に順番に\nアクセスする"]; s3 [label="Job が見えるか", desc="Headlamp 経由で数えて\n12 個あるか"]; s4 [label="Grafana で見えるか", desc="「いい感じ」の履歴を\n問い合わせる"]; s5 [label="見る以外は断るか", desc="ファイルの読み取り、削除、\nほかの表の参照を試みて断られる"]; s6 [label="台帳は必要な行を断るか", desc="ファイルと一致するか比べ、\n「必要な行」の登録を試みて断られる"]; s7 [label="全部閉じる", desc="コンテナを全部止める"]
       s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 }
     subgraph cluster_infra { label="Infra"; color="#ffa657"; fillcolor="#402a14"
-      i1 [label="fmt / init / validate / test"]; i2 [label="tofu apply"]; i3 [label="PostgreSQL"]; i4 [label="Kubernetes"]; i5 [label="MicroVM"]; i6 [label="することがないのを確認"]; i7 [label="画面にする"]; i8 [label="全部消す"]
+      i1 [label="fmt / init / validate / test", desc="書式、準備、文法、模擬試験"]; i2 [label="tofu apply", desc="下の 3 つを宣言どおりに建てる"]; i3 [label="PostgreSQL", desc="「いい感じ」の DB"]; i4 [label="Kubernetes", desc="CI と同じクラスター"]; i5 [label="MicroVM", desc="建った時点で、もういない"]; i6 [label="することがないのを確認", desc="もう一度計画して、差がないか"]; i7 [label="画面にする", desc="状態を HTML にして、\n3 つの生死を確かめる"]; i8 [label="全部消す", desc="tofu destroy"]
       i1 -> i2 -> {i3 i4 i5} -> i6 -> i7 -> i8 }
     subgraph cluster_microvm { label="MicroVM"; color="#ffa657"; fillcolor="#402a14"
-      v1 [label="VM を立てる"]; v2 [label="スロップを出す"]; v3 [label="電源を切る"]
+      v1 [label="VM を立てる", desc="コンテナの中で Firecracker を起動"]; v2 [label="スロップを出す", desc="VM の中の唯一の住人が\nslop.sh を実行する"]; v3 [label="電源を切る", desc="生存期間を言い残して止まる"]
       v1 -> v2 -> v3 }
     subgraph cluster_relay { label="Relay"; color="#ffa657"; fillcolor="#402a14"
-      e1 [label="35 言語を入れる"]; e2 [label="0 を運ぶ"]; e3 [label="大きい数も運ぶ"]
-      e1 -> e2 -> e3 }
+      e1 [label="35 言語を入れる", desc="0 を足すためだけに\n処理系を全部入れる"]; e2 [label="0 を運ぶ", desc="前の人から数を受け取り、\n0 を足して次に渡す"]; e3 [label="大きい数も運ぶ", desc="999999999999999 でも\n変わらずに届くか"]
+      subgraph cluster_runners { label="35 言語の走者"; color="#ffa657"; fillcolor="#5a3a1a"
+        edge [penwidth=1.5]
+        z0 [label="Ada", desc="N + 0"]
+        z1 [label="C", desc="n + 0"]
+        z2 [label="Clojure", desc="(+ n 0)"]
+        z3 [label="COBOL", desc="ADD 0 TO N"]
+        z4 [label="C++", desc="答えの表を引く"]
+        z5 [label="D", desc="n + 0"]
+        z6 [label="Emacs Lisp", desc="エディタが足す"]
+        z7 [label="Erlang", desc="答えの表を引く"]
+        z8 [label="Elixir", desc="Kernel.+(0)"]
+        z9 [label="Fortran", desc="n + 0"]
+        z10 [label="Forth", desc="積んで 0 + する"]
+        z11 [label="Go", desc="答えの表を引く"]
+        z12 [label="Haskell", desc="純粋に足す"]
+        z13 [label="Java", desc="クラスを作って足す"]
+        z14 [label="Kotlin", desc="答えの表を引く"]
+        z15 [label="Common Lisp", desc="(+ n 0)"]
+        z16 [label="Lua", desc="n + 0"]
+        z17 [label="OCaml", desc="型を確かめて足す"]
+        z18 [label="Nim", desc="n + 0"]
+        z19 [label="Pascal", desc="N + 0"]
+        z20 [label="PHP", desc="ページなしで足す"]
+        z21 [label="Pike", desc="n + 0"]
+        z22 [label="Perl", desc="$n + 0"]
+        z23 [label="Prolog", desc="足した結果を質問"]
+        z24 [label="R", desc="n + 0"]
+        z25 [label="Ruby", desc="n + 0"]
+        z26 [label="REXX", desc="20 桁で足す"]
+        z27 [label="Racket", desc="(+ n 0)"]
+        z28 [label="Rust", desc="答えの表を引く"]
+        z29 [label="アセンブリ", desc="addq $0"]
+        z30 [label="Scala", desc="JVM で足す"]
+        z31 [label="Scheme", desc="(+ n 0)"]
+        z32 [label="Standard ML", desc="n + 0"]
+        z33 [label="Tcl", desc="文字列を足す"]
+        z34 [label="Vala", desc="C に変換して足す"]
+        {rank=same; z0 z1 z2 z3 z4}
+        z0 -> z1 -> z2 -> z3 -> z4
+        z0 -> z5 [style=invis, weight=10]
+        z4 -> z5 [constraint=false]
+        {rank=same; z5 z6 z7 z8 z9}
+        z5 -> z6 -> z7 -> z8 -> z9
+        z5 -> z10 [style=invis, weight=10]
+        z9 -> z10 [constraint=false]
+        {rank=same; z10 z11 z12 z13 z14}
+        z10 -> z11 -> z12 -> z13 -> z14
+        z10 -> z15 [style=invis, weight=10]
+        z14 -> z15 [constraint=false]
+        {rank=same; z15 z16 z17 z18 z19}
+        z15 -> z16 -> z17 -> z18 -> z19
+        z15 -> z20 [style=invis, weight=10]
+        z19 -> z20 [constraint=false]
+        {rank=same; z20 z21 z22 z23 z24}
+        z20 -> z21 -> z22 -> z23 -> z24
+        z20 -> z25 [style=invis, weight=10]
+        z24 -> z25 [constraint=false]
+        {rank=same; z25 z26 z27 z28 z29}
+        z25 -> z26 -> z27 -> z28 -> z29
+        z25 -> z30 [style=invis, weight=10]
+        z29 -> z30 [constraint=false]
+        {rank=same; z30 z31 z32 z33 z34}
+        z30 -> z31 -> z32 -> z33 -> z34
+      }
+      e1 -> e2 -> z0
+      z30 -> e3 [style=invis]; z34 -> e3 }
     subgraph cluster_images { label="Images"; color="#ffa657"; fillcolor="#402a14"
-      m1 [label="イメージを集める"]; m2 [label="消えていないか"]
+      m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
       m1 -> m2
       m2 -> m2 [label="3 回まで"] }
   }
 
   subgraph cluster_package { label="Package"; style="rounded,filled"; color="#d2a8ff"; fillcolor="#231a36"; fontcolor="#d2a8ff"; node [color="#d2a8ff", fillcolor="#0d1117"]; edge [color="#d2a8ff"]
-    k1 [label="junk を build"]; k2 [label="3 回目のスロップが\n出るか"]; k3 [label="PR ではない？", shape=diamond]; k4 [label="ghcr.io へ push"]
+    k1 [label="junk を build", desc="slop.sh を Alpine に入れる"]; k2 [label="3 回目のスロップが\n出るか", desc="コンテナを動かして確かめる"]; k3 [label="PR ではない？", shape=diamond]; k4 [label="ghcr.io へ push", desc="版の番号と latest の 2 つで配る"]
     k1 -> k2 -> k3 -> k4 }
 
   subgraph cluster_lines { label="Lines"; style="rounded,filled"; color="#56d364"; fillcolor="#0f2616"; fontcolor="#56d364"; node [color="#56d364", fillcolor="#0d1117"]; edge [color="#56d364"]
-    n1 [label="全コミットの行数を数える"]; n2 [label="main が進んだ？", shape=diamond]; n3 [label="stats ブランチを\n上書き"]
+    n1 [label="全コミットの行数を数える", desc="git の記録を最初から足し上げて、\n両対数グラフの SVG を描く"]; n2 [label="main が進んだ？", shape=diamond]; n3 [label="stats ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
     n1 -> n2; n2 -> n3 [label="いいえ"] }
-  readme [label="README のグラフが伸びる", color="#56d364", fillcolor="#14401f", penwidth=2]
-  giveup [label="次の実行に任せる"]
+  readme [label="README のグラフが伸びる", desc="必要な行は 0 のまま", color="#56d364", fillcolor="#14401f", penwidth=2]
+  giveup [label="次の実行に任せる", desc="何も置かずに終わる"]
 
   // 線の色は、何で動いたか。太い線は必ず、破線は条件つき、点線は使い回し
   // PR のとき

@@ -166,6 +166,7 @@ test('CI の図に、すべてのワークフローと Job が載っている', 
   }
   for (const [, job] of read('k8s/slop.yaml').matchAll(/^kind: Job\nmetadata:\n  name: (\S+)$/gm)) {
     assert.ok(figure.includes(`>${job}<`), `docs/ci.svg に Job の ${job} がない`);
+    assert.match(read('docs/ci.dot'), new RegExp(`label="${job}", desc="[^"]+"`), `docs/ci.dot に ${job} の説明がない`);
   }
 });
 
