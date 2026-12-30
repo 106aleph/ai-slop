@@ -94,6 +94,13 @@ check((await state('ai-slop-k8s/cluster')) === 'running', 'Kubernetes が動い�
 await order('off', 'Kubernetes');
 check((await state('ai-slop-k8s/cluster')) === undefined, 'Kubernetes が消えた');
 
+// 言い訳。最初は 22 個ある。監視盤で使うと、手元のコマンドで見ても減っている
+const left = (job) => Number(job.lines.at(-1).match(/\d+/)[0]);
+const before = left(await order('excuse-list', '全部'));
+const used = await order('excuse-use', '全部');
+check(used.lines[0] !== '' && left(used) === before - 1, `言い訳が 1 つ減った（「${used.lines[0]}」 残り ${left(used)} 個）`);
+check(left(await order('excuse-restock', '全部')) === before - 1 + 18, '6 品が 3 個ずつ増えた');
+
 // ほかの画面。一覧は監視盤に書いてあるものを使う
 const page = readFileSync(new URL('index.html', import.meta.url), 'utf8');
 const screens = page.match(/http:\/\/localhost:\d{4,5}\/[^']*/g);

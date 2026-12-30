@@ -338,6 +338,7 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
         <div class="row">
           <button id="use" class="push" type="button">1 つ使う</button>
           <button id="restock" class="push" type="button">入荷する</button>
+          <button id="count" class="push" type="button" hidden>数える</button>
         </div>
       </section>
 
@@ -513,6 +514,7 @@ async function refresh() {
     const state = await ask('/api/state');
     if (!live) {
       record('制御サーバーにつながりました。スイッチは本物です');
+      $('excuse').textContent = '在庫は本物です。いくつあるかは、数えないと分かりません。';
       await readGood();
     }
     live = true;
@@ -532,6 +534,7 @@ async function refresh() {
   $('parts').hidden = !live;
   $('open-all').hidden = !live;
   $('close-all').hidden = !live;
+  $('count').hidden = !live;
   refreshing = false;
 }
 const LIVE_UNITS = {
@@ -715,7 +718,21 @@ AFTER.iikanji = (job) => {
 const SEED = [['手元では動いていました', 5], ['仕様です', 5], ['念のため残しました', 4], ['次の PR で直します', 3], ['借用チェッカーに止められまして', 3], ['スロップなので', 2]];
 const stock = new Map(SEED);
 const left = () => [...stock.values()].reduce((a, b) => a + b, 0);
+AFTER['excuse-use'] = AFTER['excuse-restock'] = AFTER['excuse-list'] = (job) => {
+  if (!job.ok) {
+    $('excuse').textContent = '言い訳を取り出せませんでした。理由は「作業の様子」にあります。';
+    return;
+  }
+  const total = job.lines.at(-1).match(/\d+/)[0];
+  $('excuse').textContent = {
+    'excuse-use': `「${job.lines[0]}」 残り ${total} 個`,
+    'excuse-restock': `${job.lines[0]}在庫は ${total} 個です。`,
+    'excuse-list': `本物の在庫は ${total} 個あります。`,
+  }[job.action];
+};
+$('count').addEventListener('click', () => order('excuse-list', '全部'));
 $('use').addEventListener('click', () => {
+  if (live) return void order('excuse-use', '全部');
   const available = [...stock].filter(([, n]) => n > 0);
   if (available.length === 0) {
     $('excuse').textContent = '言い訳の在庫を切らしておりまして';
@@ -728,6 +745,7 @@ $('use').addEventListener('click', () => {
   record(`言い訳を 1 つ使用（残り ${left()} 個）`);
 });
 $('restock').addEventListener('click', () => {
+  if (live) return void order('excuse-restock', '全部');
   for (const [excuse, n] of stock) stock.set(excuse, n + 3);
   $('excuse').textContent = `全品 3 個ずつ入荷しました。在庫は ${left()} 個です。`;
   record('言い訳を入荷。仕入れ先は明かせません');
