@@ -37,10 +37,10 @@ for (const row of git('log', '--first-parent', '-m', '--no-renames', '--reverse'
 }
 
 // グラフの枠は正方形。右の余白は、右端の星がはみ出さない幅
-const SIDE = 450;
-const plot = { left: 84, right: 84 + SIDE, top: 124, bottom: 124 + SIDE };
-const WIDTH = plot.right + 36;
-const HEIGHT = plot.bottom + 48;
+const SIDE = 226;
+const plot = { left: 448, right: 448 + SIDE, top: 34, bottom: 34 + SIDE };
+const WIDTH = plot.right + 34;
+const HEIGHT = plot.bottom + 42;
 const number = (value) => value.toLocaleString('ja-JP');
 
 // 縦軸は対数。0 行は対数では描けないので、1 行として扱う
@@ -67,20 +67,17 @@ for (let power = 0; power <= decades; power++) {
   // 片対数グラフ用紙の、だんだん詰まっていく細い線
   if (power < decades) for (let n = 2; n <= 9; n++) grid.push(rule(n * value, 'minor'));
 }
-// 横軸の線は 1〜9 の倍数すべてに引き、数字は 1、2、5 の倍数だけに付ける
-const label = (at, text) =>
-  grid.push(`<text class="tick" x="${x(at)}" y="${plot.bottom + 22}" text-anchor="middle">${text}</text>`);
+// 横軸の線は 1〜9 の倍数すべてに引き、数字は 10 の累乗だけに付ける
 for (let unit = 1; unit <= total; unit *= 10) {
   for (let n = 1; n <= 9; n++) {
     const at = n * unit;
-    if (at <= start || at >= total) continue;
+    if (at < start || at > total) continue;
     grid.push(`<line class="${n === 1 ? 'grid' : 'minor'}" x1="${x(at)}" x2="${x(at)}" y1="${plot.top}" y2="${plot.bottom}"/>`);
-    // 両端の数字と重なるものは省く
-    if ([1, 2, 5].includes(n) && x(at) > plot.left + 50 && x(at) < plot.right - 40) label(at, number(at));
+    if (n === 1) {
+      grid.push(`<text class="tick" x="${x(at)}" y="${plot.bottom + 20}" text-anchor="middle">${number(at)}</text>`);
+    }
   }
 }
-label(start, `${number(start)} コミット`);
-if (total > start) label(total, number(total));
 const end = { x: x(total), y: y(lines) };
 
 // 配色は README の 100% ARTISANAL TOKENS バッジに合わせる
@@ -93,7 +90,7 @@ process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" h
 <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="${plot.top}" x2="0" y2="${plot.bottom}"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
 <mask id="fading"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#fade)"/></mask>
 <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="290" y2="0"><stop stop-color="#fde68a"/><stop offset=".5" stop-color="#f9a8d4"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
-<linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="92"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f5f3ff"/><stop offset="1" stop-color="#ddd6fe"/></linearGradient>
+<linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="150"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f5f3ff"/><stop offset="1" stop-color="#ddd6fe"/></linearGradient>
 <linearGradient id="stamp" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a" stop-opacity=".24"/><stop offset=".5" stop-color="#ec4899" stop-opacity=".26"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".32"/></linearGradient>
 <radialGradient id="violet"><stop stop-color="#c084fc" stop-opacity=".34"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
 <radialGradient id="amber"><stop stop-color="#f59e0b" stop-opacity=".2"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
@@ -103,10 +100,10 @@ process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" h
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
 .kicker { fill: url(#gold); font-size: 15px; font-weight: 700; letter-spacing: .08em; }
-.total { fill: url(#pearl); font-size: 46px; font-weight: 900; letter-spacing: .01em; }
-.commits { font-size: 28px; font-weight: 800; }
+.total { fill: url(#pearl); font-size: 38px; font-weight: 900; letter-spacing: .01em; }
+.commits { font-size: 22px; font-weight: 800; }
 .stamp { fill: #fef3c7; font-size: 14px; font-weight: 800; letter-spacing: .06em; }
-.tick { fill: #b3a9d3; font-size: 12px; }
+.tick { fill: #b3a9d3; font-size: 13px; }
 .grid { stroke: #fff; stroke-opacity: .2; }
 .minor { stroke: #fff; stroke-opacity: .06; }
 .axis { stroke: #fff; stroke-opacity: .24; }
@@ -130,10 +127,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="kicker" x="30" y="40">リポジトリ全体の行数（両対数目盛）</text>
-<text class="total" x="29" y="92"><tspan>${number(lines)} 行</tspan><tspan class="commits" dx="20">${number(total)} コミット</tspan></text>
-<rect x="${WIDTH - 154}" y="20" width="124" height="32" rx="10" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
-<text class="stamp" x="${WIDTH - 92}" y="41" text-anchor="middle">必要な行 0</text>
+<text class="kicker" x="30" y="92">リポジトリ全体の行数（両対数目盛）</text>
+<text class="total" x="29" y="146"><tspan>${number(lines)} 行</tspan><tspan class="commits" dx="14">${number(total)} コミット</tspan></text>
+<rect x="30" y="174" width="124" height="32" rx="10" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
+<text class="stamp" x="92" y="195" text-anchor="middle">必要な行 0</text>
 ${grid.join('\n')}
 <path d="${area}" fill="url(#iris)" mask="url(#fading)"/>
 <path class="line" d="${line}" filter="url(#glow)" opacity=".7"/>
