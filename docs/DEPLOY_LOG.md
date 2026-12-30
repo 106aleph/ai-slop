@@ -15,6 +15,7 @@
 | 6 | デプロイしてしまった | CI | 全員で探したところ、ghcr.io にありました |
 | 7 | API もデプロイされていた | CI | `main` に入れただけなのに |
 | 8 | Kubernetes を建てて、壊した | CI | 以後、変更のたびに行っています |
+| 9 | 使い捨て VM に画面一式を建てた。Kubernetes は建たなかった | Claude | 特権コンテナを断られました |
 
 ## 集計
 
@@ -22,6 +23,18 @@
 - 失敗したデプロイ: コンテナの初回が 1 回（やり直したら通った）
 - 成功率: 計算できるようになりましたが、していません
 - 人間によるデプロイ: 0 回
+
+## 9 回目のやり方
+
+2026-12-30、`ee02f3e` を rootless Docker の使い捨て VM に建てました。
+
+1. `bash admin/open.sh` を実行する
+2. PostgreSQL、Grafana、Adminer、Prometheus、RabbitMQ、SeaweedFS、Mailpit が応答する
+3. 無駄行台帳は開けるが、unhealthy になる（healthcheck の `localhost` が `::1` を見に行き、サーバーは IPv4 で待っている）
+4. 最後の `k8s/run.sh` は、特権コンテナが禁止されていて失敗する
+5. MicroVM（`/dev/kvm` がない）と OpenTofu（入っていない）は実行していない
+
+この VM だけの事情として、実行前に、依存の取得先への通信を承認してもらい、headlamp の画像をキャッシュ経由で取得し、ベースイメージに通信を中継する CA を足しました。
 
 ## 次回の予定
 
