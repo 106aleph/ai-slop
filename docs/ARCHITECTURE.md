@@ -99,7 +99,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 
 ### 4.8 .github/
 
-流れは `docs/ci.svg` にあります。README の図はこれです。
+流れは `docs/ci.svg` にあります。README の図はこれです。直すときは `docs/ci.dot` を書き換えて、`bash scripts/ci-figure.sh` を実行します。
 
 | ワークフロー | やること |
 |---|---|

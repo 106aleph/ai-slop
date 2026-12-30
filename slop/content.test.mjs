@@ -157,15 +157,15 @@ test('Kubernetes ではスクリプトごとに Job を分ける', () => {
   for (const name of ['test', 'tally', 'excuses', 'iikanji']) assert.ok(jobs.includes(name), `${name} の Job がある`);
 });
 
-test('CI の図に、すべてのワークフローと Job の数が載っている', () => {
+test('CI の図に、すべてのワークフローと Job が載っている', () => {
   const figure = read('docs/ci.svg');
   for (const file of readdirSync(join(ROOT, '.github', 'workflows'))) {
     const [, name] = read(join('.github', 'workflows', file)).match(/^name: (.+)$/m);
-    assert.ok(figure.replace(/<desc[^]*<\/desc>/, '').includes(name), `docs/ci.svg に ${name} がない`);
+    assert.ok(figure.includes(`>${name}</text>`), `docs/ci.svg に ${name} がない`);
   }
-  const jobs = read('k8s/slop.yaml').match(/^kind: Job$/gm).length;
-  assert.ok(figure.includes(`>Job × ${jobs}<`), `Job は ${jobs} 個`);
-  assert.equal(figure.match(/<circle /g).length, jobs);
+  for (const [, job] of read('k8s/slop.yaml').matchAll(/^kind: Job\nmetadata:\n  name: (\S+)$/gm)) {
+    assert.ok(figure.includes(`>${job}<`), `docs/ci.svg に Job の ${job} がない`);
+  }
 });
 
 test('Docker は Go / Rust をビルドしてから実行する', () => {
