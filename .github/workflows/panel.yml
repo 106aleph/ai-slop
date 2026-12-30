@@ -1,0 +1,37 @@
+name: Panel
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**]
+  pull_request:
+    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同じ PR に続けて push したら、古いほうは止める。main は止めない
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  switches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: KVM を使えるようにする
+        run: sudo chmod 666 /dev/kvm
+
+      - name: 監視盤のスイッチが本当に効くか確認する
+        run: node admin/check.mjs
+
+      - if: always()
+        run: |
+          docker compose down
+          docker compose -f k8s/compose.yaml down -v

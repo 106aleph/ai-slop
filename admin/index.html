@@ -135,6 +135,21 @@ h2.plate { font-size: 1rem; }
 .toggle[aria-checked="false"]::before { transform: rotate(-45deg); }
 .state { font-size: .85rem; margin-top: 8px; min-height: 1.6em; }
 
+.wire { margin-top: 20px; }
+.live { margin-top: 28px; }
+.live p { margin-top: 10px; font-weight: 700; }
+.output {
+  margin: 8px 0 0;
+  height: 220px;
+  overflow: auto;
+  padding: 12px 14px;
+  background: var(--ink);
+  color: #e8e6da;
+  font: 13px/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .screens { margin-top: 36px; }
 #screens { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 #screens a {
@@ -259,7 +274,14 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
     </div>
   </div>
 
+  <p id="wire" class="wire" role="status">スイッチは偽物です。<code>node admin/server.mjs</code> を動かして、表示された URL を開くと本物になります。</p>
   <ul id="units" class="units" aria-label="設備"></ul>
+
+  <section id="live" class="live" hidden>
+    <h2 class="plate">作業の様子</h2>
+    <p id="job" role="status">まだ何もしていません。</p>
+    <pre id="output" class="output" tabindex="0" aria-label="コマンドの出力"></pre>
+  </section>
 
   <section class="screens">
     <h2 class="plate">ほかの画面</h2>
@@ -323,7 +345,7 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
     </div>
   </div>
 
-  <p class="note">この盤のスイッチは、どこにもつながっていません。本物なのは「API」のランプと、「ほかの画面」と、計器の上の 2 つだけです。再読み込みすると、あなたのことも忘れます。</p>
+  <p class="note">制御サーバーにつながっていないとき、この盤のスイッチはどこにもつながっていません。そのとき本物なのは「API」のランプと、「ほかの画面」と、計器の上の 2 つだけです。再読み込みすると、あなたのことも忘れます。</p>
 </main>
 
 <script>
@@ -398,6 +420,7 @@ function openPanel() {
   record(`${user}さんが入室。本人確認は本人が実施`);
   tick();
   readMeters();
+  refresh();
 }
 
 function closePanel(message) {
@@ -413,6 +436,84 @@ $('logout').addEventListener('click', () => {
   record(`${user}さんが退室`);
   closePanel('ログアウトしました。見えるものは特に変わりません。');
 });
+
+/* 制御サーバー。node admin/server.mjs の URL で開いたときだけ、スイッチが本物になる */
+const KEY = location.protocol === 'http:' ? new URLSearchParams(location.hash.slice(1)).get('key') : null;
+let live = false;
+let lastJob = 0;
+let printed = 0;
+async function ask(path, body) {
+  const response = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Slop-Key': KEY },
+    body: body && JSON.stringify(body),
+  });
+  const answer = await response.json();
+  if (!response.ok) throw new Error(answer.error);
+  return answer;
+}
+async function order(action, target) {
+  try {
+    await ask('/api/run', { action, target });
+  } catch (error) {
+    record(`できませんでした: ${error.message}`);
+  }
+  refresh();
+}
+function printJob(job) {
+  if (!job) return;
+  if (job.id !== lastJob) {
+    lastJob = job.id;
+    printed = 0;
+    $('output').textContent = '';
+    record(`${job.name}（本物）`);
+  }
+  $('output').textContent = job.lines.join('\n') || '（まだ何も言っていません）';
+  $('output').scrollTop = $('output').scrollHeight;
+  $('job').textContent = job.running ? `${job.name}しています` : `${job.name}: ${job.ok ? '成功' : '失敗'}`;
+  if (!job.running && printed !== job.id) {
+    printed = job.id;
+    record(`${job.name}: ${job.ok ? '成功' : '失敗'}（本物）`);
+  }
+}
+let refreshing = false;
+async function refresh() {
+  if (!KEY || refreshing) return;
+  refreshing = true;
+  try {
+    const state = await ask('/api/state');
+    if (!live) record('制御サーバーにつながりました。スイッチは本物です');
+    live = true;
+    $('wire').textContent = state.docker
+      ? '制御サーバーにつながっています。スイッチは本物です。'
+      : `制御サーバーにつながっていますが、Docker が返事をしません。${state.reason}`;
+    showUnits(state);
+    printJob(state.job);
+  } catch (error) {
+    if (live) record('制御サーバーから返事がなくなりました。スイッチは偽物に戻りました');
+    live = false;
+    $('wire').textContent = `制御サーバーにつながっていません（${error.message}）。スイッチは偽物です。`;
+    for (const unit of $('units').children) unit.usual();
+  }
+  $('live').hidden = !live;
+  refreshing = false;
+}
+const LIVE_UNITS = {
+  Kubernetes: 'ai-slop-k8s/cluster',
+  PostgreSQL: 'ai-slop/slop-db',
+  MicroVM: null,
+  コンテナ配布: null,
+};
+function showUnits({ services, job }) {
+  for (const unit of $('units').children) {
+    const { name } = unit.dataset;
+    if (!(name in LIVE_UNITS)) continue;
+    const working = job?.running && job.name.startsWith(`${name}を`);
+    const service = services[LIVE_UNITS[name]];
+    const on = LIVE_UNITS[name] ? service?.state === 'running' : Boolean(working);
+    unit.setStatus(on, working ? '作業中です' : on ? '本当に動いています' : LIVE_UNITS[name] ? '本当に止まっています' : '押すと 1 回だけ動きます');
+  }
+}
 
 /* 設備 */
 const UNITS = [
@@ -444,6 +545,10 @@ for (const [name, status] of UNITS) {
   toggle.addEventListener('click', () => {
     clearTimeout(timer);
     const turnedOn = toggle.getAttribute('aria-checked') !== 'true';
+    if (live && name in LIVE_UNITS) {
+      order(turnedOn ? 'on' : 'off', name);
+      return;
+    }
     set(turnedOn, turnedOn ? '起動しました' : '停止しました');
     record(`${name}を${turnedOn ? '起動' : '停止'}`);
     if (turnedOn === !gone) return;
@@ -454,6 +559,7 @@ for (const [name, status] of UNITS) {
   });
   unit.dataset.name = name;
   unit.setStatus = set;
+  unit.usual = () => set(!gone, status);
   $('units').append(unit);
 }
 
@@ -589,6 +695,7 @@ function tick() {
   $('current').textContent = good ? `${good.target}は、いい感じです。` : '今、いい感じのものはありません。';
 }
 setInterval(tick, 1000);
+setInterval(() => { if (sessionEnds) refresh(); }, 2000);
 
 /* ここだけ本物 */
 async function getJson(url) {

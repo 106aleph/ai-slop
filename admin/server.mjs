@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+// 監視盤を本物につなぐ制御サーバー。
+// 使い方: node admin/server.mjs （表示された URL を開く。止めるときは Ctrl+C）
+//
+// Docker を動かせるので、次の 4 つで守っている。
+// - 127.0.0.1 でしか待たない
+// - 起動するたびに変わる鍵がないと、何も教えないし、何もしない
+// - 宛先（Host）が自分でない要求は断る。ほかのサイトからの呼び出しを防ぐため
+// - 実行できるのは ACTIONS に書いた操作だけ。シェルは通さない
+
+import { spawn } from 'node:child_process';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const PROJECTS = ['ai-slop', 'ai-slop-junk', 'ai-slop-k8s'];
+const KEEP_LINES = 200;
+
+const compose = (...args) => ['docker', 'compose', ...args];
+
+// 設備。片方しかないものは、動かしたら勝手に終わる
+export const UNITS = {
+  PostgreSQL: { on: [compose('up', '-d', '--wait', 'slop-db')], off: [compose('stop', 'slop-db')] },
+  Kubernetes: { on: [['bash', 'k8s/run.sh']], off: [['bash', 'k8s/run.sh', 'down']] },
+  MicroVM: { on: [['bash', 'microvm/run.sh']] },
+  コンテナ配布: { on: [['docker', 'run', '--rm', '--pull', 'always', 'ghcr.io/106aleph/ai-slop:latest']] },
+};
+
+// 操作の名前 → 実行するコマンドの列。知らない相手なら undefined を返す
+const ACTIONS = {
+  on: (target) => Object.hasOwn(UNITS, target) ? UNITS[target].on : undefined,
+  off: (target) => Object.hasOwn(UNITS, target) ? UNITS[target].off : undefined,
+};
+
+/** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。終了コードを返す。 */
+function execute([command, ...args], onLine) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on('line', onLine);
+    child.on('error', (error) => {
+      onLine(error.code === 'ENOENT' ? `${command} が入っていません` : error.message);
+      resolve(127);
+    });
+    child.on('close', (code) => resolve(code ?? 1));
+  });
+}
+
+export function createPanel({ key, port, run = execute }) {
+  const secret = Buffer.from(key);
+  const hosts = [`localhost:${port}`, `127.0.0.1:${port}`];
+  let job = null;
+
+  async function services() {
+    const found = {};
+    const label = (name) => `{{.Label "com.docker.compose.${name}"}}`;
+    const lines = [];
+    const code = await run(
+      ['docker', 'ps', '-a', '--format', [label('project'), label('service'), label('oneoff'), '{{.State}}', '{{.Status}}'].join('\t')],
+      (line) => lines.push(line),
+    );
+    if (code !== 0) return { docker: false, services: found, reason: lines.at(-1) ?? '' };
+    for (const line of lines) {
+      const [project, service, oneoff, state, status] = line.split('\t');
+      if (PROJECTS.includes(project) && oneoff !== 'True') found[`${project}/${service}`] = { state, status };
+    }
+    return { docker: true, services: found };
+  }
+
+  function start(action, target) {
+    const steps = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target) : undefined;
+    if (!steps) return [404, { error: 'そのスイッチはありません' }];
+    if (job?.running) return [409, { error: `${job.name}の途中です。1 つずつお願いします` }];
+    const current = { id: (job?.id ?? 0) + 1, name: `${target}を${action === 'on' ? '起動' : '停止'}`, running: true, ok: null, lines: [] };
+    job = current;
+    const onLine = (line) => {
+      // 色や進捗表示の制御文字は、記録紙に印刷できない
+      current.lines.push(line.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').slice(0, 500));
+      if (current.lines.length > KEEP_LINES) current.lines.shift();
+    };
+    (async () => {
+      let code = 0;
+      for (const step of steps) if ((code = await run(step, onLine)) !== 0) break;
+      current.ok = code === 0;
+      current.running = false;
+    })();
+    return [202, { id: current.id }];
+  }
+
+  const allowed = (request) => {
+    const given = Buffer.from(String(request.headers['x-slop-key'] ?? ''));
+    return given.length === secret.length && timingSafeEqual(given, secret);
+  };
+
+  return createServer(async (request, response) => {
+    const send = (status, type, body) => {
+      response.writeHead(status, {
+        'Content-Type': `${type}; charset=utf-8`,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy':
+          "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
+          "connect-src 'self' http://localhost:* https://raw.githubusercontent.com https://api.github.com",
+      });
+      response.end(body);
+    };
+    const json = (status, value) => send(status, 'application/json', JSON.stringify(value));
+
+    if (!hosts.includes(request.headers.host)) return json(421, { error: '宛先が違います' });
+    const { pathname } = new URL(request.url, 'http://localhost');
+
+    if (request.method === 'GET' && ['/', '/index.html', '/infra.html'].includes(pathname)) {
+      const file = `${ROOT}admin/${pathname === '/' ? 'index.html' : pathname.slice(1)}`;
+      if (!existsSync(file)) return send(404, 'text/plain', 'まだありません。bash admin/open.sh で作られます');
+      return send(200, 'text/html', readFileSync(file));
+    }
+    if (!pathname.startsWith('/api/')) return json(404, { error: '何もありません' });
+    if (!allowed(request)) return json(403, { error: '鍵が違います。端末に表示された URL を開いてください' });
+    if (request.method === 'GET' && pathname === '/api/state') return json(200, { ...(await services()), job });
+    if (request.method === 'POST' && pathname === '/api/run') {
+      let body = '';
+      for await (const chunk of request) if ((body += chunk).length > 4096) return json(413, { error: '長すぎます' });
+      let order;
+      try {
+        order = JSON.parse(body);
+      } catch {
+        return json(400, { error: 'JSON ではありません' });
+      }
+      return json(...start(String(order?.action), String(order?.target)));
+    }
+    return json(404, { error: '何もありません' });
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.SLOP_PANEL_PORT ?? 18888);
+  const key = randomBytes(24).toString('base64url');
+  createPanel({ key, port })
+    .on('error', (error) => {
+      console.error(error.code === 'EADDRINUSE' ? `ポート ${port} は使用中です。もう起動しているかもしれません` : error.message);
+      process.exit(1);
+    })
+    .listen(port, '127.0.0.1', () => {
+      console.log(`監視盤が本物につながりました。次の URL を開いてください。\n\n  http://localhost:${port}/#key=${key}\n`);
+      console.log('この URL を知っていると Docker を操作できます。人に教えないでください。止めるときは Ctrl+C です。');
+    });
+}
