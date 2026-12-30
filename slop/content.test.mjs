@@ -160,6 +160,7 @@ test('Kubernetes ではスクリプトごとに Job を分ける', () => {
 
 test('CI の図に、すべてのワークフローと Job が載っている', () => {
   const figure = read('docs/ci.svg');
+  assert.match(figure, /data-overlaps="0"/, 'docs/ci.svg の線が重なっている');
   for (const kind of ['太い実線', '細い実線', '破線', '一点鎖線', '先が ✕ の線', '先が ✓ の線', '実線の箱', '破線の箱', 'ひし形']) {
     assert.ok(figure.includes(`>${kind}: `), `docs/ci.svg の凡例に ${kind} の意味がない`);
   }

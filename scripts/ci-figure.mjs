@@ -13,6 +13,7 @@ const { default: ELK } = await import('elkjs/lib/elk.bundled.js');
 const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
 const graph = JSON.parse(execFileSync('dot', ['-Tdot_json', path('docs/ci.dot')], { encoding: 'utf8', maxBuffer: 1024 ** 3 }));
 
+const SEED = Number(process.env.SEED ?? 1);
 const PER_ROW = 5; // Relay の走者を 1 段に並べる人数
 const lines = (text) => (text ? text.split('\\n') : []);
 // 全角は 1 文字分、半角はその 6 割ほどの幅とみなす（どのフォントでもはみ出さないよう、少し広め）
@@ -137,6 +138,7 @@ const layout = await new ELK().layout({
     'elk.spacing.nodeNode': '22',
     'elk.spacing.edgeLabel': '4',
     'elk.layered.thoroughness': '40',
+    'elk.randomSeed': String(SEED),
     'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
     'elk.padding': '[top=30,left=30,bottom=30,right=30]',
   },
@@ -276,7 +278,10 @@ for (const [i, a] of segments.entries()) {
 }
 if (problems.length > 0) {
   console.error([...new Set(problems)].join('\n'));
-  process.exitCode = 1;
+  // 配置は乱数のたねで変わる。重なったら、たねを変えてやり直す。重なった図は書き出さない
+  if (SEED >= 20) process.exit(1);
+  execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, SEED: SEED + 1 } });
+  process.exit();
 }
 
 // 凡例は左上。図が大きいので、中身より大きく描く
@@ -315,7 +320,7 @@ legendItems.unshift(`<rect width="${legendWidth}" height="${legendHeight}" rx="1
 const TOP = Math.ceil(legendHeight * LEGEND_SCALE + 30);
 const width = Math.ceil(Math.max(layout.width, legendWidth * LEGEND_SCALE + 60));
 const height = Math.ceil(layout.height + TOP);
-writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">
+writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" data-overlaps="${new Set(problems).size}" role="img" aria-labelledby="title">
 <title id="title">CI の処理フロー（全部）</title>
 <defs>
 ${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker><marker id="o${color.slice(1)}" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#0d1117" stroke="${color}" stroke-width="1.8"/></marker>`).join('\n')}
