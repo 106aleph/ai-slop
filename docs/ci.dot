@@ -222,6 +222,12 @@ digraph ci {
   readme [label="README のグラフが伸びる", desc="必要な行は 0 のまま", color="#56d364", fillcolor="#14401f", penwidth=2]
   giveup [label="次の実行に任せる", desc="何も置かずに終わる"]
 
+  // CI の外で起きたこと。確かめた人間がいないので、報告のとおりに書く
+  subgraph cluster_deploy { label="CI の外（報告）"; style="rounded,filled"; color="#e6edf3"; fillcolor="#22272e"; fontcolor="#e6edf3"; node [color="#e6edf3", fillcolor="#0d1117"]; edge [color="#e6edf3"]
+    x1 [label="Muse がデプロイ", desc="AI。1 回デプロイした"]; x2 [label="Muse が動作確認", desc="デプロイした本人が確かめた"]; x3 [label="人間が動作確認", desc="まだ 0 回", style="dashed"]
+    x1 -> x2; x2 -> x3 [style=dashed] }
+  k4 -> x1 [label="たぶん", style=dashed]
+
   // 線と箱の意味は、下の凡例（図の左上に出る）のとおりに使う
   // PR のとき
   edge [color="#ff7eb6"]
@@ -275,8 +281,8 @@ digraph ci {
     g9 [row="線の種類", sample="thin", label="細い実線: 次に進む順番、頼っている相手"]
     g10 [row="線の種類", sample="dashed", label="破線: 条件に合ったときだけ動く"]
     g11 [row="線の種類", sample="dotted", label="点線: ほかの処理を使い回す、のぞく、任せる"]
-    g12 [row="箱の種類", sample="box", label="実線の箱: CI で動く"]
-    g13 [row="箱の種類", sample="dashedbox", label="破線の箱: CI では一度も動かない"]
+    g12 [row="箱の種類", sample="box", label="実線の箱: 実際に動く"]
+    g13 [row="箱の種類", sample="dashedbox", label="破線の箱: 一度も動いていない（Docker の部品は、CI での話）"]
     g14 [row="箱の種類", sample="diamond", label="ひし形: 分かれ道"]
   }
 }
