@@ -284,8 +284,10 @@ digraph ci {
   // CI の外で起きたこと。確かめた人間がいないので、報告のとおりに書く
   subgraph cluster_deploy { label="CI の外（報告）"; style="rounded,filled"; color="#e6edf3"; fillcolor="#22272e"; fontcolor="#e6edf3"; node [color="#e6edf3", fillcolor="#0d1117"]; edge [color="#e6edf3"]
     x1 [label="Muse がデプロイ", desc="AI。1 回デプロイした"]; x2 [label="Muse が動作確認", desc="デプロイした本人が確かめた"]; x3 [label="人間が動作確認", desc="まだ 0 回", style="dashed"]
-    x1 -> x2; x2 -> x3 [style=dashed] }
+    x4 [label="Claude Sonnet がデプロイ", desc="AI。使い捨ての VM で\nopen.sh を動かした"]; x5 [label="画面は開いた", desc="台帳の不具合も見つけた"]; x6 [label="Kubernetes は失敗", desc="特権コンテナを断られた", color="#ff6b61", fillcolor="#4a1a17"]
+    x1 -> x2; x4 -> x5; x4 -> x6 [color="#ff6b61"]; {x2 x5 x6} -> x3 [style=dashed] }
   k4 -> x1 [label="たぶん", style=dashed]
+  o7 -> x4 [label="同じ手順", style=dotted, constraint=false]
 
   // 線と箱の意味は、下の凡例（図の左上に出る）のとおりに使う
   // PR のとき
