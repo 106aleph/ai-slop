@@ -14,6 +14,11 @@ test('akeome.md は縦読みであけおめと読める', () => {
   assert.equal(vertical, 'あけおめ');
 });
 
+// Markdown のふつうの改行は、表示するとつながって 1 行になる。行末に \ を付けると改行のまま残る
+test('akeome.md は表示しても縦読みできる', () => {
+  for (const line of slop.split('\n').slice(2, 5)) assert.ok(line.endsWith('\\'), line);
+});
+
 test('akeome.md には付録がある', () => {
   assert.match(slop, /^## 付録/m);
 });
