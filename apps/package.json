@@ -4,12 +4,17 @@
   "type": "module",
   "scripts": {
     "build": "node web/build.ts",
-    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc",
     "test": "node --test \"{web,mcp,graphql,lsp,yosegaki}/**/*.test.ts\""
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/d3-hierarchy": "^3.1.7",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "assemblyscript": "^0.28.21",
     "svelte": "^5.64.0",
     "svelte-check": "^4.8.2",
@@ -18,6 +23,12 @@
     "vite-plugin-singlefile": "^2.3.4"
   },
   "dependencies": {
-    "minisearch": "^7.3.0"
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "d3-hierarchy": "^3.1.3",
+    "minisearch": "^7.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   }
 }

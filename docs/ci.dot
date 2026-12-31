@@ -177,7 +177,7 @@ digraph ci {
       t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="compose.yaml を全部起動", desc="一度も動いたことのなかった\n10 個も動かす"]; t8 [label="junk/compose.yaml を全部起動", desc="こちらは 14 個とも初めて"]; t9 [label="言い訳を使う", desc="在庫が 1 つ減り、入荷すると増えるか。\ncargo がないときも試す"]; t7 [label="ほかの画面を開け閉め", desc="8 つとも開き、\n8 つとも閉じるか"]; t5 [label="全部止める"]
       t1 -> t2 -> t3 -> t4 -> t6 -> t8 -> t9 -> t7 -> t5 }
     subgraph cluster_web { label="Web"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      b1 [label="npm ci", desc="apps/ の道具をそろえる"]; b2 [label="型を確かめる", desc="svelte-check と TypeScript"]; b3 [label="中身を試す", desc="本物の文書から探せるか、\n本物のスロップが引っかかるか"]; b4 [label="ページを作り直す", desc="Vite で 1 ファイルにまとめ、\n公開中のものと同じか比べる"]
+      b1 [label="npm ci", desc="apps/ の道具をそろえる"]; b2 [label="型を確かめる", desc="svelte-check と tsc"]; b3 [label="中身を試す", desc="本物の文書から探せるか、\n本物のスロップが引っかかるか、建物が重ならないか"]; b4 [label="ページを作り直す", desc="Vite で 1 ファイルにまとめ、\n公開中のものと同じか比べる"]
       b1 -> b2 -> b3 -> b4 }
     subgraph cluster_images { label="Images"; when="PR、毎週月曜 11:41"; color="#ffa657"; fillcolor="#402a14"
       m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
@@ -250,8 +250,8 @@ digraph ci {
       a0 -> {a1 a2 a3 a4 a5 a6 a8}; a8 -> a9 -> a10; a10 -> a8 [constraint=false] }
     subgraph cluster_pages { label="GitHub Pages"; color="#4fd1a5"; fillcolor="#123d31"
       w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。README から開く"]; w3 [label="admin.html", desc="監視盤の公開版。スイッチは偽物で、\nほかの画面は再現"]; w4 [label="reserve.html", desc="人間の動作確認を予約する。\n全日程、空きがある"]; w5 [label="search.html", desc="文書を全部から探す。開くたびに、
-GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロップ度を、\n貼り付けたその場で測る"]
-      w1 -> {w2 w3 w4 w5 w6} }
+GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロップ度を、\n貼り付けたその場で測る"]; w7 [label="city.html", desc="ファイルが 1 棟ずつ建物になる。\n大きいほど高い"]
+      w1 -> {w2 w3 w4 w5 w6 w7} }
   }
   subgraph cluster_auth { label="auth（守るものはない）"; style="rounded,filled"; color="#cdd65f"; fillcolor="#25280f"; fontcolor="#cdd65f"; node [color="#cdd65f", fillcolor="#0d1117"]; edge [color="#cdd65f"]
     h1 [label="login", desc="名前を聞いて、信じる。\n確認コードを同じ画面に出す"]; h2 [label="verify", desc="画面のコードを打ち直させる。\n本物の TOTP で確かめる"]
@@ -314,7 +314,7 @@ GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロッ
   //   y80 -> x3 [check="済み", label="2687-01-01", color="#ffffff"]
   // docs/reserve.html の一覧にも、同じ日付を足す。
   x3 [label="人間が動作確認", fontsize=40, color="#ffffff", fillcolor="#30363d", penwidth=2]
-  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 w3 w4 w5 w6 h7 y80 x2 x5 x6 x8 x9 x10 x11 x12 x13} -> x3 [check="まだ", color="#ffffff"]
+  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 w3 w4 w5 w6 w7 h7 y80 x2 x5 x6 x8 x9 x10 x11 x12 x13} -> x3 [check="まだ", color="#ffffff"]
   main -> x10 [label="そのまま", borrow=true, constraint=false]
   x11 -> pr [label="外から", borrow=true, constraint=false]
   y1 -> x1 [label="ここだけ持っていった", borrow=true]

@@ -115,6 +115,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 |---|---|---|
 | `web/search/` | リポジトリの文書を全部から探す。公開先は `docs/search.html` | Svelte、TypeScript、Vite、MiniSearch |
 | `web/check/` | 貼り付けた文章のスロップ度を測る。文章はどこにも送らない。公開先は `docs/check.html` | AssemblyScript、WebAssembly、Web Worker、Svelte |
+| `web/city/` | ファイルを 1 つずつ建物にした街を、回したり近づいたりして眺める。公開先は `docs/city.html` | React、Three.js（React Three Fiber）、D3 |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 

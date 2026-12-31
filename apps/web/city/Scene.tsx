@@ -1,0 +1,100 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, type ThreeEvent, useThree } from '@react-three/fiber';
+import { Html, OrbitControls } from '@react-three/drei';
+import { Color, type InstancedMesh, Object3D, Vector3 } from 'three';
+import { KINDS, SIZE, type Building, type City } from './plan.ts';
+
+interface Props { city: City; picked: Building | null; kind: number | null; onPick(building: Building | null): void }
+
+function Buildings({ city: { buildings }, picked, kind, onPick }: Props) {
+  const mesh = useRef<InstancedMesh>(null);
+  const [hovered, setHovered] = useState(-1);
+  const invalidate = useThree((state) => state.invalidate);
+
+  useLayoutEffect(() => {
+    const box = new Object3D();
+    buildings.forEach(({ x, z, width, depth, height }, i) => {
+      box.position.set(x, height / 2 + 0.3, z);
+      box.scale.set(width, height, depth);
+      box.updateMatrix();
+      mesh.current!.setMatrixAt(i, box.matrix);
+    });
+    mesh.current!.instanceMatrix.needsUpdate = true;
+    mesh.current!.computeBoundingSphere();
+    invalidate();
+  }, [buildings, invalidate]);
+
+  useLayoutEffect(() => {
+    const faded = new Color('#9fb3bd');
+    buildings.forEach((building, i) => {
+      const color = new Color(KINDS[building.kind]!.color);
+      if (kind !== null && kind !== building.kind) color.lerp(faded, 0.88);
+      if (building.path === picked?.path) color.set('#111111');
+      else if (i === hovered) color.lerp(new Color('#ffffff'), 0.45);
+      mesh.current!.setColorAt(i, color);
+    });
+    mesh.current!.instanceColor!.needsUpdate = true;
+    invalidate();
+  }, [buildings, picked, kind, hovered, invalidate]);
+
+  const at = (event: ThreeEvent<PointerEvent | MouseEvent>) => { event.stopPropagation(); return event.instanceId ?? -1; };
+  return (
+    <instancedMesh
+      ref={mesh} args={[undefined, undefined, buildings.length]} castShadow receiveShadow
+      onPointerMove={(event) => { setHovered(at(event)); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { setHovered(-1); document.body.style.cursor = ''; }}
+      // 回している途中で指を離しただけなら、選ばない
+      onClick={(event) => { const i = at(event); if (event.delta <= 4) onPick(buildings[i] ?? null); }}
+    >
+      <boxGeometry />
+      <meshStandardMaterial roughness={0.85} />
+    </instancedMesh>
+  );
+}
+
+/** はじめは街の全体が入る距離から見る。建物を選んだら、向きと距離はそのままで、そこを中心にする。 */
+function Gaze({ picked }: { picked: Building | null }) {
+  const { camera, controls, invalidate, size } = useThree();
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    if (placed.current || !size.width) return;
+    placed.current = true;
+    camera.position.set(0.52, 0.62, 0.78).normalize().multiplyScalar(Math.min(330, 186 * Math.max(1, 1.25 / (size.width / size.height))));
+    camera.lookAt(0, 0, 0);
+    invalidate();
+  }, [camera, size, invalidate]);
+  useLayoutEffect(() => {
+    if (!picked || !controls) return;
+    const orbit = controls as unknown as { target: Vector3; update(): void };
+    const move = new Vector3(picked.x, picked.height / 2, picked.z).sub(orbit.target);
+    orbit.target.add(move);
+    camera.position.add(move);
+    orbit.update();
+    invalidate();
+  }, [picked, controls, camera, invalidate]);
+  return null;
+}
+
+export function Scene(props: Props) {
+  const { blocks } = props.city;
+  const streets = useMemo(() => blocks.filter(({ level }) => level === 1), [blocks]);
+  const { picked } = props;
+  return (
+    <Canvas shadows="percentage" frameloop="demand" dpr={[1, 2]} camera={{ fov: 38, near: 1, far: 900 }} onPointerMissed={() => props.onPick(null)}>
+      <color attach="background" args={['#a9c4d0']} />
+      <hemisphereLight args={['#ffffff', '#7b8f99', 1.5]} />
+      <directionalLight position={[60, 90, 25]} intensity={2.4} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-far={260} shadow-normalBias={0.12} />
+      <mesh position={[0, -0.6, 0]} receiveShadow><boxGeometry args={[SIZE + 8, 1, SIZE + 8]} /><meshStandardMaterial color="#5f7680" /></mesh>
+      {blocks.map(({ name, x, z, width, depth, level }) => (
+        <mesh key={name} position={[x, 0.02 + level * 0.06, z]} receiveShadow><boxGeometry args={[width, 0.2, depth]} /><meshStandardMaterial color={level % 2 ? '#d8dedf' : '#bcc7ca'} /></mesh>
+      ))}
+      <Buildings {...props} />
+      {streets.map(({ name, x, z, width, depth }) => width * depth > 60 && (
+        <Html key={name} position={[x, 1, z + depth / 2]} center className="label" zIndexRange={[5, 0]}>{name}</Html>
+      ))}
+      {picked && <Html position={[picked.x, picked.height + 2.5, picked.z]} center className="label picked" zIndexRange={[20, 10]}>{picked.path.split('/').at(-1)}</Html>}
+      <OrbitControls makeDefault enableDamping={false} maxPolarAngle={Math.PI / 2.15} minDistance={18} maxDistance={360} />
+      <Gaze picked={picked} />
+    </Canvas>
+  );
+}
