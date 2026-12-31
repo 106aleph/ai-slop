@@ -327,6 +327,19 @@ test('deploy.md の変更履歴は、版も日付も順番どおり', () => {
   }
 });
 
+test('kouki.sh は、数えても足しても同じ皇紀になる', () => {
+  const kouki = (...args) => execFileSync('bash', ['junk/kouki.sh', ...args], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' });
+  for (const [seireki, expected] of [['1', 661], ['1940', 2600], ['2027', 2687]]) {
+    assert.ok(kouki(seireki).includes(`西暦 ${seireki} 年は、皇紀 ${expected} 年です。`), seireki);
+  }
+  for (const [seireki, leap] of [['1900', false], ['2000', true], ['2027', false], ['2028', true], ['2100', false]]) {
+    assert.equal(/で割り切れるので、うるう年です/.test(kouki(seireki)), leap, seireki);
+  }
+  const [, seireki, now] = kouki().match(/西暦 (\d+) 年は、皇紀 (\d+) 年です。/);
+  assert.equal(Number(now), Number(seireki) + 660);
+  for (const wrong of ['0', '-660', '令和', '100000']) assert.throws(() => kouki(wrong), wrong);
+});
+
 test('必要なワークフローが存在する', () => {
   const expected = ['ci.yml', 'codeql.yml', 'compose.yml', 'lint.yml', 'policy.yml', 'report.yml'];
   for (const name of expected) {

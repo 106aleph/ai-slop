@@ -14,6 +14,7 @@
 | `iikanji/` | PostgreSQL | 「いい感じ」を 1 つだけ管理 | 不要（いい感じではある） |
 | `slop.rs` | Rust | 所有権を確認しながらスロップを出力 | 不要 |
 | `slop.sh` | shell | スロップを指定回数出力 | 不要 |
+| `kouki.sh` | shell | 皇紀何年かを、1 年ずつ数える | 不要（660 を足せばよい） |
 | `slop.awk` | awk | 文書の「それっぽさ」を計測 | 不要 |
 | `slop.sql` | SQL | 正規化しすぎて中身を失う | 不要 |
 | `slop.bf` | Brainfuck | 読む気をなくさせる | 不要 |
@@ -40,6 +41,7 @@ python3 junk/slop.py
 cargo run --manifest-path junk/excuses/Cargo.toml -- use
 rustc --edition 2021 junk/slop.rs -o /tmp/slop && /tmp/slop
 bash junk/slop.sh
+bash junk/kouki.sh        # 今年。bash junk/kouki.sh 1940 のように指定もできる
 awk -f junk/slop.awk slop/*.md
 sqlite3 < junk/slop.sql
 node junk/bf.mjs junk/slop.bf
@@ -93,6 +95,14 @@ docker compose exec slop-db psql -U slop -c "SELECT * FROM いい感じの歴史
 ```
 
 いい感じのものは同時に 1 つしか存在できません。15 分で切れます。
+
+## 皇紀について
+
+皇紀は、神武天皇が即位したとされる年を 1 年目とする数え方です。西暦に 660 を足すと求められます。
+始まりの年は日本書紀の記述から決めたもので、史実だと確かめられたわけではありません。
+
+普段はほとんど使いませんが、日本のうるう年は、今も皇紀で決めることになっています（明治 31 年勅令第 90 号）。
+答えは西暦で決めた場合と同じです。
 
 ## よくある質問
 
