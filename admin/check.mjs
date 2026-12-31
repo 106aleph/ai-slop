@@ -41,8 +41,10 @@ export async function order(action, target) {
   for (;;) {
     const { job } = await ask('/api/state');
     if (!job.running) {
-      if (!job.ok) console.error(job.lines.join('\n'));
-      check(job.ok && !job.note, `${job.name}: 成功${job.note}`);
+      if (!job.ok || job.note) console.error(job.lines.join('\n'));
+      // 一部だけの成功も、ここでは失敗として扱う。CI では全部動くはずなので
+      const result = !job.ok ? '失敗' : job.note ? `一部だけ成功（${job.note}）` : '成功';
+      check(result === '成功', `${job.name}: ${result}`);
       return job;
     }
     await sleep(1000);
