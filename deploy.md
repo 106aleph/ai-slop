@@ -21,6 +21,7 @@
 | 管理画面（触れる形） | `main` に入れる。<https://106aleph.github.io/ai-slop/admin.html> に出る | [docs/ADMIN_PANEL_DEPLOY.md](docs/ADMIN_PANEL_DEPLOY.md) |
 | 人間の動作確認の予約 | `main` に入れる。<https://106aleph.github.io/ai-slop/reserve.html> に出る | [docs/reserve.html](docs/reserve.html) |
 | 文書の検索 | `main` に入れる。<https://106aleph.github.io/ai-slop/search.html> に出る | [apps/web/search](apps/web/search) |
+| スロップ診断 | `main` に入れる。<https://106aleph.github.io/ai-slop/check.html> に出る | [apps/web/check](apps/web/check) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。

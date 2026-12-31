@@ -10,6 +10,7 @@
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",
+    "assemblyscript": "^0.28.21",
     "svelte": "^5.64.0",
     "svelte-check": "^4.8.2",
     "typescript": "^5.9.3",
