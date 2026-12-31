@@ -16,7 +16,7 @@
 | API | `main` に push する | 5 章 |
 | コンテナ（ghcr.io） | リリースを公開する | 6 章 |
 | Kubernetes | `bash k8s/run.sh` | 7 章 |
-| 手元に建つもの全部 | `tofu -chdir=infra apply` | 8 章 |
+| PostgreSQL、Kubernetes、MicroVM | `tofu -chdir=infra apply` | 8 章 |
 | 画面だけ全部 | `bash admin/open.sh` | [auth/](auth/README.md) |
 | 管理画面（触れる形） | `main` に入れる。<https://106aleph.github.io/ai-slop/admin.html> に出る | [docs/ADMIN_PANEL_DEPLOY.md](docs/ADMIN_PANEL_DEPLOY.md) |
 | 人間の動作確認の予約 | `main` に入れる。<https://106aleph.github.io/ai-slop/reserve.html> に出る | [docs/reserve.html](docs/reserve.html) |
@@ -141,9 +141,9 @@ docker compose -f k8s/compose.yaml exec cluster kubectl logs -n slop job/slop-go
 
 ブラウザで見る場合は、起動したあとに `http://localhost:14466` を開いてください。ログインはいりませんが、見ることしかできません。
 
-## 8. デプロイ手順（OpenTofu で全部まとめて）
+## 8. デプロイ手順（OpenTofu で 3 つまとめて）
 
-手元に建つものは、`infra/` の構成で一度に建てられます。
+次の 3 つは、`infra/` の構成で一度に建てられます。
 
 | 名前 | 建つもの | 必要なもの |
 |---|---|---|
@@ -175,6 +175,7 @@ tofu -chdir=infra apply -var 'components={microvm=false}'
 `infra/terraform.tfstate` は消さないでください。何を建てたのか、誰にも分からなくなります。
 
 API と ghcr.io のコンテナは対象外です。5 章と 6 章の手順でデプロイしてください。
+画面と台帳も対象外です。`bash admin/open.sh` で開いてください。
 
 ## 9. デプロイ手順（Docker を使う場合）
 
