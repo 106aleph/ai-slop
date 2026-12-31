@@ -223,6 +223,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/search.html`: 文書の検索（`apps/web/search/` から作る）
 - `docs/check.html`: スロップ診断（`apps/web/check/` から作る）
 - `docs/city.html`: スロップの街（`apps/web/city/` から作る）
+- `docs/index.html`: 入口（`apps/web/index/` から作る）
 
 ## 7. API 設計
 
