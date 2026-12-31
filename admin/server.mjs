@@ -97,10 +97,23 @@ const ACTIONS = {
   'excuse-list': excuses('言い訳を確認', 'list'),
 };
 
-/** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。input があれば標準入力に流す。終了コードを返す。 */
-function execute([command, ...args], onLine, input) {
+/** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。input があれば標準入力に流す。signal で途中で止める。終了コードを返す。 */
+export function execute([command, ...args], onLine, input, signal) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+    // bash の先で動いているものまで止められるように、1 つの組にして動かす
+    const child = spawn(command, args, { cwd: ROOT, stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'], detached: true });
+    const kill = (how) => {
+      try {
+        process.kill(-child.pid, how);
+      } catch { /* もう終わっている */ }
+    };
+    let force;
+    const stop = () => {
+      kill('SIGTERM');
+      force = setTimeout(kill, 10_000, 'SIGKILL');
+    };
+    if (signal?.aborted) stop();
+    else signal?.addEventListener('abort', stop, { once: true });
     // 読む前に相手が終わっても、結果は終了コードで分かる
     child.stdin?.on('error', () => {}).end(input);
     for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on('line', onLine);
@@ -108,7 +121,11 @@ function execute([command, ...args], onLine, input) {
       onLine(error.code === 'ENOENT' ? `${command} が入っていません` : error.message);
       resolve(127);
     });
-    child.on('close', (code) => resolve(code ?? 1));
+    child.on('close', (code) => {
+      clearTimeout(force);
+      signal?.removeEventListener('abort', stop);
+      resolve(code ?? 1);
+    });
   });
 }
 
@@ -118,6 +135,7 @@ export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
   const secret = Buffer.from(key);
   const hosts = [`localhost:${port}`, `127.0.0.1:${port}`];
   let job = null;
+  let stopper = null;
 
   async function services() {
     const found = {};
@@ -146,8 +164,9 @@ export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
     const plan = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target, { cargo }) : undefined;
     if (!plan) return [404, { error: 'そのスイッチはありません' }];
     if (job?.running) return [409, { error: `${job.name}の途中です。1 つずつお願いします` }];
-    const current = { id: (job?.id ?? 0) + 1, action, name: plan.name, running: true, ok: null, note: '', lines: [] };
+    const current = { id: (job?.id ?? 0) + 1, action, name: plan.name, running: true, ok: null, stopped: false, note: '', lines: [] };
     job = current;
+    const { signal } = (stopper = new AbortController());
     const onLine = (line) => {
       // 色や進捗表示の制御文字は、記録紙に印刷できない
       current.lines.push(line.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').slice(0, 500));
@@ -156,14 +175,26 @@ export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
     (async () => {
       let code = 0;
       // 準備の出力は、うまくいったら消す。結果だけを残すため
-      for (const step of plan.prepare ?? []) if ((code = await run(step, onLine)) !== 0) break;
-      if (code === 0) current.lines = [];
-      for (const step of code === 0 ? plan.steps : []) if ((code = await run(step, onLine, step === plan.steps.at(-1) ? plan.input : undefined)) !== 0) break;
-      current.note = plan.partial?.[code] ?? '';
-      current.ok = code === 0 || current.note !== '';
+      for (const step of plan.prepare ?? []) if ((code = await run(step, onLine, undefined, signal)) !== 0 || signal.aborted) break;
+      const ready = code === 0 && !signal.aborted;
+      if (ready) current.lines = [];
+      for (const step of ready ? plan.steps : []) {
+        code = await run(step, onLine, step === plan.steps.at(-1) ? plan.input : undefined, signal);
+        if (code !== 0 || signal.aborted) break;
+      }
+      current.stopped = signal.aborted;
+      current.note = current.stopped ? '' : plan.partial?.[code] ?? '';
+      current.ok = !current.stopped && (code === 0 || current.note !== '');
       current.running = false;
     })();
     return [202, { id: current.id }];
+  }
+
+  /** 動いている作業を止める。止まるまで少しかかることがある。 */
+  function stop() {
+    if (!job?.running) return [409, { error: '動いている作業はありません' }];
+    stopper.abort();
+    return [202, { id: job.id }];
   }
 
   const allowed = (request) => {
@@ -171,7 +202,7 @@ export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
     return given.length === secret.length && timingSafeEqual(given, secret);
   };
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     const send = (status, type, body) => {
       response.writeHead(status, {
         'Content-Type': `${type}; charset=utf-8`,
@@ -201,6 +232,7 @@ export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
       return json(200, { ...(await services()), parts, job });
     }
     if (request.method === 'GET' && pathname === '/api/iikanji') return json(200, { good: await good() });
+    if (request.method === 'POST' && pathname === '/api/stop') return json(...stop());
     if (request.method === 'POST' && pathname === '/api/run') {
       let body = '';
       for await (const chunk of request) if ((body += chunk).length > 4096) return json(413, { error: '長すぎます' });
@@ -214,12 +246,21 @@ export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
     }
     return json(404, { error: '何もありません' });
   });
+  return Object.assign(server, { stop });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.SLOP_PANEL_PORT ?? 18888);
   const key = randomBytes(24).toString('base64url');
-  createPanel({ key, port })
+  const panel = createPanel({ key, port });
+  // Ctrl+C のときは、頼まれていた作業も一緒に止める
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      panel.stop();
+      process.exit(0);
+    });
+  }
+  panel
     .on('error', (error) => {
       console.error(error.code === 'EADDRINUSE' ? `ポート ${port} は使用中です。もう起動しているかもしれません` : error.message);
       process.exit(1);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { PARTS, UNITS, createPanel } from '../admin/server.mjs';
+import { PARTS, UNITS, createPanel, execute } from '../admin/server.mjs';
 
 const KEY = 'test-key';
 
@@ -134,6 +134,34 @@ test('cargo がなければ、言い訳は Docker の中でビルドして使う
     }, { cargo: false });
     assert.deepEqual(asked, built ? ['docker build .', 'docker run use', 'docker run list'] : ['docker build .']);
   }
+});
+
+test('頼んだ作業を途中で止めると、続きは動かさず、次を頼める', async () => {
+  const asked = [];
+  const run = (step, onLine, input, signal) => {
+    if (step[1] === 'ps') return Promise.resolve(0);
+    asked.push(step.at(-1));
+    // 止められたのに、成功したと言って終わるコマンドもある
+    return new Promise((resolve) => signal.addEventListener('abort', () => resolve(0)));
+  };
+  await withPanel(run, async (call) => {
+    const state = async () => JSON.parse((await call('GET', '/api/state')).text).job;
+    assert.equal((await call('POST', '/api/stop')).status, 409);
+    await call('POST', '/api/run', { data: { action: 'excuse-use', target: '全部' } });
+    assert.equal((await call('POST', '/api/stop', { headers: { 'x-slop-key': '' } })).status, 403);
+    assert.equal((await state()).running, true);
+    assert.equal((await call('POST', '/api/stop')).status, 202);
+    const job = await state();
+    assert.deepEqual([job.running, job.ok, job.stopped], [false, false, true]);
+    assert.deepEqual(asked, ['use']);
+    assert.equal((await call('POST', '/api/run', { data: { action: 'on', target: 'PostgreSQL' } })).status, 202);
+  });
+});
+
+test('止めると、bash の先で動いているものまで止まる', { timeout: 20_000 }, async () => {
+  const stopper = new AbortController();
+  // sleep が残っていると出力が開いたままになり、60 秒たつまで終わらない
+  assert.notEqual(await execute(['bash', '-c', 'echo はじめ; sleep 60 & wait'], () => stopper.abort(), undefined, stopper.signal), 0);
 });
 
 test('監視盤は配るが、ほかのファイルは配らない', async () => {
