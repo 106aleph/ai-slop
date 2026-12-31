@@ -25,20 +25,21 @@ services:
     volumes:
       - cluster-data:/var/lib/rancher/k3s
       - kubeconfig:/kubeconfig
+      - viewer:/viewer
       - ..:/workspace:ro
     healthcheck:
-      test: ["CMD", "kubectl", "wait", "--for=condition=Ready", "node/slop-node", "--timeout=1s"]
+      test: ["CMD-SHELL", "kubectl wait --for=condition=Ready node/slop-node --timeout=1s && sh /workspace/k8s/viewer.sh"]
       interval: 3s
-      timeout: 5s
+      timeout: 15s
       retries: 60
 
-  # Kubernetes の画面。ログインなしで何でもできるので、localhost 以外には公開しないこと
+  # Kubernetes の画面。ログインはいらないが、見ることしかできない。localhost 以外には公開しないこと
   headlamp:
     image: ghcr.io/headlamp-k8s/headlamp:v0.47.0
     network_mode: "service:cluster"
-    command: ["-kubeconfig", "/kubeconfig/config", "-port", "4466"]
+    command: ["-kubeconfig", "/viewer/config", "-port", "4466"]
     volumes:
-      - kubeconfig:/kubeconfig:ro
+      - viewer:/viewer:ro
     depends_on:
       cluster:
         condition: service_healthy
@@ -46,3 +47,4 @@ services:
 volumes:
   cluster-data:
   kubeconfig:
+  viewer:
