@@ -46,6 +46,7 @@ td { padding: 0; border: 1px solid #9fb0e0; }
 .day:disabled span { color: inherit; }
 .day[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .day[aria-pressed="true"] span { color: #fff; }
+.picked { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-height: 44px; margin-top: 8px; font-weight: 700; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choices label { position: relative; display: grid; align-content: center; min-height: 46px; padding: 4px 16px; border: 1px solid var(--ink); color: var(--pen); cursor: pointer; }
 .choices input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -111,6 +112,7 @@ footer { max-width: 1140px; margin: 28px auto 0; font-size: .92rem; }
           <thead><tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr></thead>
           <tbody id="days"></tbody>
         </table>
+        <p class="picked"><span id="picked" role="status"></span> <button id="back" class="turn" type="button" hidden>その月に戻る</button></p>
         <p class="hint">○ 空いています　◎ ご自身の予約があります</p>
       </div>
     </div>
@@ -263,6 +265,9 @@ function drawDays() {
     weeks.push(week);
   }
   $('days').replaceChildren(...weeks);
+  // 選んだ日は、ほかの月を見ている間も残る。見えないまま予約しないように、ここに書いておく
+  $('picked').textContent = chosen ? `選んだ日: ${spoken(chosen)}` : 'まだ選んでいません';
+  $('back').hidden = !chosen || chosen.startsWith(`${year}-${pad(month + 1)}-`);
 }
 function drawTimes() {
   for (const input of document.querySelectorAll('input[name="time"]')) {
@@ -360,6 +365,11 @@ for (const [value, text] of TIMES) {
 $('done').textContent = `${[...places.values()].filter(({ done }) => done).length} / ${places.size}`;
 $('before').addEventListener('click', () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); drawDays(); });
 $('after').addEventListener('click', () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); drawDays(); });
+$('back').addEventListener('click', () => {
+  shown = new Date(at(chosen, '12:00').getFullYear(), at(chosen, '12:00').getMonth(), 1);
+  drawDays();
+  $('days').querySelector('[aria-pressed="true"]').focus();
+});
 $('form').addEventListener('input', drawCopy);
 
 $('form').addEventListener('submit', (event) => {
