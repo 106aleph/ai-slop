@@ -3,9 +3,9 @@ name: Panel
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**, junk/iikanji/**, junk/excuses/**]
+    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**, junk/iikanji/**, junk/excuses/**, Dockerfile]
   pull_request:
-    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**, junk/iikanji/**, junk/excuses/**]
+    paths: [.github/workflows/panel.yml, admin/**, compose.yaml, junk/compose.yaml, k8s/compose.yaml, k8s/run.sh, microvm/**, grafana/**, ledger/**, junk/iikanji/**, junk/excuses/**, Dockerfile]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,17 @@ jobs:
 
       - name: 監視盤のスイッチが本当に効くか確認する
         run: node admin/check.mjs
+
+      # ここには cargo があるので、ないと動かないことに気づけなかった
+      - name: cargo がなくても、同じ在庫の言い訳を使えるか確認する
+        run: |
+          mkdir no-cargo
+          printf '#!/bin/sh\nexit 1\n' > no-cargo/cargo
+          chmod +x no-cargo/cargo
+          PATH="$PWD/no-cargo:$PATH" node admin/check.mjs excuses
+          # Docker の中で使ったあとも、手元の cargo で続きから使えるか
+          cargo run --quiet --manifest-path junk/excuses/Cargo.toml -- use
+          test "$(stat -c %u junk/excuses.db)" = "$(id -u)"
 
       - if: always()
         run: |
