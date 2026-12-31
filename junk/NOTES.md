@@ -21,7 +21,7 @@
 | `bf.mjs` | Node.js | `slop.bf` を動かすためだけのインタプリタ | 不要の付き添い |
 | `Makefile` | make | 何も作らない | とても不要 |
 | `Dockerfile` | Docker | `slop.sh` を Alpine コンテナで実行 | 不要 |
-| `compose.yaml` | Docker Compose | 上記スクリプトをコンテナで実行 | 不要 |
+| `compose.yaml` | Docker Compose | スクリプト 4 つと、賑やかし 10 個をコンテナで実行 | 不要 |
 
 必要性の欄はすべて「不要」です。これは意図的なものです。
 
