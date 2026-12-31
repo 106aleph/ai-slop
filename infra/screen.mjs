@@ -53,7 +53,7 @@ th { width: 9em; font-weight: 400; }
 <body>
 <main>
 <h1 class="plate">OpenTofu の状態</h1>
-<p>${escape(new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }))} 時点。この画面からは何も操作できません。</p>
+<p>${escape(new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }).replace(/^\d+/, (year) => `皇紀 ${Number(year) + 660}`))} 時点。この画面からは何も操作できません。</p>
 ${cards || '<p>何も建っていません。リポジトリとしては健全な状態です。</p>'}
 ${outputs.length ? `<section><h2 class="plate">出力</h2><table>${outputs.map(([name, { value }]) => row(name, value)).join('')}</table></section>` : ''}
 </main>

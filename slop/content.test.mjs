@@ -340,6 +340,15 @@ test('kouki.sh は、数えても足しても同じ皇紀になる', () => {
   for (const wrong of ['0', '-660', '令和', '100000']) assert.throws(() => kouki(wrong), wrong);
 });
 
+test('文書の日付は、皇紀でそろっている', () => {
+  const docs = readdirSync(ROOT, { recursive: true }).filter((file) => file.endsWith('.md') && !/(^|\/)(node_modules|target|\.terraform)\//.test(file));
+  assert.ok(docs.includes('deploy.md'));
+  for (const file of docs) {
+    const found = readFileSync(join(ROOT, file), 'utf8').match(/(?<!\d)(?:19|2[0-2])\d\d(?:-\d\d-\d\d| ?年)/g);
+    assert.equal(found, null, `${file} に西暦が残っています: ${found?.slice(0, 3)}`);
+  }
+});
+
 test('必要なワークフローが存在する', () => {
   const expected = ['ci.yml', 'codeql.yml', 'compose.yml', 'lint.yml', 'policy.yml', 'report.yml'];
   for (const name of expected) {
