@@ -9,7 +9,6 @@ services:
     # Kubernetes をコンテナに入れるには特権が必要です。スロップには過ぎた権限です。
     privileged: true
     hostname: slop-node
-    entrypoint: [sh, /workspace/k8s/start.sh]
     command:
       - server
       - --disable=traefik,servicelb,metrics-server,local-storage,coredns
@@ -29,9 +28,9 @@ services:
       - viewer:/viewer
       - ..:/workspace:ro
     healthcheck:
-      test: ["CMD-SHELL", "test -s /viewer/config && kubectl wait --for=condition=Ready node/slop-node --timeout=1s"]
+      test: ["CMD-SHELL", "kubectl wait --for=condition=Ready node/slop-node --timeout=1s && sh /workspace/k8s/viewer.sh"]
       interval: 3s
-      timeout: 5s
+      timeout: 15s
       retries: 60
 
   # Kubernetes の画面。ログインはいらないが、見ることしかできない。localhost 以外には公開しないこと
