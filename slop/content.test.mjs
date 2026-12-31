@@ -303,6 +303,15 @@ test('予約フォームで選べる場所は、CI の図で人間の確認を�
   for (const [, script] of page.matchAll(/<script>([^]*?)<\/script>/gi)) assert.doesNotThrow(() => new Script(script));
 });
 
+test('deploy.md の変更履歴は、版も日付も順番どおり', () => {
+  const rows = [...read('deploy.md').matchAll(/^\| (\d+)\.(\d+) \| (\d{4}-\d\d-\d\d) \|/gm)].map(([, major, minor, date]) => ({ version: major * 1000 + Number(minor), date }));
+  assert.ok(rows.length > 1);
+  for (let i = 1; i < rows.length; i += 1) {
+    assert.ok(rows[i].version > rows[i - 1].version, `${i + 1} 行目の版が、前の版より新しい`);
+    assert.ok(rows[i].date >= rows[i - 1].date, `${i + 1} 行目の日付が、前の行より前に戻っていない`);
+  }
+});
+
 test('必要なワークフローが存在する', () => {
   const expected = ['ci.yml', 'codeql.yml', 'compose.yml', 'lint.yml', 'policy.yml', 'report.yml'];
   for (const name of expected) {

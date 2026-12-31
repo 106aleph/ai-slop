@@ -18,6 +18,7 @@
 ### Fixed
 
 - Kubernetes が建たないと、`admin/open.sh` がほかの画面の URL を出さずに終わる問題（#250）
+- `deploy.md` の変更履歴に、8.0 が 2 つある問題（#258）。DeepSeek V4.1 Flash がレビューで見つけました
 
 ## [1.0.2] - 2026-12-31
 
