@@ -22,9 +22,12 @@ node auth/cli.mjs logout
 ## 認証したあと、何が見えるのか
 
 管理画面が見えます。`admin/index.html` をブラウザで開いてください。サーバーは要りません。
-スイッチはどこにもつながっていないので、安心して操作できます。
+スイッチはどこにもつながっていないので、安心して操作できます。インストールもしたくない場合は、[公開版](https://106aleph.github.io/ai-slop/admin.html)があります。
 
-本物の画面も開けます。Kubernetes、OpenTofu、Grafana など、9 つあります。
+本当に動かしたい場合は `node admin/server.mjs` を動かして、表示された URL を開いてください。
+こちらのスイッチは本物で、Docker を動かします。URL は人に教えないでください。
+
+本物の画面も開けます。Kubernetes、OpenTofu、Grafana など、9 つあります。監視盤からでも開けます。
 
 ```sh
 bash admin/open.sh

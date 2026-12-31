@@ -9,10 +9,12 @@ tofu -chdir=infra apply     # 全部建てる
 tofu -chdir=infra destroy   # 全部消す（いい感じの歴史だけは残る）
 ```
 
-必要なのは Docker と、MicroVM 用の `/dev/kvm` です。KVM がない場合は外せます。
+必要なのは Docker と、MicroVM 用の `/dev/kvm` です。Kubernetes は、特権コンテナと cgroup を使えない環境では建ちません。
+ないものは外せます。
 
 ```sh
 tofu -chdir=infra apply -var 'components={microvm=false}'
+tofu -chdir=infra apply -var 'components={microvm=false,cluster=false}'
 ```
 
 ## 管理しているもの

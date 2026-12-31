@@ -82,6 +82,19 @@ test('フォルダと junk/ のファイルは文書に載っている', () => {
     if (['NOTES.md', '.gitignore', 'excuses.db'].includes(name)) continue;
     assert.ok(notes.includes(`\`${name}`), `junk/NOTES.md に ${name} がない`);
   }
+  for (const name of readdirSync(join(ROOT, 'scripts')).filter((name) => !name.endsWith('.test.mjs'))) {
+    assert.ok(guide.includes(`\`${name}\``), `AGENTS.md に ${name} がない`);
+    assert.ok(design.includes(`\`${name}\``), `docs/ARCHITECTURE.md に ${name} がない`);
+  }
+  for (const name of readdirSync(join(ROOT, 'docs')).filter((name) => name.endsWith('.html'))) {
+    assert.ok(guide.includes(`\`${name}\``), `AGENTS.md に公開ページの ${name} がない`);
+    assert.ok(read('docs/DETAILED_DESIGN.md').includes(`\`docs/${name}\``), `docs/DETAILED_DESIGN.md に公開ページの ${name} がない`);
+  }
+  const workflows = design.slice(design.indexOf('| ワークフロー |'), design.indexOf('## 5.'));
+  for (const file of readdirSync(join(ROOT, '.github', 'workflows'))) {
+    const [, name] = read(join('.github', 'workflows', file)).match(/^name: (.+)$/m);
+    assert.match(workflows, new RegExp(`^\\| (.+ / )?${name}( / .+)? \\|`, 'm'), `docs/ARCHITECTURE.md に ${name} がない`);
+  }
 });
 
 test('README は薄いまま', () => {
