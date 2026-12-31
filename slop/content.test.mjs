@@ -25,6 +25,7 @@ const EXPECTED_SLOP_FILES = [
   'copilot-agent.md',
   'copilot.md',
   'cursor-agent.md',
+  'cyrillic-communism.md',
   'devin.md',
   'factory-droid.md',
   'gemini-autocomplete.md',
@@ -56,7 +57,7 @@ test('slop/ のファイル一覧が期待どおり', () => {
 
 test('すべての slop ファイルは見出しから始まり付録を持つ', () => {
   const markdownFiles = EXPECTED_SLOP_FILES.filter((name) => name.endsWith('.md'));
-  assert.equal(markdownFiles.length, 24);
+  assert.equal(markdownFiles.length, 25);
 
   for (const name of markdownFiles) {
     const text = read(join('slop', name));
