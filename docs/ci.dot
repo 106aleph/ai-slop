@@ -44,7 +44,7 @@ digraph ci {
     subgraph cluster_docker {
       label="Docker コンテナ"; color="#39c5cf"; fillcolor="#123543"
       k3s [label="cluster", desc="k3s。Kubernetes の司令塔と作業員を\n1 つのコンテナで兼ねる"]
-      headlamp [label="headlamp", desc="cluster と同じネットワークに入り、\nKubernetes の中を画面に出す"]
+      headlamp [label="headlamp", desc="Kubernetes の中を画面に出す。\n見るだけの鍵しか渡していない"]
       subgraph cluster_k8s {
         label="Kubernetes（k3s）"; color="#39c5cf"; fillcolor="#123543"
         apply [label="kubectl apply", desc="名前空間 slop と Job 12 個を作る"]

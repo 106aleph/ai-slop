@@ -9,6 +9,7 @@ services:
     # Kubernetes をコンテナに入れるには特権が必要です。スロップには過ぎた権限です。
     privileged: true
     hostname: slop-node
+    entrypoint: [sh, /workspace/k8s/start.sh]
     command:
       - server
       - --disable=traefik,servicelb,metrics-server,local-storage,coredns
@@ -25,20 +26,21 @@ services:
     volumes:
       - cluster-data:/var/lib/rancher/k3s
       - kubeconfig:/kubeconfig
+      - viewer:/viewer
       - ..:/workspace:ro
     healthcheck:
-      test: ["CMD", "kubectl", "wait", "--for=condition=Ready", "node/slop-node", "--timeout=1s"]
+      test: ["CMD-SHELL", "test -s /viewer/config && kubectl wait --for=condition=Ready node/slop-node --timeout=1s"]
       interval: 3s
       timeout: 5s
       retries: 60
 
-  # Kubernetes の画面。ログインなしで何でもできるので、localhost 以外には公開しないこと
+  # Kubernetes の画面。ログインはいらないが、見ることしかできない。localhost 以外には公開しないこと
   headlamp:
     image: ghcr.io/headlamp-k8s/headlamp:v0.47.0
     network_mode: "service:cluster"
-    command: ["-kubeconfig", "/kubeconfig/config", "-port", "4466"]
+    command: ["-kubeconfig", "/viewer/config", "-port", "4466"]
     volumes:
-      - kubeconfig:/kubeconfig:ro
+      - viewer:/viewer:ro
     depends_on:
       cluster:
         condition: service_healthy
@@ -46,3 +48,4 @@ services:
 volumes:
   cluster-data:
   kubeconfig:
+  viewer:

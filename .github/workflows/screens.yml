@@ -3,9 +3,9 @@ name: Screens
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/screens.yml, admin/**, grafana/**, ledger/**, bulk/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
+    paths: [.github/workflows/screens.yml, admin/**, grafana/**, ledger/**, bulk/**, k8s/**, compose.yaml]
   pull_request:
-    paths: [.github/workflows/screens.yml, admin/**, grafana/**, ledger/**, bulk/**, k8s/compose.yaml, k8s/run.sh, compose.yaml]
+    paths: [.github/workflows/screens.yml, admin/**, grafana/**, ledger/**, bulk/**, k8s/**, compose.yaml]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,23 @@ jobs:
         run: |
           curl -fsS http://localhost:14466/clusters/default/apis/batch/v1/namespaces/slop/jobs > jobs.json
           test "$(jq '.items | length' jobs.json)" = 12
+
+      - name: Kubernetes の画面から、見る以外のことをできないか確認する
+        run: |
+          api=http://localhost:14466/clusters/default
+          # 見るほうは、クラスター全体のものも見える
+          for path in api/v1/nodes api/v1/namespaces api/v1/pods; do
+            curl -fsS -o /dev/null "$api/$path"
+            echo "見えます: $path"
+          done
+          refused() {
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "$@")
+            echo "$code: ${*: -1}"
+            test "$code" = 403
+          }
+          refused "$api/api/v1/secrets"
+          refused -X DELETE "$api/apis/batch/v1/namespaces/slop/jobs/slop-sh"
+          refused -X POST -H 'Content-Type: application/json' -d '{"apiVersion":"v1","kind":"Namespace","metadata":{"name":"slop2"}}' "$api/api/v1/namespaces"
 
       - name: Grafana から「いい感じ」が見えるか確認する
         run: |
