@@ -102,7 +102,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 `admin/open.sh` を動かすと、Kubernetes、Grafana、台帳などの本物の画面が全部開けるようになります。Kubernetes だけ建たなくても、ほかの画面は開けます。
 
 公開版は GitHub Pages の `docs/admin.html` です。スイッチは偽物で、ほかの画面は再現です。
-人間の動作確認は、`docs/reserve.html` で予約できます。まだ誰も来ていません。
+人間の動作確認は、`docs/reserve.html` で予約できます。予約が来たかどうかは、分かりません。確認したという報告は、まだありません。
 
 ### 4.8 .github/
 
