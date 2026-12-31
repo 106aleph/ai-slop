@@ -92,7 +92,7 @@ digraph ci {
   subgraph cluster_changed {
     label="関係するところを変えたときだけ"; style="rounded,filled"; color="#ffa657"; fillcolor="#2b1c0e"; fontcolor="#ffa657"; node [color="#ffa657", fillcolor="#0d1117"]; edge [color="#ffa657"]
     subgraph cluster_screens { label="Screens"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      s1 [label="admin/open.sh", desc="画面をいろいろ開けるようにする"]; s2 [label="画面が開くか", desc="8 つの画面に順番に\nアクセスする"]; s3 [label="Job が見えるか", desc="Headlamp 経由で数えて\n12 個あるか"]; s4 [label="Grafana で見えるか", desc="「いい感じ」の履歴を\n問い合わせる"]; s5 [label="見る以外は断るか", desc="ファイルの読み取り、削除、\nほかの表の参照を試みて断られる"]; s6 [label="台帳は必要な行を断るか", desc="ファイルと一致するか比べ、\n「必要な行」の登録を試みて断られる"]; s7 [label="全部閉じる", desc="コンテナを全部止める"]
+      s1 [label="admin/open.sh", desc="画面をいろいろ開けるようにする"]; s2 [label="画面が開くか", desc="8 つの画面に順番に\nアクセスする"]; s3 [label="Job が見えるか", desc="Headlamp 経由で数えて\n12 個あるか"]; s4 [label="Grafana で見えるか", desc="「いい感じ」の履歴を\n問い合わせる"]; s5 [label="見る以外は断るか", desc="Kubernetes の画面から消す、作る。\nGrafana から消す、ほかの表を見る。\n全部断られる"]; s6 [label="台帳は必要な行を断るか", desc="ファイルと一致するか比べ、\n「必要な行」の登録を試みて断られる"]; s7 [label="全部閉じる", desc="コンテナを全部止める"]
       subgraph cluster_open { label="open.sh の動作"; color="#ffa657"; fillcolor="#5a3a1a"
         o1 [label="PostgreSQL を起動", desc="返事をするまで待つ"]; o2 [label="表を用意", desc="ついでに「管理画面」を\nいい感じにする"]
         o3 [label="画面を 7 つ起動", desc="台帳、Adminer、Grafana、Prometheus、\nRabbitMQ、SeaweedFS、Mailpit"]; o4 [label="k8s/run.sh", desc="CI と同じクラスターを建てる"]
@@ -174,7 +174,7 @@ digraph ci {
       e1 -> e2 -> z0
       z30 -> e3 [style=invis]; z34 -> e3 }
     subgraph cluster_switch { label="Panel"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="compose.yaml を全部起動", desc="一度も動いたことのなかった\n10 個も動かす"]; t8 [label="junk/compose.yaml を全部起動", desc="こちらは 14 個とも初めて"]; t9 [label="言い訳を使う", desc="在庫が 1 つ減り、\n入荷すると増えるか"]; t7 [label="ほかの画面を開け閉め", desc="8 つとも開き、\n8 つとも閉じるか"]; t5 [label="全部止める"]
+      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="compose.yaml を全部起動", desc="一度も動いたことのなかった\n10 個も動かす"]; t8 [label="junk/compose.yaml を全部起動", desc="こちらは 14 個とも初めて"]; t9 [label="言い訳を使う", desc="在庫が 1 つ減り、入荷すると増えるか。\ncargo がないときも試す"]; t7 [label="ほかの画面を開け閉め", desc="8 つとも開き、\n8 つとも閉じるか"]; t5 [label="全部止める"]
       t1 -> t2 -> t3 -> t4 -> t6 -> t8 -> t9 -> t7 -> t5 }
     subgraph cluster_images { label="Images"; when="PR、毎週月曜 11:41"; color="#ffa657"; fillcolor="#402a14"
       m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
@@ -226,7 +226,7 @@ digraph ci {
   }
 
   subgraph cluster_package { label="Package"; when="リリース、PR"; style="rounded,filled"; color="#d2a8ff"; fillcolor="#231a36"; fontcolor="#d2a8ff"; node [color="#d2a8ff", fillcolor="#0d1117"]; edge [color="#d2a8ff"]
-    k0 [label="builder", desc="Alpine で slop.sh を 1 回だけ\n動かして、壊れていないか見る"]; k1 [label="完成品のイメージ", desc="slop.sh だけを移し、\n権限のない利用者で動かす"]; k2 [label="3 回目のスロップが\n出るか", desc="コンテナを動かして確かめる"]; k3 [label="PR ではない？", shape=diamond]; k4 [label="ghcr.io へ push", desc="版の番号と latest の 2 つで配る"]
+    k0 [label="builder", desc="Alpine で slop.sh を 1 回だけ\n動かして、壊れていないか見る"]; k1 [label="完成品のイメージ", desc="slop.sh だけを移し、\n権限のない利用者で動かす"]; k2 [label="3 回目のスロップが\n出るか", desc="コンテナを動かして確かめる"]; k3 [label="PR ではない？", shape=diamond]; k4 [label="ghcr.io へ push", desc="版の番号と latest の 2 つで配る。\n配る権限があるのは、このときだけ"]
     k0 -> k1 -> k2 -> k3 -> k4 }
 
   subgraph cluster_lines { label="Lines"; when="main"; style="rounded,filled"; color="#56d364"; fillcolor="#0f2616"; fontcolor="#56d364"; node [color="#56d364", fillcolor="#0d1117"]; edge [color="#56d364"]
@@ -263,12 +263,12 @@ digraph ci {
       y3 [label="コードは合っている？", shape=diamond]; y4 [label="盤が開く", desc="15 分だけ、ご本人になる"]; y5 [label="退室", desc="ログアウトするか、\n15 分たつと追い出される"]
       y1 -> y2 -> y3; y3 -> y4 [label="はい"]; y3 -> y2 [label="2 回までやり直し", style=dashed, constraint=false]; y3 -> y1 [label="3 回間違えた", style=dashed, constraint=false] }
     subgraph cluster_units { label="設備 6 台"; color="#e0b088"; fillcolor="#3d3022"
-      y10 [label="スイッチを切り替える", desc="API、コンテナ配布、Kubernetes、\nMicroVM、PostgreSQL、門番"]; y11 [label="ランプが変わる", desc="運転は赤、停止は緑。\n変わるのは画面の中だけ"]
+      y10 [label="スイッチを切り替える", desc="API、コンテナ配布、Kubernetes、\nMicroVM、PostgreSQL、門番。つながって\nいる間、API と門番は押せない"]; y11 [label="ランプが変わる", desc="運転は赤、停止は緑。\n変わるのは画面の中だけ"]
       y12 [label="1.5 秒待つ"]; y13 [label="MicroVM？", shape=diamond]; y14 [label="自動復帰", desc="不要なものは止められない"]; y15 [label="役目を終えて消滅", desc="起動しても、すぐいなくなる"]
       y16 [label="制御サーバーにつながっている？", shape=diamond]; y17 [label="admin/server.mjs に頼む", desc="鍵を見せる。決めた操作だけを、\n1 つずつ本当に実行する"]
       y10 -> y16; y16 -> y11 [label="いいえ"]; y16 -> y17 [label="はい"]; y11 -> y12 -> y13; y13 -> y14 [label="いいえ"]; y13 -> y15 [label="はい"] }
     subgraph cluster_job { label="作業の様子"; color="#e0b088"; fillcolor="#3d3022"
-      y18 [label="コマンドの出力", desc="終わるまで 2 秒ごとに聞き、\n成功か失敗かを出す"] }
+      y18 [label="コマンドの出力", desc="終わるまで 2 秒ごとに聞く。成功、\n一部だけ成功、失敗のどれかを出す"]; y19 [label="この作業を止める", desc="固まったときに押す。\n動いているものを全部止める"]; y18 -> y19 [style=dashed] }
     y17 -> y18
     subgraph cluster_board_parts { label="部品"; color="#e0b088"; fillcolor="#3d3022"
       y24 [label="部品を選ぶ", desc="Compose の 32 個。\nどれも必要ではない"]; y25 [label="起動、停止、記録を見る", desc="全部まとめて動かすこともできる"]
@@ -293,7 +293,7 @@ digraph ci {
       y70 [label="GitHub に聞く", desc="最新リリースと、開いている\nIssue と PR の数を表示する"]; y71 [label="API の生死を見る", desc="返事がなければ、\nAPI のランプを停止にする"] }
     y80 [label="操作記録", desc="何をしても、時刻を付けて残す。\n再読み込みすると全部忘れる"]
     y4 -> {y10 y24 y25a y20 y30 y40 y50 y60 y70 y71 y5}
-    {y5 y14 y15 y18 y22 y32 y45 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
+    {y5 y14 y15 y18 y19 y22 y32 y45 y42 y43 y44 y52 y53 y62 y63 y71} -> y80
     y5 -> y1 [constraint=false]
   }
 
@@ -303,7 +303,7 @@ digraph ci {
     x4 [label="Claude Sonnet がデプロイ", desc="AI。使い捨ての VM で\nopen.sh を動かした"]; x5 [label="画面は開いた", desc="台帳の不具合も見つけた"]; x6 [label="Kubernetes は失敗", desc="特権コンテナを断られた", color="#ff6b61", fillcolor="#4a1a17"]
     x7 [label="DeepSeek がデプロイ", desc="AI。Claude Sonnet とは\n別の VM で 2 回動かした"]; x8 [label="画面は開いた", desc="台帳の不具合は直っていた。\n監視盤の制御サーバーも動いた"]; x9 [label="Kubernetes は失敗", desc="特権は通ったが、2 回とも\ncgroup がなかった", color="#ff6b61", fillcolor="#4a1a17"]
     x10 [label="人間がフォーク", desc="2 回。確認せずに\n持って帰った"]; x11 [label="人間が PR を返す", desc="2 回とも、AI と書いたもの。\nテストを動かすのは CI"]
-    x12 [label="Muse が古い手順を全部動かす", desc="デプロイ先がなかったころの手順書。\n書いてあるとおり、デプロイされない"]
+    x12 [label="Muse が手順を全部動かす", desc="デプロイではない 9 章と 10 章。\n書いてあるとおり、デプロイされない"]
     x10 -> x11; x1 -> x2 -> x12; x4 -> x5; x4 -> x6 [color="#ff6b61"]; x7 -> x8; x7 -> x9 [color="#ff6b61"] }
   // 人間が確認したかどうか。何か所のうち何か所かは、ここの線を数えて自動で書く。
   // 1 つ確認したら、その箱を「まだ」の行から抜いて、次の 1 行を足す。ここにない箱でも足してよい。

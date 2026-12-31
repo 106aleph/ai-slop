@@ -838,7 +838,7 @@ function tick() {
 setInterval(tick, 1000);
 setInterval(() => { if (sessionEnds) refresh(); }, 2000);
 
-/* ここだけ本物 */
+/* 計器。つながっていなくても、ここは本物 */
 async function getJson(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error(String(response.status));
