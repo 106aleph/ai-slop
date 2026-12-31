@@ -220,6 +220,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/ci.html`: CI の図を拡大、縮小、移動する
 - `docs/admin.html`: 監視盤の公開版。スイッチは偽物で、ほかの画面は再現
 - `docs/reserve.html`: 人間の動作確認の予約
+- `docs/search.html`: 文書の検索（`apps/web/search/` から作る）
 
 ## 7. API 設計
 

@@ -57,12 +57,13 @@
 - `slop/`: スロップ本体。各 AI の自己紹介と付録が入っています。
 - `junk/`: 不要なスクリプト。言語の一覧は `junk/NOTES.md` にあります。
 - `relay/`: 必要な行数の 0 を、35 言語で手渡しするリレー。GitHub の Languages 欄をにぎわせるためのもの。
-- `docs/`: 読まれない文書。読まなくて大丈夫です。`ci.html`（CI の図）、`admin.html`（監視盤の公開版）、`reserve.html`（動作確認の予約）は、GitHub Pages で公開しています。
+- `docs/`: 読まれない文書。読まなくて大丈夫です。`ci.html`（CI の図）、`admin.html`（監視盤の公開版）、`reserve.html`（動作確認の予約）、`search.html`（検索）は、GitHub Pages で公開しています。
 - `bulk/`: 行数を増やすために自動生成した行。手で直さないでください。
 - `scripts/`: 集計（`tally.mjs`）と、README の行数グラフ（`lines.mjs`）と CI の図（`ci-figure.mjs`）と、監視盤の公開版（`public-panel.mjs`）と、そのテスト。
 - `api/`: サーバーのない API。置いた JSON を GitHub が返します。
 - `auth/`: 守るもののない認証。
 - `admin/`: 監視盤と、それを本物につなぐ `server.mjs` と、本物の画面を全部開く `open.sh`。`index.html` か `replica.html` を直したら、`node scripts/public-panel.mjs` で公開版を作り直す。
+- `apps/`: npm の道具で作った、本当に動くもの。`cd apps && npm ci` してから使います。`web/` を直したら、`npm run build` で `docs/` のページを作り直す。
 - `ledger/`: 無駄に追加した行を管理する Django の台帳。
 - `grafana/`: 「いい感じ」を監視するダッシュボードの設定。
 - `k8s/`: Docker の中の Kubernetes。CI のテストもこの中で動きます。

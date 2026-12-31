@@ -1,0 +1,22 @@
+{
+  "name": "ai-slop-apps",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node web/build.ts",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "node --test \"{web,mcp,graphql,lsp,yosegaki}/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26.6.12",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "minisearch": "^7.3.0"
+  }
+}

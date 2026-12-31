@@ -11,7 +11,9 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /apps
     schedule:
       interval: weekly
     commit-message:
