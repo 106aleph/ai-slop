@@ -8,7 +8,7 @@
 // - 宛先（Host）が自分でない要求は断る。ほかのサイトからの呼び出しを防ぐため
 // - 実行できるのは ACTIONS に書いた操作だけ。シェルは通さない
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -62,7 +62,18 @@ const GOOD = `SELECT json_build_object('target', 対象, 'seconds', ceil(extract
   FROM いい感じ WHERE 期間 @> clock_timestamp()`;
 
 // 言い訳。在庫は junk/excuses.db にある。使ったあとに、残りも数える
-const excuses = (command) => ['cargo', 'run', '--quiet', '--manifest-path', 'junk/excuses/Cargo.toml', '--', command];
+// cargo がなければ、Docker の中でビルドして使う。どちらでも同じ在庫を使う
+const IMAGE = 'ai-slop:excuses';
+const BUILD = ['docker', 'build', '--target', 'excuses-build', '-t', IMAGE, '.'];
+// 中では root なので、できたファイルを junk/ の持ち主に返しておく。返さないと、次に cargo で開けなくなる
+const IN_DOCKER = '/src/target/release/excuses "$0" --db /junk/excuses.db; code=$?; chown "$(stat -c %u:%g /junk)" /junk/excuses.db; exit $code';
+const excuses = (name, ...commands) => (target, { cargo }) => target === '全部' && {
+  name,
+  prepare: cargo ? [] : [BUILD],
+  steps: commands.map((command) => (cargo
+    ? ['cargo', 'run', '--quiet', '--manifest-path', 'junk/excuses/Cargo.toml', '--', command]
+    : ['docker', 'run', '--rm', '--network', 'none', '-v', `${ROOT}junk:/junk`, IMAGE, 'sh', '-c', IN_DOCKER, command])),
+};
 
 // 操作の名前 → 記録に残す名前と、実行するコマンドの列。知らない相手なら何も返さない
 const ACTIONS = {
@@ -81,9 +92,9 @@ const ACTIONS = {
   },
   'screens-off': whole('ほかの画面を停止', ['bash', 'admin/open.sh', 'down']),
   iikanji,
-  'excuse-use': whole('言い訳を使用', excuses('use'), excuses('list')),
-  'excuse-restock': whole('言い訳を入荷', excuses('restock'), excuses('list')),
-  'excuse-list': whole('言い訳を確認', excuses('list')),
+  'excuse-use': excuses('言い訳を使用', 'use', 'list'),
+  'excuse-restock': excuses('言い訳を入荷', 'restock', 'list'),
+  'excuse-list': excuses('言い訳を確認', 'list'),
 };
 
 /** コマンドを 1 つ実行して、出力を 1 行ずつ渡す。input があれば標準入力に流す。終了コードを返す。 */
@@ -101,7 +112,9 @@ function execute([command, ...args], onLine, input) {
   });
 }
 
-export function createPanel({ key, port, run = execute }) {
+const hasCargo = () => spawnSync('cargo', ['--version'], { stdio: 'ignore' }).status === 0;
+
+export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
   const secret = Buffer.from(key);
   const hosts = [`localhost:${port}`, `127.0.0.1:${port}`];
   let job = null;
@@ -130,7 +143,7 @@ export function createPanel({ key, port, run = execute }) {
   }
 
   function start(action, target) {
-    const plan = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target) : undefined;
+    const plan = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target, { cargo }) : undefined;
     if (!plan) return [404, { error: 'そのスイッチはありません' }];
     if (job?.running) return [409, { error: `${job.name}の途中です。1 つずつお願いします` }];
     const current = { id: (job?.id ?? 0) + 1, action, name: plan.name, running: true, ok: null, note: '', lines: [] };
@@ -142,7 +155,10 @@ export function createPanel({ key, port, run = execute }) {
     };
     (async () => {
       let code = 0;
-      for (const step of plan.steps) if ((code = await run(step, onLine, step === plan.steps.at(-1) ? plan.input : undefined)) !== 0) break;
+      // 準備の出力は、うまくいったら消す。結果だけを残すため
+      for (const step of plan.prepare ?? []) if ((code = await run(step, onLine)) !== 0) break;
+      if (code === 0) current.lines = [];
+      for (const step of code === 0 ? plan.steps : []) if ((code = await run(step, onLine, step === plan.steps.at(-1) ? plan.input : undefined)) !== 0) break;
       const partly = plan.partial?.code === code;
       current.ok = code === 0 || partly;
       if (partly) current.note = plan.partial.note;

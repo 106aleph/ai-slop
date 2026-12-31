@@ -6,9 +6,9 @@ import { PARTS, UNITS, createPanel } from '../admin/server.mjs';
 const KEY = 'test-key';
 
 // Docker の代わりに、何を頼まれたかだけを覚える
-async function withPanel(run, body) {
+async function withPanel(run, body, options = { cargo: true }) {
   const port = 20000 + Math.floor(Math.random() * 20000);
-  const server = createPanel({ key: KEY, port, run });
+  const server = createPanel({ key: KEY, port, run, ...options });
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
   const call = (method, path, { headers = {}, data } = {}) =>
     new Promise((resolve, reject) => {
@@ -117,6 +117,23 @@ test('Kubernetes だけだめだったときは、画面が開いたことも、
     await call('POST', '/api/run', { data: { action: 'on', target: 'Kubernetes' } });
     assert.equal(JSON.parse((await call('GET', '/api/state')).text).job.ok, false);
   });
+});
+
+test('cargo がなければ、言い訳は Docker の中でビルドして使う。準備の出力は、失敗したときだけ残す', async () => {
+  for (const built of [true, false]) {
+    const asked = [];
+    await withPanel(async (step, onLine) => {
+      if (step[1] === 'ps') return 0;
+      asked.push(`${step[0]} ${step[1]} ${step.at(-1)}`);
+      onLine(step[1] === 'build' ? 'ビルド中' : '仕様です');
+      return step[1] === 'build' && !built ? 1 : 0;
+    }, async (call) => {
+      await call('POST', '/api/run', { data: { action: 'excuse-use', target: '全部' } });
+      const { job } = JSON.parse((await call('GET', '/api/state')).text);
+      assert.deepEqual([job.ok, job.lines], built ? [true, ['仕様です', '仕様です']] : [false, ['ビルド中']]);
+    }, { cargo: false });
+    assert.deepEqual(asked, built ? ['docker build .', 'docker run use', 'docker run list'] : ['docker build .']);
+  }
 });
 
 test('監視盤は配るが、ほかのファイルは配らない', async () => {
