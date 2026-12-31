@@ -134,6 +134,7 @@ h2.plate { font-size: 1rem; }
   transition: transform .18s;
 }
 .toggle[aria-checked="false"]::before { transform: rotate(-45deg); }
+.toggle:disabled { opacity: .4; cursor: not-allowed; }
 .state { font-size: .85rem; margin-top: 8px; min-height: 1.6em; }
 
 .wire { margin-top: 20px; }
@@ -521,7 +522,7 @@ async function refresh() {
     }
     live = true;
     $('wire').textContent = state.docker
-      ? '制御サーバーにつながっています。スイッチは本物です。'
+      ? '制御サーバーにつながっています。スイッチは本物です。API と門番のスイッチは、つなぐ相手がいないので押せません。'
       : `制御サーバーにつながっていますが、Docker が返事をしません。${state.reason}`;
     showUnits(state);
     showParts(state);
@@ -548,7 +549,10 @@ const LIVE_UNITS = {
 function showUnits({ services, job }) {
   for (const unit of $('units').children) {
     const { name } = unit.dataset;
-    if (!(name in LIVE_UNITS)) continue;
+    if (!(name in LIVE_UNITS)) {
+      unit.lock();
+      continue;
+    }
     const working = job?.running && job.name.startsWith(`${name}を`);
     const service = services[LIVE_UNITS[name]];
     const on = LIVE_UNITS[name] ? service?.state === 'running' : Boolean(working);
@@ -640,7 +644,17 @@ for (const [name, status] of UNITS) {
   });
   unit.dataset.name = name;
   unit.setStatus = set;
-  unit.usual = () => set(!gone, status);
+  unit.usual = () => {
+    toggle.disabled = false;
+    set(!gone, status);
+  };
+  // 本物のスイッチに混ざると見分けられないので、飾りは押せなくする。ランプは変えない
+  unit.lock = () => {
+    if (toggle.disabled) return;
+    clearTimeout(timer);
+    toggle.disabled = true;
+    unit.querySelector('.state').textContent = '飾りなので押せません';
+  };
   $('units').append(unit);
 }
 
