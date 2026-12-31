@@ -302,7 +302,7 @@ digraph ci {
     x1 [label="Muse がデプロイ", desc="AI。監視盤だけを、静的ページ\nとして置いた"]; x2 [label="Muse が動作確認", desc="デプロイした本人が確かめた。\nほかの画面は再現に差し替えた"]
     x4 [label="Claude Sonnet がデプロイ", desc="AI。使い捨ての VM で\nopen.sh を動かした"]; x5 [label="画面は開いた", desc="台帳の不具合も見つけた"]; x6 [label="Kubernetes は失敗", desc="特権コンテナを断られた", color="#ff6b61", fillcolor="#4a1a17"]
     x7 [label="DeepSeek がデプロイ", desc="AI。Claude Sonnet とは\n別の VM で 2 回動かした"]; x8 [label="画面は開いた", desc="台帳の不具合は直っていた。\n監視盤の制御サーバーも動いた"]; x9 [label="Kubernetes は失敗", desc="特権は通ったが、2 回とも\ncgroup がなかった", color="#ff6b61", fillcolor="#4a1a17"]
-    x10 [label="人間がフォーク", desc="2 回。確認せずに\n持って帰った"]; x11 [label="人間が PR を返す", desc="2 回とも、AI と書いたもの。\nテストを動かすのは CI"]
+    x10 [label="人間がフォーク", desc="2 回。確認せずに\n持って帰った"]; x11 [label="人間が PR を返す", desc="3 回とも、AI と書いたもの。\n3 回目は、テストを通してから来た"]
     x12 [label="Muse が手順を全部動かす", desc="デプロイではない 9 章と 10 章。\n書いてあるとおり、デプロイされない"]
     x10 -> x11; x13 [label="Muse がスイッチを押す", desc="監視盤の言い訳は、本当に減った。\nコンテナは、マシンの制限で動かなかった"]; x1 -> x2 -> x12 -> x13; x4 -> x5; x4 -> x6 [color="#ff6b61"]; x7 -> x8; x7 -> x9 [color="#ff6b61"] }
   // 人間が確認したかどうか。何か所のうち何か所かは、ここの線を数えて自動で書く。
