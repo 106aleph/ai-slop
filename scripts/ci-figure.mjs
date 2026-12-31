@@ -111,7 +111,12 @@ const build = (parent) => [
           layoutOptions: { ...nodeOptions, 'elk.nodeSize.minimum': `(${runnersSize.width},${runnersSize.height})` },
         };
       }
-      return { id: `n${item._gvid}`, children: build(item._gvid), layoutOptions: { 'elk.padding': '[top=40,left=18,bottom=18,right=18]' } };
+      return { id: `n${item._gvid}`, children: build(item._gvid), layoutOptions: {
+        'elk.padding': `[top=${item.when ? 60 : 40},left=18,bottom=18,right=18]`,
+        // 見出しより細い枠にしない
+        'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+        'elk.nodeSize.minimum': `(${Math.ceil(Math.max(measure(item.label, 17), item.when ? measure(`きっかけ: ${item.when}`, 12) : 0)) + 32},0)`,
+      } };
     }),
   ...[...boxes]
     .filter(([id]) => parentOf.get(id) === parent)
@@ -208,6 +213,11 @@ for (const item of clusters.filter((one) => one !== legend).sort((a, b) => depth
   // 見出しの上を線が通ることがあるので、地の色を敷いて読めるようにする
   texts.push(`<rect x="${x + 9}" y="${y + 7}" width="${Math.ceil(measure(item.label, 17)) + 10}" height="24" rx="4" fill="${item.fillcolor}"/>`);
   texts.push(text(x + 14, y + 25, item.label, { size: 17, color: item.fontcolor ?? '#ffffff', bold: true, anchor: 'start' }));
+  // when は、そのワークフローを動かすきっかけ。線が長くても、行き先だけ見て分かるように書く
+  if (item.when) {
+    texts.push(`<rect x="${x + 9}" y="${y + 31}" width="${Math.ceil(measure(`きっかけ: ${item.when}`, 12)) + 10}" height="18" rx="4" fill="${item.fillcolor}"/>`);
+    texts.push(text(x + 14, y + 44, `きっかけ: ${item.when}`, { size: 12, color: '#ffffff', anchor: 'start' }));
+  }
 }
 for (const [id, box] of boxes) {
   const spot = place.get(`n${id}`);

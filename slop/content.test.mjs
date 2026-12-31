@@ -168,6 +168,14 @@ test('CI の図に、すべてのワークフローと Job が載っている', 
   for (const file of readdirSync(join(ROOT, '.github', 'workflows'))) {
     const [, name] = read(join('.github', 'workflows', file)).match(/^name: (.+)$/m);
     assert.ok(figure.includes(`>${name}</text>`), `docs/ci.svg に ${name} がない`);
+    // きっかけは on: に書いてあるとおりか。手で動かす workflow_dispatch は全部にあるので、図には書かない
+    const [on] = read(join('.github', 'workflows', file)).split(/^on:$/m)[1].split(/^\S/m);
+    const [, minute, hour, weekday] = on.match(/cron: "(\d+) (\d+) \* \* (.)"/) ?? [];
+    const when = [
+      on.includes('  release:') && 'リリース', on.includes('  pull_request:') && 'PR', on.includes('  push:') && 'main',
+      weekday && `${weekday === '*' ? '毎日' : `毎週${'日月火水木金土'[weekday]}曜`} ${Number(hour) + 9}:${minute.padStart(2, '0')}`,
+    ].filter(Boolean).join('、');
+    assert.ok(figure.includes(`>きっかけ: ${when}</text>`) && read('docs/ci.dot').includes(`label="${name}"; when="${when}"`), `図の ${name} のきっかけは「${when}」`);
   }
   for (const [, job] of read('k8s/slop.yaml').matchAll(/^kind: Job\nmetadata:\n  name: (\S+)$/gm)) {
     assert.ok(figure.includes(`>${job}<`), `docs/ci.svg に Job の ${job} がない`);
