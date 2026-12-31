@@ -32,6 +32,9 @@
   │      ├── docs/
   │      └── bulk/
   │
+  ├──▶ [アプリ]
+  │      └── apps/ ──▶ docs/ のページになる
+  │
   ├──▶ [コード]
   │      ├── junk/ ──▶ k8s/ の中で動く
   │      ├── scripts/ ──▶ k8s/ の中で動く
@@ -104,7 +107,17 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 公開版は GitHub Pages の `docs/admin.html` です。スイッチは偽物で、ほかの画面は再現です。
 人間の動作確認は、`docs/reserve.html` で予約できます。予約が来たかどうかは、分かりません。確認したという報告は、まだありません。
 
-### 4.8 .github/
+### 4.8 apps/
+
+本当に動くものを置く場所です。設計原則には反しますが、動いてしまいました。
+
+| 場所 | できること | 使っているもの |
+|---|---|---|
+| `web/search/` | リポジトリの文書を全部から探す。公開先は `docs/search.html` | Svelte、TypeScript、Vite、MiniSearch |
+
+`web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
+
+### 4.9 .github/
 
 流れは `docs/ci.svg` にあります。README の図はこれで、押すと GitHub Pages の `docs/ci.html` が開き、拡大や移動ができます。直すときは `docs/ci.dot` を書き換えて、`scripts/ci-figure.mjs` を実行します（使い方はファイルの先頭）。
 
@@ -119,6 +132,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | Lines | 行数のグラフを描き直して `stats` ブランチに置く |
 | Relay | 35 言語で 0 を手渡しして、0 のまま届くか確認する |
 | Compose / Lint / Policy | 設定の文法と、守るべき掟を確認する |
+| Web | `apps/` の型とテストを確認し、公開ページがソースと同じか確かめる |
 | Images | 使っているイメージが、配布元から消えていないか確認する |
 | CodeQL | 静的解析。たまに本当に見つける |
 | Slop Report | 集計結果を表示する |

@@ -1,0 +1,138 @@
+<script lang="ts">
+  import { linkTo, listFiles, readText, REPO } from '../shared/github.ts';
+  import { createIndex, excerpt, split, type Section } from './engine.ts';
+
+  const EXAMPLES = ['言い訳', 'デプロイ', 'たぶん', 'README', '謝罪'];
+  const LIMIT = 40;
+
+  let query = $state(new URLSearchParams(location.search).get('q') ?? '');
+  let folder = $state('');
+  let read = $state(0);
+  let total = $state(0);
+  let problem = $state('');
+  let missed = $state<string[]>([]);
+  let sections = $state.raw<Section[]>([]);
+  let ready = $state(false);
+
+  const search = $derived(createIndex(folder ? sections.filter(({ path }) => folderOf(path) === folder) : sections));
+  const results = $derived(ready ? search(query, LIMIT + 1) : []);
+  const shown = $derived(results.slice(0, LIMIT));
+  const folders = $derived([...new Set(sections.map(({ path }) => folderOf(path)))].sort());
+
+  function folderOf(path: string) { return path.includes('/') ? path.slice(0, path.indexOf('/')) : 'いちばん上'; }
+
+  async function load() {
+    problem = ''; read = 0; missed = [];
+    try {
+      // bulk/ は、自動生成した行ばかりなので探さない
+      const files = (await listFiles()).filter(({ path }) => path.endsWith('.md') && !path.startsWith('bulk/'));
+      total = files.length;
+      const parts = await Promise.all(files.map(async ({ path }) => {
+        try { return split(path, await readText(path)); } catch { missed.push(path); return []; } finally { read += 1; }
+      }));
+      if (missed.length === files.length) throw new Error('文書を 1 つも読めませんでした。');
+      sections = parts.flat();
+      ready = true;
+    } catch (error) {
+      problem = error instanceof TypeError ? 'GitHub につながりませんでした。' : (error as Error).message;
+    }
+  }
+  load();
+
+  $effect(() => {
+    const url = new URL(location.href);
+    if (query.trim()) url.searchParams.set('q', query.trim()); else url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+  });
+</script>
+
+<svelte:window onpopstate={() => { query = new URLSearchParams(location.search).get('q') ?? ''; }} />
+
+<header>
+  <div class="wrap">
+    <h1>スロップ検索</h1>
+    <form role="search" onsubmit={(event) => { event.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
+      <label for="q">探したい言葉</label>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input id="q" type="search" bind:value={query} autocomplete="off" autofocus maxlength="60">
+    </form>
+    {#if ready && folders.length > 1}
+      <div class="folders" role="group" aria-label="探す場所">
+        {#each ['', ...folders] as name (name)}
+          <button type="button" aria-pressed={folder === name} onclick={() => { folder = name; }}>{name || '全部'}</button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="status" role="status">
+    {#if problem}
+      {problem}
+    {:else if !ready}
+      文書を読んでいます（{read} / {total || '?'}）
+    {:else if !query.trim()}
+      文書 {total - missed.length} 冊、見出し {sections.length.toLocaleString('ja-JP')} 件から探せます。
+    {:else if results.length === 0}
+      「{query.trim()}」は見つかりませんでした。書き足せば、次からは見つかります。
+    {:else}
+      {results.length > LIMIT ? `${LIMIT} 件より多く` : `${results.length} 件`}見つかりました。
+    {/if}
+  </p>
+  {#if problem}<button class="big" type="button" onclick={load}>もう一度読む</button>{/if}
+  {#if ready && missed.length > 0}<p class="missed">読めなかった文書: {missed.join('、')}</p>{/if}
+
+  {#if ready && !query.trim()}
+    <ul class="examples">
+      {#each EXAMPLES as word (word)}<li><button type="button" onclick={() => { query = word; }}>{word}</button></li>{/each}
+    </ul>
+  {/if}
+
+  <ol class="listing">
+    {#each shown as section (section.id)}
+      <li>
+        <a href={linkTo(section.path, section.line)}>
+          <span class="name">{section.parent ? `${section.parent} › ` : ''}{section.heading}</span>
+          <span class="dots" aria-hidden="true"></span>
+          <span class="where">{section.path} <b>{section.line} 行目</b></span>
+        </a>
+        <p>{#each excerpt(section, query) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
+      </li>
+    {/each}
+  </ol>
+</main>
+
+<footer class="wrap"><a href={REPO}>リポジトリ</a></footer>
+
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(body) { margin: 0; background: #fff; color: #000; font: 16px/1.65 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
+  header { background: #ffd21f; border-bottom: 6px solid #000; padding: clamp(18px, 4vw, 40px) 0 20px; }
+  h1 { margin: 0; font-size: clamp(2.2rem, 9vw, 5rem); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
+  form { margin-top: clamp(16px, 3vw, 28px); }
+  label { display: block; margin-bottom: 4px; font-weight: 700; }
+  input { width: 100%; min-height: 60px; padding: 8px 14px; border: 3px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-size: 1.4rem; font-weight: 700; }
+  :global(:focus-visible) { outline: 4px solid #0057ff; outline-offset: 2px; }
+  button { min-height: 44px; padding: 0 14px; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover { background: #fff3b0; }
+  .folders { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .folders button[aria-pressed="true"] { background: #000; color: #ffd21f; }
+  .status { margin: 24px 0 12px; font-weight: 700; }
+  .missed { font-size: .9rem; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .listing { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 40px; column-rule: 1px solid #000; }
+  li { break-inside: avoid; }
+  .listing li { padding: 10px 0 12px; border-top: 1px solid #000; }
+  .listing a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; color: inherit; text-decoration: none; }
+  .name { font-size: 1.12rem; font-weight: 800; overflow-wrap: anywhere; }
+  .listing a:hover .name { text-decoration: underline; text-decoration-thickness: 3px; }
+  .dots { flex: 1 1 24px; border-bottom: 2px dotted #000; }
+  .where { max-width: 100%; font-size: .85rem; overflow-wrap: anywhere; }
+  .listing p { margin: 4px 0 0; font-size: .92rem; overflow-wrap: anywhere; }
+  mark { background: #ffd21f; color: #000; }
+  footer { padding-top: 40px; padding-bottom: 40px; }
+  footer a { color: inherit; }
+  @media (max-width: 760px) { .listing { columns: 1; } }
+</style>

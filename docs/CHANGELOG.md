@@ -6,7 +6,9 @@
 
 ## [Unreleased]
 
-まだ何もありません。年が明けたばかりです。
+### Added
+
+- 文書を全部から探せる検索 <https://106aleph.github.io/ai-slop/search.html>（#342）。Svelte と TypeScript で作りました。本当に動きます
 
 ## [2.6.87] - 2687-01-01
 

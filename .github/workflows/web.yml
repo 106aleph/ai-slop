@@ -1,0 +1,47 @@
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/web.yml
+      - apps/**
+      - docs/*.html
+  pull_request:
+    paths:
+      - .github/workflows/web.yml
+      - apps/**
+      - docs/*.html
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/package-lock.json
+
+      - run: npm ci
+
+      - name: 型を確かめる
+        run: npm run check
+
+      - name: 中身を試す
+        run: npm test
+
+      - name: 公開しているページが、ソースから作ったものと同じか確認する
+        run: |
+          npm run build
+          git diff --exit-code -- ../docs || { echo "apps/ で npm run build を実行して、docs/ もコミットしてください"; exit 1; }
