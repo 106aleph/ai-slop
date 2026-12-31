@@ -73,7 +73,12 @@ const ACTIONS = {
   'part-log': part('確認', ({ name }) => ['logs', '--no-color', '--tail', '40', name]),
   'project-on': project('起動', 'up', '-d'),
   'project-off': project('停止', 'down'),
-  'screens-on': whole('ほかの画面を起動', ['bash', 'admin/open.sh']),
+  // partial は、一部だけだめだったときの終了コードと、その説明
+  'screens-on': (target) => target === '全部' && {
+    name: 'ほかの画面を起動',
+    steps: [['bash', 'admin/open.sh']],
+    partial: { code: 3, note: 'Kubernetes だけ使えません' },
+  },
   'screens-off': whole('ほかの画面を停止', ['bash', 'admin/open.sh', 'down']),
   iikanji,
   'excuse-use': whole('言い訳を使用', excuses('use'), excuses('list')),
@@ -128,7 +133,7 @@ export function createPanel({ key, port, run = execute }) {
     const plan = Object.hasOwn(ACTIONS, action) ? ACTIONS[action](target) : undefined;
     if (!plan) return [404, { error: 'そのスイッチはありません' }];
     if (job?.running) return [409, { error: `${job.name}の途中です。1 つずつお願いします` }];
-    const current = { id: (job?.id ?? 0) + 1, action, name: plan.name, running: true, ok: null, lines: [] };
+    const current = { id: (job?.id ?? 0) + 1, action, name: plan.name, running: true, ok: null, note: '', lines: [] };
     job = current;
     const onLine = (line) => {
       // 色や進捗表示の制御文字は、記録紙に印刷できない
@@ -138,7 +143,9 @@ export function createPanel({ key, port, run = execute }) {
     (async () => {
       let code = 0;
       for (const step of plan.steps) if ((code = await run(step, onLine, step === plan.steps.at(-1) ? plan.input : undefined)) !== 0) break;
-      current.ok = code === 0;
+      const partly = plan.partial?.code === code;
+      current.ok = code === 0 || partly;
+      if (partly) current.note = plan.partial.note;
       current.running = false;
     })();
     return [202, { id: current.id }];
