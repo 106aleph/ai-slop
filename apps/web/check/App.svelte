@@ -1,0 +1,144 @@
+<script lang="ts">
+  import Examiner from './worker.ts?worker&inline';
+  import { judge, KINDS, paint, toHits, type Hit } from './judge.ts';
+  import { readText, REPO } from '../shared/github.ts';
+
+  const SAMPLES = [['Claude', 'slop/claude.md'], ['Qwen-Turbo', 'slop/qwen-turbo.md'], ['Muse', 'slop/muse.md'], ['ロードマップ', 'docs/ROADMAP.md']] as const;
+  const MAX = 200_000;
+
+  let text = $state('');
+  let examined = $state.raw<{ text: string; counts: Int32Array; hits: Hit[]; took: number } | null>(null);
+  let problem = $state('');
+  let loading = $state('');
+
+  const report = $derived(examined && examined.text ? judge(examined.counts) : null);
+  const pieces = $derived(examined ? paint(examined.text.slice(0, 20_000), examined.hits.filter(({ from, length }) => from + length <= 20_000)) : []);
+  const tally = $derived(KINDS.map((_, kind) => examined?.hits.filter((hit) => hit.kind === kind).length ?? 0));
+
+  const examiner = new Examiner();
+  const waiting = new Map<number, string>();
+  let last = 0;
+  examiner.onmessage = ({ data }) => {
+    const source = waiting.get(data.id) ?? '';
+    waiting.delete(data.id);
+    if (data.id !== last) return; // 打っている途中の、古い結果
+    if (data.error) { problem = `診断できませんでした（${data.error}）。`; return; }
+    problem = '';
+    examined = { text: source, counts: data.counts, hits: toHits(data.places), took: data.took };
+  };
+  examiner.onerror = () => { problem = 'このブラウザーでは診断できませんでした。'; };
+
+  $effect(() => {
+    const id = ++last;
+    waiting.set(id, text);
+    examiner.postMessage({ id, text });
+  });
+
+  async function sample(path: string) {
+    loading = path; problem = '';
+    try { text = await readText(path); } catch { problem = 'GitHub から見本を読めませんでした。文章を貼り付けてください。'; } finally { loading = ''; }
+  }
+</script>
+
+<main>
+  <header>
+    <h1>スロップ診断</h1>
+    <p>文章を貼り付けると、その場で結果が出ます。文章はどこにも送りません。</p>
+  </header>
+
+  <section class="sample">
+    <label for="text">検体</label>
+    <textarea id="text" bind:value={text} maxlength={MAX} placeholder="ここに文章を貼り付けてください" spellcheck="false"></textarea>
+    <div class="buttons">
+      <span>見本</span>
+      {#each SAMPLES as [name, path] (path)}
+        <button type="button" disabled={loading !== ''} onclick={() => sample(path)}>{loading === path ? '採取中' : name}</button>
+      {/each}
+      {#if text}<button type="button" onclick={() => { text = ''; }}>捨てる</button>{/if}
+    </div>
+    {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+  </section>
+
+  <section class="result" aria-live="polite">
+    <div class="overall">
+      <h2>結果</h2>
+      {#if report}
+        <p class="verdict">{report.verdict}</p>
+        <p class="score"><b>{report.score}</b><span>スロップ度（100 点満点）</span></p>
+      {:else}
+        <p class="verdict">検体をお待ちしています</p>
+      {/if}
+    </div>
+    {#if report}
+      <table>
+        <thead><tr><th scope="col">項目</th><th scope="col">結果</th><th scope="col">基準</th><th scope="col">判定</th></tr></thead>
+        <tbody>
+          {#each report.items as item (item.name)}
+            <tr class={item.grade}>
+              <th scope="row">{item.name}{#if item.grade !== 'A'}<small>{item.advice}</small>{/if}</th>
+              <td>{item.value}</td><td>{item.normal}</td><td><b>{item.grade}</b></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+      <p class="note">{report.letters.toLocaleString('ja-JP')} 字を {Math.max(0.1, examined!.took).toFixed(1)} ミリ秒で診断しました。言葉の数え方だけで決めているので、書いたのが AI か人間かは分かりません。</p>
+    {/if}
+  </section>
+
+  {#if examined?.hits.length}
+    <section class="film">
+      <h2>見つかったところ</h2>
+      <ul>{#each KINDS as name, kind (name)}{#if tally[kind]}<li><span class="k{kind}">{name}</span> {tally[kind]}</li>{/if}{/each}</ul>
+      <p class="text">{#each pieces as piece}{#if piece.kind < 0}{piece.text}{:else}<mark class="k{piece.kind}" title={KINDS[piece.kind]}>{piece.text}</mark>{/if}{/each}</p>
+    </section>
+  {/if}
+  <footer><a href={REPO}>リポジトリ</a></footer>
+</main>
+
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(body) { margin: 0; background: #d5ebdf; color: #0a2e23; font: 16px/1.7 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
+  :global(:focus-visible) { outline: 3px solid #0a2e23; outline-offset: 2px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; max-width: 1180px; margin: 0 auto; padding: clamp(18px, 4vw, 44px) clamp(12px, 3vw, 32px) 48px; align-items: start; }
+  header, .film, footer { grid-column: 1 / -1; }
+  h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.2; }
+  h2 { margin: 0; font-size: 1.05rem; }
+  p { margin: 0; }
+  label { display: block; margin-bottom: 6px; font-weight: 700; }
+  textarea { display: block; width: 100%; min-height: clamp(180px, 46vh, 480px); padding: 14px; border: 2px solid #0b5c43; border-radius: 0; background: #fff; color: inherit; font: inherit; resize: vertical; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  button { min-height: 44px; padding: 0 14px; border: 1px solid #0b5c43; border-radius: 0; background: #fff; color: #0b5c43; font: inherit; cursor: pointer; }
+  button:hover:enabled { background: #0b5c43; color: #fff; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .problem { margin-top: 10px; font-weight: 700; color: #a11d10; }
+  .result { background: #fff; border-top: 10px solid #0b5c43; }
+  .overall { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; align-items: end; padding: 18px 18px 14px; }
+  .overall h2 { grid-column: 1 / -1; }
+  .verdict { font-size: clamp(1.4rem, 3.4vw, 2rem); font-weight: 700; line-height: 1.3; }
+  .score { text-align: right; }
+  .score b { display: block; font-size: 3.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .score span { font-size: .82rem; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #0b5c43; color: #fff; font-size: .85rem; text-align: left; }
+  th, td { padding: 8px 10px; }
+  tbody th { text-align: left; font-weight: 400; }
+  tbody tr { border-bottom: 1px solid #9ccab6; }
+  td { white-space: nowrap; font-size: .92rem; font-variant-numeric: tabular-nums; }
+  td:last-child { text-align: center; }
+  td b { display: inline-grid; place-content: center; width: 32px; height: 32px; }
+  small { display: block; font-size: .85rem; color: #7a2413; }
+  .B td b { box-shadow: inset 0 -3px #d79a00; }
+  .C td b { border: 2px solid #c8371f; border-radius: 50%; color: #a11d10; }
+  .D td b { border-radius: 50%; background: #c8371f; color: #fff; }
+  .note { padding: 12px 18px 18px; font-size: .88rem; }
+  .film ul { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; padding: 0; list-style: none; }
+  .text { max-height: 520px; overflow: auto; padding: 18px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+  mark, .film li span { padding: 1px 3px; color: #0a2e23; }
+  .k0 { background: #ffe08a; }
+  .k1 { background: #ffc3b5; }
+  .k2 { background: #cfd8ff; }
+  .k3 { background: #e4e4e4; text-decoration: underline dotted; }
+  .k4 { background: #b8f0c8; font-weight: 700; }
+  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } textarea { min-height: 170px; } }
+  @media (max-width: 460px) { th, td { padding: 8px 6px; } td:nth-child(3), thead th:nth-child(3) { display: none; } }
+</style>

@@ -9,6 +9,7 @@
 ### Added
 
 - 文書を全部から探せる検索 <https://106aleph.github.io/ai-slop/search.html>（#342）。Svelte と TypeScript で作りました。本当に動きます
+- 貼り付けた文章のスロップ度を測る診断 <https://106aleph.github.io/ai-slop/check.html>（#344）。WebAssembly で動きます。文章はどこにも送りません
 
 ## [2.6.87] - 2687-01-01
 
