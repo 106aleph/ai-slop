@@ -233,7 +233,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 | POST | `/api/v1/design` | 設計書を後付けで追加 | この文書が該当 |
 | DELETE | `/api/v1/slop` | スロップを削除 | PR を出す（閉じる） |
 
-全部の仕様は [openapi.yaml](openapi.yaml) に、使い方は [API.md](API.md) にあります。
+`numbers` 以外の仕様は [openapi.yaml](openapi.yaml) に、使い方は [API.md](API.md) にあります。
 
 ## 8. データ設計
 
