@@ -22,7 +22,14 @@ docker compose exec -T slop-db psql -qAt -U slop -c "SELECT いい感じにし�
 
 echo "==> 画面を起動します"
 docker compose up -d --build "${screens[@]}"
-bash k8s/run.sh
+# Kubernetes は、特権コンテナや cgroup がない環境では建たない。ほかの画面は使えるので、止まらずに進む
+failed=0
+if bash k8s/run.sh; then
+  k8s_screen="http://localhost:14466"
+else
+  failed=1
+  k8s_screen="建ちませんでした（理由は docker compose -f k8s/compose.yaml logs cluster）"
+fi
 
 if command -v tofu > /dev/null && [[ -s infra/terraform.tfstate ]]; then
   tofu -chdir=infra show -json | node infra/screen.mjs > admin/infra.html
@@ -36,7 +43,7 @@ cat <<TEXT
 開けるようになりました。
 
   監視盤            node admin/server.mjs を動かして、表示された URL を開く
-  Kubernetes        http://localhost:14466
+  Kubernetes        $k8s_screen
   OpenTofu          $tofu_screen
   いい感じの監視    http://localhost:13000/d/iikanji
   無駄行台帳        http://localhost:18000 （slop / slop）
@@ -48,3 +55,4 @@ cat <<TEXT
 
 閉じるときは bash admin/open.sh down です。
 TEXT
+exit "$failed"
