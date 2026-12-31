@@ -490,6 +490,7 @@ async function order(action, target) {
 }
 // 作業が終わったあとにすること。操作の名前 → 関数
 const AFTER = {};
+const ending = (job) => (!job.ok ? '失敗' : job.note ? `一部だけ成功（${job.note}）` : '成功');
 function printJob(job) {
   if (!job) return;
   if (job.id !== lastJob) {
@@ -500,10 +501,10 @@ function printJob(job) {
   }
   $('output').textContent = job.lines.join('\n') || '（まだ何も言っていません）';
   $('output').scrollTop = $('output').scrollHeight;
-  $('job').textContent = job.running ? `${job.name}しています` : `${job.name}: ${job.ok ? '成功' : '失敗'}`;
+  $('job').textContent = job.running ? `${job.name}しています` : `${job.name}: ${ending(job)}`;
   if (!job.running && printed !== job.id) {
     printed = job.id;
-    record(`${job.name}: ${job.ok ? '成功' : '失敗'}（本物）`);
+    record(`${job.name}: ${ending(job)}（本物）`);
     AFTER[job.action]?.(job);
   }
 }

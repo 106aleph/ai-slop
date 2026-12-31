@@ -104,6 +104,21 @@ test('途中で頼まれたら断り、終わったら結果を残す', async ()
   });
 });
 
+test('Kubernetes だけだめだったときは、画面が開いたことも、だめだったことも伝える', async () => {
+  for (const [code, expected] of [[0, [true, '']], [3, [true, 'Kubernetes だけ使えません']], [1, [false, '']]]) {
+    await withPanel(async (step) => (step[0] === 'bash' ? code : 0), async (call) => {
+      await call('POST', '/api/run', { data: { action: 'screens-on', target: '全部' } });
+      const { job } = JSON.parse((await call('GET', '/api/state')).text);
+      assert.deepEqual([job.ok, job.note], expected, `終了コード ${code}`);
+    });
+  }
+  // ほかの操作の 3 は、ただの失敗
+  await withPanel(async (step) => (step[0] === 'bash' ? 3 : 0), async (call) => {
+    await call('POST', '/api/run', { data: { action: 'on', target: 'Kubernetes' } });
+    assert.equal(JSON.parse((await call('GET', '/api/state')).text).job.ok, false);
+  });
+});
+
 test('監視盤は配るが、ほかのファイルは配らない', async () => {
   await withPanel(async () => 0, async (call) => {
     const page = await call('GET', '/', { headers: { 'x-slop-key': '' } });

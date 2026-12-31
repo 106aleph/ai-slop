@@ -42,7 +42,7 @@ export async function order(action, target) {
     const { job } = await ask('/api/state');
     if (!job.running) {
       if (!job.ok) console.error(job.lines.join('\n'));
-      check(job.ok, `${job.name}: 成功`);
+      check(job.ok && !job.note, `${job.name}: 成功${job.note}`);
       return job;
     }
     await sleep(1000);

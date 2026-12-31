@@ -32,7 +32,7 @@ test('Kubernetes が建たなくても、ほかの画面の URL を出し、失�
   const { status, stdout } = open(1);
   assert.match(stdout, /Kubernetes +建ちませんでした/);
   assert.match(stdout, /http:\/\/localhost:18025/);
-  assert.equal(status, 1);
+  assert.equal(status, 3);
 });
 
 test('全部建てば、成功で終わる', () => {
@@ -44,5 +44,5 @@ test('全部建てば、成功で終わる', () => {
 test('Kubernetes は建ったが Job が失敗したときは、URL も出す', () => {
   const { status, stdout } = open(0, 'Failed');
   assert.match(stdout, /Kubernetes +http:\/\/localhost:14466 （建ちましたが/);
-  assert.equal(status, 1);
+  assert.equal(status, 3);
 });

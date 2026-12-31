@@ -2,6 +2,8 @@
 # 画面をいろいろ開けるようにする。
 # 使い方: bash admin/open.sh        全部起動して、URL を表示する
 #         bash admin/open.sh down   全部止める（データは残る）
+#
+# 終了コード: 0 全部開いた / 3 Kubernetes だけだめだった / それ以外 開けなかった
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -23,10 +25,10 @@ docker compose exec -T slop-db psql -qAt -U slop -c "SELECT いい感じにし�
 echo "==> 画面を起動します"
 docker compose up -d --build "${screens[@]}"
 # Kubernetes は、特権コンテナや cgroup がない環境では建たない。ほかの画面は使えるので、止まらずに進む
-failed=0
+status=0
 if bash k8s/run.sh; then
   k8s_screen="http://localhost:14466"
-elif failed=1 && [[ -n "$(docker compose -f k8s/compose.yaml ps -q --status running cluster)" ]]; then
+elif status=3 && [[ -n "$(docker compose -f k8s/compose.yaml ps -q --status running cluster)" ]]; then
   k8s_screen="http://localhost:14466 （建ちましたが、スロップを分散できませんでした）"
 else
   k8s_screen="建ちませんでした（理由は docker compose -f k8s/compose.yaml logs cluster）"
@@ -56,4 +58,4 @@ cat <<TEXT
 
 閉じるときは bash admin/open.sh down です。
 TEXT
-exit "$failed"
+exit "$status"
