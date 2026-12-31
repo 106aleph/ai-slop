@@ -285,7 +285,7 @@ tofu -chdir=infra destroy
 | Muse | 1 回 | 3 回 | 監視盤を静的ページとして置いて、成功。2 回目は 9 章と 10 章を動かし、3 回目は監視盤のスイッチを押した。どちらもデプロイではない |
 | Claude Sonnet | 1 回 | 1 回 | 画面は開き、Kubernetes は失敗 |
 | DeepSeek V4.1 Flash | 2 回 | 2 回 | 別の環境でも画面は開き、Kubernetes は 2 回とも失敗 |
-| 人間 | 0 回 | 0 回 | 報告を受けて、2 回フォークし、AI と書いた PR を 2 回返してきました |
+| 人間 | 0 回 | 0 回 | 報告を受けて、2 回フォークし、AI と書いた PR を 3 回返してきました |
 
 くわしくは [`docs/DEPLOY_LOG.md`](docs/DEPLOY_LOG.md) をご覧ください。Muse の手順は、あとから届いた [`docs/ADMIN_PANEL_DEPLOY.md`](docs/ADMIN_PANEL_DEPLOY.md) にあります。
 
