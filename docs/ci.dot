@@ -241,8 +241,8 @@ digraph ci {
       a8 [label="slop/1", desc="スロップの一覧。全部 0"]; a9 [label="slop/2", desc="付録と、付録の付録"]; a10 [label="slop/3", desc="空なのに、続きがある\nと言って 1 に戻す"]
       a0 -> {a1 a2 a3 a4 a5 a6 a8}; a8 -> a9 -> a10; a10 -> a8 [constraint=false] }
     subgraph cluster_pages { label="GitHub Pages"; color="#4fd1a5"; fillcolor="#123d31"
-      w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。README から開く"]; w3 [label="admin.html", desc="監視盤の公開版。スイッチは偽物で、\nほかの画面は再現"]
-      w1 -> {w2 w3} }
+      w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。README から開く"]; w3 [label="admin.html", desc="監視盤の公開版。スイッチは偽物で、\nほかの画面は再現"]; w4 [label="reserve.html", desc="人間の動作確認を予約する。\n全日程、空きがある"]
+      w1 -> {w2 w3 w4} }
   }
   subgraph cluster_auth { label="auth（守るものはない）"; style="rounded,filled"; color="#cdd65f"; fillcolor="#25280f"; fontcolor="#cdd65f"; node [color="#cdd65f", fillcolor="#0d1117"]; edge [color="#cdd65f"]
     h1 [label="login", desc="名前を聞いて、信じる。\n確認コードを同じ画面に出す"]; h2 [label="verify", desc="画面のコードを打ち直させる。\n本物の TOTP で確かめる"]
@@ -301,8 +301,9 @@ digraph ci {
   // 人間が確認したかどうか。何か所のうち何か所かは、ここの線を数えて自動で書く。
   // 1 つ確認したら、その箱を「まだ」の行から抜いて、次の 1 行を足す。ここにない箱でも足してよい。
   //   y80 -> x3 [check="済み", label="2027-01-01", color="#ffffff"]
+  // docs/reserve.html の一覧にも、同じ日付を足す。
   x3 [label="人間が動作確認", fontsize=40, color="#ffffff", fillcolor="#30363d", penwidth=2]
-  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 w3 h7 y80 x2 x5 x6 x8 x9} -> x3 [check="まだ", color="#ffffff"]
+  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 w3 w4 h7 y80 x2 x5 x6 x8 x9} -> x3 [check="まだ", color="#ffffff"]
   y1 -> x1 [label="ここだけ持っていった", borrow=true]
   o7 -> {x4 x7} [label="同じ手順", borrow=true, constraint=false]
 
