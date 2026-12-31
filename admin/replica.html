@@ -51,7 +51,7 @@ $('iikanji').addEventListener('submit', () => {
   if (history[0] && history[0].ends > Date.now()) history[0].ends = Date.now();
   const now = new Date();
   history.unshift({ good, target: good.target, how: pick(DATA.interpretations), ends: good.ends,
-    from: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}` });
+    from: `皇紀 ${now.getFullYear() + 660}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}` });
 });
 const historyTable = () => table('いい感じの歴史', ['対象', '解釈', 'いつから', '状態'],
   history.map(({ target, how, from, ends }) => [target, how, from, ends > Date.now() ? '今もいい感じ' : '過去の栄光']),

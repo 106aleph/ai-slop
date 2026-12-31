@@ -307,7 +307,7 @@ digraph ci {
     x10 -> x11; x13 [label="Muse がスイッチを押す", desc="監視盤の言い訳は、本当に減った。\nコンテナは、マシンの制限で動かなかった"]; x1 -> x2 -> x12 -> x13; x4 -> x5; x4 -> x6 [color="#ff6b61"]; x7 -> x8; x7 -> x9 [color="#ff6b61"] }
   // 人間が確認したかどうか。何か所のうち何か所かは、ここの線を数えて自動で書く。
   // 1 つ確認したら、その箱を「まだ」の行から抜いて、次の 1 行を足す。ここにない箱でも足してよい。
-  //   y80 -> x3 [check="済み", label="2027-01-01", color="#ffffff"]
+  //   y80 -> x3 [check="済み", label="2687-01-01", color="#ffffff"]
   // docs/reserve.html の一覧にも、同じ日付を足す。
   x3 [label="人間が動作確認", fontsize=40, color="#ffffff", fillcolor="#30363d", penwidth=2]
   {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 w3 w4 h7 y80 x2 x5 x6 x8 x9 x10 x11 x12 x13} -> x3 [check="まだ", color="#ffffff"]
