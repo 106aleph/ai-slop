@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
 import type { Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { compile } from './check/wasm.ts';
@@ -27,7 +28,7 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [engine(), svelte({ configFile: false }), viteSingleFile()],
+    plugins: [engine(), svelte({ configFile: false }), react(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });

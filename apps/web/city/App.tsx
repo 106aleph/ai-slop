@@ -1,0 +1,63 @@
+import { useEffect, useMemo, useState } from 'react';
+import { linkTo, listFiles, REPO } from '../shared/github.ts';
+import { inWords, KINDS, plan, type Building, type City } from './plan.ts';
+import { Scene } from './Scene.tsx';
+
+const canDraw = () => { try { return Boolean(document.createElement('canvas').getContext('webgl2')); } catch { return false; } };
+
+export function App() {
+  const [city, setCity] = useState<City | null>(null);
+  const [problem, setProblem] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [picked, setPicked] = useState<Building | null>(null);
+  const [kind, setKind] = useState<number | null>(null);
+  const [drawable] = useState(canDraw);
+
+  useEffect(() => {
+    let current = true;
+    setProblem('');
+    listFiles().then(
+      (files) => { if (current) setCity(plan(files)); },
+      (error: Error) => { if (current) setProblem(error instanceof TypeError ? 'GitHub につながりませんでした。' : error.message); },
+    );
+    return () => { current = false; };
+  }, [attempt]);
+
+  const tallest = useMemo(() => city ? [...city.buildings].sort((a, b) => b.size - a.size).slice(0, 5) : [], [city]);
+  const counts = useMemo(() => KINDS.map((_, i) => city?.buildings.filter((building) => building.kind === i).length ?? 0), [city]);
+
+  return (
+    <>
+      <div className="view">
+        {city && drawable && <Scene city={city} picked={picked} kind={kind} onPick={setPicked} />}
+        {!city && !problem && <p className="wait" role="status">測量しています</p>}
+        {problem && <div className="wait" role="alert"><p>{problem}</p><button type="button" onClick={() => setAttempt(attempt + 1)}>もう一度測る</button></div>}
+        {city && !drawable && <p className="wait">このブラウザーでは 3D を描けません。下の一覧は使えます。</p>}
+      </div>
+      <aside>
+        <h1>スロップの街</h1>
+        <p>リポジトリのファイルが 1 つずつ建物になっています。高いほど、大きいファイルです。{city && `全部で ${city.buildings.length} 棟あります。`}</p>
+        <section className="card" aria-live="polite">
+          {picked ? <>
+            <h2>{picked.path}</h2>
+            <p>{inWords(picked.size)}、{KINDS[picked.kind]!.name}</p>
+            <a href={linkTo(picked.path)}>中を見る</a>
+          </> : <p>建物を選ぶと、名前が出ます。</p>}
+        </section>
+        {city && <>
+          <h2>建物の色</h2>
+          <ul className="kinds">
+            {KINDS.map(({ name, color }, i) => (
+              <li key={name}><button type="button" aria-pressed={kind === i} onClick={() => setKind(kind === i ? null : i)}><i style={{ background: color }} />{name}<b>{counts[i]}</b></button></li>
+            ))}
+          </ul>
+          <h2>高い建物</h2>
+          <ol className="tallest">
+            {tallest.map((building) => <li key={building.path}><button type="button" aria-pressed={picked?.path === building.path} onClick={() => setPicked(building)}>{building.path}<b>{inWords(building.size)}</b></button></li>)}
+          </ol>
+        </>}
+        <p className="foot"><a href={REPO}>リポジトリ</a></p>
+      </aside>
+    </>
+  );
+}
