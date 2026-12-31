@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 start="${1:-0}"
-[[ "$start" =~ ^[0-9]{1,15}$ ]] || { echo "エラー: 0 以上の整数（15 桁まで）を渡してください" >&2; exit 1; }
+[[ "$start" =~ ^[0-9]+$ ]] || { echo "エラー: 0 以上の整数を渡してください" >&2; exit 1; }
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 export LC_ALL=C.UTF-8
@@ -60,17 +60,41 @@ run() {
   esac
 }
 
+trim() { # 先頭の 0 を取る。全部 0 なら 0
+  local n="${1#"${1%%[!0]*}"}"
+  echo "${n:-0}"
+}
+
+# 1 人で持てるのは 15 桁まで（それより大きいと、正しく持てない言語がある）。大きい数は切り分けて運ぶ
+start="$(trim "$start")"
+pieces=()
+rest="$start"
+while ((${#rest} > 15)); do
+  pieces=("${rest: -15}" "${pieces[@]}")
+  rest="${rest::-15}"
+done
+pieces=("$rest" "${pieces[@]}")
+
 runners=(zero.*)
-baton="$start"
-echo "スタート: $baton"
+echo "スタート: $start（${#start} 桁を ${#pieces[@]} 個に分けて運びます）"
 for runner in "${runners[@]}"; do
   prepare "$runner"
-  received="$(run "$runner" <<< "$baton")"
-  if [ "$received" != "$baton" ]; then
-    echo "エラー: $runner が $baton を $received にして渡しました" >&2
-    exit 1
-  fi
-  baton="$received"
-  echo "  $runner: $baton"
+  carried=""
+  for i in "${!pieces[@]}"; do
+    baton="$(trim "${pieces[i]}")"
+    received="$(run "$runner" <<< "$baton")"
+    if [ "$received" != "$baton" ]; then
+      echo "エラー: $runner が $baton を $received にして渡しました" >&2
+      exit 1
+    fi
+    # 途中の 0 を落とさないように、桁をそろえてつなぎ直す
+    if ((i > 0)); then
+      received="$(printf '%015s' "$received" | tr ' ' 0)"
+    fi
+    pieces[i]="$received"
+    carried+="$received"
+  done
+  echo "  $runner: $carried"
 done
-echo "ゴール: $baton（${#runners[@]} 言語で運びました。変化はありません）"
+[ "$carried" = "$start" ] || { echo "エラー: $start が $carried になりました" >&2; exit 1; }
+echo "ゴール: $carried（${#runners[@]} 言語で運びました。変化はありません）"
