@@ -286,6 +286,15 @@ test('公開版の監視盤は最新で、localhost へのリンクがない', (
   }
 });
 
+test('予約フォームで選べる場所は、CI の図で人間の確認を待っている場所と同じ', () => {
+  const page = read('docs/reserve.html');
+  const listed = [...page.matchAll(/^ {4}\['(\w+)', '.+?', '.+', .+?(, '\d{4}-\d\d-\d\d')?\],$/gm)].map(([, id, done]) => `${id} ${done ? '済み' : 'まだ'}`);
+  const drawn = [...read('docs/ci.dot').matchAll(/^ {2}\{?([\w ]+?)\}? -> x3 \[check="(まだ|済み)"/gm)].flatMap(([, ids, check]) => ids.split(' ').map((id) => `${id} ${check}`));
+  assert.ok(drawn.length > 0);
+  assert.deepEqual(listed.sort(), drawn.sort());
+  for (const [, script] of page.matchAll(/<script>([^]*?)<\/script>/gi)) assert.doesNotThrow(() => new Script(script));
+});
+
 test('必要なワークフローが存在する', () => {
   const expected = ['ci.yml', 'codeql.yml', 'compose.yml', 'lint.yml', 'policy.yml', 'report.yml'];
   for (const name of expected) {

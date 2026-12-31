@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='%23cf1f3a' stroke-width='2'/%3E%3C/svg%3E">
+<title>動作確認 予約申込書</title>
+<style>
+:root { color-scheme: light; --ink: #22357f; --pen: #14171f; --tint: #e3e9fb; --desk: #aebbd6; --copy: #fbdce6; --stamp: #cf1f3a; --mincho: "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: clamp(12px, 4vw, 48px) clamp(10px, 3vw, 40px) 64px; background: var(--desk); color: var(--ink); font: 16px/1.7 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); gap: 32px; align-items: start; max-width: 1140px; margin: 0 auto; }
+h1, h2 { margin: 0; font-family: var(--mincho); font-weight: 700; line-height: 1.3; }
+h1 { font-size: clamp(1.7rem, 4.6vw, 2.6rem); letter-spacing: .08em; }
+p { margin: 0; }
+button, input, select { font: inherit; color: var(--pen); }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+a { color: inherit; }
+
+/* 1 枚目。白い用紙に、紺 1 色で罫線を刷ったもの */
+.sheet { padding: clamp(16px, 3vw, 36px); background: #fff; }
+.head { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+.head p { flex: 1 1 100%; }
+.count { font-size: .95rem; white-space: nowrap; }
+.count b { font: 700 1.5rem/1 var(--mincho); }
+.row { display: grid; grid-template-columns: 124px minmax(0, 1fr); margin: 0; padding: 0; border: solid var(--ink); border-width: 1px 1px 0; }
+.row.last { border-bottom-width: 1px; }
+.row > :first-child { padding: 12px; background: var(--tint); font-weight: 700; border-right: 1px solid var(--ink); }
+.row > :last-child { padding: 12px; min-width: 0; }
+.field { width: 100%; min-height: 46px; padding: 6px 10px; background: #fff; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; font-size: 1.05rem; }
+.hint { margin-top: 8px; font-size: .92rem; }
+.month { display: flex; align-items: center; justify-content: space-between; }
+.month b { font-family: var(--mincho); font-size: 1.15rem; }
+.turn { min-width: 74px; min-height: 44px; padding: 0 10px; background: none; border: 1px solid var(--ink); color: var(--ink); }
+.turn:disabled { opacity: .35; cursor: default; }
+table { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed; }
+th { padding: 4px 0; font-size: .85rem; }
+td { padding: 0; border: 1px solid #9fb0e0; }
+.day { display: grid; width: 100%; min-height: 54px; padding: 4px 0; place-items: center; background: none; border: 0; line-height: 1.2; }
+.day span { color: var(--ink); font-size: .95rem; }
+.day:hover:enabled:not([aria-pressed="true"]) { background: var(--tint); }
+.day:disabled { color: #757c91; cursor: default; }
+.day:disabled span { color: inherit; }
+.day[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.day[aria-pressed="true"] span { color: #fff; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices label { position: relative; display: grid; align-content: center; min-height: 46px; padding: 4px 16px; border: 1px solid var(--ink); color: var(--pen); cursor: pointer; }
+.choices input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.choices label:has(:checked) { background: var(--ink); color: #fff; }
+.choices label:has(:disabled) { color: #757c91; border-style: dashed; cursor: default; }
+.choices label:has(:focus-visible) { outline: 3px solid var(--stamp); outline-offset: 2px; }
+.submit { width: 100%; min-height: 58px; margin-top: 20px; background: var(--ink); border: 0; color: #fff; font: 700 1.2rem var(--mincho); letter-spacing: .2em; }
+.submit:hover { background: #172663; }
+.problem { margin-top: 12px; padding: 10px 14px; border: 2px solid var(--stamp); color: #a5142c; font-weight: 700; }
+
+/* 2 枚目。桃色の控え。書いたことがそのまま写る */
+aside { display: grid; gap: 24px; }
+.slip { position: relative; padding: 22px 22px 24px; background: var(--copy); }
+.slip h2 { padding-right: 96px; font-size: 1.3rem; }
+.slip dl { margin: 14px 0 0; }
+.slip dl div { display: grid; grid-template-columns: 74px 1fr; padding: 7px 0; border-bottom: 1px solid var(--ink); }
+.slip dt { font-size: .9rem; }
+.slip dd { min-height: 1.7em; margin: 0; color: var(--pen); overflow-wrap: anywhere; }
+.slip p { margin-top: 12px; }
+.slip details { margin-top: 12px; }
+.slip summary { cursor: pointer; font-weight: 700; }
+.slip code { display: block; margin-top: 6px; padding: 8px; background: #fff; color: var(--pen); font-size: .82rem; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.actions > * { display: grid; place-items: center; min-height: 44px; padding: 4px 12px; background: #fff; border: 1px solid var(--ink); color: var(--ink); font-size: .95rem; text-decoration: none; }
+.stamp { position: absolute; top: 14px; right: 16px; display: grid; place-content: center; width: 86px; height: 86px; border: 3px solid var(--stamp); border-radius: 50%; color: var(--stamp); font: 700 1.2rem/1.2 var(--mincho); text-align: center; transform: rotate(-11deg); mix-blend-mode: multiply; }
+.stamp small { font-size: .78rem; }
+.fresh .stamp { animation: press .28s ease-in both; }
+@keyframes press { from { transform: rotate(-11deg) scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fresh .stamp { animation: none; } }
+footer { max-width: 1140px; margin: 28px auto 0; font-size: .92rem; }
+@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .row > :first-child { padding: 6px 12px; border-right: 0; border-bottom: 1px solid var(--ink); }
+}
+</style>
+</head>
+<body>
+<main>
+  <form id="form" class="sheet" novalidate>
+    <div class="head">
+      <h1>動作確認 予約申込書</h1>
+      <span class="count">人間が確認した場所 <b id="done"></b></span>
+      <p>人間による動作確認を受け付けています。全日程、空きがあります。</p>
+    </div>
+
+    <div class="row">
+      <label for="place">場所</label>
+      <div>
+        <select id="place" class="field"><option value="">選んでください</option></select>
+        <p id="how" class="hint">確認のしかたは、選ぶと出ます。</p>
+      </div>
+    </div>
+    <div class="row" role="group" aria-labelledby="date-label">
+      <span id="date-label">日にち</span>
+      <div>
+        <div class="month">
+          <button id="before" class="turn" type="button">前の月</button>
+          <b id="month" aria-live="polite"></b>
+          <button id="after" class="turn" type="button">次の月</button>
+        </div>
+        <table>
+          <thead><tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr></thead>
+          <tbody id="days"></tbody>
+        </table>
+        <p class="hint">○ 空いています　◎ ご自身の予約があります</p>
+      </div>
+    </div>
+    <div class="row" role="radiogroup" aria-labelledby="time-label">
+      <span id="time-label">時間</span>
+      <div id="times" class="choices"></div>
+    </div>
+    <div class="row">
+      <label for="name">お名前</label>
+      <div><input id="name" class="field" maxlength="30" autocomplete="name"></div>
+    </div>
+    <div class="row last" role="radiogroup" aria-labelledby="kind-label">
+      <span id="kind-label">人間ですか</span>
+      <div>
+        <div class="choices">
+          <label><input type="radio" name="kind" value="人間">はい</label>
+          <label><input type="radio" name="kind" value="AI">いいえ</label>
+          <label><input type="radio" name="kind" value="不明">わからない</label>
+        </div>
+        <p id="kind-note" class="hint" role="status"></p>
+      </div>
+    </div>
+
+    <p id="problem" class="problem" role="alert" hidden></p>
+    <button class="submit">予約する</button>
+  </form>
+
+  <aside aria-label="予約の控え">
+    <section class="slip">
+      <h2>控え（記入中）</h2>
+      <dl>
+        <div><dt>場所</dt><dd id="copy-place"></dd></div>
+        <div><dt>日時</dt><dd id="copy-when"></dd></div>
+        <div><dt>お名前</dt><dd id="copy-name"></dd></div>
+      </dl>
+      <p>所要時間は約 1 分です。持ち物は、ご自身だけです。</p>
+    </section>
+    <div id="slips" style="display: contents"></div>
+  </aside>
+</main>
+<footer>
+  <p>予約はこのブラウザーの中にだけ残り、どこにも送りません。そのため、当日お待ちしている者もいません。</p>
+  <p><a href="ci.html">確認していない場所の図</a>　<a href="https://github.com/106aleph/ai-slop">リポジトリ</a></p>
+</footer>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const REPO = 'https://github.com/106aleph/ai-slop';
+const API = 'https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/';
+
+/* 予約できる場所。id は docs/ci.dot で「人間が動作確認」につないだ箱と同じ。確認が済んだら、済みの日付を最後に足す */
+const PLACES = [
+  ['CI と README', [
+    ['green', 'CI', '最新の結果が全部緑か見る。', `${REPO}/actions`],
+    ['readme', 'README の行数グラフ', 'グラフが見えて、線が右上へ伸びているか見る。', REPO],
+  ]],
+  ['コンテナ', [
+    ['k4', '配布しているコンテナ', 'docker run --rm --pull always ghcr.io/106aleph/ai-slop を動かし、「スロップ」を 3 回聞く。', `${REPO}/pkgs/container/ai-slop`],
+  ]],
+  ['API', [
+    ['a1', 'health', '開いて、ok と書いてあるか見る。', `${API}health`],
+    ['a2', 'excuse', '開いて、言い訳をされるか見る。', `${API}excuse`],
+    ['a3', 'iikanji', '開いて、あと 15 分と言われるか見る。', `${API}iikanji`],
+    ['a4', 'contributors', '開いて、未実装だと言われるか見る。', `${API}contributors`],
+    ['a5', 'teapot', '開いて、ティーポットではないと確かめる。', `${API}teapot`],
+    ['a6', 'me', '開いて、自分だと確かめる。', `${API}me`],
+    ['a7', 'numbers', '開いて、数字が並んでいるか見る。', `${API}numbers`],
+    ['a10', 'slop の 3 ページ目', '開いて、何もないことを確かめる。', `${API}slop/3`],
+  ]],
+  ['GitHub Pages', [
+    ['w2', 'CI の図のページ', '開いて、拡大と移動をしてみる。', 'ci.html'],
+    ['w3', '監視盤の公開版', '開いて、スイッチを 1 つ押す。', 'admin.html'],
+    ['w4', 'この予約フォーム', '予約する。予約できたら、確認も終わっている。', 'reserve.html'],
+  ]],
+  ['手元で動かすもの', [
+    ['h7', '認証', '手順のとおりにログインして、ログアウトする。', `${REPO}/tree/main/auth`],
+    ['y80', '監視盤', 'node admin/server.mjs を動かし、何か押して、操作記録に残るか見る。', `${REPO}/tree/main/admin`],
+  ]],
+  ['AI の報告の裏取り', [
+    ['x2', 'Muse の動作確認', '報告のとおりか、記録を読んで、同じことをしてみる。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
+    ['x5', '10 回目に開いた画面', 'bash admin/open.sh を動かし、画面が開くか見る。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
+    ['x6', '10 回目に建たなかった Kubernetes', '特権コンテナのない環境で、建たないことを確かめる。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
+    ['x8', '12 回目に開いた画面', 'bash admin/open.sh を動かし、台帳が健康か見る。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
+    ['x9', '12 回目に建たなかった Kubernetes', 'cgroup のない環境で、建たないことを確かめる。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
+  ]],
+];
+const TIMES = [['02:00', '深夜 2 時'], ['10:00', '10 時'], ['13:00', '13 時'], ['15:00', '15 時'], ['21:00', '21 時']];
+const MONTHS_AHEAD = 12;
+
+const places = new Map(PLACES.flatMap(([, list]) => list).map(([id, name, how, url, done]) => [id, { id, name, how, url: new URL(url, location.href).href, done }]));
+const pad = (n) => String(n).padStart(2, '0');
+const key = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const at = (date, time) => new Date(`${date}T${time}:00`);
+const spoken = (date, time) => `${at(date, '12:00').toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })}${time ? ` ${TIMES.find(([value]) => value === time)[1]}` : ''}`;
+
+/* 予約の置き場所。使えないブラウザーでは、このページを開いている間だけ覚える */
+let bookings = [];
+try {
+  const saved = JSON.parse(localStorage.getItem('slop-bookings') ?? '[]');
+  bookings = saved.filter((one) => places.has(one.place) && TIMES.some(([time]) => time === one.time) && /^\d{4}-\d\d-\d\d$/.test(one.date));
+} catch { /* 覚えていないだけなので、新しく始める */ }
+function save() {
+  try { localStorage.setItem('slop-bookings', JSON.stringify(bookings)); } catch { /* 上と同じ */ }
+}
+const taken = (date, time) => bookings.find((one) => one.date === date && (!time || one.time === time));
+
+let chosen = '';
+const start = new Date();
+let shown = new Date(start.getFullYear(), start.getMonth(), 1);
+const radio = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value ?? '';
+const open = (date) => TIMES.some(([time]) => at(date, time) > new Date() && !taken(date, time));
+
+function drawDays() {
+  const year = shown.getFullYear();
+  const month = shown.getMonth();
+  $('month').textContent = `${year}年${month + 1}月`;
+  const passed = (year - start.getFullYear()) * 12 + month - start.getMonth();
+  $('before').disabled = passed <= 0;
+  $('after').disabled = passed >= MONTHS_AHEAD;
+  const cells = [...Array(shown.getDay()).fill(null), ...Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => new Date(year, month, i + 1))];
+  while (cells.length % 7) cells.push(null);
+  const weeks = [];
+  while (cells.length) {
+    const week = document.createElement('tr');
+    for (const day of cells.splice(0, 7)) {
+      const cell = week.insertCell();
+      if (!day) continue;
+      const date = key(day);
+      const free = open(date);
+      const mark = taken(date) ? '◎' : free ? '○' : '−';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'day';
+      button.disabled = !free;
+      button.setAttribute('aria-pressed', String(date === chosen));
+      button.setAttribute('aria-label', `${spoken(date)} ${{ '◎': 'ご自身の予約あり', '○': '空き', '−': '受付終了' }[mark]}`);
+      const sign = document.createElement('span');
+      sign.textContent = mark;
+      button.append(String(day.getDate()), sign);
+      button.addEventListener('click', () => {
+        chosen = date;
+        draw();
+        $('days').querySelector('[aria-pressed="true"]').focus();
+      });
+      cell.append(button);
+    }
+    weeks.push(week);
+  }
+  $('days').replaceChildren(...weeks);
+}
+function drawTimes() {
+  for (const input of document.querySelectorAll('input[name="time"]')) {
+    input.disabled = Boolean(chosen) && (at(chosen, input.value) <= new Date() || Boolean(taken(chosen, input.value)));
+    if (input.disabled) input.checked = false;
+  }
+}
+function drawCopy() {
+  const place = places.get($('place').value);
+  $('how').textContent = place ? place.how : '確認のしかたは、選ぶと出ます。';
+  $('copy-place').textContent = place?.name ?? '';
+  $('copy-when').textContent = chosen ? spoken(chosen, radio('time')) : '';
+  $('copy-name').textContent = $('name').value.trim() ? `${$('name').value.trim()} 様` : '';
+  $('kind-note').textContent = {
+    AI: 'AI の方は、予約なしでいつでも確認できます。ただし、人間の数には入りません。',
+    不明: 'わかってから、お申し込みください。急ぎません。',
+  }[radio('kind')] ?? '';
+}
+function draw() {
+  drawDays();
+  drawTimes();
+  drawCopy();
+}
+
+/* 予約の控え */
+function calendarFile(one) {
+  const place = places.get(one.place);
+  const text = (value) => value.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
+  const stamp = (date) => `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(date.getHours())}${pad(date.getMinutes())}00`;
+  const begin = at(one.date, one.time);
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//106aleph//ai-slop//JA', 'BEGIN:VEVENT', `UID:slop-${one.number}-${one.date}@ai-slop.invalid`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${stamp(begin)}`, `DTEND:${stamp(new Date(begin.getTime() + 60000))}`,
+    `SUMMARY:${text(`動作確認: ${place.name}`)}`, `DESCRIPTION:${text(`${place.how}\n${place.url}`)}`, 'END:VEVENT', 'END:VCALENDAR'];
+  // 1 行は 75 バイトまでという決まりなので、日本語でも超えない 20 文字で折る
+  return lines.map((line) => line.match(/.{1,20}/gu).join('\r\n ')).join('\r\n') + '\r\n';
+}
+function issueLink(one) {
+  const place = places.get(one.place);
+  const query = new URLSearchParams({
+    title: `人間が「${place.name}」を動作確認する`,
+    body: `- 場所: ${place.name}（\`${place.id}\`）\n- 日時: ${spoken(one.date, one.time)}\n- すること: ${place.how}\n\n確認したら、結果をここに書きます。`,
+  });
+  return `${REPO}/issues/new?${query}`;
+}
+function drawSlips(fresh) {
+  const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
+  $('slips').replaceChildren(...[...bookings].reverse().map((one) => {
+    const place = places.get(one.place);
+    const slip = make('section', '', { className: one === fresh ? 'slip fresh' : 'slip', tabIndex: -1 });
+    const stamp = make('span', '受付', { className: 'stamp' });
+    stamp.append(document.createElement('br'), make('small', one.made));
+    const list = document.createElement('dl');
+    for (const [name, value] of [['場所', place.name], ['日時', spoken(one.date, one.time)], ['お名前', `${one.name} 様`]]) {
+      const line = document.createElement('div');
+      line.append(make('dt', name), make('dd', value));
+      list.append(line);
+    }
+    const today = make('p', `当日: ${place.how} `);
+    today.append(make('a', '開く', { href: place.url }));
+    const after = document.createElement('details');
+    after.append(make('summary', '確認が終わったら'), make('p', `docs/ci.dot の「まだ」の行から ${place.id} を抜いて、次の行を足します。図の数が 1 つ増えます。`),
+      make('code', `${place.id} -> x3 [check="済み", label="${one.date}", color="#ffffff"]`));
+    const actions = make('div', '', { className: 'actions' });
+    const calendar = make('button', 'カレンダーに入れる', { type: 'button' });
+    calendar.addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([calendarFile(one)], { type: 'text/calendar' }));
+      make('a', '', { href: url, download: `slop-${one.date}.ics` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    const cancel = make('button', '取り消す', { type: 'button' });
+    cancel.addEventListener('click', () => {
+      bookings = bookings.filter((other) => other !== one);
+      save();
+      drawSlips();
+      draw();
+      $('place').focus();
+    });
+    actions.append(calendar, make('a', 'Issue で宣言する', { href: issueLink(one), target: '_blank', rel: 'noopener' }), cancel);
+    slip.append(make('h2', `控え 第${one.number}号`), stamp, list, today, after, actions, make('p', '宣言は公開されます。お名前は書きません。', { className: 'hint' }));
+    return slip;
+  }));
+}
+
+/* 組み立て */
+for (const [label, list] of PLACES) {
+  const group = Object.assign(document.createElement('optgroup'), { label });
+  for (const [id, name, , , done] of list) group.append(Object.assign(document.createElement('option'), { value: id, textContent: done ? `${name}（${done} 確認済み）` : name, disabled: Boolean(done) }));
+  $('place').append(group);
+}
+for (const [value, text] of TIMES) {
+  const label = document.createElement('label');
+  label.append(Object.assign(document.createElement('input'), { type: 'radio', name: 'time', value }), text);
+  $('times').append(label);
+}
+$('done').textContent = `${[...places.values()].filter(({ done }) => done).length} / ${places.size}`;
+$('before').addEventListener('click', () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); drawDays(); });
+$('after').addEventListener('click', () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); drawDays(); });
+$('form').addEventListener('input', drawCopy);
+
+$('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  drawTimes();
+  const name = $('name').value.trim();
+  const time = radio('time');
+  const [message, target] = [
+    [!$('place').value, '場所を選んでください。', $('place')],
+    [!chosen || !open(chosen), '日にちを選んでください。どの日も空いています。', $('days').querySelector('button:enabled') ?? $('after')],
+    [!time, '時間を選んでください。', document.querySelector('input[name="time"]:enabled')],
+    [!name, 'お名前を入れてください。確かめはしません。', $('name')],
+    [radio('kind') !== '人間', '人間の方だけ予約できます。「人間ですか」に答えてください。', document.querySelector('input[name="kind"]')],
+  ].find(([wrong]) => wrong)?.slice(1) ?? [];
+  $('problem').hidden = !message;
+  $('problem').textContent = message ?? '';
+  if (message) return void target.focus();
+
+  const today = new Date();
+  const one = { number: Math.max(0, ...bookings.map(({ number }) => number)) + 1, place: $('place').value, date: chosen, time, name, made: `${today.getMonth() + 1}.${today.getDate()}` };
+  bookings.push(one);
+  save();
+  $('form').reset();
+  chosen = '';
+  draw();
+  drawSlips(one);
+  $('slips').firstElementChild.focus({ preventScroll: true });
+  $('slips').firstElementChild.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+
+if (!open(key(start)) && new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1).getMonth() !== start.getMonth()) shown = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+draw();
+drawSlips();
+</script>
+</body>
+</html>

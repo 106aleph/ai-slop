@@ -19,6 +19,7 @@
 | 手元に建つもの全部 | `tofu -chdir=infra apply` | 8 章 |
 | 画面だけ全部 | `bash admin/open.sh` | [auth/](auth/README.md) |
 | 管理画面（触れる形） | `main` に入れる。<https://106aleph.github.io/ai-slop/admin.html> に出る | [docs/ADMIN_PANEL_DEPLOY.md](docs/ADMIN_PANEL_DEPLOY.md) |
+| 人間の動作確認の予約 | `main` に入れる。<https://106aleph.github.io/ai-slop/reserve.html> に出る | [docs/reserve.html](docs/reserve.html) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。

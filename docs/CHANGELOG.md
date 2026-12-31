@@ -8,6 +8,7 @@
 ### Added
 
 - v1.0.2 を CI の外でデプロイした、12 回目の記録（#248）。監視盤の制御サーバーは動き、Kubernetes は前回と同じ理由で建ちませんでした
+- 人間の動作確認の予約フォーム <https://106aleph.github.io/ai-slop/reserve.html>（#252）。全日程、空きがあります
 
 ### Fixed
 
