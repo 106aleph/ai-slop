@@ -13,6 +13,14 @@ import { compile } from './check/wasm.ts';
 const web = fileURLToPath(new URL('.', import.meta.url));
 const docs = fileURLToPath(new URL('../../docs/', import.meta.url));
 
+/** ライブラリーが ID を作るのに使う Math.random() を、推測できない乱数に替える */
+const random = (): Plugin => ({
+  name: 'random',
+  renderChunk: (code) => code.includes('Math.random')
+    ? { code: `const strongRandom=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;${code.replaceAll('Math.random', 'strongRandom')}`, map: null }
+    : null,
+});
+
 /** `virtual:engine` を読み込むと、AssemblyScript を変換した WebAssembly が出てくる */
 const engine = (): Plugin => ({
   name: 'engine',
@@ -28,7 +36,7 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [engine(), svelte({ configFile: false }), react(), viteSingleFile()],
+    plugins: [engine(), svelte({ configFile: false }), react(), random(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
