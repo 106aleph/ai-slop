@@ -11,6 +11,8 @@ const SLOP_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SLOP_DIR, '..');
 
 const EXPECTED_SLOP_FILES = [
+  'akeome.md',
+  'akeome.test.mjs',
   'amazon-q.md',
   'claude-haiku.md',
   'claude-opus.md',
