@@ -158,15 +158,10 @@ test('頼んだ作業を途中で止めると、続きは動かさず、次を�
   });
 });
 
-test('止めると、bash の先で動いているものまで止まる', async () => {
+test('止めると、bash の先で動いているものまで止まる', { timeout: 20_000 }, async () => {
   const stopper = new AbortController();
-  let child;
-  const done = execute(['bash', '-c', 'sleep 60 & echo $!; wait'], (line) => {
-    child = Number(line);
-    stopper.abort();
-  }, undefined, stopper.signal);
-  assert.notEqual(await done, 0);
-  assert.throws(() => process.kill(child, 0), { code: 'ESRCH' });
+  // sleep が残っていると出力が開いたままになり、60 秒たつまで終わらない
+  assert.notEqual(await execute(['bash', '-c', 'echo はじめ; sleep 60 & wait'], () => stopper.abort(), undefined, stopper.signal), 0);
 });
 
 test('監視盤は配るが、ほかのファイルは配らない', async () => {
