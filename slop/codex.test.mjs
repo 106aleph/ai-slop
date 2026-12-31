@@ -32,3 +32,10 @@ test('codex.md はテストとスロップの黄金比 3:7 を信じている', 
 test('codex.md はテストのないコードを不安に思っている', () => {
   assert.match(slop, /テストのないコードは不安/);
 });
+
+test('codex.md のテスト一覧は、本当のテストとそろっている', () => {
+  const real = [...readFileSync(new URL(import.meta.url), 'utf8').matchAll(/^test\('(.+?)'/gm)].map(([, name]) => name);
+  const listed = [...slop.matchAll(/^\| `(.+?)` \| .+ \| pass \|$/gm)].map(([, name]) => name);
+  assert.deepEqual(listed, real);
+  assert.ok(slop.includes(`単体テスト: ${real.length} 件`));
+});
