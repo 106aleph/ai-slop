@@ -197,6 +197,7 @@ const PLACES = [
     ['x8', '12 回目に開いた画面', 'bash admin/open.sh を動かし、台帳が健康か見る。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
     ['x9', '12 回目に建たなかった Kubernetes', 'cgroup のない環境で、建たないことを確かめる。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
     ['x10', '人間が持って帰ったフォーク', 'フォークの一覧を開き、未確認のまま増えているか見る。', `${REPO}/forks`],
+    ['x11', '人間が返してきた PR', 'マージ済みの PR を開き、書いてあることが本当か見る。', `${REPO}/pulls?q=is%3Apr+is%3Amerged+-author%3A106aleph`],
   ]],
 ];
 const TIMES = [['02:00', '深夜 2 時'], ['10:00', '10 時'], ['13:00', '13 時'], ['15:00', '15 時'], ['21:00', '21 時']];
