@@ -84,11 +84,11 @@ const ACTIONS = {
   'part-log': part('確認', ({ name }) => ['logs', '--no-color', '--tail', '40', name]),
   'project-on': project('起動', 'up', '-d'),
   'project-off': project('停止', 'down'),
-  // partial は、一部だけだめだったときの終了コードと、その説明
+  // partial は、一部だけだめだったときの終了コードと、その説明。番号は admin/open.sh と合わせる
   'screens-on': (target) => target === '全部' && {
     name: 'ほかの画面を起動',
     steps: [['bash', 'admin/open.sh']],
-    partial: { code: 3, note: 'Kubernetes だけ使えません' },
+    partial: { 3: 'Kubernetes だけ使えません', 4: 'Kubernetes も建ちましたが、スロップを分散できませんでした' },
   },
   'screens-off': whole('ほかの画面を停止', ['bash', 'admin/open.sh', 'down']),
   iikanji,
@@ -159,9 +159,8 @@ export function createPanel({ key, port, run = execute, cargo = hasCargo() }) {
       for (const step of plan.prepare ?? []) if ((code = await run(step, onLine)) !== 0) break;
       if (code === 0) current.lines = [];
       for (const step of code === 0 ? plan.steps : []) if ((code = await run(step, onLine, step === plan.steps.at(-1) ? plan.input : undefined)) !== 0) break;
-      const partly = plan.partial?.code === code;
-      current.ok = code === 0 || partly;
-      if (partly) current.note = plan.partial.note;
+      current.note = plan.partial?.[code] ?? '';
+      current.ok = code === 0 || current.note !== '';
       current.running = false;
     })();
     return [202, { id: current.id }];
