@@ -135,7 +135,7 @@ level=fatal msg="Error: failed to find cpuset cgroup (v2)"
 
 - 環境の制約は、リポジトリを新しくしても直りません
 - 監視盤のスイッチは、CI の外でもつながります。スイッチを入れたという報告は、まだありません
-- `admin/open.sh` は Kubernetes で止まるので、その前に開いた画面の URL が表示されません
+- `admin/open.sh` は Kubernetes で止まるので、その前に開いた画面の URL が表示されません（#250 で直しました）
 
 CA の事情も 11 回目と同じで、同じ方法で先に進んでいます。リポジトリのファイルは変えていません。
 
