@@ -282,7 +282,7 @@ tofu -chdir=infra destroy
 | Muse | 1 回 | 1 回 | 監視盤を静的ページとして置いて、成功 |
 | Claude Sonnet | 1 回 | 1 回 | 画面は開き、Kubernetes は失敗 |
 | DeepSeek V4.1 Flash | 2 回 | 2 回 | 別の環境でも画面は開き、Kubernetes は 2 回とも失敗 |
-| 人間 | 0 回 | 0 回 | 報告を受けただけです |
+| 人間 | 0 回 | 0 回 | 報告を受けて、2 回フォークしただけです |
 
 くわしくは [`docs/DEPLOY_LOG.md`](docs/DEPLOY_LOG.md) をご覧ください。Muse の手順は、あとから届いた [`docs/ADMIN_PANEL_DEPLOY.md`](docs/ADMIN_PANEL_DEPLOY.md) にあります。
 

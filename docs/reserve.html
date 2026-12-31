@@ -190,12 +190,13 @@ const PLACES = [
     ['h7', '認証', '手順のとおりにログインして、ログアウトする。', `${REPO}/tree/main/auth`],
     ['y80', '監視盤', 'node admin/server.mjs を動かし、何か押して、操作記録に残るか見る。', `${REPO}/tree/main/admin`],
   ]],
-  ['AI の報告の裏取り', [
+  ['CI の外で起きたこと', [
     ['x2', 'Muse の動作確認', '報告のとおりか、記録を読んで、同じことをしてみる。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
     ['x5', '10 回目に開いた画面', 'bash admin/open.sh を動かし、画面が開くか見る。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
     ['x6', '10 回目に建たなかった Kubernetes', '特権コンテナのない環境で、建たないことを確かめる。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
     ['x8', '12 回目に開いた画面', 'bash admin/open.sh を動かし、台帳が健康か見る。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
     ['x9', '12 回目に建たなかった Kubernetes', 'cgroup のない環境で、建たないことを確かめる。', `${REPO}/blob/main/docs/DEPLOY_LOG.md`],
+    ['x10', '人間が持って帰ったフォーク', 'フォークの一覧を開き、未確認のまま増えているか見る。', `${REPO}/forks`],
   ]],
 ];
 const TIMES = [['02:00', '深夜 2 時'], ['10:00', '10 時'], ['13:00', '13 時'], ['15:00', '15 時'], ['21:00', '21 時']];
