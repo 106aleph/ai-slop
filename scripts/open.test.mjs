@@ -44,5 +44,5 @@ test('全部建てば、成功で終わる', () => {
 test('Kubernetes は建ったが Job が失敗したときは、URL も出す', () => {
   const { status, stdout } = open(0, 'Failed');
   assert.match(stdout, /Kubernetes +http:\/\/localhost:14466 （建ちましたが/);
-  assert.equal(status, 3);
+  assert.equal(status, 4);
 });

@@ -3,7 +3,7 @@
 # 使い方: bash admin/open.sh        全部起動して、URL を表示する
 #         bash admin/open.sh down   全部止める（データは残る）
 #
-# 終了コード: 0 全部開いた / 3 Kubernetes だけだめだった / それ以外 開けなかった
+# 終了コード: 0 全部開いた / 3 Kubernetes だけ建たなかった / 4 Kubernetes は建ったが、スロップを分散できなかった / それ以外 開けなかった
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -28,9 +28,11 @@ docker compose up -d --build "${screens[@]}"
 status=0
 if bash k8s/run.sh; then
   k8s_screen="http://localhost:14466"
-elif status=3 && [[ -n "$(docker compose -f k8s/compose.yaml ps -q --status running cluster)" ]]; then
+elif [[ -n "$(docker compose -f k8s/compose.yaml ps -q --status running cluster)" ]]; then
   k8s_screen="http://localhost:14466 （建ちましたが、スロップを分散できませんでした）"
+  status=4
 else
+  status=3
   k8s_screen="建ちませんでした（理由は docker compose -f k8s/compose.yaml logs cluster）"
 fi
 

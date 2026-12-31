@@ -105,7 +105,7 @@ test('途中で頼まれたら断り、終わったら結果を残す', async ()
 });
 
 test('Kubernetes だけだめだったときは、画面が開いたことも、だめだったことも伝える', async () => {
-  for (const [code, expected] of [[0, [true, '']], [3, [true, 'Kubernetes だけ使えません']], [1, [false, '']]]) {
+  for (const [code, expected] of [[0, [true, '']], [3, [true, 'Kubernetes だけ使えません']], [4, [true, 'Kubernetes も建ちましたが、スロップを分散できませんでした']], [1, [false, '']]]) {
     await withPanel(async (step) => (step[0] === 'bash' ? code : 0), async (call) => {
       await call('POST', '/api/run', { data: { action: 'screens-on', target: '全部' } });
       const { job } = JSON.parse((await call('GET', '/api/state')).text);
