@@ -106,7 +106,7 @@ digraph ci {
       v0 [label="guest", desc="VM の中身。Alpine に bash と\nslop.sh と init だけを入れる"]; va [label="build", desc="カーネルと Firecracker を用意し、\nguest を 1 つのファイルに固める"]; v1 [label="VM を立てる", desc="コンテナの中で Firecracker を起動。\nCPU 1 個、メモリ 256 MB"]; v2 [label="スロップを出す", desc="VM の中の唯一の住人が\nslop.sh を実行する"]; v3 [label="電源を切る", desc="生存期間を言い残して止まる"]
       v0 -> va -> v1 -> v2 -> v3 }
     subgraph cluster_relay { label="Relay"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      e1 [label="35 言語を入れる", desc="0 を足すためだけに\n処理系を全部入れる"]; e2 [label="0 を運ぶ", desc="前の人から数を受け取り、\n0 を足して次に渡す"]; e3 [label="大きい数も運ぶ", desc="999999999999999 でも\n変わらずに届くか"]
+      e1 [label="35 言語を入れる", desc="0 を足すためだけに\n処理系を全部入れる"]; e2 [label="0 を運ぶ", desc="前の人から数を受け取り、\n0 を足して次に渡す"]; e3 [label="大きい数も運ぶ", desc="15 桁ずつに切り分ける。10 の 100 乗\nを超えても、変わらずに届くか"]
       subgraph cluster_runners { label="35 言語の走者"; color="#ffa657"; fillcolor="#5a3a1a"
         edge [penwidth=1.5]
         z0 [label="Ada", desc="N + 0"]

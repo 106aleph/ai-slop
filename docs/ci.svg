@@ -583,7 +583,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="7480.433333333333" y="2395" width="170" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
 <rect x="6766.6" y="963" width="128" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
 <rect x="6751.1" y="1041" width="159" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
-<rect x="6752.6" y="1701" width="156" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
+<rect x="6713.6" y="1701" width="234" height="58" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
 <rect x="6463.1" y="1159" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
 <rect x="6632.1" y="1159" width="59" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
 <rect x="6790.1" y="1159" width="81" height="44" rx="9" fill="#0d1117" stroke="#ffa657" stroke-width="1.2"/>
@@ -1081,8 +1081,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="6830.6" y="1076" font-size="11" fill="#d0d7de" text-anchor="middle">前の人から数を受け取り、</text>
 <text x="6830.6" y="1090" font-size="11" fill="#d0d7de" text-anchor="middle">0 を足して次に渡す</text>
 <text x="6830.6" y="1721" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">大きい数も運ぶ</text>
-<text x="6830.6" y="1736" font-size="11" fill="#d0d7de" text-anchor="middle">999999999999999 でも</text>
-<text x="6830.6" y="1750" font-size="11" fill="#d0d7de" text-anchor="middle">変わらずに届くか</text>
+<text x="6830.6" y="1736" font-size="11" fill="#d0d7de" text-anchor="middle">15 桁ずつに切り分ける。10 の 100 乗</text>
+<text x="6830.6" y="1750" font-size="11" fill="#d0d7de" text-anchor="middle">を超えても、変わらずに届くか</text>
 <text x="6492.6" y="1179" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">Ada</text>
 <text x="6492.6" y="1194" font-size="11" fill="#d0d7de" text-anchor="middle">N + 0</text>
 <text x="6661.6" y="1179" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">C</text>
