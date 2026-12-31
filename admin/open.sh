@@ -26,8 +26,9 @@ docker compose up -d --build "${screens[@]}"
 failed=0
 if bash k8s/run.sh; then
   k8s_screen="http://localhost:14466"
+elif failed=1 && [[ -n "$(docker compose -f k8s/compose.yaml ps -q --status running cluster)" ]]; then
+  k8s_screen="http://localhost:14466 （建ちましたが、スロップを分散できませんでした）"
 else
-  failed=1
   k8s_screen="建ちませんでした（理由は docker compose -f k8s/compose.yaml logs cluster）"
 fi
 
