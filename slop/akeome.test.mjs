@@ -19,6 +19,11 @@ test('akeome.md は表示しても縦読みできる', () => {
   for (const line of slop.split('\n').slice(2, 5)) assert.ok(line.endsWith('\\'), line);
 });
 
+// スマホの幅だと、全角 20 文字くらいで折り返される。折り返すと行の先頭がずれて、縦読みできない
+test('akeome.md はスマホでも縦読みできる', () => {
+  for (const line of slop.split('\n').slice(2, 6)) assert.ok([...line.replace('\\', '')].length <= 14, line);
+});
+
 test('akeome.md には付録がある', () => {
   assert.match(slop, /^## 付録/m);
 });
