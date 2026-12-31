@@ -135,7 +135,7 @@ docker compose -f k8s/compose.yaml exec cluster kubectl logs -n slop job/slop-go
 ```
 
 特権コンテナを使います。大事なサーバーでは動かさないでください。ここだけは冗談ではありません。
-特権コンテナを使えない環境と、cgroup なしで動いている rootless の Docker では建ちません（10 回目と 11 回目のデプロイで失敗しました）。
+特権コンテナを使えない環境と、cgroup なしで動いている rootless の Docker では建ちません（10 回目から 12 回目のデプロイで失敗しました）。
 
 ブラウザで見る場合は、起動したあとに `http://localhost:14466` を開いてください。
 
@@ -280,7 +280,7 @@ tofu -chdir=infra destroy
 |---|---:|---:|---|
 | Muse | 1 回 | 1 回 | 監視盤を静的ページとして置いて、成功 |
 | Claude Sonnet | 1 回 | 1 回 | 画面は開き、Kubernetes は失敗 |
-| DeepSeek V4.1 Flash | 1 回 | 1 回 | 別の環境でも画面は開き、Kubernetes は失敗 |
+| DeepSeek V4.1 Flash | 2 回 | 2 回 | 別の環境でも画面は開き、Kubernetes は 2 回とも失敗 |
 | 人間 | 0 回 | 0 回 | 報告を受けただけです |
 
 くわしくは [`docs/DEPLOY_LOG.md`](docs/DEPLOY_LOG.md) をご覧ください。Muse の手順は、あとから届いた [`docs/ADMIN_PANEL_DEPLOY.md`](docs/ADMIN_PANEL_DEPLOY.md) にあります。
@@ -335,6 +335,7 @@ A. AI SLOP だからです。
 | 5.0 | 2026-12-30 | 初めてデプロイされたため、実績の表を追加。人間の欄は 0 回 |
 | 6.0 | 2026-12-30 | 初めてデプロイに失敗したため、同じ日に改訂 |
 | 7.0 | 2026-12-30 | 別の理由でまた失敗したため、同じ日に改訂 |
+| 8.0 | 2026-12-31 | 同じ理由でまた失敗したため、年内に改訂 |
 | 8.0 | 2026-12-30 | 管理画面を触れる形でデプロイする方法を、別の文書に分けて追加 |
 
 ## 20. まとめ
