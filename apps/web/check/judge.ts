@@ -31,6 +31,19 @@ export function judge(counts: ArrayLike<number>): Report {
   return { letters, items, score, verdict };
 }
 
+/** 人に渡せる診断書。Markdown で書く */
+export function certificate({ letters, items, score, verdict }: Report, hits: readonly { word: string; kind: number }[], date: Date): string {
+  const tally = new Map<string, number>();
+  for (const { word } of hits) tally.set(word, (tally.get(word) ?? 0) + 1);
+  const words = [...tally].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([word, count]) => `${word}（${count}）`);
+  const [year, month, day] = [date.getFullYear() + 660, date.getMonth() + 1, date.getDate()];
+  return [
+    '# スロップ診断書', '', `${verdict}。スロップ度は ${score} です（${letters.toLocaleString('ja-JP')} 字）。`, '',
+    '| 項目 | 結果 | 基準 | 判定 |', '|---|---|---|---|', ...items.map((item) => `| ${item.name} | ${item.value} | ${item.normal} | ${item.grade} |`), '',
+    ...(words.length ? [`見つかった言葉: ${words.join('、')}`, ''] : []), `診断した日: 皇紀 ${year} 年 ${month} 月 ${day} 日`, '', '言葉の数え方だけで決めました。医者は見ていません。', '',
+  ].join('\n');
+}
+
 export function toHits(places: ArrayLike<number>): Hit[] {
   const hits: Hit[] = [];
   for (let i = 0; i + 2 < places.length; i += 3) hits.push({ from: places[i]!, length: places[i + 1]!, kind: places[i + 2]! });

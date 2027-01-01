@@ -1,6 +1,6 @@
 <script lang="ts">
   import Examiner from './worker.ts?worker&inline';
-  import { judge, KINDS, paint, toHits, type Hit } from './judge.ts';
+  import { certificate, judge, KINDS, paint, toHits, type Hit } from './judge.ts';
   import { fixFor } from './fix.ts';
   import { readText, REPO } from '../shared/github.ts';
 
@@ -47,6 +47,14 @@
     text = next;
   }
   function undo() { if (before !== null) text = before; before = null; repaired = '元に戻しました。'; }
+
+  function certify() {
+    if (!report || !examined) return;
+    const sheet = certificate(report, examined.hits.map(({ from, length, kind }) => ({ word: examined!.text.slice(from, from + length), kind })), new Date());
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([sheet], { type: 'text/markdown' })), download: 'slop-certificate.md' });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  }
 
   let over = $state(false);
   async function open(file: File | undefined) {
@@ -115,6 +123,7 @@
           {/each}
         </tbody>
       </table>
+      <button class="paper" type="button" onclick={certify}>診断書を保存</button>
       <p class="note">{report.letters.toLocaleString('ja-JP')} 字を {Math.max(0.1, examined!.took).toFixed(1)} ミリ秒で診断しました。言葉の数え方だけで決めているので、書いたのが AI か人間かは分かりません。</p>
     {/if}
   </section>
