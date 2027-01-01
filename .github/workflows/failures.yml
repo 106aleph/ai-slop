@@ -18,8 +18,9 @@ permissions:
   contents: write
   pull-requests: read # 始まらなかった理由を、フォークの PR から調べる
 
+# 待てるのは 1 つだけで、あとから来たものに追い出される。集めない実行（下の if で飛ばすもの）は、列に並ばせない
 concurrency:
-  group: failures
+  group: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure') && 'failures' || github.run_id }}
 
 jobs:
   collect:
