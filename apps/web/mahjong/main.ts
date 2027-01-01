@@ -363,10 +363,13 @@ async function tell(event: Happening) {
 
 /** 前に切ったとき、もうテンパイだったか */
 let ready = false;
+/** この局で、もう知らせた「満貫確定」などの高さ */
+let told = 0;
 /** 派手にするときの進め方。ふつうの進め方でよければ、false を返す */
 async function cheer(now: Game, event: Happening): Promise<boolean> {
   if (event.type === 'deal') {
     ready = false;
+    told = 0;
     $('doras').replaceChildren();
     if (on('sound')) speaker?.shuffle();
     await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.round % 4 + 1}局`, now.honba)]);
@@ -380,8 +383,15 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
   } else if (event.type === 'discard') {
     table.show(now);
     fever.discard(event.player, now.left);
-    if (!event.player) { const near = now.waitsOf(0).length > 0; if (near && !ready && !now.players[0]!.riichi) fever.ready(); ready = near; }
     status();
+    if (!event.player) {
+      // 満貫より上に届いたら、ひと目でわかるように。同じ高さでは、2 度言わない。自分の手だけで、ほかの人の手は調べもしない
+      const sure = now.promised(0);
+      const near = now.waitsOf(0).length > 0;
+      if (sure?.title && sure.basic > told) { told = sure.basic; await fever.promise(sure.yakuman ? '役満' : sure.title); }
+      else if (near && !ready && !now.players[0]!.riichi) fever.ready();
+      ready = near;
+    }
     // 自分で打つときは、何が切られたか読めるくらい待つ
     await wait(on('auto') ? 210 : 320);
   } else if (event.type === 'say') {
