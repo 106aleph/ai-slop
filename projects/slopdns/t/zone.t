@@ -33,6 +33,12 @@ ok !$zone->covers('notslop.') && $zone->covers('a.slop.') && $zone->covers('slop
 my $head = "\$ORIGIN x.\n@ SOA a b 1 2 3 4 5\n";
 my $loop = Slopdns::Zone->parse($head . "p CNAME q\nq CNAME p\n");
 is @{ $loop->answer('p.x.', 'A')->{answer} }, 2, '回る別名でも、止まる';
+is_deeply [$zone->doubts], [], '見本に、おかしなところはない';
+my $odd = Slopdns::Zone->parse($head . "\@ NS gone\n\@ MX 10 also\nalso CNAME real\nreal A 1.2.3.4\np CNAME q\nq CNAME p\nself CNAME self\n_a._tcp SRV 0 0 1 text\ntext TXT x\nout CNAME example.com.\n");
+is_deeply [$odd->doubts], [
+    '_a._tcp.x.: SRV の行き先「text.x.」に、番地がありません', 'p.x.: CNAME が、ぐるぐる回っています', 'q.x.: CNAME が、ぐるぐる回っています', 'self.x.: 自分を指す CNAME です',
+    'x.: NS の行き先「gone.x.」がありません', 'x.: MX の行き先「also.x.」が、別名です。本当の名前を書いてください',
+], '読めるけれど、間違いのところ';
 for (
     ["a A 1.2.3\n", qr/:3: 「1.2.3」は、IPv4/], ["a BAD x\n", qr/「BAD」は使えません/], ["a MX 10\n", qr/数が合いません/], ["a CNAME b\na A 1.2.3.4\n", qr/:4: CNAME は/],
     ["y. A 1.2.3.4\n", qr/の外です/], ["a TXT \"x\n", qr/閉じていません/], ["a TXT (x\n", qr/「\(」が閉じていません/], ["a TXT " . ('あ' x 86) . "\n", qr/255 バイト/], [('a' x 64) . " A 1.2.3.4\n", qr/長すぎます/],
