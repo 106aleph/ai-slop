@@ -22,6 +22,9 @@ jobs:
       - name: Node syntax check
         run: git ls-files -z '*.mjs' | xargs -0 -n1 node --check
 
+      - name: Dependency figure check
+        run: node scripts/deps.mjs --check
+
       - name: Shell check
         run: |
           git ls-files -z '*.sh' microvm/init | xargs -0 shellcheck
