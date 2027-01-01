@@ -31,7 +31,7 @@ defmodule Slopqueue.Queue do
 
   def start_link(options), do: GenServer.start_link(__MODULE__, options, name: Keyword.get(options, :name, __MODULE__))
 
-  @doc "仕事を預ける。`in:` は何ミリ秒あとか、`max:` は何回までやってみるか。"
+  @doc "仕事を預ける。`in:` は何ミリ秒あとか、`max:` は何回までやってみるか、`every:` は何ミリ秒ごとにくり返すか。"
   def add(queue \\ __MODULE__, name, args, options \\ []), do: GenServer.call(queue, {:add, name, args, options})
 
   @doc "待っている仕事を、やめる。"
@@ -69,6 +69,7 @@ defmodule Slopqueue.Queue do
   defp apply_event({:add, job}, s), do: %{put(s, job) | next: max(s.next, job.id + 1)}
   defp apply_event({:change, job}, s), do: put(s, job)
   defp apply_event({:cancel, id}, s), do: drop(s, id)
+  defp apply_event({:again, job}, s), do: %{put(s, job) | done: s.done + 1}
   defp apply_event({:done, id}, s), do: %{drop(s, id) | done: s.done + 1}
   defp apply_event({:counter, next, done}, s), do: %{s | next: next, done: done}
 
@@ -108,7 +109,8 @@ defmodule Slopqueue.Queue do
       name: name,
       args: args,
       at: now() + Keyword.get(options, :in, 0),
-      max: Keyword.get(options, :max, 5)
+      max: Keyword.get(options, :max, 5),
+      every: Keyword.get(options, :every)
     }
 
     {:reply, {:ok, job.id}, commit(s, {:add, job}), {:continue, :work}}
@@ -199,8 +201,16 @@ defmodule Slopqueue.Queue do
 
     event =
       case result do
+        # くり返すものは、やり直しの回数を忘れて、次を待つ
+        :ok when is_integer(job.every) ->
+          {:again, %{job | state: :waiting, tries: 0, error: nil, at: Job.next(job, now())}}
+
         :ok ->
           {:done, id}
+
+        # くり返すものは、あきらめても、次の回はまたやる
+        {:error, why} when job.tries + 1 >= job.max and is_integer(job.every) ->
+          {:change, %{job | state: :waiting, tries: 0, error: why, at: Job.next(job, now())}}
 
         {:error, why} when job.tries + 1 >= job.max ->
           {:change, %{job | state: :dead, tries: job.tries + 1, error: why}}

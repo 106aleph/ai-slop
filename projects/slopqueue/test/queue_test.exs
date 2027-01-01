@@ -182,4 +182,44 @@ defmodule Slopqueue.QueueTest do
       assert Json.decode(bad) == :error, bad
     end
   end
+
+  test "くり返す仕事は、やめるまで来る。だめな回があっても、次の回は来る", %{path: path} do
+    me = self()
+    {:ok, count} = Agent.start_link(fn -> 0 end)
+
+    queue =
+      start(path, fn _, _ ->
+        n = Agent.get_and_update(count, &{&1 + 1, &1 + 1})
+        send(me, {:hit, n})
+        if n == 2, do: {:error, "この回だけだめ"}, else: :ok
+      end)
+
+    {:ok, id} = Queue.add(queue, "時報", nil, every: 30, max: 1)
+    for n <- 1..5, do: assert_receive({:hit, ^n}, 1000)
+    assert [%{id: ^id, every: 30}] = Queue.jobs(queue)
+    until(fn -> Queue.cancel(queue, id) == :ok end)
+    assert Queue.jobs(queue) == []
+    assert Queue.counts(queue).done >= 3
+  end
+
+  test "次の時間は、間隔の上に乗る。過ぎた分は飛ばす" do
+    job = %Job{at: 1000, every: 100}
+    assert Job.next(job, 1000) == 1100
+    assert Job.next(job, 1099) == 1100
+    assert Job.next(job, 1100) == 1200
+    assert Job.next(job, 9999) == 10_000
+    assert Job.next(job, 500) == 1100
+  end
+
+  test "くり返す仕事は、電源が落ちても残る", %{path: path} do
+    queue = start_raw(path, fn _, _ -> :ok end, [])
+    {:ok, id} = Queue.add(queue, "時報", nil, every: 20)
+    until(fn -> Queue.counts(queue).done >= 2 end)
+    GenServer.stop(queue)
+    again = start(path, fn _, _ -> :ok end)
+    done = Queue.counts(again).done
+    assert done >= 2
+    assert [%{id: ^id, every: 20}] = Queue.jobs(again)
+    until(fn -> Queue.counts(again).done > done end)
+  end
 end
