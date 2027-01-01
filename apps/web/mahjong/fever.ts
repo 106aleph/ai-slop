@@ -6,7 +6,7 @@ import type { Result } from './game.ts';
 import type { Score } from './score.ts';
 import type { Sound } from './sound.ts';
 import { kindOf } from './tiles.ts';
-import { FULL, SCENES, styleOf, type SceneName, type Stage } from './scenes.ts';
+import { FULL, GLOWS, OMENS, pick, SCENES, styleOf, SURES, type SceneName, type Stage } from './scenes.ts';
 import { LEGENDS, type View } from './yakuman.ts';
 
 export interface Ground {
@@ -110,6 +110,8 @@ export class Fever {
   #heat = 0;
   /** 画面のふちを回る電球。点の高さで、色が変わる。0 なら消えている */
   #lamps = 0;
+  /** 何種類かある場面で、前に出した絵 */
+  #shown = new Map<readonly SceneName[], SceneName>();
   #thick = new Map<number, HTMLCanvasElement>();
 
   constructor(ground: Ground) {
@@ -153,7 +155,8 @@ export class Fever {
   /** 自分にできることが来た。あがれるときだけ、大きく知らせる */
   chance(win: boolean) {
     if (!win) { this.#play((sound) => { sound.bell(7, 0.5, 0.16); sound.bell(14, 0.7, 0.16, sound.now + 0.09); }); return; }
-    this.#show('先バレ', 1300);
+    this.#dark(1300);
+    this.#show(this.#next(OMENS), 1300);
     this.#play((sound) => { sound.kyuin('先バレ', 0.2); sound.heart(0.8, sound.now + 0.45); });
     this.#jolt(20);
   }
@@ -181,7 +184,7 @@ export class Fever {
     const tier = ['満貫', '跳満', '倍満', '三倍満'].includes(title) ? ['満貫', '跳満', '倍満', '三倍満'].indexOf(title) + 2 : 6;
     const life = 1300 + (tier - 2) * 320;
     this.#dark(life);
-    this.#show('確定の先バレ', life, { text: `${title}確定`, sub: 'あなた', n: tier });
+    this.#show(this.#next(SURES), life, { text: `${title}確定`, sub: 'あなた', n: tier });
     this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.35, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.heart(1, sound.now + land + 0.5); });
     await this.#ground.wait(life - 100);
   }
@@ -470,8 +473,7 @@ export class Fever {
     this.#light(tier);
     this.#dark(long + 200);
     this.#flash();
-    // 満貫は波紋、跳満は光の柱、倍満はトンネル、三倍満は万華鏡。虹が画面いっぱいに回るのは、役満だけ
-    if (tier > 5) this.#aurora(long + 250, 1); else this.#show(`光${tier}` as SceneName, long + 250);
+    this.#show(this.#next(GLOWS[tier]!), long + 250);
     if (plan.beacon) this.#add(long, (age, part) => this.#beacons(age, part));
     this.#jolt(30 + tier * 9);
     this.#burst(this.#w / 2, this.#h * 0.44, 90 + tier * 36, PAINTS.rainbow, 760 + tier * 80);
@@ -509,12 +511,15 @@ export class Fever {
   #add(life: number, draw: Effect['draw']) { this.#effects.push({ born: performance.now(), life, draw }); if (this.#effects.length > 60) this.#effects.shift(); }
   #jolt(power: number) { if (!this.#ground.still) this.#shake = Math.max(this.#shake, power); }
 
+  #next(from: readonly SceneName[]) { const name = pick(from, this.#shown.get(from)); this.#shown.set(from, name); return name; }
   /** その場面だけの絵を出す。n は、あとから変えてもいい */
   #show(name: SceneName, ms: number, now: Partial<Pick<Stage, 'text' | 'sub' | 'n' | 'color' | 'x' | 'y'>> = {}) {
     // 「速く」では、絵も速く終わらせて、次の絵と重ならないようにする
     const life = ms / 1000;
     const speed = this.#ground.speed();
     const full = FULL.includes(name);
+    // 動きを減らす設定では、画面全体の光を弱くする
+    const soft = this.#ground.still && Object.values(GLOWS).some((one) => one.includes(name));
     this.#add(ms / speed, (age, part) => {
       const pen = this.#pen;
       const { still, draw } = SCENES[name];
@@ -522,6 +527,7 @@ export class Fever {
       if (full) pen.globalAlpha = Math.min(1, part * 14, (1 - part) * 8);
       draw({ pen, w: this.#w, h: this.#h, t: this.#ground.still ? life * still : (age / 1000) * speed, life, text: '', sub: '', n: 0, color: '#ffffff', x: 0, y: 0, ...now });
       pen.restore();
+      if (soft) { pen.fillStyle = 'rgb(4 2 20 / .55)'; pen.fillRect(0, 0, this.#w, this.#h); }
     });
   }
 
@@ -533,61 +539,6 @@ export class Fever {
     this.#add(520, (_age, part) => { this.#pen.fillStyle = `rgb(255 250 225 / ${0.6 * (1 - part) ** 2})`; this.#pen.fillRect(0, 0, this.#w, this.#h); });
   }
   #dark(life: number) { this.#add(life, (_age, part) => { this.#pen.fillStyle = `rgb(4 2 20 / ${0.72 * Math.min(1, part * 6, (1 - part) * 6)})`; this.#pen.fillRect(0, 0, this.#w, this.#h); }); }
-
-  /** 画面いっぱいの虹。帯が回り、輪が次々に広がり、星がまたたく。明るさは急に変えず、色だけを流す */
-  #aurora(life: number, power: number) {
-    const stars = Array.from({ length: Math.round(26 + power * 70) }, () => ({ x: Math.random(), y: Math.random(), size: 8 + Math.random() * 30, beat: 700 + Math.random() * 1100, from: Math.random() * 6 }));
-    this.#add(life, (age, part) => {
-      const pen = this.#pen;
-      const [w, h] = [this.#w, this.#h];
-      const [x, y] = [w / 2, h * 0.44];
-      const far = Math.hypot(w, h) * 0.62;
-      const show = Math.min(1, age / 180, (1 - part) * 6) * Math.min(1, power);
-      if (show <= 0) return;
-      const time = this.#ground.still ? 0 : age;
-      pen.save();
-      pen.globalCompositeOperation = 'lighter';
-      // 地の虹。2 枚を逆に回して、重なりで色が流れるように見せる
-      for (const [turn, repeat, alpha] of [[time / 1500, 1, 0.5], [-time / 2300, 3, 0.42]] as const) {
-        const sweep = pen.createConicGradient(turn, x, y);
-        for (let i = 0; i <= 24; i++) sweep.addColorStop(i / 24, `hsl(${((i / 24) * 360 * repeat) % 360} 100% ${repeat > 1 && i % 2 ? 16 : 52}%)`);
-        pen.globalAlpha = show * alpha;
-        pen.fillStyle = sweep;
-        pen.fillRect(0, 0, w, h);
-      }
-      if (!this.#ground.still) {
-        // 光の筋
-        pen.translate(x, y);
-        for (let i = 0; i < 20; i++) {
-          const at = (i / 20) * Math.PI * 2 + time / 2600;
-          pen.globalAlpha = show * 0.3;
-          pen.fillStyle = `hsl(${(i * 36 + time / 9) % 360} 100% 62%)`;
-          pen.beginPath(); pen.moveTo(0, 0); pen.arc(0, 0, far * 1.3, at, at + 0.11); pen.fill();
-        }
-        // 広がる輪
-        for (let i = 0; i < 5; i++) {
-          const grow = (time / 1500 + i / 5) % 1;
-          pen.globalAlpha = show * 0.9 * (1 - grow) * Math.min(1, grow * 6);
-          for (const [width, light] of [[46, 50], [14, 70], [4, 92]] as const) { pen.lineWidth = width * (1 - grow * 0.6); pen.strokeStyle = `hsl(${(i * 72 + time / 7) % 360} 100% ${light}%)`; pen.beginPath(); pen.arc(0, 0, grow * far * 1.15, 0, Math.PI * 2); pen.stroke(); }
-        }
-        pen.translate(-x, -y);
-        for (const [i, star] of stars.entries()) {
-          const shine = Math.sin(time / star.beat * Math.PI + star.from) ** 2;
-          const size = star.size * shine;
-          if (size < 1) continue;
-          pen.globalAlpha = Math.min(1, show * 1.3);
-          for (const [scale, color] of [[1.5, `hsl(${(i * 47) % 360} 100% 60%)`], [0.9, '#ffffff']] as const) {
-            const [cx, cy, long, thin] = [star.x * w, star.y * h, size * scale, size * scale * 0.13];
-            pen.fillStyle = color;
-            pen.beginPath();
-            for (let k = 0; k < 8; k++) { const reach = k % 2 ? thin : long; pen.lineTo(cx + Math.cos((k * Math.PI) / 4) * reach, cy + Math.sin((k * Math.PI) / 4) * reach); }
-            pen.fill();
-          }
-        }
-      }
-      pen.restore();
-    });
-  }
 
   /** 真ん中から広がる光の帯。ゆっくり回る */
   #beams(life: number, colors: string[]) {
