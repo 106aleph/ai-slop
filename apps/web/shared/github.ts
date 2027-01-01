@@ -21,3 +21,16 @@ export async function readText(path: string): Promise<string> {
   if (!response.ok) throw new Error(`${path} を読めませんでした（${response.status}）。`);
   return response.text();
 }
+
+export interface Commit { sha: string; title: string; date: string }
+
+/** 新しいほうから pages × 100 件を読んで、古い順に並べる */
+export async function listCommits(pages: number): Promise<Commit[]> {
+  const found = await Promise.all(Array.from({ length: pages }, async (_, i) => {
+    const response = await fetch(`https://api.github.com/repos/106aleph/ai-slop/commits?sha=main&per_page=100&page=${i + 1}`);
+    if (response.status === 403 || response.status === 429) throw new Error('GitHub に聞きすぎました。1 時間ほど待ってから、もう一度開いてください。');
+    if (!response.ok) throw new Error(`GitHub からコミットをもらえませんでした（${response.status}）。`);
+    return await response.json() as { sha: string; commit: { message: string; author: { date: string } | null } }[];
+  }));
+  return found.flat().map(({ sha, commit }) => ({ sha, title: commit.message.split('\n')[0]!, date: commit.author?.date ?? '' })).reverse();
+}
