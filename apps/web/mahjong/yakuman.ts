@@ -11,19 +11,19 @@ export interface View { pen: Pen; w: number; h: number; t: number; /** 厚みの
 export interface Cue { at: number; play(sound: Sound): void; /** 画面を揺らす強さ */ jolt?: number }
 export interface Legend { life: number; /** 名前が出る時刻。ここで紙吹雪が散る */ hit: number; still: number; colors: readonly string[]; draw(view: View): void; cues: readonly Cue[] }
 
-const FONT = '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif';
-const TURN = Math.PI * 2;
-const clamp = (t: number) => Math.min(1, Math.max(0, t));
+export const FONT = '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif';
+export const TURN = Math.PI * 2;
+export const clamp = (t: number) => Math.min(1, Math.max(0, t));
 /** a 秒から b 秒までを、0 から 1 にする */
-const span = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
-const out = (t: number) => 1 - (1 - clamp(t)) ** 4;
-const both = (t: number) => { const p = clamp(t); return p * p * (3 - 2 * p); };
+export const span = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+export const out = (t: number) => 1 - (1 - clamp(t)) ** 4;
+export const both = (t: number) => { const p = clamp(t); return p * p * (3 - 2 * p); };
 /** 少し行きすぎてから、戻って止まる */
-const over = (t: number) => { const p = clamp(t) - 1; return 1 + 2.7 * p ** 3 + 1.7 * p ** 2; };
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export const over = (t: number) => { const p = clamp(t) - 1; return 1 + 2.7 * p ** 3 + 1.7 * p ** 2; };
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** 番号で決まる、0 から 1 のでたらめ */
-const dice = (n: number) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+export const dice = (n: number) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 // ---- 絵の部品 ----
 
@@ -34,15 +34,15 @@ function fill({ pen, w, h }: View, ...colors: string[]) {
   pen.fillRect(-w, -h, w * 3, h * 3);
 }
 /** ぼんやりした光。color は「255 200 80」のように書く */
-function glow(pen: Pen, x: number, y: number, r: number, color: string, alpha: number) {
+export function glow(pen: Pen, x: number, y: number, r: number, color: string, alpha: number) {
   if (alpha <= 0 || r <= 0) return;
   const light = pen.createRadialGradient(x, y, 0, x, y, r);
   for (const [stop, part] of [[0, 1], [0.35, 0.5], [1, 0]] as const) light.addColorStop(stop, `rgb(${color} / ${clamp(alpha) * part})`);
   pen.fillStyle = light;
   pen.fillRect(x - r, y - r, r * 2, r * 2);
 }
-function disc(pen: Pen, x: number, y: number, r: number, color: string) { pen.fillStyle = color; pen.beginPath(); pen.arc(x, y, Math.max(0, r), 0, TURN); pen.fill(); }
-function oval(pen: Pen, x: number, y: number, rx: number, ry: number, color: string, turn = 0) { pen.fillStyle = color; pen.beginPath(); pen.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), turn, 0, TURN); pen.fill(); }
+export function disc(pen: Pen, x: number, y: number, r: number, color: string) { pen.fillStyle = color; pen.beginPath(); pen.arc(x, y, Math.max(0, r), 0, TURN); pen.fill(); }
+export function oval(pen: Pen, x: number, y: number, rx: number, ry: number, color: string, turn = 0) { pen.fillStyle = color; pen.beginPath(); pen.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), turn, 0, TURN); pen.fill(); }
 /** 牌を 1 枚。x と y は真ん中で、wide は幅。face は 1 で表、-1 で裏、あいだは横を向いている */
 function card({ pen, tile }: View, kind: number, x: number, y: number, wide: number, { turn = 0, alpha = 1, face = 1, halo = '', shine = 1 }: { turn?: number; alpha?: number; face?: number; halo?: string; shine?: number } = {}) {
   if (alpha <= 0 || wide <= 0) return;

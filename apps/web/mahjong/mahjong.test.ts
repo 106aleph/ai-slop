@@ -13,6 +13,7 @@ import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
+import { GLOWS, OMENS, pick, SCENES, styleOf, SURES, type SceneName } from './scenes.ts';
 import { LEGENDS, sampleOf } from './yakuman.ts';
 
 let n = 2687;
@@ -277,6 +278,44 @@ test('役満には、全部、その役だけの演出がある', () => {
   }
   assert.equal(sampleOf('満貫'), null);
   assert.equal(sampleOf('constructor'), null);
+});
+
+test('場面ごとの絵は、使い回さない。点数を出す前の光には、字を書かない', () => {
+  const draws = Object.values(SCENES).map(({ draw }) => draw);
+  assert.equal(new Set(draws).size, draws.length);
+  // 跳満、倍満、三倍満の出し物も、1 つずつ違う
+  const acts = [2, 3, 4, 5, 6].flatMap((tier) => planOf(tier).acts);
+  assert.equal(new Set(acts).size, acts.length);
+  // 1 つの絵を呼ぶのは、1 か所だけ
+  const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
+  for (const name of ['立直', '放銃', '昇格', '金粉']) assert.equal(source.split(`#show('${name}'`).length, 2, name);
+  // 描いたことを、全部書きとめるペン
+  const record = (name: SceneName, t: number, w: number, h: number) => {
+    const done: string[] = [];
+    const shade = { addColorStop: (at: number) => assert.ok(at >= 0 && at <= 1, name) };
+    const pen = new Proxy({ globalAlpha: 1 } as Record<string, unknown>, {
+      get: (kept, key: string) => kept[key] ?? ((...rest: unknown[]) => {
+        for (const one of rest) if (typeof one === 'number') assert.ok(Number.isFinite(one), `${name} ${key}`);
+        if (key === 'arc') assert.ok((rest[2] as number) >= 0, `${name} ${key}`);
+        if (key === 'ellipse') assert.ok((rest[2] as number) >= 0 && (rest[3] as number) >= 0, `${name} ${key}`);
+        done.push(key);
+        return key.startsWith('create') ? shade : key === 'measureText' ? { width: 50 } : undefined;
+      }),
+    });
+    SCENES[name].draw({ pen: pen as unknown as CanvasRenderingContext2D, w, h, t, life: 2, text: '三倍満', sub: '1 翻', n: 3, color: '#ff3b6b', x: w / 2, y: h });
+    assert.equal(done.filter((key) => key === 'save').length, done.filter((key) => key === 'restore').length, name);
+    return done;
+  };
+  const silent = new Set<string>([...OMENS, ...Object.values(GLOWS).flat(), '金粉']);
+  // 1 つの絵は、どれか 1 つの場面にだけ入っている
+  const pools = [OMENS, SURES, ...Object.values(GLOWS)];
+  assert.equal(new Set(pools.flat()).size, pools.flat().length);
+  for (const pool of pools) { let last: SceneName | undefined; const seen = new Set<SceneName>(); for (let i = 0; i < 200; i++) { const now = pick(pool, last); assert.notEqual(now, last); seen.add(now); last = now; } assert.equal(seen.size, pool.length); }
+  for (const name of Object.keys(SCENES) as SceneName[]) for (const [w, h] of [[390, 844], [1180, 820]] as const) for (let t = 0; t <= 2; t += 0.1) {
+    const done = record(name, t, w, h);
+    if (silent.has(name)) assert.ok(!done.includes('fillText') && !done.includes('strokeText'), name);
+  }
+  assert.deepEqual([styleOf('平和', 1), styleOf('対々和', 2), styleOf('赤ドラ', 1), styleOf('混一色', 3)], ['短冊', '巻物', '宝石', '刷毛']);
 });
 
 test('キュインは、場面ごとに鳴き方が違って、2 秒ほどで終わる', () => {
