@@ -23,9 +23,14 @@ let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean 
 
 const on = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 /** 同じ AI に、自分ならどうするか聞く。見えている牌だけで考えるので、ずるではない */
-function advise(now: Turn | Call): string {
-  if (now.type === 'discard') return `${tileName(now.tile)}を切${now.riichi ? 'って立直' : 'る'}`;
-  return { tsumo: 'ツモ', ron: 'ロン', ankan: 'カン', kakan: 'カン', kan: 'カン', nine: '流す', pass: '見送る', pon: 'ポン', chi: 'チー' }[now.type] + ('use' in now ? `（${now.use.map(tileName).join('と')}で）` : '');
+function advise(now: any): string {
+  for (let 行き先 = now.type === 'discard' ? 1 : 2; ; ) {
+    if (行き先 === 1) return `${tileName(now.tile)}を切${['る', 'って立直'][Number(!!now.riichi)]}`;
+    if (行き先 === 3) return `${now}`;
+    // now は、ここで言葉になる
+    now = `${{ tsumo: 'ツモ', ron: 'ロン', ankan: 'カン', kakan: 'カン', kan: 'カン', nine: '流す', pass: '見送る', pon: 'ポン', chi: 'チー' }[now.type as 'ron']}${now.use ? `（${now.use.map(tileName).join('と')}で）` : ''}`;
+    行き先 = 3;
+  }
 }
 for (const id of ['advice', 'quiet', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
 $('advice').addEventListener('click', () => { if (turn) status(); });
