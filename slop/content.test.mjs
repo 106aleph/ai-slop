@@ -1,6 +1,7 @@
 import test from 'node:test';
 import { Script } from 'node:vm';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -317,10 +318,14 @@ test('公開ページには、入口へ戻るところがある', () => {
   }
   // README の看板と、入口に書いてある階が同じか
   const floors = (text, pattern) => [...text.matchAll(pattern)].map(([, floor, name]) => `${floor} ${name}`);
-  const listed = floors(read('docs/index.html'), /<b>(\dF)<\/b><span>(.+?)<\/span>/g);
-  assert.deepEqual(floors(read('apps/web/banner/sign.html'), /<b>(\dF)<\/b>(.+?)<\/li>/g), listed);
+  const listed = floors(read('docs/index.html'), /<b>(\d+F)<\/b><span>(.+?)<\/span>/g);
   const readme = read('README.md');
-  assert.ok(readme.includes('<a href="https://106aleph.github.io/ai-slop/">') && readme.includes(listed.join('、')), 'README の看板が、入口と違う');
+  assert.ok(readme.includes('<a href="https://106aleph.github.io/ai-slop/">') && readme.includes(listed.join('、')), 'README の看板が、入口と違う。cd apps && npm run banner で撮り直してください');
+  // 絵を替えたのに名前が同じだと、前の絵が残って見える
+  for (const kind of ['banner', 'banner-still']) {
+    const [name, hash] = readme.match(new RegExp(`docs/${kind}-([0-9a-f]{10})\\.webp`)) ?? [];
+    assert.equal(createHash('sha256').update(readFileSync(join(ROOT, name))).digest('hex').slice(0, 10), hash, name);
+  }
 });
 
 test('予約フォームで選べる場所は、CI の図で人間の確認を待っている場所と同じ', () => {
