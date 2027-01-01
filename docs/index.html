@@ -21,7 +21,7 @@
   <button id="any" type="button">おまかせで、どこかの階へ</button>
   <p class="state" id="found" role="status"></p>
   <ul>
-    <li><a href="mahjong.html"><b>17F</b><span>3D麻雀</span><small>AI 3 人と、東風戦か半荘戦を打てます</small></a></li>
+    <li><a href="mahjong.html"><b>17F</b><span>3D麻雀</span><small>AI 3 人と、東風戦か半荘戦を打てます。全自動もあります</small></a></li>
     <li><a href="marker.html"><b>16F</b><span>スロップ蛍光ペン</span><small>よそのページにも線を引けます</small></a></li>
     <li><a href="aquarium.html"><b>15F</b><span>スロップ水族館</span><small>コミットが泳いでいます</small></a></li>
     <li><a href="phone.html"><b>14F</b><span>スロップ糸電話</span><small>2 台を、糸でじかにつなぎます</small></a></li>
@@ -55,7 +55,7 @@ async function update() {
     : navigator.onLine ? '' : `今はつながっていません。${count} つの階だけ開けます。`;
 }
 // 言葉で階を絞る。「遊ぶ」のような、やりたいことでも探せる
-const WISHES = { 遊ぶ: 'mahjong game aquarium handwriting culture city vending', ゲーム: 'mahjong game handwriting', 調べる: 'search check marker handwriting', 探す: 'search city', 作る: 'language culture', 書く: 'language check', 聞く: 'radio', 音: 'radio', 話す: 'phone', 眺める: 'aquarium city culture ci', 見る: 'aquarium city ci admin', 買う: 'vending', 飲む: 'vending', 集める: 'stamps vending', 勝つ: 'mahjong game handwriting', 予約: 'reserve' };
+const WISHES = { 遊ぶ: 'mahjong game aquarium handwriting culture city vending', ゲーム: 'mahjong game handwriting', 調べる: 'search check marker handwriting', 探す: 'search city', 作る: 'language culture', 書く: 'language check', 聞く: 'radio', 音: 'radio', 話す: 'phone', 眺める: 'aquarium city culture ci mahjong', 見る: 'aquarium city ci admin', 買う: 'vending', 飲む: 'vending', 集める: 'stamps vending', 勝つ: 'mahjong game handwriting', 予約: 'reserve' };
 const word = document.getElementById('word');
 const rows = [...document.querySelectorAll('li')].map((row) => ({ row, text: row.textContent.toLowerCase(), page: row.querySelector('a').getAttribute('href').replace('.html', '') }));
 // 0 なら絞る、1 なら行く、2 ならおまかせ。手と数は、そのたびに意味が変わる
