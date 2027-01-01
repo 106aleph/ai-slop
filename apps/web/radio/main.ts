@@ -127,12 +127,22 @@ function setVolume() { if (studio) { const value = Number($<HTMLInputElement>('v
 
 $('play').onclick = () => { if (playing) { stop(); at = Number(dial.value); } else void play(); };
 for (const 手 of [-1, 1] as const) $(手 < 0 ? 'back' : 'on').onclick = () => { if ((鍋.前 = seek(Number(dial.value) + 手, 手)) >= 0) jump(鍋.前); };
-$('share').onclick = async () => {
-  window.history.replaceState(null, '', `#${commits[Number(dial.value)]!.sha.slice(0, 10)}`);
-  try { await navigator.clipboard.writeText(location.href); $('told').textContent = 'リンクをコピーしました。開くと、この曲から始まります。'; } catch { $('told').textContent = 'コピーできませんでした。今のアドレスを使ってください。'; }
-};
-/** リンクの曲。古すぎて届かないものは、初めから */
-const linked = () => { const sha = location.hash.slice(1); const found = /^[0-9a-f]{7,40}$/.test(sha) ? commits.findIndex((commit) => commit.sha.startsWith(sha)) : -1; if (sha && found < 0) $('told').textContent = 'リンクの曲が見つからないので、初めから流します。'; return Math.max(0, found); };
+$('share').onclick = async () => { await 曲(1); };
+/** リンクの曲。古すぎて届かないものは、初めから。1 で呼ぶと、リンクを作るほうになる */
+function 曲(行き先: 1): Promise<number>;
+function 曲(行き先: 5): number;
+function 曲(行き先: number): number | Promise<number> {
+  let 手 = location.hash.slice(1), 番 = 0;
+  for (;;) switch (行き先) {
+    case 1: window.history.replaceState(null, '', `#${commits[Number(dial.value)]!.sha.slice(0, 10)}`); 行き先 = 2; break;
+    case 2: return Promise.resolve().then(() => navigator.clipboard.writeText(location.href)).then(() => 'リンクをコピーしました。開くと、この曲から始まります。', () => 'コピーできませんでした。今のアドレスを使ってください。').then((湯) => { $('told').textContent = 湯; return 0; });
+    case 5: 番 = /^[0-9a-f]{7,40}$/.test(手) ? commits.length : 0; 行き先 = 6; break;
+    case 6: 番--; 行き先 = 番 < 0 ? 7 : commits[番]!.sha.startsWith(手) ? 8 : 6; break;
+    case 7: if (手) $('told').textContent = 'リンクの曲が見つからないので、初めから流します。'; 番 = 0; 行き先 = 8; break;
+    case 8: return 番;
+  }
+}
+const linked = () => 曲(5);
 window.addEventListener('hashchange', () => { if (commits.length) jump(linked()); });
 $('midi').onclick = () => 盛る(8, new Blob([toMidi(commits, Number(dial.value), 32, transport.bpm.value)], { type: 'audio/midi' }));
 dial.oninput = () => { if (!playing) { at = Number(dial.value); show(at); } };
