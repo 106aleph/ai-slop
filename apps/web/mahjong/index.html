@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='0' width='12' height='16' rx='2' fill='%23fbf6e9' stroke='%23e39a1f' stroke-width='1.5'/%3E%3Cpath d='M5 5h6v4H5zM8 3v10' fill='none' stroke='%23c9201a' stroke-width='1.6'/%3E%3C/svg%3E">
 <title>3D麻雀</title>
 </head>
@@ -32,7 +32,7 @@
     <p id="trouble" role="status" hidden></p>
     <p id="record" hidden><span></span><button id="forget" type="button">消す</button></p>
     <details><summary>ルールと、AI について</summary>
-      <ul><li>25,000 点持ち、30,000 点返し。赤 3 枚</li><li>喰いタン、後付け、一発、裏ドラあり</li><li>指では、1 回目で牌を選んで、2 回目で切る</li><li>Miai は初回だけ 51 MB を読む。<a href="https://riichi.miai.moe/">Miai Mahjong by nanomena</a>（<a href="https://github.com/106aleph/ai-slop/blob/models/MODEL-LICENSE.txt">許諾</a>）</li></ul>
+      <ul><li>25,000 点持ち、30,000 点返し。赤 3 枚</li><li>喰いタン、後付け、一発、裏ドラあり</li><li>指では、1 回目で牌を選んで、2 回目で切る</li><li>Miai は初回だけ 51 MB を読む。<a href="https://riichi.miai.moe/">Miai Mahjong by nanomena</a>（<a href="https://github.com/106aleph/ai-slop/blob/models/MODEL-LICENSE.txt">許諾</a>）</li><li>曲の楽器は FluidR3 GM by Frank Wen（<a href="band/LICENSE-FluidR3.txt">許諾</a>）</li></ul>
     </details>
   </div>
 </section>
