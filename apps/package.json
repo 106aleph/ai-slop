@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "banner": "node web/banner/shoot.ts",
     "build": "node web/build.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --runExternalCode",
     "e2e": "playwright test",
@@ -25,6 +26,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "assemblyscript": "^0.28.21",
     "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
     "svelte": "^5.64.0",
     "svelte-check": "^4.8.2",
     "tailwindcss": "^4.3.5",
