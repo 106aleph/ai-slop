@@ -53,6 +53,8 @@
     "graphql": "^17.2.0",
     "graphql-yoga": "^6.2.1",
     "hono": "^5.0.7",
+    "idb": "^8.0.4",
+    "lit": "^3.3.3",
     "matter-js": "^0.20.0",
     "minisearch": "^7.3.0",
     "react": "^19.3.1",
