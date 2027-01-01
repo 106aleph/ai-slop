@@ -127,7 +127,7 @@ card.addEventListener('click', (event) => { if (event.target === card) write(spo
 $('undo').onclick = () => back('undo');
 $('redo').onclick = () => back('redo');
 // 欄が自分で戻すと、ほかの人の文字まで消えることがあるので、こちらで引き受ける
-addEventListener('keydown', (event) => {
+window.addEventListener('keydown', (event: KeyboardEvent) => {
   if (!(event.ctrlKey || event.metaKey) || event.target === nameField) return;
   const key = event.key.toLowerCase();
   if (key !== 'z' && key !== 'y') return;
