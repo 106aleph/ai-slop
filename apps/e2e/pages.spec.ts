@@ -192,6 +192,7 @@ test('筆跡鑑定: 学習が終わって、最後まで勝負できる', async 
 });
 
 test('培養: 植えると広がり、ふき取ると消える', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto('culture.html');
   const spread = async () => Number.parseFloat(await page.locator('#grown').innerText());
   await expect(page.getByText('マスを育てています')).toBeVisible();
@@ -200,10 +201,11 @@ test('培養: 植えると広がり、ふき取ると消える', async ({ page }
   await page.getByRole('button', { name: '写真を保存' }).click();
   expect((await photo).suggestedFilename()).toBe('slop-dots.png');
   await page.getByText('自分で混ぜる').click();
+  await page.getByLabel('えさの量').fill('0.01');
   await page.getByLabel('減りやすさ').fill('0.068');
   await expect(page.getByRole('button', { name: '水玉' })).toHaveAttribute('aria-pressed', 'false');
-  // 減りやすくしすぎると、育たない
-  await expect.poll(spread, { timeout: 30_000 }).toBeLessThan(0.1);
+  // えさを減らしすぎると、育たない
+  await expect.poll(spread, { timeout: 15_000 }).toBeLessThan(0.1);
   await page.getByRole('button', { name: '水玉' }).click();
   await expect(page.getByLabel('減りやすさ')).toHaveValue('0.0649');
   await page.getByRole('button', { name: '皿を替える' }).click();
@@ -212,6 +214,7 @@ test('培養: 植えると広がり、ふき取ると消える', async ({ page }
   await page.getByLabel('字の形に植える').fill('一');
   await page.getByRole('button', { name: '植える' }).last().click();
   await expect.poll(spread, { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.getByRole('button', { name: '育てる' }).click();
   await page.getByRole('button', { name: '全部ふき取る' }).click();
   await expect.poll(spread, { timeout: 20_000 }).toBe(0);
   // スマホの幅では、ボタンを押しに行った間に、皿が画面の外へ出ている

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { color, dab, grown, RECIPES, seed, step } from './recipe.ts';
+import { color, dab, grown, plant, RECIPES, seed, step } from './recipe.ts';
 
 const seeded = (n: number) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
 const SIZE = 96;
@@ -25,6 +25,14 @@ test('どの育て方でも、種から広がって、皿を埋め尽くさな�
     assert.ok(grown(after) > 0.08 && grown(after) < 0.9, `${recipe.name}: ${grown(after).toFixed(3)}`);
     assert.ok(after.every((value) => value >= 0 && value <= 1));
   }
+});
+
+test('形のとおりに植えると、そこから育つ', () => {
+  const mask = Array.from({ length: SIZE * SIZE }, (_, i) => Number(Math.abs((i % SIZE) - 48) < 6 && Math.abs(Math.floor(i / SIZE) - 48) < 30));
+  const cells = plant(mask, SIZE);
+  const planted = mask.filter(Boolean).length;
+  assert.equal(grown(cells), planted / SIZE ** 2);
+  assert.ok(grown(raise(cells, 2000, RECIPES[1])) > 0.1);
 });
 
 test('ふき取ったところは、空になる', () => {

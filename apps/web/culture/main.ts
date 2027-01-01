@@ -56,6 +56,10 @@ $<HTMLFormElement>('letters').onsubmit = (event) => {
   const { data } = pen.getImageData(0, 0, size, size);
   dish.fill(plant(Array.from({ length: size * size }, (_, i) => data[i * 4 + 3]! > 127 ? 1 : 0), size));
   pending.length = 0;
+  // すぐに育てると、読む前に崩れる
+  running = false;
+  label();
+  $('told').textContent = '植えました。「育てる」を押すと、字が崩れていきます。';
 };
 
 const NOTHING: Touch = { x: 0, y: 0, radius: 0, kind: 0 };
@@ -91,7 +95,7 @@ feed.oninput = kill.oninput = () => {
 };
 group('tools', [1, 2] as const, (kind) => kind === 1 ? '植える' : 'ふき取る', (kind) => { tool = kind; });
 const label = () => { $('run').textContent = running ? '止める' : '育てる'; };
-$('run').onclick = () => { running = !running; label(); };
+$('run').onclick = () => { running = !running; $('told').textContent = ''; label(); };
 $('fresh').onclick = fresh;
 $('wipe').onclick = () => pending.push({ x: dish.size / 2, y: dish.size / 2, radius: dish.size, kind: 2 });
 $('photo').onclick = () => {
