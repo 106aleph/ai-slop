@@ -26,7 +26,7 @@ export const ROOMS: Room[] = [
   { floor: 12, page: 'stamps.html', name: 'スタンプラリー', about: '各階を回ると、印がたまる', wall: '#d9363e', words: '集める 回る 賞状',
     art: box(26, 14, 84, 64) + [0, 1, 2].flatMap((x) => [0, 1].map((y) => x + y * 3 < 4 ? dot(43 + x * 25, 33 + y * 27, 9, '#d9363e') : `<circle cx="${43 + x * 25}" cy="${33 + y * 27}" r="9" fill="none" stroke="#c6c2b8" stroke-width="3" stroke-dasharray="4 4"/>`)).join('') + box(120, 46, 24, 12, ink) + box(127, 20, 10, 26, ink) + box(116, 58, 32, 9, paper) },
   { floor: 11, page: 'culture.html', name: 'スロップ培養', about: '皿をなぞると、模様が育つ', wall: '#2d9d5f', words: '作る 眺める 育てる 模様',
-    art: dot(80, 46, 37) + line('M58 32c10-8 18 4 10 11s4 16 13 9s18-4 14-15M62 62c9-7 17 3 25-1s16 2 20-7M88 24c5 6 16 4 18 12', 6, '#2d9d5f') },
+    art: dot(80, 46, 37) + '<path d="M80 20c17-2 27 9 25 25s-11 27-27 26-25-12-24-26 10-23 26-25z" fill="#8fccb3"/><path d="M79 29c11-1 18 6 17 16s-8 18-18 17-16-8-16-17 7-15 17-16z" fill="#f4c98f"/><path d="M78 38c6 0 10 3 9 8s-4 8-9 8-8-4-8-8 3-8 8-8z" fill="#338c85"/>' },
   { floor: 10, page: 'handwriting.html', name: '筆跡鑑定', about: '文を見て、どの AI か当てる', wall: '#b98a4e', words: '遊ぶ ゲーム 勝つ 調べる 当てる',
     art: box(24, 18, 74, 60) + line('M34 36c8-10 10 10 18 0s10 10 18 0M34 58c8-8 12 8 20 0', 4) + `<circle cx="104" cy="44" r="20" fill="#bfe3ff" stroke="${ink}" stroke-width="6"/>` + line('M119 59l17 17', 9) },
   { floor: 9, page: 'vending.html', name: 'スロップ自販機', about: '缶に、スロップが 1 行', wall: '#1aa7b8', words: '買う 飲む 集める 缶',
