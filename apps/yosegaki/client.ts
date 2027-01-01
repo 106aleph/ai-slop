@@ -15,7 +15,16 @@ try { nameField.value = localStorage.getItem('yosegaki-name') ?? ''; color = Num
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* 同上 */ } };
 
 const undo = undoer(doc);
-const back = (way: 'undo' | 'redo') => { if (!undo[way]()) state.textContent = way === 'undo' ? '戻すものがありません。' : 'やり直すものがありません。'; };
+/** 1 なら戻す、2 ならやり直す。キーから来たときは、どちらなのかを先に決める */
+const back = (手: number | KeyboardEvent): void => {
+  for (;;) {
+    if (手 === 1 || 手 === 2) { if (!undo[(['undo', 'redo'] as const)[手 - 1]!]()) state.textContent = `${['戻す', 'やり直す'][手 - 1]}ものがありません。`; return; }
+    if (typeof 手 === 'number') return;
+    if (!(手.ctrlKey || 手.metaKey) || 手.target === nameField || !/^[zy]$/i.test(手.key)) { 手 = 0; continue; }
+    手.preventDefault();
+    手 = /y/i.test(手.key) || 手.shiftKey ? 2 : 1;
+  }
+};
 
 // 通信。切れても書き続けられて、つながったら混ざる
 let socket: WebSocket | null = null;
@@ -124,16 +133,9 @@ function write(at: { x: number; y: number }) {
   if (id) shown.get(id)?.area.focus();
 }
 card.addEventListener('click', (event) => { if (event.target === card) write(spot(event)); });
-$('undo').onclick = () => back('undo');
-$('redo').onclick = () => back('redo');
+for (const 手 of [1, 2]) $(['undo', 'redo'][手 - 1]!).onclick = () => back(手);
 // 欄が自分で戻すと、ほかの人の文字まで消えることがあるので、こちらで引き受ける
-window.addEventListener('keydown', (event: KeyboardEvent) => {
-  if (!(event.ctrlKey || event.metaKey) || event.target === nameField) return;
-  const key = event.key.toLowerCase();
-  if (key !== 'z' && key !== 'y') return;
-  event.preventDefault();
-  back(key === 'y' || event.shiftKey ? 'redo' : 'undo');
-});
+window.addEventListener('keydown', back);
 $('write').onclick = () => write({ x: 20 + Math.random() * 60, y: 12 + Math.random() * 76 });
 
 // 色紙を 1 枚の絵にする。画面の大きさには関係なく、同じ絵になる
