@@ -30,6 +30,7 @@
 | 筆跡鑑定 | `main` に入れる。<https://106aleph.github.io/ai-slop/handwriting.html> に出る | [apps/web/handwriting](apps/web/handwriting) |
 | スロップ培養 | `main` に入れる。<https://106aleph.github.io/ai-slop/culture.html> に出る | [apps/web/culture](apps/web/culture) |
 | スタンプラリー | `main` に入れる。<https://106aleph.github.io/ai-slop/stamps.html> に出る | [apps/web/stamps](apps/web/stamps) |
+| スロップ語 | `main` に入れる。<https://106aleph.github.io/ai-slop/language.html> に出る | [apps/web/language](apps/web/language) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。
