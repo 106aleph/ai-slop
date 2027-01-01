@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { climb } from './fever.ts';
+import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
@@ -190,6 +191,36 @@ test('和了の演出は、満貫から 1 段ずつ上がる', () => {
   assert.deepEqual(climb(''), []);
 });
 
+test('Miai に見せる形: 牌の名前、隠す手牌、鳴き', async () => {
+  assert.deepEqual(parse('1m0m9p0s1z5z6z7z').map(pai), ['1m', '5mr', '9p', '5sr', 'E', 'P', 'F', 'C']);
+  const seen: Mjai[][] = [[], [], [], []];
+  const miai = new Player((seat, events) => { seen[seat]!.push(...events); return Promise.resolve(null); });
+  const game: Game = new Game([robot, robot, robot, robot], (event) => {
+    miai.note(game, event);
+    if (event.type === 'meld' && event.meld.type !== 'ankan') {
+      const [one] = translate(game, event, 0);
+      const own = one!.type === 'kakan' ? 4 : event.meld.tiles.length;
+      assert.equal((one!.consumed as string[]).length, own - 1);
+    }
+  }, random);
+  await game.play();
+  await new Promise((done) => setTimeout(done, 20));
+  for (const [seat, events] of seen.entries()) {
+    assert.equal(events[0]!.type, 'start_kyoku');
+    for (const event of events) {
+      if (event.type === 'tsumo') assert.equal(event.pai === '?', event.actor !== seat);
+      if (event.type === 'start_kyoku') for (const [i, hand] of (event.tehais as string[][]).entries()) assert.ok(hand.length === 13 && hand.every((name) => (name === '?') === (i !== seat)), 'ほかの人の手は見せない');
+    }
+  }
+  // 答えは、今できることの中から選び直す
+  const game2 = new Game([robot, robot, robot, robot], () => {}, random);
+  game2.players = [0, 1, 2, 3].map(() => ({ hand: parse('123m456p1122z'), drawn: parse('5s')[0]!, melds: [], river: [], riichi: 0, ippatsu: false, missed: false }));
+  const obey = new Player(() => Promise.resolve({ type: 'reach_dahai', pai: '5s', tsumogiri: true }));
+  obey.note(game2, { type: 'draw', player: 0, tile: parse('5s')[0]! });
+  const options = { tsumo: false, riichi: parse('5s'), ankan: [], kakan: [], nine: false, discards: game2.held(0) };
+  assert.deepEqual(await obey.turn(game2, 0, options), { type: 'discard', tile: parse('5s')[0], riichi: true });
+});
+
 test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {
   const [a, b, c] = parse('555p') as [number, number, number];
   for (const [from, place] of [[1, 2], [2, 1], [3, 0]] as const) assert.equal(lay({ type: 'pon', tiles: [a, b, c], called: a, from }, 0).row.indexOf(a), place);
@@ -222,5 +253,5 @@ test('成績は、おかしなものを除いて、平均と順位を出す', ()
   assert.deepEqual(readRecord('[{"place":1,"score":40000,"winds":1},{"place":9,"score":1,"winds":1},null,"x"]'), [{ place: 1, score: 40000, winds: 1 }]);
   assert.deepEqual([readRecord('{'), readRecord(null), readRecord('{}')], [[], [], []]);
   assert.equal(summary([]), '');
-  assert.equal(summary([{ place: 1, score: 41200, winds: 1 }, { place: 4, score: -300, winds: 2 }]), 'これまで 2 戦。平均 2.50 位（1 位 1 回、2 位 0 回、3 位 0 回、4 位 1 回）。いちばん多いときで 41,200 点。');
+  assert.equal(summary([{ place: 1, score: 41200, winds: 1 }, { place: 4, score: -300, winds: 2 }]), '2 戦　平均 2.50 位　最高 41,200 点');
 });
