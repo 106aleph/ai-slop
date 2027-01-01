@@ -284,12 +284,21 @@ export class Table {
       const line = player.drawn === null ? player.hand : [...player.hand, player.drawn];
       for (const [i, tile] of line.entries()) put(seat, tile, -6.6 + i * GAP + (tile === player.drawn ? 0.4 : 0), open ? D / 2 : H / 2, 10.5, open ? UP : STAND);
     }
+    // あがり牌。卓の牌は持ち上げて大きくし、手の中の牌は上へずらす。どちらも金色
+    const proofs = new Set(result?.winners.map(({ tile }) => tile));
+    for (const tile of proofs) {
+      const pose = goal[tile] ?? (this.#now[tile] && { ...this.#now[tile]!, at: this.#now[tile]!.at.clone(), turn: this.#now[tile]!.turn.clone() });
+      if (!pose) continue;
+      if (pose.held) pose.at.add(new Vector3(0, pose.size * 0.3, 0).applyQuaternion(this.#camera.quaternion));
+      else { pose.at.y = 1.5; pose.size = 1.5; }
+      goal[tile] = pose;
+    }
     this.#goal = goal;
     for (let i = 0; i < 136; i++) {
       // 行き先のない牌（あがり牌など）は、今の場所に残す
       const to = goal[i] ?? this.#now[i]!;
       this.#goal[i] = to;
-      const color = i === this.tip ? TIP : this.dimmed.has(i) ? DIM : this.hovered >= 0 && i >> 2 === this.hovered >> 2 && to.size && this.#open(i) ? MARK : WHITE;
+      const color = i === this.tip || proofs.has(i) ? TIP : this.dimmed.has(i) ? DIM : this.hovered >= 0 && i >> 2 === this.hovered >> 2 && to.size && this.#open(i) ? MARK : WHITE;
       this.#table.paint(i, color);
       this.#hand.paint(i, color);
       if (jump || this.#still) this.#now[i] = { at: to.at.clone(), turn: to.turn.clone(), size: to.size, held: to.held };
