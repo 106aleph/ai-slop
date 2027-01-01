@@ -1,6 +1,6 @@
 import { respond, robot, think, visible } from './ai.ts';
 import { small } from './art.ts';
-import { Fever } from './fever.ts';
+import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
 import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
@@ -69,7 +69,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fa
 let speaker: Sound | null = null;
 const clack = (strength = 1) => { if (on('sound')) speaker?.clack(strength); };
 // 音を切ったら、鳴っている曲も止める
-$('sound').addEventListener('click', () => { if (!on('sound')) speaker?.groove(0); });
+$('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove(0); speaker?.song(null); } });
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
@@ -293,6 +293,7 @@ function showResult(game: Game, result: Result): Promise<void> {
   if (!first && !result.aborted) { const ready = NAMES.filter((_, i) => result.tenpai[i]); $('detail').append(text('p', 'rank', ready.length ? `テンパイ　${ready.join('、')}` : '全員ノーテン')); }
   const now = game.scores.map((score, i) => score + result.deltas[i]!);
   rank(now, result.deltas, game);
+  if (on('sound')) speaker?.song(result.winners.length ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
   return ask('次へ');
 }
 /** 4 人の点。局の終わりは席の順に横へ並べ、対局の終わりは順位の順に縦へ並べる */
@@ -346,7 +347,7 @@ async function tell(event: Happening) {
   const now = game!;
   miai?.note(now, event);
   if (fever.on && await cheer(now, event)) return;
-  if (event.type === 'deal') { $('doras').replaceChildren(); if (on('sound')) speaker?.shuffle(); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
+  if (event.type === 'deal') { speaker?.song(null); $('doras').replaceChildren(); if (on('sound')) speaker?.shuffle(); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
     table.show(now);
     setTimeout(() => clack(), on('fast') ? 40 : 130);
     status();
@@ -370,6 +371,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
   if (event.type === 'deal') {
     ready = false;
     told = 0;
+    speaker?.song(null);
     $('doras').replaceChildren();
     if (on('sound')) speaker?.shuffle();
     await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.round % 4 + 1}局`, now.honba)]);
@@ -441,6 +443,7 @@ async function play() {
     hero.append(text('small', '', '位'));
     $('detail').replaceChildren(hero, past);
     rank(game.scores, null, game);
+    if (on('sound')) speaker?.song(6);
     await ask('もう一度');
   }
 }
