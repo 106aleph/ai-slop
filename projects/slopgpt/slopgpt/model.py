@@ -76,6 +76,17 @@ class Model:
     def loss(self, tokens: Array) -> Tensor:
         return cross_entropy(self.forward(tokens[:, :-1]), tokens[:, 1:])
 
+    def surprise(self, tokens: list[int]) -> float:
+        """並びの 2 つ目から後ろを当てるのに、合わせて何ビットいるか。よく知っている並びほど、小さい。"""
+        total, context = 0.0, self.shape.context
+        for start in range(0, len(tokens) - 1, context):
+            part = np.array([tokens[start : start + context + 1]])
+            scores = self.forward(part[:, :-1]).data[0]
+            scores = scores - scores.max(axis=-1, keepdims=True)
+            chance = scores - np.log(np.exp(scores).sum(axis=-1, keepdims=True))
+            total -= float(chance[np.arange(part.shape[1] - 1), part[0, 1:]].sum())
+        return total / float(np.log(2))
+
     def write(self, tokens: list[int], count: int, *, heat: float = 0.8, top: int = 40, seed: int | None = None, possible: Callable[[list[int]], list[bool]] | None = None) -> Iterator[int]:
         """続きを 1 語ずつ書く。heat が低いほど無難で、0 ならいつも同じ。possible は、続けてよい言葉を選ぶ。"""
         rng = np.random.default_rng(seed)
