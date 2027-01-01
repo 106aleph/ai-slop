@@ -1,6 +1,7 @@
 <script lang="ts">
   import Examiner from './worker.ts?worker&inline';
   import { certificate, judge, KINDS, paint, toHits, type Hit } from './judge.ts';
+  import { 盛る } from '../shared/noodle.ts';
   import { fixFor } from './fix.ts';
   import { readText, REPO } from '../shared/github.ts';
 
@@ -48,11 +49,7 @@
   }
 
   function certify() {
-    if (!report || !examined) return;
-    const sheet = certificate(report, examined.hits.map(({ from, length, kind }) => ({ word: examined!.text.slice(from, from + length), kind })), new Date());
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([sheet], { type: 'text/markdown' })), download: 'slop-certificate.md' });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    if (report && examined) 盛る(5, new Blob([certificate(report, examined.hits.map(({ from, length, kind }) => ({ word: examined!.text.slice(from, from + length), kind })), new Date())], { type: 'text/markdown' }));
   }
 
   let over = $state(false);

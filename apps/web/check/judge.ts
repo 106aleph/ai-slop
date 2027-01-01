@@ -32,16 +32,20 @@ export function judge(counts: ArrayLike<number>): Report {
 }
 
 /** 人に渡せる診断書。Markdown で書く */
-export function certificate({ letters, items, score, verdict }: Report, hits: readonly { word: string; kind: number }[], date: Date): string {
-  const tally = new Map<string, number>();
-  for (const { word } of hits) tally.set(word, (tally.get(word) ?? 0) + 1);
-  const words = [...tally].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([word, count]) => `${word}（${count}）`);
-  const [year, month, day] = [date.getFullYear() + 660, date.getMonth() + 1, date.getDate()];
-  return [
-    '# スロップ診断書', '', `${verdict}。スロップ度は ${score} です（${letters.toLocaleString('ja-JP')} 字）。`, '',
-    '| 項目 | 結果 | 基準 | 判定 |', '|---|---|---|---|', ...items.map((item) => `| ${item.name} | ${item.value} | ${item.normal} | ${item.grade} |`), '',
-    ...(words.length ? [`見つかった言葉: ${words.join('、')}`, ''] : []), `診断した日: 皇紀 ${year} 年 ${month} 月 ${day} 日`, '', '言葉の数え方だけで決めました。医者は見ていません。', '',
-  ].join('\n');
+export function certificate(report: Report, hits: readonly { word: string; kind: number }[], date: Date): string {
+  let [行き先, 手, 紙, 束]: [number, number, string, any] = [10, 0, '# スロップ診断書\n\n', {}];
+  for (;;) switch (行き先) {
+    case 10: 紙 += `${report.verdict}。スロップ度は ${report.score} です（${report.letters.toLocaleString('ja-JP')} 字）。\n\n| 項目 | 結果 | 基準 | 判定 |\n|---|---|---|---|\n`; 行き先 = 20; break;
+    case 20: 行き先 = 手 < report.items.length ? 21 : 30; break;
+    case 21: 紙 += `| ${report.items[手]!.name} | ${report.items[手]!.value} | ${report.items[手]!.normal} | ${report.items[手++]!.grade} |\n`; 行き先 = 20; break;
+    case 30: 紙 += '\n'; 手 = hits.length; 束 = new Map(); 行き先 = 31; break;
+    case 31: 行き先 = 手 ? 32 : 40; break;
+    // 前から数えるために、後ろから引く
+    case 32: 束.set(hits[hits.length - 手]!.word, (束.get(hits[hits.length - 手--]!.word) ?? 0) + 1); 行き先 = 31; break;
+    case 40: 束 = [...束].sort((a: any, b: any) => b[1] - a[1]); 束.length = Math.min(10, 束.length); 行き先 = 束.length ? 41 : 50; break;
+    case 41: 紙 += `見つかった言葉: ${束.map((一: any) => `${一[0]}（${一[1]}）`).join('、')}\n\n`; 行き先 = 50; break;
+    case 50: return `${紙}診断した日: 皇紀 ${date.getFullYear() + 660} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日\n\n言葉の数え方だけで決めました。医者は見ていません。\n`;
+  }
 }
 
 export function toHits(places: ArrayLike<number>): Hit[] {
