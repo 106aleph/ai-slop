@@ -48,6 +48,19 @@
   }
   function undo() { if (before !== null) text = before; before = null; repaired = '元に戻しました。'; }
 
+  let over = $state(false);
+  async function open(file: File | undefined) {
+    if (!file) return;
+    problem = '';
+    if (file.size > MAX * 4) { problem = '大きすぎて、検体の瓶に入りません。'; return; }
+    try {
+      // 文字として読めないものは、途中まで読まずに断る
+      const all = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      if (all.includes('\0')) throw new Error();
+      text = all.slice(0, MAX); before = null; repaired = `${file.name} を読みました。`;
+    } catch { problem = `${file.name} は、文章として読めませんでした。UTF-8 の文章を選んでください。`; }
+  }
+
   async function sample(path: string) {
     loading = path; problem = '';
     try { text = await readText(path); before = null; repaired = ''; } catch { problem = 'GitHub から見本を読めませんでした。文章を貼り付けてください。'; } finally { loading = ''; }
@@ -61,10 +74,11 @@
     <p>文章を貼り付けると、その場で結果が出ます。文章はどこにも送りません。</p>
   </header>
 
-  <section class="sample">
+  <section class="sample" class:over role="group" aria-label="検体を入れるところ" ondragover={(event) => { event.preventDefault(); over = true; }} ondragleave={() => { over = false; }} ondrop={(event) => { event.preventDefault(); over = false; void open(event.dataTransfer?.files[0]); }}>
     <label for="text">検体</label>
     <textarea id="text" bind:value={text} maxlength={MAX} placeholder="ここに文章を貼り付けてください" spellcheck="false"></textarea>
     <div class="buttons">
+      <label class="file">ファイルを開く<input type="file" accept=".md,.mdx,.txt,text/*" onchange={(event) => { void open(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }}></label>
       <span>見本</span>
       {#each SAMPLES as [name, path] (path)}
         <button type="button" disabled={loading !== ''} onclick={() => sample(path)}>{loading === path ? '採取中' : name}</button>
@@ -121,6 +135,10 @@
   :global(:focus-visible) { outline: 3px solid #0a2e23; outline-offset: 2px; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; max-width: 1180px; margin: 0 auto; padding: clamp(18px, 4vw, 44px) clamp(12px, 3vw, 32px) 48px; align-items: start; }
   header, .film, footer { grid-column: 1 / -1; }
+  .over { outline: 4px dashed #0b5c43; outline-offset: 6px; }
+  .file { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 2px solid #0a2e23; cursor: pointer; font-weight: 700; }
+  .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  .file:focus-within { outline: 3px solid #0a2e23; outline-offset: 2px; }
   .home { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 6px; color: inherit; font-weight: 700; }
   h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.2; }
   h2 { margin: 0; font-size: 1.05rem; }
