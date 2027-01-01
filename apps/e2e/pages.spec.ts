@@ -538,9 +538,14 @@ test('予約: 申し込むと控えが出て、開き直しても残っている
 test('図: CI とコードの依存関係を切り替えて、箱を押すとつながりだけが残る', async ({ page }) => {
   await page.goto('ci.html#deps');
   await expect(page.locator('#view svg title')).toHaveText('コードの依存関係（全部）');
-  const box = page.locator('#view svg rect[data-n]').nth(20);
-  const at = (await box.boundingBox())!;
-  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  // 全体のままだと、スマホでは箱の高さが 2px もない。拡大してから、真ん中にいちばん近い箱を押す
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '拡大' }).click();
+  const at = await page.locator('#view svg rect[data-n]').evaluateAll((boxes) => {
+    const middles = boxes.map((box) => { const { x, y, width, height } = box.getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 }; });
+    const far = (one: { x: number; y: number }) => Math.hypot(one.x - innerWidth / 2, one.y - innerHeight / 2);
+    return middles.reduce((best, one) => far(one) < far(best) ? one : best);
+  });
+  await page.mouse.click(at.x, at.y);
   await expect(page.locator('#view svg.pick')).toBeVisible();
   expect(await page.locator('#view .wire.on').count()).toBeGreaterThan(0);
   expect(await page.locator('#view .wire:not(.on)').count()).toBeGreaterThan(100);
