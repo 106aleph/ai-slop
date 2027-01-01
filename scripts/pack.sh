@@ -46,7 +46,7 @@ build() {
     slopray) cmake -S . -B build > /dev/null; cmake --build build --target slopray > /dev/null; cp build/slopray "$box/" ;;
     slopregex)
       rm -rf _build; mkdir _build; cp src/*.ml _build
-      (cd _build && ocamlopt syntax.ml automaton.ml main.ml -o slopregex)
+      (cd _build && ocamlopt -I +unix unix.cmxa syntax.ml automaton.ml main.ml -o slopregex)
       cp _build/slopregex "$box/"
       terms /usr/share/doc/ocaml/copyright ;;
     slopwasm)
