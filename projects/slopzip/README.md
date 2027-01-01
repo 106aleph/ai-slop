@@ -1,7 +1,7 @@
 # slopzip
 
-gzip と同じ形で、ファイルを縮めて、元に戻す道具です。Rust の標準ライブラリだけで、DEFLATE も自分でやっています。
-縮めたものは本物の `gzip` や `tar` で開けます。逆もできます。
+ファイルを縮めて、元に戻す道具です。gzip と ZIP の形が使えます。Rust の標準ライブラリだけで、DEFLATE も自分でやっています。
+縮めたものは、本物の `gzip` や `tar`、ふつうの ZIP の道具で開けます。逆もできます。
 
 ## 使い方
 
@@ -10,11 +10,17 @@ cargo build --release
 ./target/release/slopzip memo.txt        # memo.txt.gz になる
 ./target/release/slopzip -d memo.txt.gz  # 元に戻る
 tar -cf - src | ./target/release/slopzip > src.tar.gz
+
+./target/release/slopzip -z まとめ.zip 写真 memo.txt   # フォルダごと、1 つの .zip に
+./target/release/slopzip -d まとめ.zip                 # 「まとめ」というフォルダに戻る
 ```
+
+`-d`、`-t`、`-l` は、`.gz` にも `.zip` にも使えます。
 
 | 書き方 | 意味 |
 |---|---|
 | `-d` | 元に戻す |
+| `-z` | 最初に書いた名前の `.zip` に、残りのファイルとフォルダをまとめる。元のものは残す |
 | `-c` | 標準出力に出す |
 | `-k` | 元のファイルを残す |
 | `-f` | 上書きする |
@@ -35,6 +41,10 @@ tar -cf - src | ./target/release/slopzip > src.tar.gz
 - 途中で切れたもの、書き換わったものは、CRC-32 と大きさで気づきます
 - 小さいのにものすごく膨らむファイルは、2 GiB で止めます
 - 元のファイルは、縮めたものを書き終えてから消します
+- `../` などで外に書き出そうとする名前が 1 つでもあれば、その ZIP は開きません
+- ZIP は、いつも新しいフォルダに戻します。リンクは入れず、作りません
+
+合言葉のかかった ZIP と、4 GiB を超える ZIP は読めません。文字の表が分からない昔の名前は、`%82` のように書きます。
 
 ## テスト
 
@@ -42,4 +52,4 @@ tar -cf - src | ./target/release/slopzip > src.tar.gz
 bash check.sh
 ```
 
-60 種類ほどのデータを、本物の `gzip` と行きも帰りも比べます。壊したデータを 2 万個読ませて、落ちないことも確かめます。
+60 種類ほどのデータを、本物の `gzip` と行きも帰りも比べます。壊したデータを 2 万個読ませて、落ちないことも確かめます。ZIP は、Python の `zipfile` と互いに開けるか比べ、2 万通りに壊して、違う中身を「読めた」と言わないか確かめます。

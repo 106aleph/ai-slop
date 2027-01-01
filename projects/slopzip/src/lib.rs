@@ -1,9 +1,10 @@
-//! gzip（RFC 1952）と DEFLATE（RFC 1951）を、両方向とも自分でやる。
+//! gzip（RFC 1952）と ZIP と DEFLATE（RFC 1951）を、両方向とも自分でやる。
 pub mod bits;
 pub mod deflate;
 pub mod gzip;
 pub mod huffman;
 pub mod inflate;
+pub mod zip;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub struct Broken(pub &'static str);
