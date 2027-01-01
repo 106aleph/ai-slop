@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { parse, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { Game } from './game.ts';
 import { evaluate, payments, type Win } from './score.ts';
@@ -143,4 +144,13 @@ test('半荘戦は、南 4 局まで続いて、西場で必ず終わる', async
     last.push(round);
   }
   assert.ok(Math.max(...last) >= 7, String(last));
+});
+
+test('成績は、おかしなものを除いて、平均と順位を出す', () => {
+  assert.equal(placeOf([25000, 25000, 30000, 20000]), 2, '同じ点なら、席の順');
+  assert.equal(placeOf([10000, 20000, 30000, 40000]), 4);
+  assert.deepEqual(parse('[{"place":1,"score":40000,"winds":1},{"place":9,"score":1,"winds":1},null,"x"]'), [{ place: 1, score: 40000, winds: 1 }]);
+  assert.deepEqual([parse('{'), parse(null), parse('{}')], [[], [], []]);
+  assert.equal(summary([]), '');
+  assert.equal(summary([{ place: 1, score: 41200, winds: 1 }, { place: 4, score: -300, winds: 2 }]), 'これまで 2 戦。平均 2.50 位（1 位 1 回、2 位 0 回、3 位 0 回、4 位 1 回）。いちばん多いときで 41,200 点。');
 });

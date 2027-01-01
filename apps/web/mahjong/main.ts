@@ -1,6 +1,7 @@
 import { respond, robot, think, visible } from './ai.ts';
 import { small } from './art.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
+import { forget, keep, load, placeOf, summary } from './record.ts';
 import { waits } from './shanten.ts';
 import { Table } from './table.ts';
 import { countKinds, doraOf, kindOf, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
@@ -275,10 +276,18 @@ async function play() {
     game = new Game([human, robot, robot, robot], tell, random, winds);
     await game.play();
     $('title').textContent = '終わりました';
-    $('detail').replaceChildren();
+    const past = document.createElement('p');
+    past.textContent = summary(keep({ place: placeOf(game.scores), score: game.scores[0]!, winds }));
+    $('detail').replaceChildren(past);
     rank(game.scores, null, game);
     await ask('もう一度');
   }
+}
+if (canDraw && load().length) {
+  $('record').hidden = false;
+  $('record').querySelector('span')!.textContent = summary(load());
+  // まちがえて押しても消えないように、2 回目で消す
+  $('forget').onclick = () => { if ($('forget').textContent === '本当に消す') { forget(); $('record').hidden = true; } else $('forget').textContent = '本当に消す'; };
 }
 if (canDraw) $('begin').onclick = () => {
   $('start').hidden = true;
