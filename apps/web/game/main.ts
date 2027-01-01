@@ -1,5 +1,5 @@
 import './style.css';
-import { Game, HEIGHT, KINDS, LINE, WIDTH, type Merge } from './rules.ts';
+import { dice, Game, HEIGHT, KINDS, LINE, today, WIDTH, type Merge } from './rules.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('box');
@@ -11,11 +11,16 @@ let game: Game;
 let aim = WIDTH / 2;
 let resting = false;
 let bursts: (Merge & { age: number })[] = [];
+// 「今日の箱」で遊んでいるなら、その日付。最高点も、日ごとに別に残す
+let day = '';
+const KEY = () => day ? `slop-game-best-${day}` : 'slop-game-best';
 let best = 0;
-try { best = Number(localStorage.getItem('slop-game-best')) || 0; } catch { /* 覚えられなくても遊べる */ }
+const recall = () => { try { best = Number(localStorage.getItem(KEY())) || 0; } catch { best = 0; } $('best').textContent = best.toLocaleString('ja-JP'); };
 
 function begin() {
-  game = new Game();
+  if (day) day = today();
+  game = day ? new Game(dice(day)) : new Game();
+  recall();
   bursts = [];
   game.onMerge = (merge) => {
     bursts.push({ ...merge, age: 0 });
@@ -182,7 +187,7 @@ function frame(now: number) {
   if (game.over && $('over').hidden) {
     const record = game.score > best;
     best = Math.max(best, game.score);
-    try { localStorage.setItem('slop-game-best', String(best)); } catch { /* 同上 */ }
+    try { localStorage.setItem(KEY(), String(best)); } catch { /* 同上 */ }
     $('final').textContent = `${game.score.toLocaleString('ja-JP')} 点${record ? '。最高記録です' : ''}`;
     $('best').textContent = best.toLocaleString('ja-JP');
     $('over').hidden = false;
@@ -191,6 +196,6 @@ function frame(now: number) {
   }
   requestAnimationFrame(frame);
 }
-$('best').textContent = best.toLocaleString('ja-JP');
+$('daily').onclick = () => { day = day ? '' : today(); $('daily').setAttribute('aria-pressed', String(Boolean(day))); begin(); $('news').textContent = day ? '今日の箱です。だれが遊んでも、同じ順番で出てきます' : 'いつもの箱です'; canvas.focus({ preventScroll: true }); };
 begin();
 requestAnimationFrame(frame);

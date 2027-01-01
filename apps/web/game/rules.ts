@@ -26,6 +26,19 @@ export interface Merge { x: number; y: number; kind: number; points: number }
 
 const STEP = 1000 / 60;
 
+/** 日本の日付。この日は、だれが遊んでも同じ順番で出てくる */
+export const today = (now = new Date()): string => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(now);
+export function dice(text: string): () => number {
+  let seed = 2166136261;
+  for (const letter of text) seed = Math.imul(seed ^ letter.codePointAt(0)!, 16777619) >>> 0;
+  return () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export class Game {
   readonly papers = new Map<number, Paper>();
   score = 0;
