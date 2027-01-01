@@ -6,7 +6,7 @@ const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>
 const run = (game: Game, seconds: number) => { for (let i = 0; i < seconds * 60; i++) game.step(); };
 const kinds = (game: Game) => [...game.papers.values()].map(({ kind }) => kind).sort();
 
-test('同じ文書がぶつかると、1 つ大きくなって点が入る', () => {
+test('同じスロップがぶつかると、1 つ大きくなって点が入る', () => {
   const game = new Game();
   game.add(0, 200, 400);
   game.add(0, 205, 350);
@@ -15,7 +15,7 @@ test('同じ文書がぶつかると、1 つ大きくなって点が入る', () 
   assert.equal(game.score, 1);
 });
 
-test('違う文書は、くっつかない', () => {
+test('違うスロップは、くっつかない', () => {
   const game = new Game();
   game.add(0, 200, 400);
   game.add(1, 205, 350);

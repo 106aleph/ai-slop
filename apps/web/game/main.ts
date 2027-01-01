@@ -1,5 +1,6 @@
 import { 棚 } from '../shared/noodle.ts';
 import './style.css';
+import { stamp } from './art.ts';
 import { dice, Game, HEIGHT, KINDS, LINE, today, WIDTH, type Merge } from './rules.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -26,7 +27,7 @@ function begin() {
     bursts.push({ ...merge, age: 0 });
     $('score').textContent = game.score.toLocaleString('ja-JP');
     if (merge.kind >= 5) $('news').textContent = `${KINDS[merge.kind]!.name}ができました`;
-    if (merge.kind < 0) $('news').textContent = 'スロップが消えました';
+    if (merge.kind < 0) $('news').textContent = 'いちばん大きいスロップが消えました';
   };
   $('score').textContent = '0';
   $('over').hidden = true;
@@ -35,39 +36,12 @@ function begin() {
   showNext();
 }
 
-/** はんこのような丸。名前は、丸に入る大きさにする */
-function stamp(to: CanvasRenderingContext2D, kind: number, x: number, y: number, angle = 0, scale = 1) {
-  const { name, radius, color } = KINDS[kind]!;
-  to.save();
-  to.translate(x, y);
-  to.rotate(angle);
-  to.scale(scale, scale);
-  to.fillStyle = color;
-  to.beginPath();
-  to.arc(0, 0, radius, 0, Math.PI * 2);
-  to.fill();
-  to.lineWidth = Math.max(1.5, radius / 18);
-  to.strokeStyle = '#fff';
-  to.beginPath();
-  to.arc(0, 0, radius - to.lineWidth * 1.9, 0, Math.PI * 2);
-  to.stroke();
-  to.fillStyle = kind < 2 ? '#3a2500' : '#fff';
-  to.textAlign = 'center';
-  to.textBaseline = 'middle';
-  const lines = name === '箇条書き' ? ['箇条', '書き'] : name === '設計書の設計書' ? ['設計書の', '設計書'] : [name];
-  const longest = Math.max(...lines.map((line) => line.length));
-  const size = Math.min(radius * 1.05, (radius * 1.5) / longest);
-  to.font = `800 ${size}px ${FONT}`;
-  lines.forEach((line, i) => to.fillText(line, 0, (i - (lines.length - 1) / 2) * size * 1.1 + size * 0.05));
-  to.restore();
-}
-
 function showNext() {
   const small = $<HTMLCanvasElement>('next');
   const to = small.getContext('2d')!;
-  const { radius, name } = KINDS[game.after]!;
+  const { name } = KINDS[game.after]!;
   to.clearRect(0, 0, 120, 120);
-  stamp(to, game.after, 60, 60, 0, Math.min(1.6, 54 / radius));
+  stamp(to, game.after, 60, 60, 58);
   small.setAttribute('aria-label', name);
 }
 
@@ -95,10 +69,10 @@ function paint() {
     draw.moveTo(x, radius * 2 + 8);
     draw.lineTo(x, HEIGHT);
     draw.stroke();
-    stamp(draw, game.next, x, radius + 4);
+    stamp(draw, game.next, x, radius + 4, radius);
     draw.globalAlpha = 1;
   }
-  for (const { body, kind } of game.papers.values()) stamp(draw, kind, body.position.x, body.position.y, body.angle);
+  for (const { body, kind } of game.papers.values()) stamp(draw, kind, body.position.x, body.position.y, KINDS[kind]!.radius, body.angle);
   for (const { x, y, kind, points, age } of bursts) {
     const radius = KINDS[kind < 0 ? KINDS.length - 1 : kind]!.radius;
     draw.globalAlpha = 1 - age;
@@ -172,11 +146,12 @@ function size() {
 }
 new ResizeObserver(size).observe(canvas);
 
-KINDS.forEach(({ name, color }) => {
+KINDS.forEach(({ name }, kind) => {
   const item = document.createElement('li');
-  const dot = document.createElement('i');
-  dot.style.background = color;
-  item.append(dot, name);
+  const picture = document.createElement('canvas');
+  picture.width = picture.height = 132;
+  stamp(picture.getContext('2d')!, kind, 66, 66, 66);
+  item.append(picture, name);
   $('kinds').append(item);
 });
 

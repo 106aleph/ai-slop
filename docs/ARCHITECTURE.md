@@ -130,7 +130,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `extension/` | よそのページでもスロップに線を引く。`docs/slop-marker.zip` になる | 拡張機能（Manifest V3）、fflate |
 | `yosegaki/` | 何人かで同時に書ける寄せ書き。切れている間に書いたものも、つながると混ざる | Yjs（CRDT）、WebSocket |
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
-| `web/game/` | 同じ文書をぶつけて大きくするゲーム。最後はスロップになる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
+| `web/game/` | 同じスロップをぶつけて大きくするゲーム。最後は全部混ざる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
 | `web/radio/` | コミットを古い順に曲にして流す。コミット 1 つが 1 小節。公開先は `docs/radio.html` | Tone.js（Web Audio）、読み上げ（Web Speech） |
 | `web/vending/` | お金を入れて缶を買うと、リポジトリのスロップが 1 行書いてある。たまに当たる。公開先は `docs/vending.html` | Vue、XState（状態機械）、Tailwind CSS |
 | `web/handwriting/` | 文を見て、どの AI が書いたか当てる。相手は、開いた人のブラウザーの中で学習したモデル。公開先は `docs/handwriting.html` | TensorFlow.js（機械学習）、SolidJS |
