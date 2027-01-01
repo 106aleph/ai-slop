@@ -20,6 +20,7 @@ show_slopgit() {
   echo 'たぶん、もう動かない' >> memo.txt; run 'slopgit diff'
   run 'slopgit add . && slopgit commit -m "念のため直した"'
   run 'slopgit blame memo.txt'
+  run 'slopgit tag v0.0.0.1 && slopgit log --oneline'
   run 'git log --oneline   # 本物の git でも読める'
 }
 show_slopsql() {
@@ -28,11 +29,13 @@ show_slopsql() {
   run "slopsql shop.db \"INSERT INTO 言い訳 (中身, 回数) VALUES ('手元では動いた', 12), ('仕様です', 30), ('たぶん DNS', 7)\""
   run "slopsql shop.db \"SELECT 中身, 回数 FROM 言い訳 WHERE 回数 > 10 ORDER BY 回数 DESC\""
   run "slopsql shop.db \"SELECT COUNT(*), SUM(回数) FROM 言い訳\""
+  run "echo '.export 言い訳 iiwake.csv' | slopsql shop.db && cat iiwake.csv"
 }
 show_slopzip() {
   cargo build -q --release; cp target/release/slopzip "$work/bin"; cat src/*.rs README.md > "$work/memo.txt"; cd "$work"
   run 'wc -c memo.txt'
   run 'slopzip -k -9 memo.txt && wc -c memo.txt.gz'
+  run 'slopzip -l memo.txt.gz'
   run 'gzip -t memo.txt.gz && echo 本物の gzip でも開けました'
   run 'slopzip -d -c memo.txt.gz | cmp - memo.txt && echo 元に戻りました'
 }
@@ -48,7 +51,8 @@ show_slopssg() {
 show_slopgpt() {
   [ -e slop.npz ] || cp "${SLOPGPT:-/nonexistent}" slop.npz 2> /dev/null || python3 -m slopgpt train data/slop.txt > /dev/null
   run 'python3 -m slopgpt write "念のため" --seed 1'
-  run 'python3 -m slopgpt write "人間は" --seed 2'
+  printf '念のため、確認しました。\n今朝、犬が海で泳いだ。\n' > memo.txt
+  run 'python3 -m slopgpt smell memo.txt   # 数が小さいほど、スロップ'
 }
 show_slopproxy() {
   go build -o "$work/bin/slopproxy" .
@@ -82,12 +86,16 @@ def say(name, one, line):
 say("アレフ", a, "JOIN #スロップ"); say("たぶん", b, "JOIN #スロップ"); hear(a); hear(b)
 say("アレフ", a, "PRIVMSG #スロップ :だれか動作確認した？"); print("たぶん <", hear(b).strip())
 say("たぶん", b, "PRIVMSG #スロップ :CI がしました"); print("アレフ <", hear(a).strip())
+c = join("遅刻"); say("遅刻", c, "JOIN #スロップ"); hear(c); say("遅刻", c, "PRIVMSG #スロップ :!さっき")
+for line in hear(c).strip().splitlines(): print("遅刻 <", line)
+hear(a); hear(b)
 say("アレフ", a, "TOPIC #スロップ :人間募集中"); print("たぶん <", hear(b).strip())
 PY
 }
 show_slopregex() {
   bash check.sh > /dev/null 2>&1; cp _build/slopregex "$work/bin"; printf '念のため、確認しました。\nたぶん、動きます。\n動きました。\n念のため、もう一度確認しました。\n' > "$work/memo.txt"; cd "$work"
   run "slopregex -n '念のため|たぶん' memo.txt"
+  run "slopregex -n -C 1 '^たぶん' memo.txt"
   run "slopregex -r '' '念のため、|たぶん、' memo.txt"
   run "time slopregex -c '(a*)*b' <(head -c 100000 /dev/zero | tr '\\\\0' a)"
 }
@@ -114,6 +122,7 @@ show_slopqueue() {
   echo '# 2 秒後'; run 'curl -s localhost:4000/counts'; echo
 }
 show_slopdns() {
+  run './slopdns --check zones/slop.zone'
   perl slopdns --port 5353 --quiet zones/slop.zone > /dev/null 2>&1 & sleep 1
   ask() { dig @127.0.0.1 -p 5353 +short "$(perl -Ilib -Mutf8 -MSlopdns::Name=to_ascii -e 'use open ":std", ":utf8"; use Encode; print to_ascii(decode("UTF-8", $ARGV[0]))' "$1")" "${2:-A}" | perl -pe 's/\\(\d{3})/chr $1/ge'; }
   for q in 'www.slop A' '皇紀.slop TXT' 'あした直す.たぶん.slop TXT' 'slop MX'; do printf '$ dig @127.0.0.1 -p 5353 +short %s\n' "$q"; read -r name kind <<< "$q"; ask "$name" "$kind"; done

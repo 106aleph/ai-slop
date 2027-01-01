@@ -13,3 +13,9 @@ count | sum
 ------+----
     3 |  49
 （1 行）
+$ echo '.export 言い訳 iiwake.csv' | slopsql shop.db && cat iiwake.csv
+iiwake.csv に 3 行書きました
+id,中身,回数
+1,手元では動いた,12
+2,仕様です,30
+3,たぶん DNS,7

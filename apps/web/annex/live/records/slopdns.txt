@@ -1,3 +1,5 @@
+$ ./slopdns --check zones/slop.zone
+zones/slop.zone: 9 個の名前。おかしなところはありません
 $ dig @127.0.0.1 -p 5353 +short www.slop A
 ns1.slop.
 127.0.0.1
