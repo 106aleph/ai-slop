@@ -71,4 +71,6 @@ export const DOORS: Door[] = [
     art: shape('M28 58l7-32h30l7 32z', '#ffd965') + shape('M33 34l2-10h30l2 10z', '#8a4a1f') + box(18, 58, 64, 7) + dot(66, 62, 15, '#dff3ff') + line('M77 73L90 86', 8) },
   { name: 'slopji', lang: 'AssemblyScript', title: '自分の字をフォントに', about: '指で書いた字が、そのまま使えるフォントになる', wall: '#efe6cf', live: true, words: '作る 書く 描く 印刷',
     art: box(12, 10, 76, 76, '#ffffff') + line('M50 14v68M16 48h68', 2, '#c9c2b0') + letter('あ', 50, 66, 50) + `<g transform="rotate(40 78 70)">${box(73, 46, 10, 34, '#d9363e')}</g>` },
+  { name: 'slopkuki', lang: 'FORTRAN', title: '会議室の空気', about: '窓を開けて、扇風機を向けて、全員をちょうどよくする', wall: '#5fa3a8', live: true, words: '調べる 直す 考える',
+    art: box(16, 30, 68, 42, '#c99a63', 6) + [26, 50, 74].map((x) => dot(x, 24, 8, '#f3d3ad') + dot(x, 78, 8, '#f3d3ad')).join('') + line('M26 44q8-7 16 0t16 0t16 0M26 58q8-7 16 0t16 0t16 0', 5, '#dff3ff') },
 ];

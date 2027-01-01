@@ -805,6 +805,17 @@ test('別館の部屋: 自分の字をフォントに', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 会議室の空気', async ({ page }) => {
+  const room = await enter(page, 'slopkuki');
+  await room.getByRole('button', { name: '吐いた息' }).click();
+  await expect(room.getByRole('button', { name: '吐いた息' })).toHaveAttribute('aria-pressed', 'true');
+  const before = (await room.locator('#count').textContent())!;
+  await room.getByRole('button', { name: '1 人減らす' }).click();
+  await expect(room.locator('#count')).not.toHaveText(before);
+  await expect(room.locator('#said')).not.toBeEmpty({ timeout: 20_000 });
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

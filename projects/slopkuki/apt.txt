@@ -1,0 +1,4 @@
+clang
+f2c
+libf2c2-dev
+lld

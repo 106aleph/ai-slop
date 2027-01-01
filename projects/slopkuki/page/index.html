@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopkuki</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row"><div class="row" id="seasons" role="group" aria-label="外の天気"></div><div class="row" id="views" role="group" aria-label="見るもの"></div><output id="clock"></output></div>
+  <canvas id="room" tabindex="0" role="application" aria-label="上から見た会議室。人や扇風機を動かせる。Tab ではなく、スペースで次のものを選び、矢印キーで動かし、Enter で向きを変える"></canvas>
+  <p id="said" role="status"></p>
+  <div class="row" id="switches" role="group" aria-label="開けたり、つけたりするもの"></div>
+  <div class="row"><label id="want">設定温度 <b></b><input type="range" min="16" max="30" value="26"></label><span class="row"><button type="button" id="less" aria-label="1 人減らす">−</button><b id="count"></b><button type="button" id="more" aria-label="1 人増やす">＋</button></span><button type="button" id="again">会議をやり直す</button></div>
+</main>
+<script type="text/plain" id="wasm">/*wasm*/</script>
+<script type="module">
+/*main*/
+</script>
+</body>
+</html>
