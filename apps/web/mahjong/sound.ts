@@ -1,4 +1,4 @@
-// 効果音。曲は music.ts にある。録音は 1 つも使わず、波を重ねて、その場で作る。
+// 効果音。曲は music.ts にある。どれも録音は使わず、波を重ねて、その場で作る。
 // どの音も「いつ鳴らすか」を受け取るので、拍に合わせて並べられる。
 
 import { Music } from './music.ts';
@@ -30,7 +30,7 @@ export class Sound {
     for (const side of [0, 1]) { const wave = hall.getChannelData(side); for (let i = 0; i < wave.length; i++) wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length) ** 3.2; }
     this.#room = new GainNode(box, { gain: 1.3 });
     this.#room.connect(new ConvolverNode(box, { buffer: hall })).connect(this.#out);
-    this.#music = new Music(box, this.#out, this.#room, this.#noise);
+    this.#music = new Music(box, this.#out);
   }
   get now() { return this.box.currentTime + 0.005; }
 
