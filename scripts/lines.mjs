@@ -155,7 +155,7 @@ const bar = parts.map(({ name, color, size }, index) => {
 // 文字は英語で、バッジと同じ 1 書体、3 サイズ。色もバッジから取り、見出しと数字は虹、説明と目盛は薄紫。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
 // 大きさは 2 倍で書き出して、README の側で幅を決める。小さい絵を引き伸ばされないようにするため
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2}" height="${HEIGHT * 2}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
-<title id="title">Lines in this repository over time (x: commits, both axes logarithmic). ${number(lines)} ${plural(lines, 'line')} in ${number(total)} ${plural(total, 'commit')}, 0 of them needed. ${number(plus)} added, ${number(minus)} removed. Made of ${parts.map(({ name, size }) => `${name} ${number(size)}`).join(', ')}</title>
+<title id="title">Lines on the main branch over time (x: commits, both axes logarithmic). Other branches are not counted. Years are Japanese imperial (kōki), CE + 660. ${number(lines)} ${plural(lines, 'line')} in ${number(total)} ${plural(total, 'commit')}, 0 of them needed. ${number(plus)} added, ${number(minus)} removed. Made of ${parts.map(({ name, size }) => `${name} ${number(size)}`).join(', ')}</title>
 <defs>
 <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#12092a"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
@@ -190,12 +190,13 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helve
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="title" x="30" y="44">${rainbow('Lines in this repository (log-log scale)', 30, 14, [30, 310])}</text>
+<text class="title" x="30" y="44">${rainbow('Lines on main branch only (log-log)', 30, 14, [30, 285])}</text>
 <text class="total" x="29" y="90" style="font-size:${totalSize}px">${rainbow(number(lines), 30, totalSize, PANEL)}<tspan font-size="15" dx="7">${rainbow(plural(lines, 'line'), unitAt, 14, PANEL)}</tspan><tspan font-size="15" dx="14">${rainbow(`${number(total)} ${plural(total, 'commit')}`, unitAt + 50, 14, PANEL)}</tspan></text>
 ${[['Added', plus], ['Removed', minus], ['Needed', 0]].map(([name, value], index) => `<text class="tick" x="${column(index)}" y="120">${name}</text>
 <text class="strong" x="${column(index)}" y="140">${rainbow(number(value), column(index), 15, PANEL)}</text>`).join('\n')}
 ${bar.join('\n')}
-<text x="30" y="258">${kouki(points[0].time)} – ${kouki(points.at(-1).time)} (<tspan class="strong">${rainbow(number(days), 228, 15, PANEL)}</tspan> ${plural(days, 'day')})</text>
+<text x="30" y="250">${kouki(points[0].time)} – ${kouki(points.at(-1).time)} (<tspan class="strong">${rainbow(number(days), 228, 15, PANEL)}</tspan> ${plural(days, 'day')})</text>
+<text class="tick" x="30" y="271">Years are Japanese imperial (kōki), CE + 660</text>
 ${grid.join('\n')}
 <path d="${area}" fill="#bb86fb" mask="url(#fading)"/>
 <path class="line" d="${line}" style="stroke-width:6;opacity:.2"/>
