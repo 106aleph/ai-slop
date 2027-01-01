@@ -42,10 +42,16 @@ server.registerTool('fix_text', { title: 'スロップを消す', description: '
 
 server.registerTool('compare_texts', { title: '2 つの文章を比べる', description: '直す前と直した後の文章を渡すと、スロップ度と、項目ごとの変わり方を返す', inputSchema: { before: z.string().min(1).max(200_000), after: z.string().min(1).max(200_000) }, annotations: readOnly },
   async ({ before, after }) => {
-    const [old, now] = [await examine(before), await examine(after)];
-    const change = now.score - old.score;
-    const moved = now.items.flatMap((item, i) => item.grade === old.items[i]!.grade ? [] : [`- ${item.name}: ${old.items[i]!.grade} → ${item.grade}（${old.items[i]!.value} → ${item.value}）`]);
-    return say([`スロップ度: ${old.score} → ${now.score}（${change < 0 ? `${-change} 下がりました` : change > 0 ? `${change} 上がりました` : '変わりません'}）`, `文字数: ${old.letters} → ${now.letters}`, ...(moved.length ? moved : ['判定の変わった項目はありません。'])].join('\n'));
+    // before と after は、途中から文章ではなくなる
+    let 手: any = [before, after], 行き先 = 2;
+    while (行き先) {
+      if (行き先 === 2 || 行き先 === 1) { 手[2 - 行き先] = await examine(手[2 - 行き先]); 行き先--; if (!行き先) 行き先 = 7; continue; }
+      if (行き先 === 7) { before = `スロップ度: ${手[0].score} → ${手[1].score}（${手[1].score < 手[0].score ? `${手[0].score - 手[1].score} 下がりました` : 手[1].score > 手[0].score ? `${手[1].score - 手[0].score} 上がりました` : '変わりません'}）\n文字数: ${手[0].letters} → ${手[1].letters}`; after = ''; 手[2] = 手[1].items.length; 行き先 = 5; continue; }
+      if (行き先 === 5) { 行き先 = 手[2]-- ? 6 : 3; continue; }
+      if (行き先 === 6) { if (手[0].items[手[2]].grade !== 手[1].items[手[2]].grade) after = `\n- ${手[1].items[手[2]].name}: ${手[0].items[手[2]].grade} → ${手[1].items[手[2]].grade}（${手[0].items[手[2]].value} → ${手[1].items[手[2]].value}）${after}`; 行き先 = 5; continue; }
+      行き先 = 0;
+    }
+    return say(before + (after || '\n判定の変わった項目はありません。'));
   });
 
 server.registerTool('to_kouki', { title: '皇紀に直す', description: '西暦の年を皇紀に直す。紀元前は負の数', inputSchema: { year: z.number().int() }, annotations: readOnly },
