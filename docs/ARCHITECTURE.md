@@ -132,6 +132,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/stamps/` | 各階で何か触ると印が押される。全部そろうと賞状が出る。公開先は `docs/stamps.html` | Lit（Web Components）、IndexedDB |
 | `web/language/` | 日本語のプログラムを書いて、その場で動かす。「たぶん」は半分の確率でやり、「念のため」は 2 回やる。公開先は `docs/language.html` | Peggy（構文解析）、CodeMirror |
 | `web/phone/` | 同じ Wi-Fi にいる 2 台をじかにつないで、文字と声で話す。あいだにサーバーはない。公開先は `docs/phone.html` | WebRTC、jsQR |
+| `web/aquarium/` | コミット 1 つを魚 1 匹にして泳がせる。つつくと、何のコミットかわかる。エサもまける。公開先は `docs/aquarium.html` | PixiJS（WebGL） |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。

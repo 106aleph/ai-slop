@@ -232,6 +232,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/stamps.html`: スタンプラリー（`apps/web/stamps/` から作る）
 - `docs/language.html`: スロップ語（`apps/web/language/` から作る）
 - `docs/phone.html`: スロップ糸電話（`apps/web/phone/` から作る）
+- `docs/aquarium.html`: スロップ水族館（`apps/web/aquarium/` から作る）
 
 ## 7. API 設計
 
