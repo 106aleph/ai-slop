@@ -553,6 +553,16 @@ test('図: CI とコードの依存関係を切り替えて、箱を押すとつ
   await expect(page.locator('#view svg title')).toHaveText('CI の処理フロー（全部）');
 });
 
+test('図: 図が届く前にボタンを押しても、壊れない', async ({ page }) => {
+  let send = () => {};
+  const wait = new Promise<void>((done) => { send = done; });
+  await page.route('**/ci.svg', async (route) => { await wait; await route.continue(); });
+  await page.goto('ci.html');
+  for (const name of ['拡大', '縮小', '全体']) await page.getByRole('button', { name }).click();
+  send();
+  await expect(page.locator('#view svg title')).toHaveText('CI の処理フロー（全部）');
+});
+
 test('別館: 入口から部屋へ行って、その場で動かせる', async ({ page }) => {
   await page.goto('');
   await page.getByRole('navigation', { name: '別館の部屋' }).getByRole('link', { name: 'むかしのゲーム機' }).click();
@@ -609,6 +619,10 @@ test('落下記録: 言葉と種類で探せて、SQL でも調べられる', as
   await page.getByLabel('落ちた理由を探す').fill('水そう');
   await expect(page.locator('#said')).toHaveText('2 件のうち 1 件');
   await expect(page.locator('#list li')).toContainText('20 分後に直りました');
+  // 長い行のログを開いても、ページは横に広がらない
+  await page.getByText('ログ', { exact: true }).click();
+  await expect(page.locator('#list pre')).toContainText('水そう');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await expect(page).toHaveURL(/q=/);
   await page.getByLabel('落ちた理由を探す').fill('');
   await page.getByRole('button', { name: 'シェルの書き方' }).click();

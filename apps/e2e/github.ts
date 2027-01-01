@@ -18,7 +18,7 @@ function failures(): Buffer {
   const script = `const { open } = await import(process.argv[1]);
     const db = await open(process.argv[2]);
     const add = db.prepare("INSERT INTO failures (job, run, at, workflow, name, step, kind, reason, log, branch, sha, title, event, url, fixed_at, fixed_sha, fixed_title) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'push', 'https://github.com/106aleph/ai-slop', ?, ?, ?)");
-    add.run(1, 1, '2026-12-31T15:00:00Z', 'Web', 'web', '中身を試す', 'テスト', '魚がわかる\\nREADME がない', 'ログの中の水そう', 'a', 'aaa', 'feat: 水族館', '2026-12-31T15:20:00Z', 'bbb', 'fix: 直した');
+    add.run(1, 1, '2026-12-31T15:00:00Z', 'Web', 'web', '中身を試す', 'テスト', '魚がわかる\\nREADME がない', 'ログの中の水そう ' + 'とても長い行'.repeat(60), 'a', 'aaa', 'feat: 水族館', '2026-12-31T15:20:00Z', 'bbb', 'fix: 直した');
     add.run(2, 2, '2026-12-31T16:00:00Z', 'Lint', 'syntax', 'Shell check', 'シェルの書き方', 'SC2086 (info): Double quote', '', 'b', 'ccc', 'docs: 説明', null, null, null);`;
   execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', script, pathToFileURL(`${root}scripts/failures.mjs`).href, path]);
   return made = readFileSync(path);

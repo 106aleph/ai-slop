@@ -83,6 +83,8 @@ function pick(box) {
 const room = () => document.querySelector('nav.tabs').offsetTop - view.offsetTop - 8;
 const fitScale = () => Math.min(view.clientWidth / width, room() / height);
 function draw() {
+  // 図が届く前に押されたとき
+  if (!svg) return;
   // 少なくとも画面の中央には図があるようにして、行方不明を防ぐ
   x = Math.min(view.clientWidth / 2, Math.max(view.clientWidth / 2 - width * scale, x));
   y = Math.min(view.clientHeight / 2, Math.max(view.clientHeight / 2 - height * scale, y));
@@ -134,7 +136,7 @@ view.addEventListener('pointermove', (event) => {
 for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, (event) => fingers.delete(event.pointerId));
 view.addEventListener('click', (event) => {
   // 動かしたあとの指では、選ばない
-  if (moved > 6 || event.detail > 1) return;
+  if (!svg || moved > 6 || event.detail > 1) return;
   pick(document.elementsFromPoint(event.clientX, event.clientY).find((one) => one.dataset?.n));
 });
 view.addEventListener('dblclick', (event) => zoom(2.5, event.clientX, event.clientY - view.offsetTop));
