@@ -11,7 +11,7 @@ final class App
 
     public function __construct(private Store $store, private string $token)
     {
-        $this->markup = new Markup(fn (string $title): bool => $store->page($title) !== null);
+        $this->markup = new Markup(fn (string $title): bool => $store->page($title) !== null, fn (string $title): ?string => $store->page($title)['body'] ?? null);
     }
 
     /**
@@ -44,6 +44,8 @@ final class App
                     $rows = array_map(fn (array $w): string => '<li>' . $this->link($w['title'], true) . "（{$w['count']} か所から）</li>", $this->store->wanted());
 
                     return $this->screen('まだないページ', $rows === [] ? '<p>ありません。</p>' : '<ul>' . implode('', $rows) . '</ul>');
+                case '/map':
+                    return $this->screen('地図', $this->map());
                 case '/random':
                     $titles = $this->store->titles();
 
@@ -54,7 +56,7 @@ final class App
                     return $this->search($text($query, 'q'));
             }
         }
-        if (!preg_match('#^/page/([^/]+)(?:/(edit|history|diff|revert))?$#', $path, $m)) {
+        if (!preg_match('#^/page/([^/]+)(?:/(edit|history|diff|revert|rename))?$#', $path, $m)) {
             return $this->error(404, 'そのような画面はありません');
         }
         $raw = rawurldecode($m[1]);
@@ -68,13 +70,14 @@ final class App
         }
 
         return match (true) {
-            $method === 'POST' && $action === 'edit' => $this->save($title, $text($form, 'body'), $text($form, 'author'), $text($form, 'note'), (int) $text($form, 'base')),
+            $method === 'POST' && $action === 'edit' => $this->save($title, $text($form, 'body'), $text($form, 'author'), $text($form, 'note'), (int) $text($form, 'base'), $text($form, 'see') !== ''),
+            $method === 'POST' && $action === 'rename' => $this->rename($title, $text($form, 'to'), $text($form, 'author')),
             $method === 'POST' && $action === 'revert' => $this->revert($title, (int) $text($form, 'to'), $text($form, 'author')),
-            $method === 'POST' || $action === 'revert' => $this->error(405, 'その頼み方は、できません'),
+            $method === 'POST' || $action === 'revert' || $action === 'rename' => $this->error(405, 'その頼み方は、できません'),
             $action === 'edit' => $this->edit($title, $this->store->page($title)),
             $action === 'history' => $this->history($title),
             $action === 'diff' => $this->diff($title, (int) $text($query, 'id')),
-            default => $this->show($title, $text($query, 'id')),
+            default => $this->show($title, $text($query, 'id'), $text($query, 'from')),
         };
     }
 
@@ -89,16 +92,28 @@ final class App
         return [303, ['Location' => $to], ''];
     }
 
-    private function show(string $title, string $id): array
+    private function show(string $title, string $id, string $from): array
     {
         $old = $id !== '';
         $page = $old ? $this->store->revision((int) $id) : $this->store->page($title);
+        // 転送は 1 回だけ。?from= が付いていれば、もう動かない
+        $to = $page === null || $old || $from !== '' ? null : Markup::redirect($page['body']);
+        if ($to !== null && $to !== $title) {
+            return $this->move(Markup::url($to, '?from=' . rawurlencode($title)));
+        }
+        $from = Markup::title($from);
+        $came = $from === null || $from === $title ? '' : '<p class="came"><a href="' . Markup::escape(Markup::url($from, '?from=' . rawurlencode($from))) . '">' . Markup::escape($from) . '</a> から転送されました</p>';
         if ($page === null || $page['title'] !== $title) {
-            return $this->screen($title, $old ? '<p>その版はありません。</p>' : '<p>このページは、まだありません。</p><p><a class="button" href="' . Markup::escape(Markup::url($title, '/edit')) . '">書く</a></p>' . $this->from($title), $title, 404);
+            return $this->screen($title, $old ? '<p>その版はありません。</p>' : $came . '<p>このページは、まだありません。</p><p><a class="button" href="' . Markup::escape(Markup::url($title, '/edit')) . '">書く</a></p>' . $this->from($title), $title, 404);
         }
         $notice = $old && $page['id'] !== $this->store->page($title)['id'] ? '<p class="notice">' . $this->date($page['created']) . 'の、古い版です。' . $this->link($title) . 'に、いまの版があります。</p>' : '';
 
-        return $this->screen($title, $notice . $this->markup->html($page['body']) . $this->from($title), $title);
+        $war = $this->store->war($title);
+        if (!$old && $war >= 2) {
+            $notice .= "<p class=\"notice\">編集合戦が起きています（もう {$war} 回、2 つ前の版に戻りました）。どちらも、たぶん正しくありません。</p>";
+        }
+
+        return $this->screen($title, $came . $notice . $this->markup->html($page['body']) . $this->from($title), $title);
     }
 
     private function from(string $title): string
@@ -109,17 +124,17 @@ final class App
     }
 
     /** @param array<string, mixed>|null $page */
-    private function edit(string $title, ?array $page, string $notice = '', ?array $typed = null): array
+    private function edit(string $title, ?array $page, string $notice = '', ?array $typed = null, int $status = 200): array
     {
         $e = Markup::escape(...);
         $html = $notice . "<form method=\"post\" action=\"{$e(Markup::url($title, '/edit'))}\">
             <input type=\"hidden\" name=\"token\" value=\"{$e($this->token)}\">
-            <input type=\"hidden\" name=\"base\" value=\"" . ($page['id'] ?? 0) . "\">
+            <input type=\"hidden\" name=\"base\" value=\"" . ($typed['base'] ?? $page['id'] ?? 0) . "\">
             <label for=\"body\">本文</label>
             <textarea id=\"body\" name=\"body\" rows=\"18\" maxlength=\"" . self::MAX . "\">\n{$e($typed['body'] ?? $page['body'] ?? '')}</textarea>
             <label for=\"author\">名前（なくてもよい）</label><input id=\"author\" name=\"author\" maxlength=\"40\" value=\"{$e($typed['author'] ?? '')}\">
             <label for=\"note\">何を変えたか（なくてもよい）</label><input id=\"note\" name=\"note\" maxlength=\"100\" value=\"{$e($typed['note'] ?? '')}\">
-            <button>書きこむ</button></form>
+            <button>書きこむ</button> <button class=\"second\" name=\"see\" value=\"1\">試しに見る</button></form>
             <details><summary>書き方</summary><pre tabindex=\"0\">== 見出し ==
 [[ページの名前]]　[[ページの名前|見せる文字]]
 '''太字'''　''ななめ''　~~消した字~~　`プログラム`
@@ -128,18 +143,30 @@ final class App
 # 番号のならび
 ||!見出し||!見出し||
 ||中身||中身||
+本文((注に書くこと))
+{{要出典}}　{{ひな形のページ|値}}（ひな形の中の {1} が、値になる）
+転送 [[行き先]]　（これだけを書く）
 ----</pre></details>";
 
-        return $this->screen("「{$title}」を書く", $html, $title, $notice === '' ? 200 : 409);
+        if ($page !== null) {
+            $html .= "<details><summary>名前を変える</summary><form method=\"post\" action=\"{$e(Markup::url($title, '/rename'))}\"><input type=\"hidden\" name=\"token\" value=\"{$e($this->token)}\"><label for=\"to\">新しい名前</label><input id=\"to\" name=\"to\" maxlength=\"100\" required value=\"{$e($title)}\"><p>履歴も一緒に移り、いまの名前には転送が残ります。</p><button>変える</button></form></details>";
+        }
+
+        return $this->screen("「{$title}」を書く", $html, $title, $status);
     }
 
-    private function save(string $title, string $body, string $author, string $note, int $base): array
+    private function save(string $title, string $body, string $author, string $note, int $base, bool $see = false): array
     {
         $body = rtrim(str_replace(["\r\n", "\r"], "\n", $body));
         $author = mb_substr(trim($author), 0, 40);
         $note = mb_substr(trim($note), 0, 100);
         if (mb_strlen($body) > self::MAX) {
             return $this->error(413, '長すぎます。ページを分けてください');
+        }
+        if ($see) {
+            $seen = '<section class="seen" aria-label="試しに見たもの">' . $this->markup->html($body) . '</section>';
+
+            return $this->edit($title, $this->store->page($title), '<p class="notice">まだ書きこんでいません。</p>' . $seen, compact('body', 'author', 'note', 'base'));
         }
         try {
             $this->store->save($title, $body, $author === '' ? '名無し' : $author, $note, $base);
@@ -148,10 +175,83 @@ final class App
             $now = $this->store->page($title);
             $notice = '<p class="notice">' . Markup::escape($conflict->getMessage()) . '。下は、いまの版と、あなたが書いたもののちがいです。直して、もう一度書きこめます。</p>' . $this->differences($now['body'] ?? '', $body);
 
-            return $this->edit($title, $now, $notice, compact('body', 'author', 'note'));
+            return $this->edit($title, $now, $notice, compact('body', 'author', 'note'), 409);
         }
 
         return $this->move(Markup::url($title));
+    }
+
+    private function rename(string $title, string $to, string $author): array
+    {
+        $to = Markup::title($to);
+        $author = mb_substr(trim($author), 0, 40);
+        $why = $to === null ? 'その名前は使えません' : $this->store->rename($title, $to, $author === '' ? '名無し' : $author);
+
+        return $why === null ? $this->move(Markup::url($to)) : $this->error($to === null ? 400 : 409, $why);
+    }
+
+    /** ページのつながりを絵にする。つながりの多いものから 40 個 */
+    private function map(): string
+    {
+        $links = $this->store->links();
+        $real = array_fill_keys($this->store->titles(), true);
+        $count = array_count_values(array_map(strval(...), [...array_column($links, 'source'), ...array_column($links, 'target')]));
+        arsort($count);
+        $names = array_map(strval(...), array_keys(array_slice($count, 0, 40, true)));
+        if ($names === []) {
+            return '<p>まだ、どのページもつながっていません。</p>';
+        }
+        $number = array_flip($names);
+        $lines = [];
+        foreach ($links as $l) {
+            if (isset($number[$l['source']], $number[$l['target']])) {
+                $lines[] = [$number[$l['source']], $number[$l['target']]];
+            }
+        }
+        // 点は押し合い、線は引き合う。名前は横に長いので、横を 1.5 倍に引きのばす。全体は、電話でも見えるように縦長にする
+        $at = [];
+        foreach ($names as $i => $_) {
+            $at[] = [sqrt($i + .5) * cos($i * 2.4) * 40, sqrt($i + .5) * sin($i * 2.4) * 40];
+        }
+        for ($turn = 0; $turn < 150; $turn++) {
+            $push = array_fill(0, count($at), [0.0, 0.0]);
+            foreach ($at as $i => [$x, $y]) {
+                for ($j = 0; $j < $i; $j++) {
+                    [$dx, $dy] = [$x - $at[$j][0], $y - $at[$j][1]];
+                    $f = 1600 / max(1, $dx * $dx + $dy * $dy);
+                    $push[$i] = [$push[$i][0] + $dx * $f, $push[$i][1] + $dy * $f];
+                    $push[$j] = [$push[$j][0] - $dx * $f, $push[$j][1] - $dy * $f];
+                }
+                $push[$i] = [$push[$i][0] - $x * .7, $push[$i][1] - $y * .2];
+            }
+            foreach ($lines as [$a, $b]) {
+                [$dx, $dy] = [$at[$b][0] - $at[$a][0], $at[$b][1] - $at[$a][1]];
+                $push[$a] = [$push[$a][0] + $dx * .5, $push[$a][1] + $dy * .5];
+                $push[$b] = [$push[$b][0] - $dx * .5, $push[$b][1] - $dy * .5];
+            }
+            $step = 20 * (1 - $turn / 150);
+            foreach ($push as $i => [$dx, $dy]) {
+                $far = max(1, sqrt($dx * $dx + $dy * $dy));
+                $at[$i] = [$at[$i][0] + $dx / $far * min($far, $step), $at[$i][1] + $dy / $far * min($far, $step)];
+            }
+        }
+        $at = array_map(fn (array $p): array => [(int) ($p[0] * 1.5), (int) $p[1]], $at);
+        $left = min(array_column($at, 0)) - 60;
+        $top = min(array_column($at, 1)) - 30;
+        $wide = max(array_column($at, 0)) + 60 - $left;
+        $high = max(array_column($at, 1)) + 40 - $top;
+        $svg = '';
+        foreach ($lines as [$a, $b]) {
+            $svg .= "<line x1=\"{$at[$a][0]}\" y1=\"{$at[$a][1]}\" x2=\"{$at[$b][0]}\" y2=\"{$at[$b][1]}\"/>";
+        }
+        foreach ($names as $i => $name) {
+            [$x, $y] = $at[$i];
+            $r = min(14, 4 + $count[$name]);
+            $short = mb_strlen($name) > 12 ? mb_substr($name, 0, 11) . '…' : $name;
+            $svg .= '<a href="' . Markup::escape(Markup::url($name)) . '"' . (isset($real[$name]) ? '' : ' class="missing"') . '><title>' . Markup::escape($name) . "</title><circle cx=\"$x\" cy=\"$y\" r=\"$r\"/><text x=\"$x\" y=\"" . ($y + $r + 15) . '">' . Markup::escape($short) . '</text></a>';
+        }
+
+        return "<div class=\"table\" tabindex=\"0\"><svg class=\"map" . ($wide > 560 ? ' wide' : '') . "\" width=\"$wide\" height=\"$high\" viewBox=\"$left $top $wide $high\" role=\"group\" aria-label=\"ページのつながり\">$svg</svg></div>";
     }
 
     private function revert(string $title, int $to, string $author): array
@@ -198,15 +298,33 @@ final class App
             $html .= implode('', $same);
             $same = [];
         };
+        $bold = fn (array $parts): string => implode('', array_map(fn (int $i, string $part): string => $i % 2 ? '<b>' . Markup::escape($part) . '</b>' : Markup::escape($part), array_keys($parts), $parts));
+        $gone = $added = [];
+        $changed = function () use (&$gone, &$added, &$html, $flush, $bold): void {
+            if ($gone === [] && $added === []) {
+                return;
+            }
+            $flush(false);
+            $pairs = count($gone) === count($added) ? array_map(Diff::words(...), $gone, $added) : [];
+            foreach ($gone as $i => $line) {
+                $html .= '<del>- ' . $bold($pairs[$i][0] ?? [$line]) . '</del>';
+            }
+            foreach ($added as $i => $line) {
+                $html .= '<ins>+ ' . $bold($pairs[$i][1] ?? [$line]) . '</ins>';
+            }
+            $gone = $added = [];
+        };
         foreach (Diff::lines($old, $new) as [$mark, $line]) {
-            $line = Markup::escape($line);
             if ($mark === ' ') {
-                $same[] = "<span>  $line</span>";
+                $changed();
+                $same[] = '<span>  ' . Markup::escape($line) . '</span>';
+            } elseif ($mark === '-') {
+                $gone[] = $line;
             } else {
-                $flush(false);
-                $html .= $mark === '+' ? "<ins>+ $line</ins>" : "<del>- $line</del>";
+                $added[] = $line;
             }
         }
+        $changed();
         $flush(true);
 
         return "<pre class=\"diff\" tabindex=\"0\">$html</pre>";
@@ -280,7 +398,7 @@ final class App
             <body>
             <header><a class="name" href="/">slopwiki</a>
             <form action="/search" role="search"><input name="q" type="search" aria-label="探す言葉" required><button>探す</button></form>
-            <nav aria-label="全体"><a href="/recent">最近の変更</a><a href="/all">全部</a><a href="/wanted">まだないページ</a><a href="/lonely">ひとりぼっち</a><a href="/random">どれか</a></nav></header>
+            <nav aria-label="全体"><a href="/recent">最近の変更</a><a href="/all">全部</a><a href="/wanted">まだないページ</a><a href="/lonely">ひとりぼっち</a><a href="/map">地図</a><a href="/random">どれか</a></nav></header>
             <main>$tabs<h1>{$e($heading)}</h1>
             $body
             </main></body></html>

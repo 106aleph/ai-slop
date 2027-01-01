@@ -13,9 +13,55 @@ final class Markup
 {
     private const LINK = '/\[\[([^\[\]|\n]+)(?:\|([^\[\]\n]+))?\]\]/u';
 
-    /** @param \Closure(string): bool $exists そのページがあるか */
-    public function __construct(private \Closure $exists)
+    /** コードの中と、{{ページの名前|値}} */
+    private const INCLUDE = '/^```.*?(?:^```\s*$|\z)|`[^`\n]+`|\{\{([^{}\n]+)\}\}/msu';
+
+    /** @var list<string> 注 */
+    private array $notes = [];
+    /** ひな形を入れて、ふえてよい文字の数 */
+    private int $room = 0;
+
+    /**
+     * @param \Closure(string): bool $exists そのページがあるか
+     * @param (\Closure(string): ?string)|null $body ひな形にするページの本文
+     */
+    public function __construct(private \Closure $exists, private ?\Closure $body = null)
     {
+    }
+
+    /** 転送だけのページなら、その行き先 */
+    public static function redirect(string $body): ?string
+    {
+        return preg_match('/\A転送[:：]?\s*\[\[([^\[\]|\n]+)\]\]\s*\z/u', $body, $m) ? self::title($m[1]) : null;
+    }
+
+    /**
+     * {{名前|値}} を、そのページの中身に入れかえる。中身の {1} が値になる。
+     *
+     * @param list<string> $inside いま入れているページ。自分の中に自分は入れない
+     */
+    private function expand(string $text, array $inside = []): string
+    {
+        return preg_replace_callback(self::INCLUDE, function (array $m) use ($inside): string {
+            if (!isset($m[1])) {
+                return $m[0];
+            }
+            $values = array_map(trim(...), explode('|', $m[1]));
+            $title = self::title($values[0]);
+            $body = $title === null ? null : ($this->body)($title);
+            if ($body === null) {
+                return $title === null ? $m[0] : "[[$title]]";
+            }
+            if (in_array($title, $inside, true) || count($inside) >= 5) {
+                return "（[[$title]] の中に [[$title]] があります）";
+            }
+            // ---- より下は、ひな形の説明
+            $body = rtrim(preg_split('/^-{4,}\s*$/m', $body, 2)[0]);
+            $body = preg_replace_callback('/\{([1-9])\}/', fn (array $n): string => $values[(int) $n[1]] ?? '', $body) ?? '';
+            $this->room -= strlen($body);
+
+            return $this->room < 0 ? '（長すぎるので、ここまで）' : $this->expand($body, [...$inside, $title]);
+        }, $text) ?? $text;
     }
 
     public static function escape(string $text): string
@@ -46,14 +92,18 @@ final class Markup
         // ``` の中と ` ` の中は、つながりではない
         $plain = preg_replace(['/^```.*?(^```\s*$|\z)/msu', '/`[^`\n]+`/u'], '', $body) ?? '';
         preg_match_all(self::LINK, $plain, $found);
+        preg_match_all('/\{\{([^{}|\n]+)(?:\|[^{}\n]*)?\}\}/u', $plain, $included);
 
-        return array_values(array_unique(array_filter(array_map(self::title(...), $found[1]))));
+        return array_values(array_unique(array_filter(array_map(self::title(...), [...$found[1], ...$included[1]]))));
     }
 
     public function html(string $body): string
     {
         // \x01 と \x02 は、inline の中で印に使う
-        $lines = explode("\n", str_replace(["\r\n", "\r", "\x01", "\x02"], ["\n", "\n", '', ''], mb_scrub($body, 'UTF-8')));
+        $body = str_replace(["\r\n", "\r", "\x01", "\x02"], ["\n", "\n", '', ''], mb_scrub($body, 'UTF-8'));
+        $this->notes = [];
+        $this->room = 300_000;
+        $lines = explode("\n", $this->body === null ? $body : str_replace(["\x01", "\x02"], '', $this->expand($body)));
         $out = [];
         $contents = [];
         $paragraph = [];
@@ -112,7 +162,13 @@ final class Markup
         }
         $flush();
 
-        return $this->contents($contents) . implode("\n", $out);
+        $notes = '';
+        foreach ($this->notes as $i => $note) {
+            $n = $i + 1;
+            $notes .= "<li id=\"n$n\">$note <a href=\"#r$n\" aria-label=\"本文に戻る\">↑</a></li>";
+        }
+
+        return $this->contents($contents) . implode("\n", $out) . ($notes === '' ? '' : "\n<ol class=\"notes\">$notes</ol>");
     }
 
     /** @param list<array{int, string}> $headings */
@@ -124,7 +180,7 @@ final class Markup
         $items = '';
         foreach ($headings as $i => [$level, $text]) {
             // 目次の中にリンクは入れない
-            $plain = preg_replace(self::LINK, '$1', $text) ?? $text;
+            $plain = preg_replace([self::LINK, '/\(\(.+?\)\)/u'], ['$1', ''], $text) ?? $text;
             $items .= sprintf('<li class="l%d"><a href="#s%d">%s</a></li>', $level, $i + 1, self::escape(str_replace(["'''", "''", '`'], '', $plain)));
         }
 
@@ -177,16 +233,26 @@ final class Markup
 
             return $keep('<a href="' . self::escape(self::url($title)) . "\"$missing>" . self::escape($m[2] ?? $title) . '</a>');
         }, $text) ?? '';
-        // 外へのリンクは http と https だけ
-        $text = preg_replace_callback('/https?:\/\/[^\s<>"\'、。）」\x01]+/u', fn (array $m): string => $keep('<a class="out" rel="nofollow noopener" href="' . self::escape($m[0]) . '">' . self::escape($m[0]) . '</a>'), $text) ?? '';
-        $text = self::escape($text);
-        $text = preg_replace(['/&#039;&#039;&#039;(.+?)&#039;&#039;&#039;/u', '/&#039;&#039;(.+?)&#039;&#039;/u', '/~~(.+?)~~/u'], ['<strong>$1</strong>', '<em>$1</em>', '<del>$1</del>'], $text) ?? '';
+        $finish = function (string $text) use (&$kept, $keep): string {
+            // 外へのリンクは http と https だけ
+            $text = preg_replace_callback('/https?:\/\/[^\s<>"\'、。）」\x01]+/u', fn (array $m): string => $keep('<a class="out" rel="nofollow noopener" href="' . self::escape($m[0]) . '">' . self::escape($m[0]) . '</a>'), $text) ?? '';
+            $text = self::escape($text);
+            $text = preg_replace(['/&#039;&#039;&#039;(.+?)&#039;&#039;&#039;/u', '/&#039;&#039;(.+?)&#039;&#039;/u', '/~~(.+?)~~/u'], ['<strong>$1</strong>', '<em>$1</em>', '<del>$1</del>'], $text) ?? '';
+            // しまったものの中に、先にしまったものが入っていることがある（[[名前|`プログラム`]] など）
+            for ($i = count($kept); $i > 0 && str_contains($text, "\x01"); $i--) {
+                $text = preg_replace_callback('/\x01(\d+)\x02/', fn (array $m): string => $kept[(int) $m[1]], $text) ?? '';
+            }
 
-        // しまったものの中に、先にしまったものが入っていることがある（[[名前|`プログラム`]] など）
-        for ($i = count($kept); $i > 0 && str_contains($text, "\x01"); $i--) {
-            $text = preg_replace_callback('/\x01(\d+)\x02/', fn (array $m): string => $kept[(int) $m[1]], $text) ?? '';
-        }
+            return $text;
+        };
+        // ((注)) は、番号にして、中身を下にまとめる
+        $text = preg_replace_callback('/\(\((.+?)\)\)/u', function (array $m) use ($keep, $finish): string {
+            $this->notes[] = $finish($m[1]);
+            $n = count($this->notes);
 
-        return $text;
+            return $keep("<sup id=\"r$n\"><a href=\"#n$n\">$n</a></sup>");
+        }, $text) ?? '';
+
+        return $finish($text);
     }
 }

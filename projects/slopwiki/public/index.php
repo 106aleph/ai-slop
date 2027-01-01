@@ -24,6 +24,7 @@ $first = !file_exists($file);
 $store = new Store($file);
 if ($first) {
     $store->save('はじめに', rtrim(file_get_contents(__DIR__ . '/../src/first.txt')), 'slopwiki', '最初のページ', 0);
+    $store->save('要出典', "''[[要出典|［要出典］]]''\n----\n本当かどうかわからないところに `{{要出典}}` と書くと、出ます。出典が付いたことは、まだありません。", 'slopwiki', '最初のひな形', 0);
 }
 
 // 書きこみが、この wiki の画面から来たものか確かめるための合言葉。本人のブラウザーにだけ置く

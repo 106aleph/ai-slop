@@ -31,3 +31,17 @@ th, td { border: 1px solid var(--line); padding: .2rem .7rem; }
 .notice { border-left: 6px solid var(--missing); padding-left: .8rem; }
 aside { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: .6rem; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.diff b { background: light-dark(#8fd6a0, #2f7d45); font-weight: inherit; }
+.diff del b { background: light-dark(#f2a59d, #96382f); }
+button.second { background: none; color: var(--link); border: 1px solid var(--link); }
+.seen { border: 2px dashed var(--line); padding: .2rem 1rem; }
+.came { margin: 0; font-size: .9rem; }
+.notes { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: .8rem; font-size: .9rem; }
+sup { line-height: 1; }
+.map { display: block; margin: auto; font-size: 14px; max-width: 100%; height: auto; }
+.map.wide { min-width: 36rem; }
+.map line { stroke: var(--line); stroke-width: 1.5; }
+.map circle { fill: var(--link); stroke: var(--paper); stroke-width: 2; }
+.map text { fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 4; }
+.map .missing circle { fill: var(--paper); stroke: var(--missing); stroke-dasharray: 3 2; }
+.map .missing text { fill: var(--missing); }

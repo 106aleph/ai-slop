@@ -38,20 +38,34 @@ foreach ([
 ] as $from => $want) {
     same("書き方: $from", $markup->html((string) $from), $want);
 }
+$pages = ['ある' => 'x', 'ひな' => "'''{1}''' は {2}\n----\n説明", '自分' => 'a {{自分}}', '増える' => str_repeat('{{増える2}}', 1000), '増える2' => str_repeat('あ', 1000), 'コード' => '<script>{1}'];
+$rich = new Markup(fn (string $t): bool => isset($pages[$t]), fn (string $t): ?string => $pages[$t] ?? null);
+foreach ([
+    '{{ひな|猫|液体}}' => '<p><strong>猫</strong> は 液体</p>',
+    '`{{ひな}}` {{なし}}' => '<p><code>{{ひな}}</code> <a href="/page/%E3%81%AA%E3%81%97" class="missing" title="まだないページ">なし</a></p>',
+    '{{コード|<b>}}' => '<p>&lt;script&gt;&lt;b&gt;</p>',
+    "a((注 '''太''' https://x.test/))" => "<p>a<sup id=\"r1\"><a href=\"#n1\">1</a></sup></p>\n<ol class=\"notes\"><li id=\"n1\">注 <strong>太</strong> <a class=\"out\" rel=\"nofollow noopener\" href=\"https://x.test/\">https://x.test/</a> <a href=\"#r1\" aria-label=\"本文に戻る\">↑</a></li></ol>",
+] as $from => $want) {
+    same("書き方: $from", $rich->html($from), $want);
+}
+same('自分を入れても止まる', substr_count($rich->html('{{自分}}'), '自分'), 2);
+same('ふくらみすぎない', strlen($rich->html('{{増える}}')) < 500_000, true);
+same('転送', [Markup::redirect("転送 [[a_b]]\n"), Markup::redirect('転送 [[a]] と書く')], ['a b', null]);
+same('文字のちがい', [Diff::words('猫は液体<', '猫は固体<'), Diff::words('あいう', 'かきく')], [[['猫は', '液', '体<'], ['猫は', '固', '体<']], null]);
 same('目次', substr_count($markup->html("== a ==\n=== b ===\n== [[c]] =="), '<li class='), 3);
 same('つながり', Markup::links("[[a]] [[ a ]] [[b|c]] `[[d]]`\n```\n[[e]]\n```\n[[f]]"), ['a', 'b', 'f']);
 same('名前', array_map(Markup::title(...), ['　あ__い ', '', 'a#b', "a\n b", str_repeat('あ', 101)]), ['あ い', null, null, 'a b', null]);
 
 // でたらめな文字を読ませても、知らないタグや属性は出てこない
 mt_srand(2687);
-$parts = ["'''", "''", '~~', '`', '[[', ']]', '|', '||', "\n", '* ', '## ', '== ', ' ==', '```', '<img src=x onerror=alert(1)>', '"', "'", 'https://', 'あ', '&', "\x01", "\x02", '0', '----', "\xff", '!', ' '];
-$allowed = '/<\/?(?:p|br|strong|em|del|code|pre|ul|ol|li|h[234]|hr|table|tr|td|th|div|nav|b|a)(?: (?:href="(?:\/page\/[^"<>\/]*|#s\d+|https?:\/\/[^"<>]*)"|class="[a-z0-9]+"|id="s\d+"|title="まだないページ"|tabindex="0"|rel="nofollow noopener"|aria-label="目次"))*>/u';
+$parts = ["'''", "''", '~~', '`', '[[', ']]', '|', '||', "\n", '* ', '## ', '== ', ' ==', '```', '<img src=x onerror=alert(1)>', '"', "'", 'https://', 'あ', '&', "\x01", "\x02", '0', '----', "\xff", '!', ' ', '((', '))', '{{', '}}', '{1}'];
+$allowed = '/<\/?(?:p|br|strong|em|del|code|pre|ul|ol|li|h[234]|hr|table|tr|td|th|div|nav|b|a|sup)(?: (?:href="(?:\/page\/[^"<>\/]*|#[snr]\d+|https?:\/\/[^"<>]*)"|class="[a-z0-9]+"|id="[snr]\d+"|title="まだないページ"|tabindex="0"|rel="nofollow noopener"|aria-label="(?:目次|本文に戻る)"))*>/u';
 for ($i = 0; $i < 20000; $i++) {
     $text = '';
     for ($j = mt_rand(1, 14); $j > 0; $j--) {
         $text .= $parts[array_rand($parts)];
     }
-    $html = $markup->html($text);
+    $html = $rich->html(str_replace('{{', '{{ひな|', $text));
     $rest = preg_replace($allowed, '', $html);
     if ($rest === null || preg_match('/[<>\x01\x02]/', $rest)) {
         same('でたらめ: ' . json_encode($text, JSON_INVALID_UTF8_SUBSTITUTE), $html, '');
@@ -106,6 +120,10 @@ same('名前をそろえる', $get('/page/a__b')[1]['Location'], '/page/a%20b');
 same('合言葉がないと書けない', $app->handle('POST', "$cat/edit", [], ['body' => 'x'])[0], 403);
 [$status, , $html] = $post("$cat/edit", ['body' => "ぶつかる\n</textarea><script>", 'base' => (string) $one]);
 same('ぶつかっても、書いたものは残る', [$status, str_contains($html, "ぶつかる\n&lt;/textarea&gt;&lt;script&gt;</textarea>"), str_contains($html, "name=\"base\" value=\"$two\""), str_contains($html, '<del>- 猫です。</del>')], [409, true, true, true]);
+$store->save('字', '猫は<液体', 'a', '', 0);
+$store->save('字', '猫は<固体', 'a', '', $store->page('字')['id']);
+same('ちがう文字に印', str_contains($get(Markup::url('字', '/diff'), ['id' => (string) $store->page('字')['id']])[2], '<ins>+ 猫は&lt;<b>固</b>体</ins>'), true);
+$store->save('猫', '猫です。', 'c', '', $store->page('猫')['id']);
 same('元に戻す', [$post("$cat/revert", ['to' => (string) $one])[0], $store->page('猫')['body']], [303, "猫は[[動物]]です。\nたぶん液体です。"]);
 same('ほかのページの版には戻せない', $post(Markup::url('犬', '/revert'), ['to' => (string) $one])[0], 404);
 same('古い版と知らせる', str_contains($get($cat, ['id' => (string) $two])[2], '古い版です'), true);
@@ -115,6 +133,38 @@ same('更新情報', [$feed[0], count($xml->entry), (string) $xml->entry[0]->tit
 same('どれかへ行く', in_array($get('/random')[1]['Location'], [$cat, Markup::url('犬')], true), true);
 same('何もなければ、入口へ', (new App(new Store(':memory:'), 'x'))->handle('GET', '/random', [], [])[1]['Location'], '/');
 same('変なもの', $get('/search', ['q' => ['a']])[0], 200);
+
+// 名前を変える、転送、試しに見る、編集合戦、地図
+$store = new Store(':memory:');
+$app = new App($store, 'secret');
+$get = fn (string $path, array $query = []): array => $app->handle('GET', $path, $query, []);
+$post = fn (string $path, array $form): array => $app->handle('POST', $path, [], $form + ['token' => 'secret']);
+$first = $store->save('猫', "猫は[[動物]]です。", 'a', '', 0);
+$store->save('犬', '[[猫]]ではない。', 'a', '', 0);
+same('もうある名前には変えない', $post("$cat/rename", ['to' => '犬'])[0], 409);
+same('名前を変える', $post("$cat/rename", ['to' => 'ねこ'])[1]['Location'], Markup::url('ねこ'));
+same('履歴も移る', [count($store->history('ねこ')), $store->page('ねこ')['body'], $store->backlinks('動物')], [2, '猫は[[動物]]です。', ['ねこ']]);
+$moved = $get($cat);
+same('転送', [$moved[0], $moved[1]['Location']], [303, Markup::url('ねこ', '?from=%E7%8C%AB')]);
+same('転送されたと言う', str_contains($get(Markup::url('ねこ'), ['from' => '猫'])[2], 'から転送されました'), true);
+same('転送のページ自体も見られる', $get($cat, ['from' => '猫'])[0], 200);
+same('書いている間に名前が変わったら、断る', $post("$cat/edit", ['body' => 'x', 'base' => (string) $first])[0], 409);
+same('元の名前に戻せる', [$store->rename('ねこ', '猫', 'a'), $store->page('猫')['body']], [null, '猫は[[動物]]です。']);
+$before = $store->page('猫')['id'];
+$seen = $post("$cat/edit", ['body' => "'''試し'''", 'base' => '1', 'see' => '1']);
+same('試しに見ても、書きこまない', [$seen[0], str_contains($seen[2], '<strong>試し</strong>'), str_contains($seen[2], 'name="base" value="1"'), $store->page('猫')['id']], [200, true, true, $before]);
+$base = $before;
+foreach (['液体', '固体', '液体', '固体'] as $i => $body) {
+    same("合戦の前 $i", str_contains($get($cat)[2], '編集合戦'), false);
+    $base = $store->save('猫', $body, 'a', '', $base);
+}
+same('編集合戦', str_contains($get($cat)[2], '編集合戦'), true);
+for ($i = 0; $i < 60; $i++) {
+    $store->save("$i", '[[' . ($i * 7 % 60) . ']] [[<変>]] [[中心]] [[ない' . $i . ']]', 'a', '', 0);
+}
+$start = microtime(true);
+$map = $get('/map')[2];
+same('地図', [substr_count($map, '<circle'), str_contains($map, 'class="missing"><title>中心'), microtime(true) - $start < 2], [40, true, true]);
 
 echo $failed === 0 ? "全部通りました\n" : "{$failed} 個だめでした\n";
 exit($failed === 0 ? 0 : 1);

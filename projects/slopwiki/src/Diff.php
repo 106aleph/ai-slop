@@ -27,6 +27,38 @@ final class Diff
     }
 
     /**
+     * 書きかえた 1 行を、同じところと変わったところに切る。似ていなければ null。
+     *
+     * @return array{list<string>, list<string>}|null 前と後。偶数番目が同じところ、奇数番目が変わったところ
+     */
+    public static function words(string $old, string $new): ?array
+    {
+        if (max(mb_strlen($old), mb_strlen($new)) > 400) {
+            return null;
+        }
+        $letters = self::lines(implode("\n", mb_str_split($old)), implode("\n", mb_str_split($new)));
+        $same = count(array_filter($letters, fn (array $l): bool => $l[0] === ' '));
+        if ($same * 2 < max(mb_strlen($old), mb_strlen($new))) {
+            return null;
+        }
+        $side = function (string $mark) use ($letters): array {
+            $parts = [''];
+            foreach ($letters as [$m, $letter]) {
+                if ($m === ' ' || $m === $mark) {
+                    if ((count($parts) % 2 === 1) !== ($m === ' ')) {
+                        $parts[] = '';
+                    }
+                    $parts[count($parts) - 1] .= $letter;
+                }
+            }
+
+            return $parts;
+        };
+
+        return [$side('-'), $side('+')];
+    }
+
+    /**
      * @param list<string> $a
      * @param list<string> $b
      * @return list<array{string, string}>

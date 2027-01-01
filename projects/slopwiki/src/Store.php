@@ -87,15 +87,7 @@ final class Store
 
                 return $now['id'];
             }
-            $this->all('INSERT INTO revisions (title, body, author, note, created) VALUES (?, ?, ?, ?, ?)', $title, $body, $author, $note, time());
-            $id = (int) $this->db->lastInsertId();
-            $this->all('INSERT INTO pages VALUES (?, ?) ON CONFLICT (title) DO UPDATE SET revision = excluded.revision', $title, $id);
-            $this->all('DELETE FROM links WHERE source = ?', $title);
-            foreach (Markup::links($body) as $target) {
-                $this->all('INSERT OR IGNORE INTO links VALUES (?, ?)', $title, $target);
-            }
-            $this->all('DELETE FROM search WHERE title = ?', $title);
-            $this->all('INSERT INTO search VALUES (?, ?)', $title, $body);
+            $id = $this->write($title, $body, $author, $note);
             $this->db->exec('COMMIT');
 
             return $id;
@@ -103,6 +95,61 @@ final class Store
             $this->db->exec('ROLLBACK');
             throw $e;
         }
+    }
+
+    private function write(string $title, string $body, string $author, string $note): int
+    {
+        $this->all('INSERT INTO revisions (title, body, author, note, created) VALUES (?, ?, ?, ?, ?)', $title, $body, $author, $note, time());
+        $id = (int) $this->db->lastInsertId();
+        $this->all('INSERT INTO pages VALUES (?, ?) ON CONFLICT (title) DO UPDATE SET revision = excluded.revision', $title, $id);
+        $this->all('DELETE FROM links WHERE source = ?', $title);
+        foreach (Markup::links($body) as $target) {
+            $this->all('INSERT OR IGNORE INTO links VALUES (?, ?)', $title, $target);
+        }
+        $this->all('DELETE FROM search WHERE title = ?', $title);
+        $this->all('INSERT INTO search VALUES (?, ?)', $title, $body);
+
+        return $id;
+    }
+
+    /** 名前を変える。履歴も連れていき、元の名前には転送を置く。断るときは、そのわけを返す */
+    public function rename(string $old, string $new, string $author): ?string
+    {
+        $this->db->exec('BEGIN IMMEDIATE');
+        try {
+            $page = $this->page($old);
+            $there = $this->page($new);
+            $why = match (true) {
+                $page === null => 'そのページは、まだありません',
+                $old === $new => '同じ名前です',
+                // 自分に転送しているだけのページなら、まちがえて変えたのを戻すところ
+                $there !== null && Markup::redirect($there['body']) !== $old => "「{$new}」は、もうあります",
+                default => null,
+            };
+            if ($why === null) {
+                $this->all('UPDATE revisions SET title = ? WHERE title = ?', $new, $old);
+                $this->write($new, $page['body'], $author, "「{$old}」から名前を変えた");
+                $this->write($old, "転送 [[$new]]", $author, "「{$new}」に名前を変えた");
+            }
+            $this->db->exec('COMMIT');
+
+            return $why;
+        } catch (\Throwable $e) {
+            $this->db->exec('ROLLBACK');
+            throw $e;
+        }
+    }
+
+    /** 新しいほうから 20 版の中で、2 つ前とまったく同じ中身に戻った回数 */
+    public function war(string $title): int
+    {
+        return $this->all('SELECT count(*) AS n FROM (SELECT body, lag(body) OVER w AS last, lag(body, 2) OVER w AS before FROM (SELECT id, body FROM revisions WHERE title = ? AND body NOT LIKE ? ORDER BY id DESC LIMIT 20) WINDOW w AS (ORDER BY id)) WHERE body = before AND body <> last', $title, '転送%')[0]['n'];
+    }
+
+    /** @return list<array{source: string, target: string}> */
+    public function links(): array
+    {
+        return $this->all('SELECT source, target FROM links WHERE source <> target ORDER BY source, target');
     }
 
     /** @return list<array<string, mixed>> */
