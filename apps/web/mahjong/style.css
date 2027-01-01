@@ -86,21 +86,33 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
 #points.places { display: grid; } #points.places tr { display: grid; grid-template-columns: 1fr auto 4em; align-items: baseline; padding: 13px 16px; border-radius: 14px; text-align: right; } #points.places tr + tr:not(.me) { box-shadow: 0 -1px var(--line); } #points.places .me + tr { box-shadow: none; }
 #points.places td:first-child { text-align: left; } #points.places tr:first-child td { font-weight: 700; } #points.places td:nth-child(2) { font-size: 1.15rem; font-weight: 600; }
 .plus { color: #0b7438; } .minus { color: #c0262b; } .same { color: var(--soft); }
-#go { width: 100%; }
+/* 中身が画面より長いときも、「次へ」はいつも下に見えている */
+#go { position: sticky; z-index: 1; bottom: 0; width: 100%; box-shadow: 0 10px 0 10px #fff; }
 /* 全自動のあいだは、ボタンの濃いところが伸びきったら進む */
 #go.count { background: linear-gradient(#064a9f 0 0) 0 / 0 100% no-repeat #0a62d0; animation: fill var(--time) linear forwards; }
 @keyframes fill { to { background-size: 100% 100%; } }
 /* 広い画面: 手牌を上いっぱいに、役を左、点の動きを右に */
-@media (min-width: 860px) {
+@media (min-width: 700px) {
   #result.one > div { display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; width: min(980px, 100%); }
   .one h2, .one .total, .one .rank, .one .tiles { grid-column: 1 / -1; } .one #detail, .one .win { display: contents; }
   .one .tiles { --size: min(56px, calc((min(980px, 100vw - 32px) - 80px) / var(--wide) - 1px)); } .one .board { align-self: center; margin-top: 0; } .one .seated { width: min(100%, 350px); } .one #go { grid-column: 1 / -1; justify-self: center; max-width: 340px; }
 }
-@media (max-width: 620px) {
-  header .sill .home ~ a { display: none; } header .sill h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } header .sill b { min-width: 42px; font-size: 1rem; } header .sill .home { width: 5em; padding: 0 4px; font-size: .72rem; } .tools { gap: 0; padding: 0; } .tools button { width: 39px; }
+/* iPad の縦は幅が足りないので、役は 1 列 */
+@media (min-width: 700px) and (max-width: 859px) { #result.one > div { column-gap: 32px; } .one .yaku.two { grid-template-columns: 1fr; } }
+/* iPad の縦でも、音のボタンまで収める */
+@media (max-width: 1000px) { header .sill .home ~ a, header .sill svg { display: none; } #doras { min-width: 0; margin-left: 10px; } #doras .dora { flex: 0 1 auto; min-width: 9px; } }
+@media (max-width: 860px) { header .sill h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 700px) {
+  header .sill b { min-width: 42px; font-size: 1rem; } header .sill .home { width: 5em; padding: 0 4px; font-size: .72rem; } .tools { gap: 0; padding: 0; } .tools button { width: 39px; }
   #doras { min-width: 0; margin: 0 auto; gap: 2px; } #doras .dora { flex: 0 1 auto; min-width: 9px; } #doras > span:not(.dora) { display: none; } .tile { height: 30px; }
 }
 @media (max-height: 760px) { #result { place-items: start center; } .sheet > div { padding-block: 20px; } #result .total { font-size: 3.2rem; } .tiles { margin: 14px 0 32px; } .main { margin-top: 16px; } }
+/* iPad の横: 点と翻を横に並べて、全部を 1 画面に収める */
+@media (min-width: 860px) and (max-height: 920px) {
+  #result.one > div { padding-block: 20px; } .one h2 { text-align: center; }
+  #result.one .total { grid-column: 1; margin: 0; font-size: 3.2rem; text-align: right; } #result.one .rank { grid-column: 2; align-items: center; justify-content: flex-start; margin: 0; }
+  .one .tiles { --size: min(46px, calc((min(980px, 100vw - 32px) - 80px) / var(--wide) - 1px)); margin: 12px 0 30px; } .one .seated { width: min(100%, 290px); } .one #go { margin-top: 14px; }
+}
 @media (max-height: 480px) { #actions button { min-height: 44px; } }
 @media (max-width: 420px) { .yaku.two { column-gap: 16px; font-size: .92rem; } }
 @media (prefers-reduced-motion: reduce) { #says b, .sheet > div { animation: none; } }
