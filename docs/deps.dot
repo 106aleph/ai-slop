@@ -254,7 +254,7 @@ digraph deps {
   }
   subgraph cluster_a36 { label="別館 slop8"; style="rounded,filled"; color="#d95f00"; node [color="#d95f00"]
     "projects/slop8/src/asm.c" [label="src/asm.c", desc="アセンブラー"]
-    "projects/slop8/src/cpu.c" [label="src/cpu.c"]
+    "projects/slop8/src/cpu.c" [label="src/cpu.c", desc="define BIG 80 /* 大きい数字\nの場所"]
     "projects/slop8/src/disasm.c" [label="src/disasm.c"]
     "projects/slop8/src/main.c" [label="src/main.c"]
     "projects/slop8/src/slop8.h" [label="src/slop8.h"]

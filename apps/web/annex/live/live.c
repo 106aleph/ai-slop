@@ -25,7 +25,15 @@ EMSCRIPTEN_KEEPALIVE int slop8_frame(unsigned keys, int steps) {
     cpu_tick(&cpu);
     return running ? 1 + beep : 0;
 }
-EMSCRIPTEN_KEEPALIVE const uint8_t *slop8_screen(void) { return &cpu.screen[0][0]; }
+/* ページの画面は 64×32。大きい画面のときは、4 つの点を 1 つにする */
+EMSCRIPTEN_KEEPALIVE const uint8_t *slop8_screen(void) {
+    static uint8_t dots[32][64];
+    for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+        const uint8_t *const a = &cpu.screen[y * 2][x * 2], *const b = a + WIDE;
+        dots[y][x] = cpu.big ? a[0] | a[1] | b[0] | b[1] : cpu.screen[y][x];
+    }
+    return &dots[0][0];
+}
 EMSCRIPTEN_KEEPALIVE const char *slop8_trouble(void) { return cpu.trouble; }
 
 static struct trouble trouble;

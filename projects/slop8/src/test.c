@@ -35,8 +35,7 @@ int main(void) {
         uint8_t two[2] = {0, 0};
         disassemble((uint16_t)op, text, sizeof text);
         const size_t size = assemble(text, two, 2, &bad);
-        /* 高さ 0 の絵だけは、書けないことにしている */
-        if ((size == 2 && (two[0] << 8 | two[1]) == (int)op) || (op >> 12 == 13 && !(op & 15))) same++;
+        if (size == 2 && (two[0] << 8 | two[1]) == (int)op) same++;
         else if (same + 3 > (int)op) printf("%04x %s\n", op, text);
     }
     check(same == 65536, "65,536 通りの命令を、戻して組み立てると同じになる");
@@ -73,17 +72,50 @@ int main(void) {
     for (int i = 0; i < 5; i++) cpu_tick(&cpu);
     check(cpu.delay == 0, "時計は 0 で止まる");
 
+    go("high\nld v0, 120\nld v1, 60\nld i, x\ndrw v0, v1, 0\nend: jp end\nx: gfx ################\ngfx #..............#", 99);
+    check(cpu.big && cpu.screen[60][120] && cpu.screen[60][127] && cpu.screen[61][120] && !cpu.screen[61][121] && !cpu.screen[60][0], "大きい画面に、大きい絵を描く");
+    go("ld v0, 0\nld i, x\ndrw v0, v0, 1\nscr\nscd 3\nscl\nscr\nend: jp end\nx: gfx #......#", 99);
+    check(cpu.screen[3][4] && cpu.screen[3][11] && !cpu.screen[0][0] && !cpu.screen[3][0], "画面をずらす");
+    go("ld v0, 0\nld v1, 1\nld hf, v1\ndrw v0, v0, 10\nend: jp end", 99);
+    check(cpu.screen[0][4] && cpu.screen[1][5] && !cpu.screen[0][0] && cpu.screen[9][6], "大きい数字");
+    go("ld v0, 5\nld v1, 6\nld r, v1\nld v0, 0\nld v1, 0\nld v1, r\nexit\nld v0, 9", 99);
+    check(cpu.v[0] == 5 && cpu.v[1] == 6 && !cpu.trouble, "とっておいて、終わる");
+
+    refuse("gfx ##..", 1, "8 の倍数");
+    refuse("gfx ##..##xx", 1, "8 の倍数");
     refuse("ld v0, 1\nfoo v1", 2, "foo は");
     refuse("jp どこ", 1, "どこ という名前はありません");
     refuse("a: cls\na: cls", 2, "もう使っています");
     refuse("ld v0, 256", 1, "までです");
     refuse("ld v0, 0b12", 1, "数ではありません");
-    refuse("drw v0, v1, 16", 1, "1 から 15");
+    refuse("drw v0, v1, 16", 1, "0 から 15");
     refuse("v1: cls", 1, "名前に使えません");
     refuse("; 何もない", 1, "1 つもありません");
     refuse("db 1,", 1, "何もありません");
     refuse("drw v1, v2, 3, 4", 1, "多すぎます");
     refuse("cls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls\ncls", 33, "入りません");
+
+    /* ヘビに、スロップまで歩いてもらう */
+    static char game[20000];
+    FILE *file = fopen("games/hebi.asm", "r");
+    if (file) {
+        game[fread(game, 1, sizeof game - 1, file)] = 0;
+        fclose(file);
+    }
+    go(game, 200);
+    int most = 0;
+    for (int frame = 0; frame < 3000 && !cpu.trouble; frame++, cpu_tick(&cpu)) {
+        const uint8_t *const v = cpu.v;
+        /* 横へ進んでいるときは縦の、縦なら横のキーだけが効く。行きすぎていたら、ひとまず曲がる */
+        int key = 0;
+        if (v[4]) key = v[3] > v[10] ? 2 : v[3] < v[10] ? 8 : (v[4] == 1) == (v[2] < v[9]) ? 0 : v[3] > 7 ? 2 : 8;
+        else key = v[2] > v[9] ? 4 : v[2] < v[9] ? 6 : (v[5] == 1) == (v[3] < v[10]) ? 0 : v[2] > 15 ? 4 : 6;
+        cpu.keys = (uint16_t)(key ? 1u << key : 0);
+        for (int i = 0; i < 30; i++) cpu_step(&cpu);
+        if (cpu.v[6] < 200 && cpu.v[6] > most && cpu.v[14] >= 2) most = cpu.v[6];
+    }
+    printf("       食べた数: %d\n", most);
+    check(most >= 5 && !cpu.trouble, "ヘビが、スロップを食べて長くなる");
 
     /* でたらめな機械語を動かしても、外のメモリーには触らない（見張りながら動かす） */
     srand(1);

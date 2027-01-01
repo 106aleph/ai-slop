@@ -4,9 +4,16 @@
 void disassemble(uint16_t op, char *out, size_t size) {
     const unsigned x = op >> 8 & 15, y = op >> 4 & 15, n = op & 15, nn = op & 255, nnn = op & 0xfff;
     static const char *const MATH[16] = {"ld", "or", "and", "xor", "add", "sub", "shr", "subn", [14] = "shl"};
-    const char *const f = nn == 0x07 ? "ld v%x, dt" : nn == 0x0a ? "ld v%x, k" : nn == 0x15 ? "ld dt, v%x" : nn == 0x18 ? "ld st, v%x" : nn == 0x1e ? "add i, v%x" : nn == 0x29 ? "ld f, v%x" : nn == 0x33 ? "ld b, v%x" : nn == 0x55 ? "ld [i], v%x" : nn == 0x65 ? "ld v%x, [i]" : NULL;
+    const char *const f = nn == 0x07 ? "ld v%x, dt" : nn == 0x0a ? "ld v%x, k" : nn == 0x15 ? "ld dt, v%x" : nn == 0x18 ? "ld st, v%x" : nn == 0x1e ? "add i, v%x" : nn == 0x29 ? "ld f, v%x" : nn == 0x30 ? "ld hf, v%x" : nn == 0x75 ? "ld r, v%x" : nn == 0x85 ? "ld v%x, r" : nn == 0x33 ? "ld b, v%x" : nn == 0x55 ? "ld [i], v%x" : nn == 0x65 ? "ld v%x, [i]" : NULL;
     switch (op >> 12) {
-    case 0: if (op == 0x00e0) { snprintf(out, size, "cls"); return; } if (op == 0x00ee) { snprintf(out, size, "ret"); return; } break;
+    case 0: if (op == 0x00e0) { snprintf(out, size, "cls"); return; } if (op == 0x00ee) { snprintf(out, size, "ret"); return; }
+        if (op >> 4 == 0x00c) { snprintf(out, size, "scd %u", n); return; }
+        if (op >= 0x00fb && op <= 0x00ff) {
+            static const char *const WIDE_SCREEN[] = {"scr", "scl", "exit", "low", "high"};
+            snprintf(out, size, "%s", WIDE_SCREEN[op - 0x00fb]);
+            return;
+        }
+        break;
     case 1: snprintf(out, size, "jp 0x%03x", nnn); return;
     case 2: snprintf(out, size, "call 0x%03x", nnn); return;
     case 3: snprintf(out, size, "se v%x, %u", x, nn); return;
