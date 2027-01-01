@@ -236,6 +236,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/aquarium.html`: スロップ水族館（`apps/web/aquarium/` から作る）
 - `docs/marker.html`: スロップ蛍光ペン（`apps/web/marker/` から作る）
 - `docs/mahjong.html`: 3D麻雀（`apps/web/mahjong/` から作る）
+- `docs/annex.html`: 別館（`apps/web/annex/` から作る）。動く部屋の中身は `apps/web/annex/live/build.sh` で、動かない部屋の記録は `apps/web/annex/live/record.sh` で作り直す
 
 ## 7. API 設計
 
