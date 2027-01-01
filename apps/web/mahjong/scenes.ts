@@ -14,6 +14,8 @@ export interface Stage {
   color: string; x: number; y: number;
   /** あがり牌の絵 */
   tile?: HTMLCanvasElement | undefined;
+  /** 同時にあがった人の、席の場所と色 */
+  seats?: readonly { x: number; y: number; color: string }[] | undefined;
 }
 interface Scene { /** 止めて見せるときの、終わりまでの割合 */ still: number; draw(stage: Stage): void }
 
@@ -510,6 +512,100 @@ function cascade(v: Stage) {
   }
   for (const i of range(90)) { const q = (dice(i) + t * (0.8 + dice(i + 2) * 0.6)) % 1; const side = dice(i + 5) * 2 - 1; pen.globalAlpha = ease(v) * (1 - q) * clamp(t * 3 - 1); disc(pen, x + side * n * 5 * q, y + n * 0.5 - Math.sin(q * Math.PI) * n * 2.4 * dice(i + 4) + q * n * 1.6, n * (0.05 + 0.1 * dice(i + 6)), `hsl(${i * 23} 100% 78%)`); }
   glow(pen, x, y, n * 2.6, '255 255 255', ease(v));
+}
+
+// ---- 2 人、3 人が、同じ 1 枚で同時にロンした。x と y は牌の真ん中、n は牌の幅 ----
+
+/** #rrggbb を、glow に渡す形にする */
+const tint = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).join(' ');
+/** あがり牌の写しが、それぞれの席へ飛んでいく。ふちは、席の色 */
+function share({ pen, x, y, n, tile, seats = [] }: Stage, p: number, show: number) {
+  if (p <= 0) return;
+  for (const seat of seats) {
+    const [tx, ty] = [mix(x, seat.x, both(p)), mix(y, seat.y, both(p)) - Math.sin(p * Math.PI) * n * 0.6];
+    const wide = n * mix(0.95, 0.6, p);
+    pen.save();
+    pen.globalAlpha = show;
+    pen.strokeStyle = seat.color; pen.lineWidth = n * 0.14; pen.lineCap = 'round';
+    pen.beginPath(); pen.moveTo(x, y); pen.lineTo(tx, ty); pen.stroke();
+    pen.translate(tx, ty);
+    pen.rotate(Math.sin(p * Math.PI) * (seat.x < x ? -0.5 : 0.5));
+    pen.shadowColor = seat.color; pen.shadowBlur = 26;
+    pen.fillStyle = seat.color;
+    pen.beginPath(); pen.roundRect(-wide * 0.58, -wide * 0.77, wide * 1.16, wide * 1.54, wide * 0.12); pen.fill();
+    pen.shadowBlur = 0;
+    if (tile) pen.drawImage(tile, -wide / 2, -wide * 0.6875, wide, wide * 1.375);
+    pen.restore();
+  }
+}
+/** ダブロン: 2 人の席から、太い稲妻が同時に走って、牌を挟んで押し合い、牌が 2 枚に割れる */
+function clash(v: Stage) {
+  const { pen, t, life, x, y, n, seats = [] } = v;
+  const show = Math.min(1, t * 8, (life - t) * 4);
+  const hit = 0.42;
+  const run = out(span(t, 0.08, hit));
+  const push = span(t, hit, 1.15);
+  for (const [k, seat] of seats.entries()) {
+    const [dx, dy] = [x - seat.x, y - seat.y];
+    const far = Math.hypot(dx, dy) || 1;
+    const fade = show * (1 - span(t, 1.2, 1.5));
+    pen.save();
+    glow(pen, seat.x, seat.y, n * 1.8, tint(seat.color), fade * 0.8);
+    const wild = Math.min(n, far * 0.32);
+    for (const strand of [4, 3, 2, 1, 0]) for (const [fat, color] of strand ? [[n * 0.14, seat.color]] as const : [[n * 0.34, seat.color], [n * 0.1, '#ffffff']] as const) {
+      pen.globalAlpha = fade * (strand ? 0.75 : 1); pen.strokeStyle = color; pen.lineWidth = fat * (strand ? 0.5 : 1); pen.lineJoin = 'round';
+      pen.beginPath();
+      // 1 秒に 8 回ほど、形が変わる
+      for (const i of range(15)) { const q = (i / 14) * run; const off = i && i < 14 ? (dice(i * 7 + strand * 31 + k * 97 + Math.floor(t * 8) * 13) - 0.5) * wild * (strand ? 1.5 : 0.7) : 0; pen.lineTo(seat.x + dx * q - (dy / far) * off, seat.y + dy * q + (dx / far) * off); }
+      pen.stroke();
+    }
+    // 押し合って、牌の前で、半分ずつの円が光る
+    if (push) { const a = Math.atan2(-dy, -dx); for (const ring of range(3)) { const q = (t * 1.6 + ring / 3) % 1; pen.globalAlpha = fade * (1 - q); pen.strokeStyle = seat.color; pen.lineWidth = n * 0.16 * (1 - q) + 2; pen.beginPath(); pen.arc(x, y, n * (0.9 + q * 2.4), a - Math.PI * 0.44, a + Math.PI * 0.44); pen.stroke(); } }
+    pen.restore();
+  }
+  if (push) { pen.save(); pen.globalCompositeOperation = 'lighter'; for (const i of range(56)) { const q = (dice(i) + t * 1.8) % 1; const a = dice(i + 30) * TURN; pen.globalAlpha = show * (1 - q) * (1 - span(t, 1.2, 1.5)); disc(pen, x + Math.cos(a) * n * 3.4 * q, y + Math.sin(a) * n * 3.4 * q, n * 0.07 * (1 - q) + 1, seats[i % Math.max(1, seats.length)]?.color ?? '#ffffff'); } pen.restore(); }
+  share(v, span(t, 1.2, 1.65), show);
+}
+/** 三家和: 3 つの光が、牌のまわりを回りながら迫って、三つ巴になる。三角につながって引き合ったあと、牌に吸い込まれて、流れる */
+function trinity(v: Stage) {
+  const { pen, w, h, t, life, x, y, n, seats = [] } = v;
+  const show = Math.min(1, t * 8, (life - t) * 4);
+  const lock = 1.35;
+  const p = both(span(t, 0, lock));
+  const fall = span(t, 2.1, 2.45) ** 2;
+  const gone = 1 - span(t, 2.38, 2.5);
+  const near = Math.min(w, h) * 0.34 * (1 - fall);
+  const spot = (k: number, q: number) => {
+    const seat = seats[k]!;
+    const a = Math.atan2(seat.y - y, seat.x - x) + (k * TURN / 3 - TURN / 2 + Math.PI - Math.atan2(seat.y - y, seat.x - x)) * q + q * TURN * 1.5 + Math.max(0, t - lock) * 2.2;
+    const r = mix(Math.hypot(seat.x - x, seat.y - y), near, q);
+    return [x + Math.cos(a) * r, y + Math.sin(a) * r] as const;
+  };
+  pen.save();
+  glow(pen, x, y, near * 1.9, '255 235 190', show * p * 0.7);
+  pen.lineCap = 'round';
+  for (const [k, { color }] of seats.entries()) {
+    // 尾を引いて、回りこむ
+    for (const [fat, paint, alpha] of [[0.62, color, 0.3], [0.36, color, 1], [0.09, '#ffffff', 1]] as const) {
+      pen.globalAlpha = show * gone * alpha; pen.strokeStyle = paint; pen.lineWidth = n * fat;
+      pen.beginPath(); for (const i of range(41)) pen.lineTo(...spot(k, Math.max(0, p - 0.17 * (1 - i / 40)))); pen.stroke();
+    }
+    const [hx, hy] = spot(k, p);
+    pen.globalAlpha = show * gone;
+    disc(pen, hx, hy, n * 0.32, color);
+    disc(pen, hx, hy, n * 0.17, '#ffffff');
+  }
+  const tied = out(span(t, lock, lock + 0.25));
+  if (tied) {
+    const tips = seats.map((_, k) => spot(k, 1));
+    for (const [fat, paint] of [[0.3, 'rgb(255 190 60 / .45)'], [0.1, '#fff6c8']] as const) { pen.globalAlpha = show * gone; pen.strokeStyle = paint; pen.lineWidth = n * fat; for (const [k, a] of tips.entries()) { const b = tips[(k + 1) % tips.length]!; pen.beginPath(); pen.moveTo(...a); pen.lineTo(mix(a[0], b[0], tied), mix(a[1], b[1], tied)); pen.stroke(); } }
+    // 3 色の光が、牌から扇に広がる
+    for (const i of range(18)) { const a = (i / 18) * TURN + t * 0.5; const far = Math.hypot(w, h) * tied; pen.globalAlpha = show * gone * 0.3; pen.fillStyle = seats[i % Math.max(1, seats.length)]?.color ?? '#ffffff'; path(pen, [[x, y], [x + Math.cos(a - 0.07) * far, y + Math.sin(a - 0.07) * far], [x + Math.cos(a + 0.07) * far, y + Math.sin(a + 0.07) * far]]); pen.fill(); }
+  }
+  // 誰のものにもならず、3 色の輪になって、消える
+  const end = span(t, 2.45, 2.95);
+  if (end) for (const [k, { color }] of seats.entries()) { pen.globalAlpha = show * (1 - end); pen.strokeStyle = color; pen.lineWidth = n * 0.2 * (1 - end) + 1; pen.beginPath(); pen.arc(x, y, n * (0.8 + out(end) * (2.2 + k * 0.7)), 0, TURN); pen.stroke(); }
+  pen.restore();
 }
 
 // ---- あがり牌。牌の種類で、起きることが違う。役の名前や高さは、ここでは書かない ----
@@ -1188,6 +1284,7 @@ export const SCENES = {
   立直: { still: 0.6, draw: stick }, 放銃: { still: 0.3, draw: glass },
   波紋: { still: 0.5, draw: ripples }, シャボン玉: { still: 0.6, draw: bubbles }, 光の柱: { still: 0.5, draw: pillars }, 虹の幕: { still: 0.5, draw: curtain }, 虹の穴: { still: 0.5, draw: tunnel }, 虹の渦: { still: 0.5, draw: whirl },
   万華鏡: { still: 0.5, draw: mirrors }, 虹の花: { still: 0.6, draw: corolla }, 虹の輪: { still: 0.5, draw: wheel }, 虹の滝: { still: 0.6, draw: cascade },
+  挟み撃ち: { still: 0.44, draw: clash }, 三つ巴: { still: 0.55, draw: trinity },
   東: { still: 0.7, draw: sunrise }, 南: { still: 0.7, draw: blaze }, 西: { still: 0.6, draw: maple }, 北: { still: 0.8, draw: blizzard }, 白: { still: 0.6, draw: blank }, 發: { still: 0.4, draw: launch }, 中: { still: 0.6, draw: beam },
   一萬: { still: 0.7, draw: drum }, 一筒: { still: 0.7, draw: gears }, 一索: { still: 0.75, draw: peacock }, 赤五: { still: 0.8, draw: star }, 萬子: { still: 0.6, draw: banners }, 筒子: { still: 0.5, draw: wheels }, 索子: { still: 0.7, draw: shoots },
   ツモ: { still: 0.6, draw: pull }, ロン: { still: 0.6, draw: slash },

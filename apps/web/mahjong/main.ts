@@ -12,7 +12,7 @@ import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { evaluate, finals, payments } from './score.ts';
 import { countKinds, doraOf, isRed, kindOf, lay, nameOf, tileName, WINDS, type Meld, type Seats } from './tiles.ts';
-import { sampleOf } from './yakuman.ts';
+import { sampleOf, togetherOf } from './yakuman.ts';
 import { nameFor, Room, type Item, type News } from './online/room.ts';
 import { anyWord, SHORTEST, tidy, whoami } from './online/secret.ts';
 import { Mirror } from './online/view.ts';
@@ -390,8 +390,12 @@ async function tell(event: Happening) {
 let ready = false;
 /** この局で、もう知らせた「満貫確定」などの高さ */
 let told = 0;
+/** 最後に切られた牌か、槓に足された牌。三家和で、どの牌だったかを見せる */
+let last = { player: 0, tile: 0 };
 /** 派手にするときの進め方。ふつうの進め方でよければ、false を返す */
 async function cheer(now: Game, event: Happening): Promise<boolean> {
+  if (event.type === 'discard') last = { player: event.player, tile: event.tile };
+  else if (event.type === 'meld' && /^(an|ka)kan$/.test(event.meld.type)) last = { player: event.player, tile: event.meld.tiles.at(-1)! };
   if (event.type === 'deal') {
     ready = false;
     told = 0;
@@ -431,7 +435,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     if (event.result.winners.length) {
       if (event.result.from === 0 && !on('auto')) await fever.ouch();
       await fever.win(event.result, NAMES);
-    } else await fever.nothing(event.result.title);
+    } else await fever.nothing(event.result.title, event.result.title === '三家和' ? { players: now.players.flatMap((_, seat) => seat === last.player ? [] : [seat]), tile: last.tile, from: last.player } : undefined);
     await showResult(now, event.result);
   } else return false;
   return true;
@@ -445,18 +449,24 @@ function dice(): () => number {
   return () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 2 ** 32; };
 }
 
-/** #大三元 のように、役満の名前を付けて開くと、打つ前に、その演出を見せる。本物は、めったに見られないため */
+/** #大三元 や #ダブロン、#三家和 のように、役満などの名前を付けて開くと、打つ前に、その演出を見せる。本物は、めったに見られないため */
 async function rehearse() {
   let yaku = '';
   try { yaku = decodeURIComponent(location.hash.slice(1)); } catch { /* 名前ではない */ }
-  const win = sampleOf(yaku);
-  const score = win && evaluate(win);
-  if (!win || !score) return;
-  const pay = payments(score.basic, win.seat === 0, win.tsumo);
-  const points = win.tsumo ? (win.seat ? pay.dealer + pay.others * 2 : pay.others * 3) : pay.ron;
-  const hand = win.hand.filter((tile) => tile !== win.tile);
+  if (yaku === '三家和') { fever.on = true; await fever.nothing(yaku, { players: [0, 2, 3], tile: 53, from: 1 }); return; }
+  const one = sampleOf(yaku);
+  const wins = one ? [one] : togetherOf(yaku);
+  if (!wins) return;
+  const { tsumo } = wins[0]!;
+  const winners = wins.flatMap((win) => {
+    const score = evaluate(win);
+    if (!score) return [];
+    const pay = payments(score.basic, win.seat === 0, tsumo);
+    const points = tsumo ? (win.seat ? pay.dealer + pay.others * 2 : pay.others * 3) : pay.ron;
+    return [{ player: win.seat, tile: win.tile, hand: win.hand.filter((tile) => tile !== win.tile), melds: win.melds, score, points }];
+  });
   fever.on = true;
-  await fever.win({ title: win.tsumo ? 'ツモ' : 'ロン', winners: [{ player: win.seat, tile: win.tile, hand, melds: win.melds, score, points }], from: win.tsumo ? null : 1, tenpai: [false, false, false, false], deltas: [0, 0, 0, 0], flows: [], again: false, aborted: false }, NAMES);
+  await fever.win({ title: tsumo ? 'ツモ' : 'ロン', winners, from: tsumo ? null : 1, tenpai: [false, false, false, false], deltas: [0, 0, 0, 0], flows: [], again: false, aborted: false }, NAMES);
   speaker?.song(null);
 }
 
