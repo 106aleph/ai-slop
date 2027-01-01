@@ -1,0 +1,61 @@
+#include "render.hpp"
+#include <chrono>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <mutex>
+#include <unistd.h>
+
+namespace {
+constexpr const char* USAGE = "使い方: slopray 場面.slop 絵.png [-w 幅] [-h 高さ] [-s 1 点あたりの光の本数] [-d はね返る回数] [-j 人数] [--seed 種]\n";
+
+long whole(const char* text, long low, long high) {
+    char* end = nullptr;
+    const long value = std::strtol(text, &end, 10);
+    if (*text == 0 || *end != 0 || value < low || value > high) throw SceneError(std::string(text) + " は使えません（" + std::to_string(low) + " から " + std::to_string(high) + " まで）");
+    return value;
+}
+} // namespace
+
+int main(int argc, char** argv) try {
+    std::vector<std::string> files;
+    Options o;
+    for (int i = 1; i < argc; i++) {
+        const std::string arg = argv[i];
+        if (arg[0] != '-') { files.push_back(arg); continue; }
+        if (i + 1 >= argc) { std::cerr << USAGE; return 2; }
+        const char* value = argv[++i];
+        if (arg == "-w") o.width = static_cast<int>(whole(value, 1, 16384));
+        else if (arg == "-h") o.height = static_cast<int>(whole(value, 1, 16384));
+        else if (arg == "-s") o.samples = static_cast<int>(whole(value, 1, 1000000));
+        else if (arg == "-d") o.depth = static_cast<int>(whole(value, 1, 1000));
+        else if (arg == "-j") o.threads = static_cast<unsigned>(whole(value, 1, 1024));
+        else if (arg == "--seed") o.seed = static_cast<std::uint64_t>(whole(value, 0, std::numeric_limits<long>::max()));
+        else { std::cerr << USAGE; return 2; }
+    }
+    if (files.size() != 2) { std::cerr << USAGE; return 2; }
+    std::ifstream in(files[0]);
+    if (!in) throw SceneError(files[0] + " を開けません");
+    const Scene scene = read_scene(in, std::filesystem::path(files[0]).parent_path().string().empty() ? "." : std::filesystem::path(files[0]).parent_path().string());
+    std::ofstream out(files[1], std::ios::binary);
+    if (!out) throw SceneError(files[1] + " に書けません");
+
+    const auto start = std::chrono::steady_clock::now();
+    std::mutex mouth;
+    int shown = -1;
+    const bool watched = isatty(STDERR_FILENO);
+    const auto light = render(scene, o, [&](int rows) {
+        const std::lock_guard quiet(mouth);
+        const int percent = rows * 100 / o.height;
+        if (watched && percent > shown) std::cerr << "\r" << (shown = percent) << "%" << std::flush;
+    });
+    const std::chrono::duration<double> took = std::chrono::steady_clock::now() - start;
+    const auto png = encode_png(develop(light), o.width, o.height);
+    out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+    if (!out.flush()) throw SceneError(files[1] + " に最後まで書けませんでした");
+    std::cerr << (watched ? "\r" : "") << files[1] << "（" << o.width << "×" << o.height << "、形 " << scene.tree.shapes().size() << " 個、" << took.count() << " 秒）\n";
+} catch (const std::exception& error) {
+    std::cerr << error.what() << "\n";
+    return 1;
+}
