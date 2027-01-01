@@ -9,28 +9,43 @@
 <title>ai-slop 館内案内</title>
 <style>
 * { box-sizing: border-box; }
-body { margin: 0; background: #3a2a20; color: #fff6e3; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: dark; }
-main { max-width: 860px; margin: 0 auto; padding: clamp(28px, 7vw, 72px) clamp(16px, 5vw, 40px); }
-h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.6rem); line-height: 1.15; }
+body { margin: 0; background: linear-gradient(#a9dcf2, #fdf3dc 900px) #fdf3dc; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+main { width: min(1120px, 100% - 32px); margin: 0 auto; padding: clamp(24px, 5vw, 48px) 0; }
 p { margin: 0; }
-header p { margin-top: 10px; }
-ul { margin: clamp(24px, 5vw, 44px) 0 0; padding: 0; list-style: none; border-bottom: 2px solid #f3c969; }
+h1, h2 { display: table; margin: 0; padding: 4px 22px 8px; background: #d9363e; color: #fffdf6; line-height: 1.15; box-shadow: 0 7px 0 #8f1c22; }
+h1 { font-size: clamp(2.5rem, 9vw, 4.6rem); } h2 { font-size: clamp(2rem, 6vw, 3rem); }
+header p { margin-top: 20px; }
 a { color: inherit; }
-li a { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 16px; align-items: center; padding: 14px 4px; border-top: 2px solid #f3c969; text-decoration: none; }
-#find { margin-top: 24px; }
+#find { margin-top: 20px; }
 #find label { display: block; font-weight: 700; }
-#find input { width: 100%; min-height: 52px; margin-top: 4px; padding: 0 14px; border: 2px solid #f3c969; border-radius: 0; background: #2a1d15; color: inherit; font: inherit; }
-#find input::placeholder { color: #cdb99a; }
-button { min-height: 48px; margin-top: 12px; padding: 0 18px; border: 2px solid #f3c969; border-radius: 0; background: #f3c969; color: #3a2a20; font: inherit; font-weight: 700; cursor: pointer; }
-li a:hover { background: #f3c969; color: #3a2a20; }
-li b { grid-row: 1 / 3; font-size: 2.6rem; line-height: 1; font-weight: 700; }
-li span { font-size: 1.3rem; font-weight: 700; line-height: 1.35; }
-li small { font-size: .95rem; }
+#find div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+#find input { flex: 1 1 260px; min-height: 52px; padding: 0 14px; border: 3px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; }
+#find input::placeholder { color: #5d6675; }
+button, .go { display: inline-flex; align-items: center; min-height: 52px; padding: 0 20px; border: 0; border-radius: 4px; background: #1b2230; color: #fffdf6; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+button:hover, .go:hover { background: #39435c; }
+/* 本館。2 部屋ずつの断面図 */
+ul { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 0; padding: 14px; list-style: none; border-radius: 10px 10px 0 0; background: #1b2230; }
+li a { position: relative; display: grid; grid-template-columns: 74px minmax(0, 1fr) 138px; grid-template-rows: auto auto; align-content: center; gap: 0 14px; min-height: 104px; height: 100%; padding-right: 10px; background: var(--wall); color: var(--on); text-decoration: none; box-shadow: inset 0 -8px 0 rgb(0 0 0 / .2); }
+li b { grid-row: 1 / 3; align-self: stretch; display: grid; place-items: center; min-height: 104px; background: #fffdf6; color: #1b2230; font-size: 1.7rem; line-height: 1; }
+li span { align-self: end; font-size: 1.45rem; font-weight: 700; line-height: 1.3; }
+li small { grid-column: 2; align-self: start; font-size: .95rem; line-height: 1.45; }
+li svg { grid-column: 3; grid-row: 1 / 3; align-self: center; width: 100%; transition: transform .2s; }
+li a:hover svg, .doors a:hover svg { transform: translateY(-4px); }
 li em { display: inline-grid; place-content: center; width: 1.7em; height: 1.7em; margin-left: 8px; border: 2px solid #c8281f; border-radius: 50%; background: #fff6e3; color: #b3201a; font-style: normal; font-weight: 700; line-height: 1; transform: rotate(-9deg); }
-:focus-visible { outline: 4px solid #8fd3ff; outline-offset: 3px; }
-.state { margin-top: 24px; }
-footer { margin-top: 32px; }
-@media (max-width: 480px) { li a { grid-template-columns: 54px minmax(0, 1fr); } li b { font-size: 2rem; } }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 3px; } ul :focus-visible, .doors :focus-visible { outline-color: #8fd3ff; }
+.state { margin-top: 16px; font-weight: 700; } .state:empty { margin: 0; }
+/* 別館 */
+.annex { margin-top: clamp(40px, 7vw, 72px); }
+.annex > p { margin: 20px 0 0; }
+.doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 16px 0 18px; padding: 14px; border-radius: 10px 10px 0 0; background: #1b2230; }
+.doors a { display: grid; justify-items: center; align-content: end; min-height: 142px; padding: 10px 6px 14px; background: var(--wall); color: var(--on); font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none; box-shadow: inset 0 -8px 0 rgb(0 0 0 / .2); }
+.doors svg { width: 78px; margin-bottom: 4px; transition: transform .2s; }
+footer { margin-top: 40px; }
+@media (max-width: 1000px) { li a { grid-template-columns: 62px minmax(0, 1fr) 96px; } li span { font-size: 1.25rem; } }
+@media (max-width: 480px) { li a { grid-template-columns: 54px minmax(0, 1fr) 78px; gap: 0 10px; } li b { font-size: 1.4rem; } li span { font-size: 1.12rem; } }
+@media (max-width: 760px) { ul { grid-template-columns: 1fr; gap: 7px; padding: 9px; } .doors { grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 9px; } .doors svg { width: 62px; } .doors a { min-height: 126px; font-size: .92rem; } }
+@media (prefers-reduced-motion: reduce) { svg { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -39,35 +54,26 @@ footer { margin-top: 32px; }
     <h1>館内案内</h1>
     <p>コントリビューター欄をにぎわせるだけのリポジトリ、ai-slop の動くほうです。</p>
   </header>
-  <form id="find" role="search"><label for="word">何をしたいですか</label><input id="word" type="search" autocomplete="off" maxlength="30" placeholder="遊ぶ、調べる、作る、聞く"></form>
-  <button id="any" type="button">おまかせで、どこかの階へ</button>
+  <form id="find" role="search"><label for="word">何をしたいですか</label><div><input id="word" type="search" autocomplete="off" maxlength="30" placeholder="遊ぶ、調べる、作る、聞く"><button id="any" type="button">おまかせで、どこかの階へ</button></div></form>
   <p class="state" id="found" role="status"></p>
   <ul>
-    <li><a href="mahjong.html"><b>17F</b><span>3D麻雀</span><small>AI 3 人と、東風戦か半荘戦を打てます。全自動もあります</small></a></li>
-    <li><a href="marker.html"><b>16F</b><span>スロップ蛍光ペン</span><small>よそのページにも線を引けます</small></a></li>
-    <li><a href="aquarium.html"><b>15F</b><span>スロップ水族館</span><small>コミットが泳いでいます</small></a></li>
-    <li><a href="phone.html"><b>14F</b><span>スロップ糸電話</span><small>2 台を、糸でじかにつなぎます</small></a></li>
-    <li><a href="language.html"><b>13F</b><span>スロップ語</span><small>「たぶん」で動く言語</small></a></li>
-    <li><a href="stamps.html"><b>12F</b><span>スタンプラリー</span><small>各階を回ると、印がたまります</small></a></li>
-    <li><a href="culture.html"><b>11F</b><span>スロップ培養</span><small>皿をなぞると、模様が育ちます</small></a></li>
-    <li><a href="handwriting.html"><b>10F</b><span>筆跡鑑定</span><small>文を見て、どの AI が書いたか当てます</small></a></li>
-    <li><a href="vending.html"><b>9F</b><span>スロップ自販機</span><small>缶に、スロップが 1 行書いてあります</small></a></li>
-    <li><a href="radio.html"><b>8F</b><span>スロップ放送局</span><small>コミットが曲になって流れます</small></a></li>
-    <li><a href="game.html"><b>7F</b><span>スロップ落とし</span><small>同じ文書をぶつけて、大きくするゲームです</small></a></li>
-    <li><a href="city.html"><b>6F</b><span>スロップの街</span><small>ファイルが 1 棟ずつ建物になっています</small></a></li>
-    <li><a href="check.html"><b>5F</b><span>スロップ診断</span><small>文章を貼り付けると、スロップ度が出ます</small></a></li>
-    <li><a href="search.html"><b>4F</b><span>スロップ検索</span><small>文書を全部から探せます</small></a></li>
-    <li><a href="ci.html"><b>3F</b><span>CI とコードの図</span><small>箱を押すと、つながりだけが光ります</small></a></li>
-    <li><a href="admin.html"><b>2F</b><span>監視盤</span><small>スイッチは偽物です</small></a></li>
-    <li><a href="reserve.html"><b>1F</b><span>動作確認の予約</span><small>全日程、空いています</small></a></li>
+    <!-- 本館 -->
   </ul>
   <p class="state" id="state" role="status"></p>
-  <footer><a href="https://github.com/106aleph/ai-slop">リポジトリ</a>　<a href="annex.html">別館（20 部屋。その場で動くものもあります）</a></footer>
+  <section class="annex">
+    <h2>別館</h2>
+    <p>1 部屋が、1 つのリポジトリくらいあります。使ってみて、気に入ったら、部屋ごと持って帰れます。</p>
+    <nav class="doors" aria-label="別館の部屋">
+      <!-- 別館 -->
+    </nav>
+    <a class="go" href="annex.html">別館へ行く</a>
+  </section>
+  <footer><a href="https://github.com/106aleph/ai-slop">リポジトリ</a></footer>
 </main>
 <script>
 'use strict';
 const state = document.getElementById('state');
-const pages = [...document.querySelectorAll('li a')].map((link) => link.href);
+const pages = [...document.querySelectorAll('li a, .go')].map((link) => link.href);
 async function update() {
   if (!('caches' in window)) return;
   const kept = await Promise.all(pages.map((page) => caches.match(page)));
@@ -76,18 +82,20 @@ async function update() {
     ? `${navigator.onLine ? '' : '今はつながっていません。'}全部の階を、つながっていないときも開けます。`
     : navigator.onLine ? '' : `今はつながっていません。${count} つの階だけ開けます。`;
 }
-// 言葉で階を絞る。「遊ぶ」のような、やりたいことでも探せる
-const WISHES = { 遊ぶ: 'mahjong game aquarium handwriting culture city vending', ゲーム: 'mahjong game handwriting', 調べる: 'search check marker handwriting', 探す: 'search city', 作る: 'language culture', 書く: 'language check', 聞く: 'radio', 音: 'radio', 話す: 'phone', 眺める: 'aquarium city culture ci mahjong', 見る: 'aquarium city ci admin', 買う: 'vending', 飲む: 'vending', 集める: 'stamps vending', 勝つ: 'mahjong game handwriting', 予約: 'reserve' };
+// 言葉で部屋を絞る。「遊ぶ」のような、やりたいことでも探せる
 const word = document.getElementById('word');
-const rows = [...document.querySelectorAll('li')].map((row) => ({ row, text: row.textContent.toLowerCase(), page: row.querySelector('a').getAttribute('href').replace('.html', '') }));
+const rows = [...document.querySelectorAll('li')].map((row) => ({ row, text: row.textContent.toLowerCase(), words: row.dataset.words.split(' '), page: row.querySelector('a').getAttribute('href').replace('.html', '') }));
+const doors = [...document.querySelectorAll('.doors a')].map((row) => ({ row, text: `${row.textContent} ${row.hash}`.toLowerCase(), words: row.dataset.words.split(' ') }));
+const 合う = ({ text, words }, 手) => 手.every((一) => text.includes(一) || words.some((願) => 願.startsWith(一) || 一.startsWith(願)));
 // 0 なら絞る、1 なら行く、2 ならおまかせ。手と数は、そのたびに意味が変わる
 function 案内(行き先) {
   let 手 = word.value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean), 数 = 0, i = 0;
   for (;;) switch (行き先) {
     case 0: if (i === rows.length) { 行き先 = 9; break; }
-      rows[i].row.hidden = !手.every((一) => rows[i].text.includes(一) || Object.keys(WISHES).some((願) => (願.startsWith(一) || 一.startsWith(願)) && ` ${WISHES[願]} `.includes(` ${rows[i].page} `)));
+      rows[i].row.hidden = !合う(rows[i], 手);
       数 += rows[i++].row.hidden ? 0 : 1; break;
-    case 9: document.getElementById('found').textContent = 手.length ? (数 ? `${数} つの階があります。` : 'その階は、まだありません。たぶん、そのうち増えます。') : ''; return;
+    case 9: i = 0; for (const 扉 of doors) i += (扉.row.hidden = !合う(扉, 手)) ? 0 : 1; document.querySelector('ul').hidden = !数; document.querySelector('.annex').hidden = !i;
+      document.getElementById('found').textContent = 手.length ? ([数 && `本館に ${数} 階`, i && `別館に ${i} 部屋`].filter(Boolean).join('、') + 'あります。').replace(/^あります。$/, 'その階は、まだありません。たぶん、そのうち増えます。') : ''; return;
     case 1: 行き先 = 手.length ? 3 : 8; 手 = rows.filter(({ row }) => !row.hidden); 数 = 手.length; if (行き先 === 3 && 数 !== 1) 行き先 = 8; break;
     case 2: 手 = rows.filter(({ page }) => !stamped.has(`${page}.html`)); if (!手.length) 手 = rows; 数 = Math.floor(Math.random() * 手.length) + 1; 行き先 = 3; break;
     case 3: location.href = 手[数 - 1].row.querySelector('a').href; return;
