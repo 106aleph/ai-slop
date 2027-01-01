@@ -62,11 +62,15 @@ class Tokenizer:
 
 def _valid(data: bytes) -> bool:
     """続きを待てば、正しい UTF-8 になるか"""
+    decoder = codecs.getincrementaldecoder("utf-8")()
     try:
-        codecs.getincrementaldecoder("utf-8")().decode(data)
+        decoder.decode(data)
     except UnicodeDecodeError:
         return False
-    return True
+    # デコーダーは、もう正しくなりようのない 2 バイト目でも待ってしまうので、自分で断る
+    half = decoder.getstate()[0]
+    low, high = {0xE0: (0xA0, 0xBF), 0xED: (0x80, 0x9F), 0xF0: (0x90, 0xBF), 0xF4: (0x80, 0x8F)}.get(half[0] if half else 0, (0x80, 0xBF))
+    return len(half) < 2 or low <= half[1] <= high
 
 
 def _whole(data: bytes) -> bool:
