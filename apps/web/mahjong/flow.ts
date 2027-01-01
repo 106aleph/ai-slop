@@ -40,9 +40,12 @@ export function drawFlows(svg: SVGSVGElement, flows: readonly Flow[], names: rea
     const at = (t: number, off = 0): Point => shift([x0 + ux * t - uy * off, y0 + uy * t + ux * off]);
     const list = (points: Point[]) => points.map((one) => one.map((n) => n.toFixed(1)).join(',')).join(' ');
     const shape = list([at(0, -thick / 2), at(long - head, -thick / 2), at(long - head, -head), at(long), at(long - head, head), at(long - head, thick / 2), at(0, thick / 2)]);
-    // 赤から緑へぼかすと、途中が濁るので、金色だけで濃くしていく
-    const paint = make('linearGradient', { id: `pay${i}`, gradientUnits: 'userSpaceOnUse', x1: x0, y1: y0, x2: x1, y2: y1 }, make('stop', { offset: 0, 'stop-color': '#ffdc73' }), make('stop', { offset: 1, 'stop-color': '#f59a0c' }));
-    const group = make('g', {}, paint, make('polygon', { points: shape, fill: `url(#pay${i})`, stroke: '#b86a00', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    // 虹が、もらう人のほうへ流れる。色の輪 1 つ分ずつ動かすので、つなぎ目は見えない
+    const loop = 220;
+    const paint = make('linearGradient', { id: `pay${i}`, gradientUnits: 'userSpaceOnUse', spreadMethod: 'repeat', x1: x0, y1: y0, x2: x0 + ux * loop, y2: y0 + uy * loop },
+      ...Array.from({ length: 13 }, (_, n) => make('stop', { offset: n / 12, 'stop-color': `hsl(${(360 - n * 30) % 360} 95% 58%)` })));
+    if (!still) paint.append(make('animateTransform', { attributeName: 'gradientTransform', type: 'translate', from: '0 0', to: `${ux * loop} ${uy * loop}`, dur: '2.4s', repeatCount: 'indefinite' }));
+    const group = make('g', {}, paint, make('polygon', { points: shape, fill: `url(#pay${i})`, stroke: '#1b2230', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
     if (!still) {
       const [[sx, sy], [ex, ey]] = [at(4), at(long - 6)];
       for (let n = 0; n < 2; n++) {
