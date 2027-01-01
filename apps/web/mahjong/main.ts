@@ -345,7 +345,7 @@ async function tell(event: Happening) {
   const now = game!;
   miai?.note(now, event);
   if (fever.on && await cheer(now, event)) return;
-  if (event.type === 'deal') { $('doras').replaceChildren(); clack(1.4); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
+  if (event.type === 'deal') { $('doras').replaceChildren(); if (on('sound')) speaker?.shuffle(); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
     table.show(now);
     setTimeout(() => clack(), on('fast') ? 40 : 130);
     status();
@@ -367,6 +367,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
   if (event.type === 'deal') {
     ready = false;
     $('doras').replaceChildren();
+    if (on('sound')) speaker?.shuffle();
     await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.round % 4 + 1}局`, now.honba)]);
     doras(now);
     table.show(now);

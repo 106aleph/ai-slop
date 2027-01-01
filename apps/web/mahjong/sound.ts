@@ -104,12 +104,24 @@ export class Sound {
   coin(at = this.now, pan = 0, gain = 0.28) { this.bell(14, 0.09, gain, at, pan); this.bell(19, 0.42, gain, at + 0.06, pan); }
 
   // ---- 効果音 ----
-  /** 牌を置く。固いもの同士が当たる、短い響きをいくつか重ねる */
+  /**
+   * 牌を卓に打つ音。固い樹脂の牌は、角が当たる「カ」のすぐあとに、面が着く「チ」が来て、下の卓が「トン」と鳴る。
+   * どれも 30 ミリ秒ほどで消える。音の高さを持たせると電子音に聞こえるので、雑音を狭い幅で鳴らすだけにする。
+   */
   clack(power = 1, pan = 0, at = this.now) {
-    const bend = 0.92 + Math.random() * 0.18;
-    for (const [f, length, gain] of [[1850, 0.07, 0.9], [3150, 0.05, 0.6], [5300, 0.03, 0.4], [420, 0.08, 0.9]] as const) this.#osc('sine', f * bend, f * bend * 0.96, at, length, this.#to(gain * power, at, length, { wet: 0.16, pan, attack: 0.001 }));
-    this.#hiss(at, 0.018, this.#to(0.5 * power, at, 0.018, { wet: 0.16, pan, attack: 0.001 }), 'bandpass', 4200, 2600, 0.9);
+    const bend = 0.9 + Math.random() * 0.22;
+    const settle = 0.011 + Math.random() * 0.009;
+    const hit = (t: number, gain: number, [f, Q, length]: readonly [number, number, number]) => this.#hiss(t, length, this.#to(gain * power, t, length, { wet: 0.02, pan, attack: 0.0006 }), 'bandpass', f * bend, f * bend, Q);
+    for (const [late, loud] of [[0, 1], [settle, 0.55]] as const) {
+      hit(at + late, 4.2 * loud, [1450, 3.2, 0.024]);
+      hit(at + late, 3.8 * loud, [2900, 4, 0.016]);
+      hit(at + late, 1.9 * loud, [5200, 2.2, 0.008]);
+    }
+    // 卓のほうの音
+    this.#hiss(at, 0.03, this.#to(1.5 * power, at, 0.03, { wet: 0.02, pan, attack: 0.001 }), 'bandpass', 330, 240, 1.2);
   }
+  /** 牌をかき混ぜる音。たくさんの牌が、ばらばらに当たる */
+  shuffle(length = 0.5, at = this.now) { for (let t = 0; t < length; t += 0.018 + Math.random() * 0.03) this.clack(0.16 + Math.random() * 0.3, Math.random() * 1.4 - 0.7, at + t); }
   /** 腹に来る衝撃。下がっていく低い音と、割れた音と、長い残響 */
   impact(power = 1, at = this.now) {
     this.#osc('sine', 130, 27, at, 1.25, this.#to(1.15 * power, at, 1.25, { wet: 0.1 }), 0.5);

@@ -248,7 +248,7 @@ export class Fever {
       const board: Board = { tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now(), grand };
       this.#add(300_000, () => this.#board(board));
       await wait(280);
-      for (let i = 0; i < hand.length && !gone(); i++) { board.laid++; this.#play((sound) => { sound.clack(0.9, (i / hand.length - 0.5) * 1.4); sound.bell(i, 0.2, 0.12); }); await wait(plan.lay); }
+      for (let i = 0; i < hand.length && !gone(); i++) { board.laid++; this.#play((sound) => sound.clack(0.9, (i / hand.length - 0.5) * 1.4)); await wait(plan.lay); }
       if (gone()) break;
       await wait(140 + tier * 70);
       board.laid++;
