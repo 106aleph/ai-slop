@@ -1,13 +1,13 @@
 // 相手の考え方。自分の手と、誰にでも見えているものだけを使う。
 import type { Brain, Call, CallOptions, Game, Turn, TurnOptions } from './game.ts';
 import { shanten, thirteen, waits } from './shanten.ts';
-import { countKinds, doraOf, isEnd, isHonor, isRed, kindOf, numberOf, suitOf } from './tiles.ts';
+import { countKinds, doraOf, inUse, isEnd, isHonor, isRed, kindOf, numberOf, suitOf } from './tiles.ts';
 
-/** 自分から見えている枚数 */
+/** 自分から見えている枚数。使わない牌は、もう全部見えたことにする */
 export function visible(game: Game, me: number): number[] {
   const tiles = [...game.held(me), ...game.indicators];
-  for (const { melds, river } of game.players) tiles.push(...melds.flatMap((meld) => meld.tiles), ...river.filter(({ called }) => !called).map(({ tile }) => tile));
-  return countKinds(tiles);
+  for (const { melds, river, norths } of game.players) tiles.push(...norths, ...melds.flatMap((meld) => meld.tiles), ...river.filter(({ called }) => !called).map(({ tile }) => tile));
+  return countKinds(tiles).map((n, kind) => inUse(kind, game.seats) ? n : 4);
 }
 
 const valued = (game: Game, me: number, kind: number) => kind >= 31 || kind === 27 + game.roundWind || kind === 27 + game.windOf(me);
@@ -36,7 +36,7 @@ export function danger(game: Game, target: number, kind: number, seen: number[])
     if (safe.has(kind + out) || seen[kind + low] === 4 || seen[kind + low + 1] === 4) continue;
     shapes++;
   }
-  return shapes * 6 + (isEnd(kind) ? 1.5 : 3) + (game.indicators.some((tile) => doraOf(kindOf(tile)) === kind) ? 3 : 0);
+  return shapes * 6 + (isEnd(kind) ? 1.5 : 3) + (game.indicators.some((tile) => doraOf(kindOf(tile), game.seats) === kind) ? 3 : 0);
 }
 
 /** 鳴いた手で、役が付きそうか。付かないなら null。断幺九だけが頼りなら、端の牌は数えない */
@@ -55,7 +55,7 @@ function weigh(game: Game, me: number, tiles: number[]): Choice[] {
   const seen = visible(game, me);
   const plan = game.closed(me) ? 'any' : openPlan(game, me, counts);
   const enemies = threats(game, me);
-  const doras = game.indicators.map((tile) => doraOf(kindOf(tile)));
+  const doras = game.indicators.map((tile) => doraOf(kindOf(tile), game.seats));
   const done = new Map<number, { steps: number; outs: number }>();
   return tiles.map((tile) => {
     const kind = kindOf(tile);
@@ -97,6 +97,13 @@ export function think(game: Game, me: number, options: TurnOptions): Turn {
   const counts = countKinds(game.held(me));
   // 九種九牌は、国士無双まで近ければ続ける
   if (options.nine && thirteen(counts) > 3) return { type: 'nine' };
+  // 北は、手の中で役に立っていなければ抜く。2 つ手前より遠ければ、対子でも抜く
+  for (const tile of options.north) {
+    const rest = [...counts];
+    rest[kindOf(tile)]!--;
+    const steps = shanten(counts, player.melds.length);
+    if (player.riichi || shanten(rest, player.melds.length) <= steps || (steps >= 2 && counts[kindOf(tile)]! < 3 && thirteen(counts) > 3)) return { type: 'north', tile };
+  }
   const calm = !threats(game, me).length;
   for (const kind of options.ankan) {
     const rest = [...counts];

@@ -17,13 +17,14 @@ export function pai(tile: number): string {
 export function translate(game: Game, event: Happening, seat: number): Mjai[] {
   switch (event.type) {
     case 'deal': return [{
-      type: 'start_kyoku', bakaze: HONORS[game.roundWind]!, kyoku: game.dealer + 1, honba: game.honba, kyotaku: game.sticks, oya: game.dealer, scores: [...game.scores],
+      type: 'start_kyoku', bakaze: HONORS[game.roundWind]!, kyoku: game.kyoku, honba: game.honba, kyotaku: game.sticks, oya: game.dealer, scores: [...game.scores],
       dora_marker: pai(game.indicators[0]!), tehais: game.players.map(({ hand }, i) => hand.map((tile) => i === seat ? pai(tile) : '?')),
     }];
     case 'draw': return [{ type: 'tsumo', actor: event.player, pai: event.player === seat ? pai(event.tile) : '?' }];
     case 'say': return event.word === '立直' ? [{ type: 'reach', actor: event.player }] : [];
     case 'discard': return [{ type: 'dahai', actor: event.player, pai: pai(event.tile), tsumogiri: game.players[event.player]!.river.at(-1)!.straight }];
     case 'riichi': return [{ type: 'reach_accepted', actor: event.player }];
+    case 'north': return [{ type: 'kita', actor: event.player, pai: pai(event.tile) }];
     case 'dora': return [{ type: 'dora', dora_marker: pai(game.indicators.at(-1)!) }];
     case 'meld': {
       const { type, tiles, called, from } = event.meld;
@@ -38,10 +39,10 @@ export function translate(game: Game, event: Happening, seat: number): Mjai[] {
 }
 
 /** 何かを決めてもらう出来事。来たら、前の答えは古くなる */
-const FRESH = new Set(['start_kyoku', 'tsumo', 'dahai', 'chi', 'pon', 'daiminkan', 'ankan', 'kakan']);
+const FRESH = new Set(['start_kyoku', 'tsumo', 'dahai', 'chi', 'pon', 'daiminkan', 'ankan', 'kakan', 'kita']);
 const same = (a: unknown, b: string[]) => Array.isArray(a) && [...a].sort().join() === [...b].sort().join();
 
-/** 4 席分の出来事を、起きたそばから見せて、番が来るまでに考えておいてもらう */
+/** 全員の席の分の出来事を、起きたそばから見せて、番が来るまでに考えておいてもらう */
 export class Player implements Brain {
   #feed: Feed;
   #now: (seat: number) => boolean;
@@ -55,7 +56,7 @@ export class Player implements Brain {
   constructor(feed: Feed, now: (seat: number) => boolean = () => true) { this.#feed = feed; this.#now = now; }
 
   note(game: Game, event: Happening) {
-    for (const [seat, waiting] of this.#waiting.entries()) {
+    for (const [seat, waiting] of this.#waiting.slice(0, game.seats).entries()) {
       if (event.type === 'deal') waiting.length = 0;
       waiting.push(...translate(game, event, seat));
       if (this.#now(seat)) this.#show(seat);
@@ -84,6 +85,7 @@ export class Player implements Brain {
     if (want?.type === 'ryukyoku' && options.nine) return { type: 'nine' };
     if (want?.type === 'ankan') { const kind = options.ankan.find((one) => same(want.consumed, held.filter((tile) => kindOf(tile) === one).map(pai))); if (kind !== undefined) return { type: 'ankan', kind }; }
     if (want?.type === 'kakan') { const tile = options.kakan.find((one) => pai(one) === want.pai); if (tile !== undefined) return { type: 'kakan', tile }; }
+    if (want?.type === 'kita' && options.north.length) return { type: 'north', tile: options.north[0]! };
     if (want?.type === 'dahai' || want?.type === 'reach_dahai') {
       const riichi = want.type === 'reach_dahai';
       const list = (riichi ? options.riichi : options.discards).filter((tile) => pai(tile) === want.pai);

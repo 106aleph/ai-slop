@@ -541,6 +541,35 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await expect(page.locator('#points tr')).toHaveCount(4, { timeout: 150_000 });
 });
 
+test('麻雀: 3 人を選ぶと、相手が 2 人になって、北を抜いて、最後まで打てる', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 420, height: 560 });
+  await page.goto('mahjong.html#7');
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  await page.evaluate(() => localStorage.setItem('slop-mahjong-record', '[{"place":2,"score":28000,"winds":1},{"place":1,"score":51000,"winds":1,"seats":3}]'));
+  await page.reload();
+  await expect(page.locator('#record')).toContainText('平均 2.00 位');
+  await page.getByLabel('3 人', { exact: true }).check();
+  // 成績は、人数ごとに分ける
+  await expect(page.locator('#record')).toContainText('平均 1.00 位');
+  await expect(page.getByRole('group', { name: '対面' })).toBeHidden();
+  for (const who of ['下家', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
+  await page.getByRole('button', { name: '速く' }).click();
+  await page.getByRole('button', { name: '打つ', exact: true }).click();
+  const north = page.getByRole('button', { name: '北抜き' });
+  await expect(async () => {
+    await page.evaluate(() => { if (!document.querySelector('#actions button')) [...document.querySelectorAll<HTMLButtonElement>('#hand button:enabled')].at(-1)?.click(); });
+    await expect(north).toBeVisible({ timeout: 100 });
+  }).toPass({ timeout: 60_000, intervals: [30] });
+  await north.click();
+  // 抜いた分は、すぐに引き直す
+  await expect(page.locator('#hand button')).toHaveCount(14);
+  await page.getByRole('button', { name: '全自動' }).click();
+  await expect(page.locator('#points tr')).toHaveCount(3, { timeout: 90_000 });
+  await expect(page.locator('#points')).not.toContainText('対面');
+});
+
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
   await page.goto('reserve.html');
   await page.getByLabel('場所').selectOption({ index: 1 });

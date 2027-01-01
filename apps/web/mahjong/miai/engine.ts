@@ -1,4 +1,4 @@
-// Mikiri（https://github.com/nanomena/mikiri、MIT License）を呼ぶところ。1 つの重みを、4 席で分け合う。
+// Mikiri（https://github.com/nanomena/mikiri、MIT License）を呼ぶところ。1 つの重みを、全部の席で分け合う。3 人用と 4 人用は、別の重み。
 import type { Mjai } from './mjai.ts';
 
 export interface Mikiri {
@@ -41,8 +41,8 @@ export class Engine {
   /** 対局を始める。bots は席ごとの打ち方 */
   start(eastOnly: boolean, bots: readonly Bot[]) {
     for (const seat of this.#seats) this.#core._mikiri_session_destroy(seat);
-    this.#seats = [0, 1, 2, 3].map((seat) => this.#text(bots[seat]!, (at) => this.#core._mikiri_session_create_v2(this.#model, seat, Number(eastOnly), at, 1)) || this.#fail());
-    for (const seat of [0, 1, 2, 3]) this.feed(seat, [{ type: 'start_game' }]);
+    this.#seats = bots.map((bot, seat) => this.#text(bot, (at) => this.#core._mikiri_session_create_v2(this.#model, seat, Number(eastOnly), at, 1)) || this.#fail());
+    for (const seat of bots.keys()) this.feed(seat, [{ type: 'start_game' }]);
   }
   /** 出来事を順に見せて、最後に決めた手を返す */
   feed(seat: number, events: Mjai[]): Mjai | null {

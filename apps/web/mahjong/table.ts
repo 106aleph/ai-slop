@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
 import type { Game, Result } from './game.ts';
-import { doraOf, isRed, kindOf, lay, WINDS } from './tiles.ts';
+import { doraOf, isRed, kindOf, lay, sideOf, WINDS } from './tiles.ts';
 
 const W = 1;
 const H = 1.36;
@@ -25,6 +25,7 @@ const STAND = turn(0);
 const UP = turn(-Math.PI / 2);
 const DOWN = turn(Math.PI / 2);
 const SIDE = turn(0, Math.PI / 2).multiply(UP);
+/** 卓の 4 つの辺。下、右、上、左。3 人のときは、上が空く */
 const SEATS = [0, 1, 2, 3].map((seat) => turn(0, (seat * Math.PI) / 2));
 
 interface Pose { at: Vector3; turn: Quaternion; size: number; held: boolean }
@@ -236,15 +237,21 @@ export class Table {
   }
   #handTop() { const { double, wide } = this.#handSize(); return wide * 1.4 * (double ? 2 : 1) + 18; }
 
-  /** 今の局面のとおりに、牌の行き先を決める */
+  /** その席が、卓のどの辺か */
+  #side(seat: number) { return sideOf(0, seat, this.#game?.seats ?? 4); }
   /** 山の i 番目の場所。サイコロの目だけ右から数えた所で分けて、上から見て時計回りに取っていく */
   #slot(game: Game, i: number): [seat: number, x: number, y: number, z: number] {
     const dice = game.dice[0] + game.dice[1];
-    const stack = dice + (i >> 1);
-    return [(game.dealer + dice - 1 + 3 * Math.floor(stack / 17)) % 4, -6.7 + (16 - stack % 17) * GAP, i % 2 ? D / 2 : D * 1.5 + 0.01, 8];
+    // 1 辺に積む列の数。3 人のときは 108 枚なので、14 列と 13 列を向かい合わせにする
+    const rows = game.seats === 3 ? [14, 13, 14, 13] : [17, 17, 17, 17];
+    let side = (this.#side(game.dealer) + dice - 1) % 4;
+    let stack = dice + (i >> 1);
+    while (stack >= rows[side]!) { stack -= rows[side]!; side = (side + 3) % 4; }
+    return [side, -6.7 + ((17 - rows[side]!) / 2 + rows[side]! - 1 - stack) * GAP, i % 2 ? D / 2 : D * 1.5 + 0.01, 8];
   }
   /** 全自動卓のように、牌を卓の中へ落として、積んだ山をせり上げる。動きを減らす設定なら、何もしない */
   async wash(game: Game, wait: (ms: number) => Promise<unknown>) {
+    this.#game = game;
     if (this.#still) return;
     const pose = (at: Vector3, way: Quaternion): Pose => ({ at, turn: way, size: 1, held: false });
     if (this.#goal.length) {
@@ -270,20 +277,21 @@ export class Table {
     this.#busy = true;
     if (!game?.players.length) return;
     const goal: Pose[] = [];
-    const put = (seat: number, tile: number, x: number, y: number, z: number, way: Quaternion) => {
-      goal[tile] = { at: new Vector3(x, y, z).applyQuaternion(SEATS[seat]!), turn: SEATS[seat]!.clone().multiply(way), size: 1, held: false };
+    const put = (side: number, tile: number, x: number, y: number, z: number, way: Quaternion) => {
+      goal[tile] = { at: new Vector3(x, y, z).applyQuaternion(SEATS[side]!), turn: SEATS[side]!.clone().multiply(way), size: 1, held: false };
     };
 
-    // 山。17 列の 2 段を 4 つ
-    const gone = new Set([134, 135, 132, 133].slice(0, game.kans));
-    for (let i = 0; i < 136; i++) {
+    // 山。2 段を 4 つの辺に
+    const gone = new Set(game.spent);
+    const marks = new Set(game.indicators);
+    for (let i = 0; i < game.size; i++) {
       if (i < game.next || gone.has(i)) continue;
-      const shown = i >= 122 && i % 2 === 0 && (130 - i) / 2 >= 0 && (130 - i) / 2 < game.shown;
-      const [seat, x, y, z] = this.#slot(game, i);
-      put(seat, game.wall[i]!, x, y, z, shown ? UP : DOWN);
+      const [side, x, y, z] = this.#slot(game, i);
+      put(side, game.wall[i]!, x, y, z, marks.has(game.wall[i]!) ? UP : DOWN);
     }
 
     for (const [seat, player] of game.players.entries()) {
+      const place = this.#side(seat);
       // 河。6 枚で折り返し、3 段目はそのまま伸ばす。立直の牌が鳴かれたら、次に切った牌を横にする
       let side = false;
       let x = -2.6;
@@ -294,32 +302,34 @@ export class Table {
         if (called) continue;
         if (inRow === 6 && row < 2) { row++; inRow = 0; x = -2.6; }
         const wide = side ? H : W;
-        put(seat, tile, x + (wide - W) / 2, D / 2, 3.75 + row * (H + 0.06), side ? SIDE : UP);
+        put(place, tile, x + (wide - W) / 2, D / 2, 3.75 + row * (H + 0.06), side ? SIDE : UP);
         side = false;
         x += wide + 0.03;
         inRow++;
       }
+      // 抜いた北は、右の手前に
+      for (const [i, tile] of player.norths.entries()) put(place, tile, HALF - 1.4 - i * (W + 0.02), D / 2, 12.1, UP);
       // 鳴いた牌は、右の端から左へ
       let right = HALF - 0.9;
       for (const meld of player.melds) {
         const { type, called } = meld;
-        const { row: order, added } = lay(meld, seat);
+        const { row: order, added } = lay(meld, seat, game.seats);
         let side = 0;
         for (const tile of [...order].reverse()) {
           const wide = tile === called ? H : W;
           const back = type === 'ankan' && (tile === order[0] || tile === order[3]);
-          put(seat, tile, right - wide / 2, D / 2, 10.5 + (tile === called ? (H - W) / 2 : 0), tile === called ? SIDE : back ? DOWN : UP);
+          put(place, tile, right - wide / 2, D / 2, 10.5 + (tile === called ? (H - W) / 2 : 0), tile === called ? SIDE : back ? DOWN : UP);
           if (tile === called) side = right - wide / 2;
           right -= wide + 0.02;
         }
-        if (added >= 0) put(seat, added, side, D / 2, 10.5 + (H - W) / 2 - W - 0.02, SIDE);
+        if (added >= 0) put(place, added, side, D / 2, 10.5 + (H - W) / 2 - W - 0.02, SIDE);
         right -= 0.2;
       }
       const winner = result?.winners.find((one) => one.player === seat);
       const open = Boolean(winner || result?.tenpai[seat]);
       if (seat === 0) { this.#hold(goal, player.hand, player.drawn); continue; }
       const line = player.drawn === null ? player.hand : [...player.hand, player.drawn];
-      for (const [i, tile] of line.entries()) put(seat, tile, -6.6 + i * GAP + (tile === player.drawn ? 0.4 : 0), open ? D / 2 : H / 2, 10.5, open ? UP : STAND);
+      for (const [i, tile] of line.entries()) put(place, tile, -6.6 + i * GAP + (tile === player.drawn ? 0.4 : 0), open ? D / 2 : H / 2, 10.5, open ? UP : STAND);
     }
     // あがり牌。卓の牌は持ち上げて大きくし、手の中の牌は上へずらす。どちらも金色
     const proofs = new Set(result?.winners.map(({ tile }) => tile));
@@ -341,16 +351,18 @@ export class Table {
       if (jump || this.#still) this.#now[i] = { at: to.at.clone(), turn: to.turn.clone(), size: to.size, held: to.held };
     }
     // ほかの人の手や山の中のドラは、光らせない。あがったり流局したりして開いた手は、光らせる
-    const kinds = new Set(game.indicators.map((tile) => doraOf(kindOf(tile))));
+    const kinds = new Set(game.indicators.map((tile) => doraOf(kindOf(tile), game.seats)));
+    const norths = new Set(game.players.flatMap((player) => player.norths));
     const opened = new Set(game.players.flatMap(({ hand, drawn }, seat) => result?.tenpai[seat] || result?.winners.some(({ player }) => player === seat) ? [...hand, drawn ?? -1] : []));
     this.#dora.clear();
-    for (let i = 0; i < 136; i++) if ((isRed(i) || kinds.has(kindOf(i))) && !game.indicators.includes(i) && (opened.has(i) || this.#open(i))) this.#dora.add(i);
-    for (const [seat, stick] of this.#sticks.entries()) stick.visible = game.players[seat]!.riichi > 0;
+    for (let i = 0; i < 136; i++) if ((isRed(i) || norths.has(i) || kinds.has(kindOf(i))) && !game.indicators.includes(i) && (opened.has(i) || this.#open(i))) this.#dora.add(i);
+    for (const stick of this.#sticks) stick.visible = false;
+    for (const [seat, { riichi }] of game.players.entries()) this.#sticks[this.#side(seat)]!.visible = riichi > 0;
     this.#write(game);
     this.onMove();
   }
   /** 自分に見えている牌か */
-  #open(tile: number) { const game = this.#game!; return game.players[0]!.hand.includes(tile) || game.players[0]!.drawn === tile || game.indicators.includes(tile) || game.players.some(({ river, melds }) => river.some((one) => one.tile === tile) || melds.some(({ tiles }) => tiles.includes(tile))); }
+  #open(tile: number) { const game = this.#game!; return game.players[0]!.hand.includes(tile) || game.players[0]!.drawn === tile || game.indicators.includes(tile) || game.players.some(({ river, melds, norths }) => river.some((one) => one.tile === tile) || norths.includes(tile) || melds.some(({ tiles }) => tiles.includes(tile))); }
 
   /** 自分の手牌は、画面の下にくっつけて大きく見せる */
   #hold(goal: Pose[], hand: number[], drawn: number | null) {
@@ -390,14 +402,14 @@ export class Table {
     const font = (size: number) => { pen.font = `800 ${size}px "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif`; };
     pen.fillStyle = '#ffffff';
     font(96);
-    pen.fillText(`${WINDS[game.roundWind]}${game.round % 4 + 1}局`, 384, 338);
+    pen.fillText(`${WINDS[game.roundWind]}${game.kyoku}局`, 384, 338);
     font(50);
     pen.fillStyle = '#b9d6dd';
     pen.fillText(`${game.honba} 本場　残り ${Math.max(0, game.left)}`, 384, 434);
-    for (let seat = 0; seat < 4; seat++) {
+    for (let seat = 0; seat < game.seats; seat++) {
       pen.save();
       pen.translate(384, 384);
-      pen.rotate((-seat * Math.PI) / 2);
+      pen.rotate((-this.#side(seat) * Math.PI) / 2);
       if (game.current === seat && !this.#result) { pen.fillStyle = '#e8a11d'; pen.fillRect(-250, 246, 500, 112); }
       pen.fillStyle = game.current === seat && !this.#result ? '#0d2a33' : seat === game.dealer ? '#ff8f7d' : '#ffffff';
       font(78);
@@ -409,7 +421,7 @@ export class Table {
 
   /** その席の前が、画面のどこか。掛け声を出す場所に使う */
   front(seat: number): { x: number; y: number } {
-    const point = new Vector3(0, 1, 6.2).applyQuaternion(SEATS[seat]!).project(this.#camera);
+    const point = new Vector3(0, 1, 6.2).applyQuaternion(SEATS[this.#side(seat)]!).project(this.#camera);
     return { x: ((point.x + 1) / 2) * this.#host.clientWidth, y: ((1 - point.y) / 2) * this.#host.clientHeight };
   }
 

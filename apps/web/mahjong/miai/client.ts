@@ -2,10 +2,13 @@
 import type { Bot } from './engine.ts';
 import type { Mjai } from './mjai.ts';
 import type { Ask, Reply } from './worker.ts';
+import type { Seats } from '../tiles.ts';
 
 /** 重みは大きいので、main ではなく models ブランチに置いてある。中身は配布元（Mikiri v2613）のまま、変えていない */
-const URL_ = 'https://raw.githubusercontent.com/106aleph/ai-slop/models/riichi-4p-2613.safetensors';
-const HASH = '18fcb4e40aab77cb4d652614c27719f87ad446c97b5a6a218fa3cb1c30ef6a69';
+const WEIGHTS: Record<Seats, { url: string; hash: string }> = {
+  3: { url: 'https://raw.githubusercontent.com/106aleph/ai-slop/models/riichi-3p-2613.safetensors', hash: '9498ad58195c9462e030deff8ad5e37585a6f86a04d7cbb14a5610918aeef4fa' },
+  4: { url: 'https://raw.githubusercontent.com/106aleph/ai-slop/models/riichi-4p-2613.safetensors', hash: '18fcb4e40aab77cb4d652614c27719f87ad446c97b5a6a218fa3cb1c30ef6a69' },
+};
 type Job = Ask extends infer T ? T extends { id: number } ? Omit<T, 'id'> : never : never;
 
 class Helper {
@@ -40,14 +43,14 @@ function helpers(): number {
 export class Miai {
   #team: Helper[];
   private constructor(team: Helper[]) { this.#team = team; }
-  static async load(part: (part: number) => void): Promise<Miai> {
+  static async load(seats: Seats, part: (part: number) => void): Promise<Miai> {
     const team = [new Helper()];
     try {
       // 1 人目が読み込んで棚に置き、残りは棚から取る
-      await team[0]!.ask({ kind: 'load', url: URL_, hash: HASH }, part);
+      await team[0]!.ask({ kind: 'load', ...WEIGHTS[seats] }, part);
       while (team.length < helpers()) team.push(new Helper());
       // 2 人目からは、だめでも困らない
-      const ready = await Promise.allSettled(team.slice(1).map((one) => one.ask({ kind: 'load', url: URL_, hash: HASH })));
+      const ready = await Promise.allSettled(team.slice(1).map((one) => one.ask({ kind: 'load', ...WEIGHTS[seats] })));
       return new Miai(team.filter((one, i) => { const fine = !i || ready[i - 1]!.status === 'fulfilled'; if (!fine) one.stop(); return fine; }));
     } catch (error) { for (const one of team) one.stop(); throw error; }
   }

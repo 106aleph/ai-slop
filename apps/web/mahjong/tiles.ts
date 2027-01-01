@@ -13,8 +13,17 @@ const DIGITS = '一二三四五六七八九';
 export const nameOf = (kind: number) => isHonor(kind) ? '東南西北白發中'[kind - 27]! : `${DIGITS[kind % 9]}${'萬筒索'[suitOf(kind)]}`;
 export const tileName = (tile: number) => `${isRed(tile) ? '赤' : ''}${nameOf(kindOf(tile))}`;
 
-/** 表示牌の次が、ドラ */
-export const doraOf = (kind: number) => kind < 27 ? suitOf(kind) * 9 + (kind % 9 + 1) % 9 : kind < 31 ? 27 + (kind - 26) % 4 : 31 + (kind - 30) % 3;
+/** 卓を囲む人数 */
+export type Seats = 3 | 4;
+/** 抜ける牌（北）。3 人のときだけ */
+export const NORTH = 30;
+/** その人数で使う牌か。3 人のときは、二萬から八萬を使わない */
+export const inUse = (kind: number, seats: Seats) => seats === 4 || kind < 1 || kind > 7;
+/** 席から見た、ほかの人のいる向き。1 が右、2 が正面、3 が左。3 人のときは、正面が空く */
+export const sideOf = (seat: number, other: number, seats: Seats) => { const far = (other - seat + seats) % seats; return seats === 3 && far === 2 ? 3 : far; };
+
+/** 表示牌の次が、ドラ。3 人のときは、一萬の次が九萬 */
+export const doraOf = (kind: number, seats: Seats = 4) => seats === 3 && kind === 0 ? 8 : kind < 27 ? suitOf(kind) * 9 + (kind % 9 + 1) % 9 : kind < 31 ? 27 + (kind - 26) % 4 : 31 + (kind - 30) % 3;
 
 export function countKinds(tiles: Iterable<number>): number[] {
   const counts = new Array<number>(34).fill(0);
@@ -25,10 +34,10 @@ export function countKinds(tiles: Iterable<number>): number[] {
 export type MeldType = 'chi' | 'pon' | 'ankan' | 'minkan' | 'kakan';
 export interface Meld { type: MeldType; tiles: number[]; /** 鳴いた牌と、捨てた人。暗槓にはない */ called?: number; from?: number }
 /** 鳴いた牌の並び。鳴いた牌は、捨てた人のほうに横向きで置く。加えた 4 枚目は、横向きの牌に重ねる */
-export function lay({ type, tiles, called, from }: Meld, seat: number): { row: number[]; added: number } {
+export function lay({ type, tiles, called, from }: Meld, seat: number, seats: Seats = 4): { row: number[]; added: number } {
   const rest = tiles.filter((tile) => tile !== called);
   const added = type === 'kakan' ? rest.pop()! : -1;
-  if (called !== undefined) rest.splice([0, rest.length, 1, 0][(from! - seat + 4) % 4]!, 0, called);
+  if (called !== undefined) rest.splice([0, rest.length, 1, 0][sideOf(seat, from!, seats)]!, 0, called);
   return { row: rest, added };
 }
 export const isKan = ({ type }: Meld) => type === 'ankan' || type === 'minkan' || type === 'kakan';

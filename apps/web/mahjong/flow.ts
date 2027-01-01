@@ -1,4 +1,4 @@
-// 誰が誰に何点払ったかを、4 人の席のあいだの矢印で見せる。
+// 誰が誰に何点払ったかを、席のあいだの矢印で見せる。
 import type { Flow } from './game.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -9,8 +9,8 @@ const make = (tag: string, set: Record<string, string | number>, ...children: (N
   return one;
 };
 type Point = [x: number, y: number];
-/** 席のまん中。500 × 460 の中で、あなた、下家、対面、上家の順 */
-const SEATS: readonly Point[] = [[250, 418], [430, 230], [250, 42], [70, 230]];
+/** 席のまん中。500 × 460 の中で、下、右、上、左の順。3 人のときは、上が空く */
+const SPOTS: readonly Point[] = [[250, 418], [430, 230], [250, 42], [70, 230]];
 const HALF: Point = [70, 42]; // 席の札の、半分の大きさ
 /** 札のふちで、相手を向いたところ */
 function edge([x, y]: Point, [tx, ty]: Point, gap: number): Point {
@@ -21,13 +21,14 @@ function edge([x, y]: Point, [tx, ty]: Point, gap: number): Point {
 
 /** 矢印の図。点が多いほど太い。点棒が、払う人からもらう人へ流れる */
 export function drawFlows(svg: SVGSVGElement, flows: readonly Flow[], names: readonly string[], still: boolean) {
+  const sides = names.length === 3 ? [0, 1, 3] : [0, 1, 2, 3];
   const most = Math.max(1, ...flows.map(({ points }) => points));
-  svg.setAttribute('viewBox', '0 0 500 460');
+  svg.setAttribute('viewBox', names.length === 3 ? '0 155 500 305' : '0 0 500 460');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', flows.map(({ from, to, points }) => `${names[from]}から${names[to]}へ ${points.toLocaleString()} 点`).join('、') || '点の動きなし');
   const [lines, labels]: [SVGElement[], SVGElement[]] = [[], []];
   for (const [i, { from, to, points }] of flows.entries()) {
-    const [a, b] = [SEATS[from]!, SEATS[to]!];
+    const [a, b] = [SPOTS[sides[from]!]!, SPOTS[sides[to]!]!];
     const back = flows.some((other) => other.from === to && other.to === from);
     const thick = 9 + 13 * Math.sqrt(points / most);
     const [[x0, y0], [x1, y1]] = [edge(a, b, 2), edge(b, a, 8)];
@@ -57,7 +58,7 @@ export function drawFlows(svg: SVGSVGElement, flows: readonly Flow[], names: rea
     }
     lines.push(group);
     // 点の数は、矢印の上に重ねる。まん中で交わる 2 本があっても重ならないように、払う人に寄せる
-    const [lx, ly] = at(long * (from % 2 === to % 2 ? 0.34 : 0.48));
+    const [lx, ly] = at(long * (sides[from]! % 2 === sides[to]! % 2 ? 0.34 : 0.48));
     labels.push(make('text', { x: lx.toFixed(1), y: (ly + 8).toFixed(1), 'text-anchor': 'middle', class: 'sum' }, points.toLocaleString()));
   }
   svg.replaceChildren(...lines, ...labels);

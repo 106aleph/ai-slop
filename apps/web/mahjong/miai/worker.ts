@@ -27,8 +27,9 @@ async function weights(url: string, hash: string, tell: (part: number) => void):
   let at = 0;
   for (const part of parts) { bytes.set(part, at); at += part.length; }
   if (await digest(bytes) !== hash) throw new Error('重みの中身が、決めたものと違います');
-  // 前の版は消す。入りきらなくても、遊べる
-  if (shelf) try { for (const old of await shelf.keys()) await shelf.delete(old); await shelf.put(url, new Response(bytes)); } catch { /* 次も読み直すだけ */ }
+  // 同じ人数の、前の版は消す。入りきらなくても、遊べる
+  const players = (one: string) => /-\dp-/.exec(one)?.[0];
+  if (shelf) try { for (const old of await shelf.keys()) if (players(old.url) === players(url)) await shelf.delete(old); await shelf.put(url, new Response(bytes)); } catch { /* 次も読み直すだけ */ }
   return bytes;
 }
 
