@@ -4,6 +4,9 @@ body { margin: 0; background: #a9c4d0; color: #16242b; font: 16px/1.6 "BIZ UDPGo
 #app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 .view { position: relative; min-width: 0; touch-action: none; }
 .home { position: absolute; z-index: 30; top: 16px; left: 16px; display: flex; align-items: center; min-height: 44px; padding: 0 14px; background: #16242b; color: #f4f1ea; font-weight: 700; }
+/* 昼は暗い字、夜は明るい字 */
+.sky { position: absolute; z-index: 30; top: 16px; right: 16px; background: #f4f1ea; font-weight: 700; }
+.sky[aria-pressed=true] { background: #16242b; border-color: #ffd98a; color: #ffd98a; }
 .wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; margin: 0; padding: 24px; font-weight: 700; }
 aside { overflow-y: auto; padding: 28px 24px; background: #f4f1ea; }
 h1 { margin: 0 0 8px; font-size: 2rem; line-height: 1.2; }

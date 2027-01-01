@@ -12,6 +12,7 @@ export function App() {
   const [picked, setPicked] = useState<Building | null>(null);
   const [kind, setKind] = useState<number | null>(null);
   const [drawable] = useState(canDraw);
+  const [night, setNight] = useState(false);
 
   // 選んだ建物を、アドレスに残す。そのまま人に渡せる
   const pick = (building: Building | null) => {
@@ -50,9 +51,10 @@ export function App() {
 
   return (
     <>
-      <div className="view">
+      <div className={night ? 'view night' : 'view'}>
         <a className="home" href="./">館内案内へ戻る</a>
-        {city && drawable && <Scene city={city} picked={picked} kind={kind} onPick={pick} />}
+        {city && drawable && <Scene city={city} picked={picked} kind={kind} night={night} onPick={pick} />}
+        {city && drawable && <button className="sky" type="button" aria-pressed={night} onClick={() => setNight(!night)}>夜にする</button>}
         {!city && !problem && <p className="wait" role="status">測量しています</p>}
         {problem && <div className="wait" role="alert"><p>{problem}</p><button type="button" onClick={() => setAttempt(attempt + 1)}>もう一度測る</button></div>}
         {city && !drawable && <p className="wait">このブラウザーでは 3D を描けません。下の一覧は使えます。</p>}
