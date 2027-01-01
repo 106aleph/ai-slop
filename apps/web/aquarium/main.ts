@@ -81,6 +81,8 @@ let sprites: { all: Container; tail: Sprite }[] = [];
 let food: (Food & { speed: number })[] = [];
 const bubbles = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 4 }));
 let chosen = -1;
+/** 見せたい魚。ほかは、うすくする */
+let spotlight: ((i: number) => boolean) | null = null;
 let ate = 0;
 let dirty = 0;
 let time = 0;
@@ -136,6 +138,21 @@ $('feed').onclick = () => {
   food = food.slice(-120);
   status('エサをまきました。水が少し汚れます。');
 };
+// 探すたびに、見つかった魚を順に呼ぶ
+let asked = '';
+$<HTMLFormElement>('search').onsubmit = (event) => {
+  event.preventDefault();
+  const word = $<HTMLInputElement>('word').value.normalize('NFKC').trim().toLowerCase();
+  if (!word) { spotlight = null; asked = ''; pick(-1); status('みんな見えるようにしました。'); return; }
+  const found = commits.flatMap(({ title, sha }, i) => title.normalize('NFKC').toLowerCase().includes(word) || sha.startsWith(word) ? [i] : []);
+  if (!found.length) { spotlight = null; asked = ''; pick(-1); status(`「${word}」の魚は、いません。`); return; }
+  const next = word === asked ? found.find((i) => i > chosen) ?? found[0]! : found[0]!;
+  asked = word;
+  const set = new Set(found);
+  spotlight = (i) => set.has(i);
+  pick(next);
+  status(`「${word}」の魚が ${found.length} 匹います。${found.length > 1 ? 'もう一度押すと、次の魚へ移ります。' : ''}`);
+};
 $('clean').onclick = () => { status(dirty < 0.02 ? 'もともときれいでした。' : '水を替えました。'); dirty = 0; };
 
 function draw(dt: number) {
@@ -156,6 +173,7 @@ function draw(dt: number) {
     // びっくりしたフグは、ふくらむ
     const puff = 1 + (one.kind === 1 ? one.scared * 0.9 : 0) + (i === chosen ? 0.6 : 0);
     const scale = (one.size / 50) * puff;
+    all.alpha = !spotlight || spotlight(i) ? 1 : 0.16;
     all.position.set(one.x, one.y);
     // 向きは、少しずつ裏返る
     all.scale.x += (way * scale - all.scale.x) * Math.min(1, dt * 9);
