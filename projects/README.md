@@ -47,6 +47,7 @@
 | [slopami](slopami/README.md) | Lua | 文で編む編みもの機。1 目ごとの色を Lua で決めて、編み図にする |
 | [slopdasshutsu](slopdasshutsu/README.md) | CSS | CSS だけで動く脱出ゲーム。会議室から出る |
 | [slopmuno](slopmuno/README.md) | Clojure | 言葉を教えて育てる人工無能。頭の中の、言葉のつながりも見える |
+| [slopniwa](slopniwa/README.md) | SQL | データベースの中の温室。花の遺伝も、くきの伸び方も、注文も SQL |
 
 どれも、次の 3 つがそろっています。
 
