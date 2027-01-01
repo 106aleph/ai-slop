@@ -70,6 +70,42 @@ int main() {
         const auto one = develop(render(s, {.width = 40, .height = 30, .samples = 4, .threads = 1})), many = develop(render(s, {.width = 40, .height = 30, .samples = 4, .threads = 7}));
         check(one == many, "1 人で描いても 7 人で描いても、同じ絵になる");
     }
+    // 太陽の下の床は、向きから計算した明るさになる。影の中は真っ暗
+    {
+        const std::string day = "sky 0 0 0 0 0 0\nsun 0 1 1 2 2 2\nmatte m 0.5 0.5 0.5\nbox m -50 -1 -50 50 0 50\ncamera 0 3 0.01 0 0 0 1\n";
+        const Options o{.width = 4, .height = 4, .samples = 4, .depth = 1};
+        const double want = 2 * 0.5 * std::sqrt(0.5), got = mean(scene(day), o);
+        check(std::abs(got / want - 1) < 1e-6 && mean(scene(day + "sphere m 0 5 5 1\n"), o) == 0, "太陽の明るさと影が、計算と合う（" + std::to_string(got) + "）");
+    }
+    // なめらかにつないだ輪でも、光は増えも減りもしない
+    for (const auto* kind : {"metal m 1 1 1", "marble m 1 1 1 1 1 1"}) {
+        const double m = mean(scene(std::string("sky 1 1 1 1 1 1\ncamera 0 0 5 0 0 0 30\n") + kind + "\nring m 0 0 0 1 0.3 60\n"), {.width = 24, .height = 24, .samples = 100, .depth = 200});
+        check(std::abs(m - 1) < 0.02, std::string(kind) + " の輪は、光を増やさない（" + std::to_string(m) + "）");
+    }
+    // ざらつきを消すと、たくさん光をたどった絵に近づく
+    {
+        const Scene s = scene("camera 0 1.5 5 0 0.8 0 40\nsky 0.1 0.1 0.2 0.2 0.2 0.2\nlight l 9 8 7\nmatte c 0.6 0.5 0.4\nbox c -5 -1 -5 5 0 5\nsphere c 0 1 0 1\nring c 1.6 0.4 1 0.4 0.15\ntriangle l -1 4 -1 1 4 -1 1 4 1\n");
+        Options o{.width = 72, .height = 48, .samples = 16};
+        std::vector<Sight> sights;
+        const auto rough = render(s, o, {}, &sights);
+        check(develop(rough) == develop(render(s, o)), "手がかりを集めても、絵は変わらない");
+        const auto clean = smooth(rough, sights, o.width, o.height);
+        o.samples = 1500;
+        o.seed++;
+        const auto real = render(s, o);
+        const auto wrong = [&](const std::vector<Vec>& v) { double sum = 0; for (std::size_t i = 0; i < v.size(); i++) sum += dot(v[i] - real[i], v[i] - real[i]); return sum; };
+        check(wrong(clean) < wrong(rough) * 0.65, "ざらつきを消すと、本当の絵に近づく（" + std::to_string(wrong(rough)) + " → " + std::to_string(wrong(clean)) + "）");
+        check(length(turned(s, 1).eye - s.eye) < 1e-9 && length(turned(s, 0.5).eye - Vec{0, 1.5, -5}) < 1e-9, "1 周すると、もとに戻る");
+    }
+    for (std::uint64_t seed = 0; seed < 300; seed++) {
+        const auto text = any_scene(seed);
+        if (!refused(text).empty()) { check(false, text + refused(text)); break; }
+        if (seed == 299) check(any_scene(5) == any_scene(5) && any_scene(5) != any_scene(6), "てきとうな場面を 300 個、全部読める");
+    }
+    check(scene("matte m 1 1 1\nlitter 100 2\n").materials.size() > 50, "玉を、重ならないように置く");
+    check(refused("matte m 1 1 1\nring m 0 0 0 1 2").find("太さは") != std::string::npos, "つぶれた輪を断る");
+    check(refused("sun 0 0 0 1 1 1").find("向きがありません") != std::string::npos, "どこにもない太陽を断る");
+    check(refused("litter 2.5 3").find("2000 まで") != std::string::npos, "半分の玉を断る");
     check(refused("sphere ない 0 0 0 1").find("1 行目: ない という材質はありません") == 0, "ない材質を断る");
     check(refused("\nmatte m 2 1 1").find("2 行目") == 0, "明るすぎる色を断る");
     check(refused("matte m 1 1 x").find("x は数ではありません") != std::string::npos, "数でないものを断る");

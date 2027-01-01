@@ -12,6 +12,7 @@ struct Material {
     double rough = 0;     // 金属のざらつき
     double bend = 1.5;    // ガラスの屈折率
     bool checker = false; // 市松模様にする
+    bool marble = false;  // 大理石の模様にする
     Vec other;
 };
 
@@ -26,6 +27,8 @@ struct Shape {
     bool sphere = true;
     std::array<Vec, 3> p; // 球なら p[0] が中心で p[1].x が半径
     int material = 0;
+    bool soft = false;      // 三角形の角ごとの向きをなめらかにつないで、丸く見せる
+    std::array<Vec, 3> n{};
 
     Vec low() const;
     Vec high() const;
@@ -51,6 +54,7 @@ struct Scene {
     double view = 40;            // 縦の画角（度）
     double blur = 0, focus = 0;  // レンズの大きさと、ピントの合う距離（0 なら look まで）
     Vec sky{0.6, 0.75, 1}, ground{1, 1, 1};
+    Vec sun{0, 1, 0}, sunshine;  // 太陽のある向きと、明るさ
     std::vector<std::string> names{"ふつう"};
     std::vector<Material> materials{Material{}};
     Tree tree;
@@ -59,3 +63,5 @@ struct Scene {
 
 struct SceneError : std::runtime_error { using std::runtime_error::runtime_error; };
 Scene read_scene(std::istream& in, const std::string& folder);
+/// てきとうな場面を書く。同じ種なら、同じ場面になる。
+std::string any_scene(std::uint64_t seed);

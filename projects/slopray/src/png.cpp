@@ -93,19 +93,49 @@ std::vector<std::uint8_t> zlib(const std::vector<std::uint8_t>& data) {
 }
 } // namespace
 
-std::vector<std::uint8_t> encode_png(const std::vector<std::uint8_t>& rgb, int width, int height) {
-    std::vector<std::uint8_t> out{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, head, body;
+std::vector<std::uint8_t> encode_png(const std::vector<std::uint8_t>& rgb, int width, int height) { return encode_png(std::vector<std::vector<std::uint8_t>>(1, rgb), width, height, 0); }
+
+std::vector<std::uint8_t> encode_png(const std::vector<std::vector<std::uint8_t>>& frames, int width, int height, int wait) {
+    std::vector<std::uint8_t> out{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, head;
     big(head, width);
     big(head, height);
     head.insert(head.end(), {8, 2, 0, 0, 0});
     chunk(out, "IHDR", head);
-    const std::size_t row = static_cast<std::size_t>(width) * 3;
-    for (int y = 0; y < height; y++) {
-        // 左の点との差にすると、よく縮む
-        body.push_back(1);
-        for (std::size_t x = 0; x < row; x++) body.push_back(static_cast<std::uint8_t>(rgb[y * row + x] - (x >= 3 ? rgb[y * row + x - 3] : 0)));
+    const bool moving = frames.size() > 1;
+    std::uint32_t order = 0;
+    if (moving) {
+        std::vector<std::uint8_t> film;
+        big(film, static_cast<std::uint32_t>(frames.size()));
+        big(film, 0);
+        chunk(out, "acTL", film);
     }
-    chunk(out, "IDAT", zlib(body));
+    const std::size_t row = static_cast<std::size_t>(width) * 3;
+    for (std::size_t i = 0; i < frames.size(); i++) {
+        const auto& rgb = frames[i];
+        std::vector<std::uint8_t> body;
+        for (int y = 0; y < height; y++) {
+            // 左の点との差にすると、よく縮む
+            body.push_back(1);
+            for (std::size_t x = 0; x < row; x++) body.push_back(static_cast<std::uint8_t>(rgb[y * row + x] - (x >= 3 ? rgb[y * row + x - 3] : 0)));
+        }
+        auto packed = zlib(body);
+        if (moving) {
+            std::vector<std::uint8_t> control;
+            big(control, order++);
+            big(control, width);
+            big(control, height);
+            big(control, 0);
+            big(control, 0);
+            control.insert(control.end(), {static_cast<std::uint8_t>(wait >> 8), static_cast<std::uint8_t>(wait), 1000 >> 8, 1000 & 255, 0, 0});
+            chunk(out, "fcTL", control);
+        }
+        // 動く PNG を知らない人には、1 コマ目だけが見える
+        if (i == 0) { chunk(out, "IDAT", packed); continue; }
+        std::vector<std::uint8_t> numbered;
+        big(numbered, order++);
+        numbered.insert(numbered.end(), packed.begin(), packed.end());
+        chunk(out, "fdAT", numbered);
+    }
     chunk(out, "IEND", {});
     return out;
 }

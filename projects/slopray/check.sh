@@ -11,22 +11,30 @@ cmake --build build -j > /dev/null
 test "$(wc -l < build/show.txt)" = 11
 test "$(grep -o '▀' build/show.txt | wc -l)" = 440
 # 書いた PNG を、別の人（Python の zlib）に開いてもらう
-python3 - build/slop.png <<'PY'
+./build/slopray scenes/wa.slop build/wa.png -w 90 -h 60 -s 8 --smooth --spin 5
+./build/slopray --slop 7 > build/any.slop
+./build/slopray build/any.slop build/any.png -w 90 -h 60 -s 2
+python3 - build/slop.png 240 160 1 build/wa.png 90 60 5 build/any.png 90 60 1 <<'PY'
 import struct
 import sys
 import zlib
 
-data = open(sys.argv[1], "rb").read()
-assert data[:8] == b"\x89PNG\r\n\x1a\n"
-at, body = 8, b""
-while at < len(data):
-    size, = struct.unpack(">I", data[at:at + 4])
-    kind, chunk = data[at + 4:at + 8], data[at + 8:at + 8 + size]
-    assert struct.unpack(">I", data[at + 8 + size:at + 12 + size])[0] == zlib.crc32(kind + chunk)
-    if kind == b"IDAT":
-        body += chunk
-    at += 12 + size
-pixels = zlib.decompress(body)
-assert len(pixels) == 160 * (240 * 3 + 1)
-print(f"PNG は壊れていません（{len(pixels)} バイトが {len(body)} バイト）")
+for path, wide, high, count in zip(sys.argv[1::4], *(map(int, sys.argv[i::4]) for i in (2, 3, 4))):
+    data = open(path, "rb").read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    at, frames, order = 8, [], []
+    while at < len(data):
+        size, = struct.unpack(">I", data[at:at + 4])
+        kind, chunk = data[at + 4:at + 8], data[at + 8:at + 8 + size]
+        assert struct.unpack(">I", data[at + 8 + size:at + 12 + size])[0] == zlib.crc32(kind + chunk)
+        if kind in (b"fcTL", b"fdAT"):
+            order.append(struct.unpack(">I", chunk[:4])[0])
+        if kind == b"acTL":
+            assert struct.unpack(">II", chunk) == (count, 0)
+        if kind in (b"IDAT", b"fdAT"):
+            frames.append(zlib.decompress(chunk[4:] if kind == b"fdAT" else chunk))
+        at += 12 + size
+    assert len(frames) == count == len(set(frames)) and order == list(range(len(order)))
+    assert all(len(frame) == high * (wide * 3 + 1) for frame in frames)
+    print(f"{path} は壊れていません（{count} コマ）")
 PY
