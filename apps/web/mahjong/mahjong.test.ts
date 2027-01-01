@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { only, parse as readRecord, placeOf, summary } from './record.ts';
+import { only, parse as readRecord, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { slots } from './band.ts';
 import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
@@ -298,8 +298,9 @@ test('半荘戦は、南 4 局まで続いて、西場で必ず終わる', async
 });
 
 test('成績は、おかしなものを除いて、平均と順位を出す', () => {
-  assert.equal(placeOf([25000, 25000, 30000, 20000]), 2, '同じ点なら、席の順');
-  assert.equal(placeOf([10000, 20000, 30000, 40000]), 4);
+  const ranking = (scores: number[], spin = 0) => Object.assign(new Game([], undefined, undefined, 1, spin), { scores }).ranking();
+  assert.deepEqual(ranking([25000, 25000, 30000, 20000]), [2, 0, 1, 3], '同じ点なら、起家に近いほうが上');
+  assert.deepEqual(ranking([25000, 25000, 30000, 20000], 1), [2, 1, 0, 3]);
   assert.deepEqual(readRecord('[{"place":1,"score":40000,"winds":1},{"place":9,"score":1,"winds":1},null,"x"]'), [{ place: 1, score: 40000, winds: 1 }]);
   assert.deepEqual([readRecord('{'), readRecord(null), readRecord('{}')], [[], [], []]);
   assert.equal(summary([]), '');

@@ -6,18 +6,22 @@ import { Miai } from './miai/client.ts';
 import type { Bot } from './miai/engine.ts';
 import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
-import { forget, keep, load, only, placeOf, summary } from './record.ts';
+import { forget, keep, load, only, summary } from './record.ts';
 import { waits } from './shanten.ts';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { evaluate, finals, payments } from './score.ts';
 import { countKinds, doraOf, isRed, kindOf, lay, nameOf, tileName, WINDS, type Meld, type Seats } from './tiles.ts';
 import { sampleOf } from './yakuman.ts';
+import { nameFor, Room, type Item, type News } from './online/room.ts';
+import { anyWord, SHORTEST, tidy, whoami } from './online/secret.ts';
+import { Mirror } from './online/view.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-/** 席の呼び名。始めるときに、人数に合わせて決める */
-let NAMES: readonly string[] = ['あなた', '下家', '対面', '上家'];
+const PLACES = { 3: ['あなた', '下家', '上家'], 4: ['あなた', '下家', '対面', '上家'] } as const;
+/** 席の呼び名。始めるときに、人数に合わせて決める。遠隔対戦で人がいる席は、その人の名前になる */
+let NAMES: readonly string[] = PLACES[4];
 /** 何人で打つか */
 const seats = (): Seats => document.querySelector<HTMLInputElement>('input[name=seats]:checked')!.value === '3' ? 3 : 4;
 /** 3D が使えなければ、そう言って、始められないようにする */
@@ -30,13 +34,17 @@ if (!canDraw) {
 }
 const table = canDraw ? new Table($('table'), matchMedia('(prefers-reduced-motion: reduce)').matches) : null!;
 let game: Game | null = null;
+/** 遠隔対戦の部屋。1 人で打っているときは null */
+let room: Room | null = null;
+/** 遠くの卓から届いて、まだ見せていないものの数。たまったら、急いで追いつく */
+let behind = 0;
 let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean; /** 助言。まだ考えているあいだは null */ tip: Turn | null } | null = null;
 /** Miai が打つなら、その人。軽い AI なら null */
 let miai: Player | null = null;
 let engine: Miai | null = null;
 const brain = (): Brain => miai ?? robot;
 /** 席ごとの相手。Miai なら打ち方、軽い AI なら robot。自分の席の助言と全自動は、いつもバランス */
-const rivals = (): (Bot | 'robot')[] => ['B', ...(seats() === 3 ? [1, 3] : [1, 2, 3]).map((seat) => document.querySelector<HTMLInputElement>(`input[name=rival${seat}]:checked`)!.value as Bot | 'robot')];
+const rivals = (): (Bot | 'robot')[] => ['B', ...(seats() === 3 ? [1, 3] : [1, 2, 3]).map((side, i) => room?.names[i + 1] ? 'robot' : document.querySelector<HTMLInputElement>(`input[name=rival${side}]:checked`)!.value as Bot | 'robot')];
 
 const on = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 /** 助言。勧める牌を光らせて、切るほかにすることがあれば、そのボタンも光らせる。言葉は、読み上げのためだけに残す */
@@ -72,7 +80,7 @@ function tip() {
   if (mine.tip) { point(mine.tip); return; }
   void Promise.resolve(brain().turn(game, 0, mine.options)).then((want) => { if (turn !== mine || !on('advice')) return; mine.tip = want; point(want); });
 }
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') ? ms * 0.2 : ms));
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') || behind > 6 ? ms * 0.2 : ms));
 
 let speaker: Sound | null = null;
 const clack = (strength = 1) => { if (on('sound')) speaker?.clack(strength); };
@@ -143,7 +151,8 @@ if (canDraw) table.onMove = () => {
   }
   if (focus !== undefined) (host.children[Math.min(Number(focus), held.length - 1)] as HTMLElement | undefined)?.focus();
   $('actions').style.bottom = `${floor - low + 14}px`;
-  $('waits').style.bottom = `${floor - low + 14}px`;
+  $('waits').style.bottom = $('clock').style.bottom = `${floor - low + 14}px`;
+  placeTags();
 };
 function lift(tile: number) {
   if (table.lifted === tile || !game) return;
@@ -316,7 +325,7 @@ function showResult(game: Game, result: Result): Promise<void> {
 }
 /** 全員の点。局の終わりは卓と同じ席に置き、対局の終わりは順位の順に縦へ並べる */
 function rank(scores: number[], deltas: number[] | null, game: Game) {
-  const order = [...scores.keys()].sort((a, b) => deltas ? a - b : scores[b]! - scores[a]! || a - b);
+  const order = deltas ? [...scores.keys()] : game.ranking();
   const last = finals(scores);
   document.querySelector('.board')!.classList.toggle('seated', deltas !== null);
   $('points').className = deltas ? `seats${game.seats === 3 ? ' three' : ''}` : 'places';
@@ -347,6 +356,8 @@ function ask(label: string): Promise<void> {
       timer = window.setTimeout(() => { if (on('auto')) go(); else $('go').classList.remove('count'); }, ms);
     };
     if (on('auto')) skip();
+    // 遠隔対戦では、1 人が見ているあいだ、みんなを待たせない
+    else if (room) { $('go').style.setProperty('--time', '20000ms'); $('go').classList.add('count'); timer = window.setTimeout(go, 20_000); }
   });
 }
 
@@ -443,34 +454,45 @@ async function rehearse() {
   speaker?.song(null);
 }
 
+/** 1 回の対局。卓は、この画面が進める */
+async function match(random: () => number) {
+  if (!room) NAMES = PLACES[seats()];
+  const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
+  helped = on('auto');
+  const who = rivals();
+  if (engine) {
+    await engine.start(winds === 1, who.map((one) => one === 'robot' ? 'B' : one));
+    miai = new Player(engine.feed, (seat) => seat > 0 ? who[seat] !== 'robot' : on('auto') || on('advice'));
+  } else miai = null;
+  const others = who.slice(1).map((one) => one === 'robot' ? robot : brain());
+  const friends = room;
+  // 友だちと打つときは、起家を抽選する
+  game = new Game([friends ? patient : human, ...others.map((one) => friends ? friends.brain(one) : one)], (event) => { friends?.tell(game!, event); return tell(event); }, random, winds, friends ? Math.floor(random() * seats()) : 0);
+  party();
+  await game.play();
+  await finale(game, winds);
+}
+/** 終局 */
+async function finale(game: Game, winds: 1 | 2) {
+  const order = game.ranking();
+  if (fever.on) await fever.end(NAMES[order[0]!]!, game.scores[order[0]!]!);
+  const place = order.indexOf(0) + 1;
+  $('title').textContent = '終局';
+  const past = document.createElement('p');
+  past.className = 'rank';
+  // 成績に残すのは、自分 1 人で AI と打ったときだけ
+  past.textContent = helped || room ? '' : summary(only(keep({ place, score: game.scores[0]!, winds, ...(game.seats === 3 ? { seats: 3 } : {}) }), game.seats));
+  const hero = text('p', 'total', String(place));
+  hero.append(text('small', '', '位'));
+  $('detail').replaceChildren(hero, past);
+  rank(game.scores, null, game);
+  if (on('sound')) speaker?.song(6);
+  await ask(room ? '卓に戻る' : 'もう一度');
+}
 async function play() {
   const random = dice();
   await rehearse();
-  for (;;) {
-    NAMES = seats() === 3 ? ['あなた', '下家', '上家'] : ['あなた', '下家', '対面', '上家'];
-    const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
-    helped = on('auto');
-    const who = rivals();
-    if (engine) {
-      await engine.start(winds === 1, who.map((one) => one === 'robot' ? 'B' : one));
-      miai = new Player(engine.feed, (seat) => seat > 0 ? who[seat] !== 'robot' : on('auto') || on('advice'));
-    } else miai = null;
-    game = new Game([human, ...who.slice(1).map((one) => one === 'robot' ? robot : brain())], tell, random, winds);
-    party();
-    await game.play();
-    if (fever.on) await fever.end(NAMES[game.scores.indexOf(Math.max(...game.scores))]!, Math.max(...game.scores));
-    const place = placeOf(game.scores);
-    $('title').textContent = '終局';
-    const past = document.createElement('p');
-    past.className = 'rank';
-    past.textContent = helped ? '' : summary(only(keep({ place, score: game.scores[0]!, winds, ...(seats() === 3 ? { seats: 3 } : {}) }), seats()));
-    const hero = text('p', 'total', String(place));
-    hero.append(text('small', '', '位'));
-    $('detail').replaceChildren(hero, past);
-    rank(game.scores, null, game);
-    if (on('sound')) speaker?.song(6);
-    await ask('もう一度');
-  }
+  for (;;) await match(random);
 }
 /** 選んだ人数に、相手の段と成績を合わせる */
 function gather() {
@@ -492,7 +514,7 @@ async function invite() {
   if (engine || rivals().slice(1).every((one) => one === 'robot')) return;
   const bar = $<HTMLProgressElement>('loading');
   bar.hidden = false;
-  for (const id of ['begin', 'watch']) ($(id) as HTMLButtonElement).disabled = true;
+  for (const id of ['begin', 'watch', 'friends', 'open']) ($(id) as HTMLButtonElement).disabled = true;
   try { engine = await Miai.load(seats(), (part) => { bar.value = part * 0.95; }); } catch (error) {
     console.warn(error);
     $('trouble').hidden = false;
@@ -500,12 +522,180 @@ async function invite() {
     await new Promise((done) => setTimeout(done, 1800));
   }
   bar.hidden = true;
-  for (const id of ['begin', 'watch']) ($(id) as HTMLButtonElement).disabled = false;
+  for (const id of ['begin', 'watch', 'friends', 'open']) ($(id) as HTMLButtonElement).disabled = false;
 }
+/** 音は、押した瞬間でないと鳴らせるようにならない */
+const warm = () => { try { speaker ??= new Sound(new AudioContext()); } catch { /* 音が出せなくても遊べる */ } };
 if (canDraw) $('begin').onclick = async () => {
-  // 音は、押した瞬間でないと鳴らせるようにならない
-  try { speaker ??= new Sound(new AudioContext()); } catch { /* 音が出せなくても遊べる */ }
+  warm();
   await invite();
   $('start').hidden = true;
   void play();
 };
+
+// ---- 遠隔対戦 ----
+/** 1 人の人を待つのは、ここまで。過ぎたら、全自動に切り替わる。押せば、いつでも戻れる */
+const PATIENCE = 60_000;
+const HURRY = 15_000;
+async function limit<T>(work: T | Promise<T>): Promise<T> {
+  const clock = $('clock');
+  const timers = [
+    setTimeout(() => { clock.style.setProperty('--time', `${HURRY}ms`); clock.hidden = false; }, PATIENCE - HURRY),
+    setTimeout(() => { if (!on('auto')) $('auto').click(); }, PATIENCE),
+  ];
+  try { return await work; } finally { timers.forEach(clearTimeout); clock.hidden = true; }
+}
+const patient: Brain = { turn: (...all) => limit(human.turn(...all)), call: (...all) => limit(human.call(...all)) };
+
+/** 名札。人が座っている席にだけ出す。いなくなった人は、薄くなって、AI の印が付く */
+const ROBOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5 9h14v10H5zM2 12v4M22 12v4M9 13v2M15 13v2"/></svg>';
+const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.200-8 8-8s8 3 8 8"/></svg>'.replace('.200', '.2');
+const icon = (svg: string) => { const one = document.createElement('i'); one.innerHTML = svg; return one; };
+function seat(names: readonly (string | null)[], gone: readonly boolean[], you: number) {
+  const at = (i: number) => (i + you) % names.length;
+  const places = PLACES[names.length === 3 ? 3 : 4];
+  NAMES = names.map((_, i) => i ? names[at(i)] ?? places[i]! : places[0]);
+  $('tags').replaceChildren(...names.flatMap((_, i) => {
+    const name = names[at(i)];
+    if (!i || !name) return [];
+    const one = text('b', gone[at(i)] ? 'gone' : '', name);
+    one.dataset.seat = String(i);
+    if (gone[at(i)]) one.prepend(icon(ROBOT));
+    return [one];
+  }));
+  placeTags();
+  $('members').replaceChildren(...names.map((name, i) => {
+    const one = text('li', i === you ? 'me' : name ? '' : 'ai', '');
+    one.append(icon(name ? PERSON : ROBOT), text('span', '', name ?? 'AI'));
+    if (i === you) one.append(text('small', '', 'あなた'));
+    return one;
+  }));
+}
+function placeTags() {
+  const { clientWidth } = $('stage');
+  for (const one of $('tags').children as HTMLCollectionOf<HTMLElement>) {
+    const { x, y } = table.front(Number(one.dataset.seat), 12.6);
+    const half = one.offsetWidth / 2 + 6;
+    Object.assign(one.style, { left: `${Math.min(clientWidth - half, Math.max(half, x))}px`, top: `${Math.max(18, y)}px` });
+  }
+}
+
+const view = (name: 'solo' | 'door' | 'lobby') => { for (const one of ['solo', 'door', 'lobby']) $(one).hidden = one !== name; gather(); if (name !== 'solo') $('record').hidden = true; $('start').hidden = false; };
+const state = (text: string) => { $('state').textContent = text; };
+const field = (id: string) => $<HTMLInputElement>(id);
+/** 対局が始まったあとで部屋がなくなったら、はじめから */
+function over(why: string) {
+  room?.leave();
+  $('over').querySelector('h2')!.textContent = why;
+  $('over').hidden = false;
+  $('again').focus();
+}
+$('again').onclick = () => location.reload();
+
+/** 届いた順に、1 つずつ見せる */
+let shown: Promise<void> = Promise.resolve();
+let asking: Promise<void> | null = null;
+let far: Mirror | null = null;
+let you = 0;
+async function follow(item: Item) {
+  if (item.kind === 'members') {
+    you = item.you;
+    seat(item.names, item.gone, you);
+    if (item.playing) return;
+    // 切れているあいだに、対局が終わっていた
+    if (far) { if (asking) { skip(); await asking; asking = null; } far = null; lounge(); }
+    state('始まるのを、待っています');
+    return;
+  }
+  // 次のことが起きたなら、聞かれていたことは、もう終わっている
+  if (asking) { skip(); await asking; asking = null; }
+  // 終局をもう見た人には、2 度は見せない
+  if (item.kind === 'drop' || (!far && item.kind === 'event' && item.event.type === 'end')) return;
+  far ??= new Mirror(item.kind === 'ask' ? 4 : item.view.scores.length, (a, b) => table.swap(a, b));
+  game = far;
+  if (item.kind === 'ask') {
+    const ask = far.asked(item.ask);
+    const [mine, from] = [far, room!];
+    asking = Promise.resolve(ask.kind === 'turn' ? patient.turn(mine, 0, ask.options) : patient.call(mine, 0, ask.options)).then((answer) => from.reply(item.q, mine.reply(answer)));
+    return;
+  }
+  far.take(item.view, you);
+  if (!$('start').hidden) { $('start').hidden = true; party(); }
+  if (item.kind === 'sync') { table.show(far, null, true); doras(far); status(); return; }
+  await tell(far.hear(item.event));
+  if (item.event.type === 'end') { await finale(far, far.winds); far = null; lounge(); state('始まるのを、待っています'); }
+}
+/** 対局と対局のあいだの、待ち合わせ */
+function lounge() { speaker?.groove(0); speaker?.song(null); fever.on = false; view('lobby'); }
+
+function news(one: News) {
+  if (one.type === 'item') {
+    behind++;
+    shown = shown.then(() => follow(one.item)).catch((error: unknown) => { console.warn(error); over('卓を読めませんでした'); }).finally(() => { behind--; });
+  } else if (one.type === 'members') seat(one.names, one.gone, 0);
+  else if (one.type === 'host') { $('open').hidden = false; state(''); }
+  else if (one.type === 'guest') { $('open').hidden = true; miai = null; }
+  else if (one.type === 'lost') $('line').hidden = false;
+  else if (one.type === 'back') $('line').hidden = true;
+  else over(one.type === 'full' ? 'この卓は、もういっぱいです' : '部屋が閉じました');
+}
+
+/** 合言葉の入ったリンクで開いたら、入れてある */
+const invited = (() => { try { return decodeURIComponent(location.hash).match(/^#合言葉=(.+)/)?.[1] ?? ''; } catch { return ''; } })();
+const NAME = 'slop-mahjong-name';
+function knock(word = '') {
+  field('word').value = word;
+  try { field('name').value ||= localStorage.getItem(NAME) ?? ''; } catch { /* 覚えていなくても、困らない */ }
+  view('door');
+}
+async function enter() {
+  const word = field('word').value.trim();
+  field('word').setCustomValidity(tidy(word).length < SHORTEST ? `合言葉は、${SHORTEST} 文字から` : '');
+  if (!field('word').reportValidity()) return;
+  warm();
+  const name = nameFor(field('name').value);
+  try { localStorage.setItem(NAME, field('name').value); } catch { /* 覚えられなくても、遊べる */ }
+  history.replaceState(null, '', `#合言葉=${encodeURIComponent(word)}`);
+  $('pass').textContent = word;
+  $('members').replaceChildren();
+  $('open').hidden = true;
+  view('lobby');
+  state('部屋をさがしています');
+  const shelf = (() => { try { return sessionStorage; } catch { return null; } })();
+  room = await Room.enter(word, name, await whoami(shelf), seats(), news);
+  const mine = room;
+  setTimeout(() => { if (room === mine && !mine.up) state('中継につながりません。しばらく待つか、時間をおいて試してください'); }, 15_000);
+  // 画面が消えると、卓も止まってしまう
+  const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
+  awake();
+  document.addEventListener('visibilitychange', awake);
+}
+if (canDraw) {
+  $('friends').onclick = () => knock();
+  $('back').onclick = () => view('solo');
+  $('any').onclick = () => { field('word').value = anyWord(); field('word').setCustomValidity(''); };
+  field('word').oninput = () => field('word').setCustomValidity('');
+  $<HTMLFormElement>('door').onsubmit = (event) => { event.preventDefault(); void enter(); };
+  $('leave').onclick = () => { room?.leave(); location.reload(); };
+  $('share').onclick = async () => {
+    const label = $('share').querySelector('span')!;
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: '3D麻雀', text: `合言葉は「${$('pass').textContent}」`, url: location.href }); return; }
+      await navigator.clipboard.writeText(location.href);
+      label.textContent = 'リンクをコピーしました';
+    } catch (error) { if ((error as Error).name !== 'AbortError') label.textContent = 'コピーできませんでした。合言葉を伝えてください'; }
+    setTimeout(() => { label.textContent = '友だちに送る'; }, 2500);
+  };
+  $('open').onclick = async () => {
+    warm();
+    await invite();
+    $('start').hidden = true;
+    room!.start();
+    await match(dice());
+    room!.finish();
+    lounge();
+  };
+  window.addEventListener('pagehide', () => room?.leave());
+  window.addEventListener('pageshow', ({ persisted }) => { if (persisted && room) location.reload(); });
+  if (invited) knock(invited.slice(0, 30));
+}

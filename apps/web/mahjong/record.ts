@@ -16,8 +16,6 @@ export function parse(text: string | null): Game[] {
     return 手.filter((one: any) => [1, 2, 3, 4].includes(one?.place) && Number.isInteger(one.score) && [1, 2].includes(one.winds) && [undefined, 3].includes(one.seats)).slice(-MOST);
   }
 }
-/** 同じ点なら、席の順で上 */
-export function placeOf(scores: readonly number[], seat = 0, i = scores.length): number { return i-- ? Number(scores[i]! > scores[seat]! || (scores[i] === scores[seat] && i < seat)) + placeOf(scores, seat, i) : 1; }
 
 export function summary(games: readonly Game[]): string {
   // 0 番は順位の合計、1 から 4 番はその順位の数、5 番はいちばん多い点
