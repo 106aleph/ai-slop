@@ -39,6 +39,27 @@ test('見本が動く', async () => {
   assert.deepEqual(lines, lines.toReversed(), '上下が同じ形');
 });
 
+test('ライフゲームの見本が、ふつうに書いた JavaScript と同じになる', async () => {
+  const life = await exportsOf(readFileSync('examples/life.slop', 'utf8'));
+  let seed = 2687;
+  let board = Array.from({ length: 64 * 32 }, () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) % 3 === 0 ? 1 : 0);
+  board.forEach((alive, i) => life.置く(BigInt(i % 64), BigInt(Math.floor(i / 64)), BigInt(alive)));
+  for (let age = 1; age <= 60; age++) {
+    board = board.map((alive, i) => {
+      let near = -alive;
+      for (const y of [31, 0, 1]) for (const x of [63, 0, 1]) near += board[((Math.floor(i / 64) + y) % 32) * 64 + ((i % 64) + x) % 64];
+      return near === 3 || (near === 2 && alive) ? 1 : 0;
+    });
+    assert.equal(life.進める(), BigInt(board.filter(Boolean).length), `${age} 世代目`);
+  }
+  assert.ok(board.every((alive, i) => life.見る(BigInt(i % 64), BigInt(Math.floor(i / 64))) === BigInt(alive)));
+  const glider = await exportsOf(readFileSync('examples/life.slop', 'utf8'));
+  glider.はじめ();
+  // グライダーは 4 世代で、ななめに 1 つ進む。100 世代で 25 マス
+  const found = glider.printed().split('\n').flatMap((line, y) => [...line].flatMap((mark, x) => mark === '#' ? [`${x},${y}`] : []));
+  assert.deepEqual(found, ['26,25', '27,26', '25,27', '26,27', '27,27']);
+});
+
 test('計算の順番と、64 ビットの数', async () => {
   assert.equal(await answer('返す 1 + 2 * 3 - 4 / 2;'), 5n);
   assert.equal(await answer('返す 10 - 3 - 2;'), 5n);
