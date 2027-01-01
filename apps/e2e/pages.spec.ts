@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -171,6 +171,30 @@ test('スタンプラリー: 触った階にだけ、印が押される', async 
   await page.getByRole('button', { name: '新しい台紙にする' }).click();
   await page.getByRole('button', { name: '消す', exact: true }).click();
   await expect(page.getByText('まだ 1 つも押していません')).toBeVisible();
+});
+
+test('スロップ語: 書いて、動かして、間違いを教わって、リンクで渡せる', async ({ page }) => {
+  await page.goto('language.html');
+  const code = page.getByLabel('スロップ語のプログラム');
+  const said = page.locator('#said li');
+  const run = page.getByRole('button', { name: '動かす' });
+  await page.getByRole('button', { name: 'FizzBuzz' }).click();
+  await expect(page.locator('#status')).toContainText('手で終わりました');
+  await expect(said.nth(14)).toHaveText('FizzBuzz');
+  await code.fill('卵は3\n卵と言う。');
+  await run.click();
+  await expect(said).toHaveText(['1 行目: 文の終わりの「。」を忘れています']);
+  await code.fill('ずっと { 「あ」と言う。 }');
+  await run.click();
+  await expect(said.nth(3)).toBeVisible();
+  await page.getByRole('button', { name: '止める' }).click();
+  await expect(page.locator('#status')).toHaveText('止めました。');
+  await code.fill('「渡した」と言う。');
+  await page.getByRole('button', { name: 'リンクをコピー' }).click();
+  await expect(page).toHaveURL(/#.+/);
+  await page.reload();
+  await run.click();
+  await expect(said).toHaveText(['渡した']);
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
