@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createActor, SimulatedClock } from 'xstate';
-import { createVending, FIRST_STOCK, ITEMS, labelFrom, MAX_IN } from './machine.ts';
+import { createVending, FIRST_STOCK, ITEMS, labelFrom, MAX_IN, receipt } from './machine.ts';
 
 const begin = (options = {}) => { const clock = new SimulatedClock(); const actor = createActor(createVending({ lucky: () => false, ...options }), { clock }); actor.start(); return { actor, clock, now: () => actor.getSnapshot() }; };
 type Machine = ReturnType<typeof begin>;
@@ -61,6 +61,23 @@ test('当たると、お金を入れなくても 1 本だけ出る', () => {
   assert.equal(now().context.free, true);
   actor.send({ type: 'PRESS', item: 5 });
   assert.deepEqual([now().value, now().context.inside, now().context.free], ['落ちてくる', 0, false]);
+});
+
+test('レシートは、払った額だけを足して、右がそろう', () => {
+  const machine = begin({ lucky: () => true });
+  machine.actor.send({ type: 'INSERT', money: 500 });
+  machine.actor.send({ type: 'PRESS', item: 0 });
+  finish(machine);
+  machine.actor.send({ type: 'PRESS', item: 1 });
+  const { log } = machine.now().context;
+  assert.deepEqual(log, [{ item: 0, paid: 130 }, { item: 1, paid: 0 }]);
+  const sheet = receipt(log, new Date('2026-12-31T16:05:00Z'));
+  assert.match(sheet, /皇紀 2687 年 1 月 1 日 1:05/);
+  assert.match(sheet, /^慎重な緑茶 +130円$/m);
+  assert.match(sheet, /^Tab 炭酸 +当たり$/m);
+  assert.match(sheet, /^合計 2 本 +130円$/m);
+  const wide = (line: string) => [...line].reduce((sum, letter) => sum + (letter.charCodeAt(0) > 255 ? 2 : 1), 0);
+  for (const line of sheet.split('\n').filter((one) => /円$|当たり$/.test(one))) assert.equal(wide(line), 32, line);
 });
 
 test('おかしなお金と、入れすぎは断る', () => {

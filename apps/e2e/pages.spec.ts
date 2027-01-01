@@ -177,6 +177,8 @@ test('自販機: 買うと缶が出て、スロップが読めて、お釣りが
   await expect(page.getByRole('heading', { name: '飲み終わった缶の棚 1 / 8 種類' })).toBeVisible();
   await page.getByRole('button', { name: 'お金を返す' }).click();
   await expect(page.getByRole('heading', { name: /お財布/ })).toContainText('1,370 円');
+  await page.getByRole('button', { name: 'レシートを出す' }).click();
+  await expect(page.getByRole('region', { name: 'レシート' })).toContainText(/合計 1 本 +130円/);
   await page.reload();
   await expect(page.getByText('慎重な緑茶 1 本')).toBeVisible();
 });
