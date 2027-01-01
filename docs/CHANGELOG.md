@@ -26,6 +26,12 @@
 - 皿をなぞると模様が育つスロップ培養 <https://106aleph.github.io/ai-slop/culture.html>（#380）。WebGPU で 26 万マスを育てます
 - 各階を回ると印がたまるスタンプラリー <https://106aleph.github.io/ai-slop/stamps.html>（#382）。全部の階で何か触ると、賞状が出ます
 - 端末の中でスロップを選んで読める端末版（#384）。`node apps/terminal/main.ts` で動きます
+- 日本語で書けるプログラミング言語 <https://106aleph.github.io/ai-slop/language.html>（#386）。「たぶん」は半分の確率でやり、「そのうち」はやりません
+- 同じ Wi-Fi にいる 2 台をじかにつなぐ糸電話 <https://106aleph.github.io/ai-slop/phone.html>（#388）。文字と声で話せます。あいだにサーバーはありません
+- コミット 1 つが魚 1 匹になって泳ぐ水族館 <https://106aleph.github.io/ai-slop/aquarium.html>（#390）。「機能」は金魚、「修正」はフグ、「文書」はイワシです
+- どのページでもスロップに線を引ける、ブラウザーの拡張機能 <https://106aleph.github.io/ai-slop/marker.html>（#392）。押したときだけ、そのページだけを読みます。中身はどこにも送りません
+- 3D の卓で AI 3 人と東風戦を打てる麻雀 <https://106aleph.github.io/ai-slop/mahjong.html>（#416）。役も符もフリテンも、本物のルールです
+- それだけで 1 つのリポジトリになる大きさのものを 20 個（#398 から #440）。Git、データベース、コンパイラ、エディターなどを、15 の言語で作りました。一覧は [projects/](../projects/README.md) にあります
 
 ### Changed
 
@@ -35,11 +41,6 @@
 
 - 階が増えるたびに、README の看板の字が小さくなる問題（#396、#410）。全部の階を、決まった大きさの字で並べます。階が増えたら、看板のほうが伸びます
 - README の看板を撮り直しても、古い看板が見え続ける問題（#376）。絵が変わると、ファイル名も変わるようにしました
-- 日本語で書けるプログラミング言語 <https://106aleph.github.io/ai-slop/language.html>（#386）。「たぶん」は半分の確率でやり、「そのうち」はやりません
-- 同じ Wi-Fi にいる 2 台をじかにつなぐ糸電話 <https://106aleph.github.io/ai-slop/phone.html>（#388）。文字と声で話せます。あいだにサーバーはありません
-- コミット 1 つが魚 1 匹になって泳ぐ水族館 <https://106aleph.github.io/ai-slop/aquarium.html>（#390）。「機能」は金魚、「修正」はフグ、「文書」はイワシです
-- どのページでもスロップに線を引ける、ブラウザーの拡張機能 <https://106aleph.github.io/ai-slop/marker.html>（#392）。押したときだけ、そのページだけを読みます。中身はどこにも送りません
-- 3D の卓で AI 3 人と東風戦を打てる麻雀 <https://106aleph.github.io/ai-slop/mahjong.html>（#416）。役も符もフリテンも、本物のルールです
 
 ## [2.6.87] - 2687-01-01
 
