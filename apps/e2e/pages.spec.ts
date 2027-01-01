@@ -507,7 +507,15 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
 });
 
 test('麻雀: 役満の名前を付けて開くと、その演出が見られて、飛ばせば打てる', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
+  // 画面に書いた字を、全部とっておく
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    const write = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...rest) { if (!said.includes(rest[0])) said.push(rest[0]); write.apply(this, rest); };
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
   await page.goto(`mahjong.html#${encodeURIComponent('国士無双')}`);
   if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
   await page.getByRole('button', { name: '速く' }).click();
@@ -516,6 +524,10 @@ test('麻雀: 役満の名前を付けて開くと、その演出が見られて
   // 演出のあいだだけ、押すと飛ばせる
   await expect(page.locator('#fever')).toHaveCSS('cursor', 'pointer');
   await expect(page.locator('#hand button')).toHaveCount(0);
+  // 点数を出す前は、光と音だけ。手の高さも、役の名前も書かない。役を出すところで、初めて書く
+  await expect.poll(said, { timeout: 30_000 }).toContain('ロ');
+  expect((await said()).filter((text) => /確定|満|士/.test(text))).toEqual([]);
+  await expect.poll(said, { timeout: 60_000 }).toContain('士');
   await page.locator('#fever').click();
   await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
 });

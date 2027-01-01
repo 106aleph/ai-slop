@@ -264,7 +264,7 @@ test('役満には、全部、その役だけの演出がある', () => {
   assert.equal(sampleOf('constructor'), null);
 });
 
-test('満貫からは、あがった瞬間に確定が出て、高いほど長い', () => {
+test('満貫からは、あがった瞬間に光と音が出て、高いほど長い', () => {
   const long = [0, 1, 2, 3, 4, 5, 6].map((tier) => { const { freeze, shout } = jackpotOf(tier); return freeze + shout; });
   assert.deepEqual(long.slice(0, 2), [0, 0]);
   for (let i = 2; i < long.length; i++) assert.ok(long[i]! > long[i - 1]! + 500, String(long));

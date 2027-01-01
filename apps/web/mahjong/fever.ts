@@ -52,7 +52,7 @@ export const stepOf = (title: string) => ({ '': 0, 満貫: 2, 跳満: 3, 倍満:
 
 /** 点の高さ。0 が安い手で、2 が満貫、6 が役満 */
 export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => yakuman || basic >= 8000 ? 6 : basic >= 6000 ? 5 : basic >= 4000 ? 4 : basic >= 3000 ? 3 : basic >= 2000 ? 2 : basic >= 960 ? 1 : 0;
-/** 満貫からは、あがった瞬間に「確定」を出す。点が高いほど、長くて、何度も叩きつける。三倍満からは、先に画面が落ちる。時間はミリ秒 */
+/** 満貫からは、あがった瞬間に、光と音だけで知らせる。手の高さを先に言わないように、字は出さない。点が高いほど、長くて、何度も叩きつける。三倍満からは、先に画面が落ちる。時間はミリ秒 */
 export const jackpotOf = (tier: number) => ({
   freeze: [0, 0, 0, 0, 0, 1300, 2000][tier]!,
   shout: [0, 0, 1500, 2200, 3200, 4100, 5200][tier]!,
@@ -239,7 +239,7 @@ export class Fever {
       const tier = tierOf(score);
       const legends = legendsOf(score);
       const counted = score.title === '数え役満';
-      // 本物の役満は、専用の演出でもう盛り上がっているので、ためるところと、共通の出し物は省く
+      // 本物の役満は、役を出すところの専用の演出で盛り上げるので、ためるところと、共通の出し物は省く
       const plan = legends.length ? { ...planOf(tier), hearts: 0, charge: 0, yaku: 0, acts: [] } : counted ? { ...planOf(tier), acts: [] } : planOf(tier);
       const { power } = plan;
       const kinds = [...hand, ...melds.flatMap((meld) => meld.tiles), tile].map(kindOf).sort((a, b) => a - b);
@@ -248,9 +248,8 @@ export class Fever {
       const { x, y } = front(player);
       const center = [this.#w / 2, this.#h * 0.44] as const;
 
-      // 0. 満貫からは、あがった瞬間に確定。そのあと、音も動きも止める。次を大きく見せるため
-      // 役満なら、画面が落ちて、そのまま役ごとの演出に入る
-      if (legends.length) { await this.#blackout(jackpotOf(tier).freeze, gone); for (const name of legends) if (!gone()) await legend(name); } else if (tier > 1) await this.#jackpot(tier, gone);
+      // 0. 満貫からは、あがった瞬間に、光と音。そのあと、音も動きも止める。次を大きく見せるため
+      if (tier > 1) await this.#jackpot(tier, gone);
       if (gone()) break;
       if (tier) await wait(260 + tier * 70);
       if (gone()) break;
@@ -325,6 +324,8 @@ export class Fever {
         if (gone()) break;
         const heavy = score.yakuman > 0 || one.han > 1;
         const up = LADDER[Math.min(LADDER.length - 1, step)]!;
+        // 役満は、役の名前を出す代わりに、役ごとの演出を見せる
+        if (legends.includes(one.name)) { await legend(one.name); if (gone()) break; }
         if (plan.yaku) {
           const time = plan.yaku * (heavy ? 1.3 : 1);
           this.#cutin(one.name.replace(' ', ''), heavy && tier > 1 ? 'rainbow' : step % 2 ? 'ice' : 'fire', { sub: score.yakuman ? '役満' : `${one.han} 翻`, life: time + 80, size: 1.1 + tier * 0.1, tilt: step % 2 ? 0.05 : -0.05 });
@@ -444,6 +445,8 @@ export class Fever {
     // 「速く」を途中で押しても、絵と音がずれないように、1 つの時計で進める
     let [t, last] = [0, performance.now()];
     const clock = () => { const now = performance.now(); t += ((now - last) / 1000) * speed(); last = now; return t; };
+    // 後ろの板や光は、よけておいて、終わったら戻す
+    const under = this.#effects;
     this.#clear();
     this.#bits = [];
     const scene: Effect = { born: last, life: 600_000, draw: () => {
@@ -472,11 +475,11 @@ export class Fever {
       // 「速く」では、待つ時間も縮む
       await wait(30);
     }
-    this.#effects = this.#effects.filter((one) => one !== scene);
+    if (!gone()) this.#effects = under;
     this.#bits = [];
   }
 
-  /** 確定。ふちの電球がつき、玉がこぼれる */
+  /** あがった瞬間。ふちの電球がつき、玉がこぼれる。点数を出す前なので、字は 1 つも出さない */
   async #jackpot(tier: number, gone: () => boolean) {
     const { wait, still } = this.#ground;
     const plan = jackpotOf(tier);
@@ -487,10 +490,10 @@ export class Fever {
     this.#light(tier);
     this.#dark(long + 200);
     this.#flash();
-    // 虹は、確定したときだけの色。点が高いほど、明るくて、数が多い
+    // 虹は、満貫からの色。点が高いほど、明るくて、数が多い
     this.#aurora(long + 250, 0.4 + (tier - 2) * 0.15);
     if (plan.beacon) this.#add(long, (age, part) => this.#beacons(age, part));
-    this.#cutin('確定', 'rainbow', { sub: '満貫以上', life: plan.shout, size: 1.35 + tier * 0.09, tilt: 0 });
+    this.#beams(long, PAINTS.rainbow);
     this.#jolt(30 + tier * 9);
     this.#burst(this.#w / 2, this.#h * 0.44, 90 + tier * 36, PAINTS.rainbow, 760 + tier * 80);
     this.#play((sound) => sound.jackpot(tier - 2, long / 1000));
@@ -498,7 +501,6 @@ export class Fever {
     // 高い手では、止まらずに、何度も叩きつける
     for (let n = 0; n < plan.slams && !gone(); n++) {
       if (n) {
-        this.#cutin('確定', 'rainbow', { life: plan.shout - n * 900, size: 1.35 + tier * 0.09 + n * 0.06, tilt: n % 2 ? 0.05 : -0.05 });
         this.#flash();
         this.#jolt(34 + n * 10);
         this.#burst(this.#w / 2, this.#h * 0.44, 90 + n * 40, PAINTS.rainbow, 900);
