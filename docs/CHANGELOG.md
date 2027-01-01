@@ -67,6 +67,7 @@
   - 作るもの: slopssg のとなりの記事、slopsynth の MIDI、slopray の端末への描画（`--show`）、slopwasm のライフゲーム、slopgpt のスロップ嗅ぎ（`smell`）
   - そのほか: slop8 の壁打ち、slopreversi の助言と 1 手戻し、slopsheet の小さなグラフ、slop-action の禁止の言葉（`fail-on`）、slop-vscode の見のがす印（`slop-ok`）
 - コードの依存関係の図 <https://106aleph.github.io/ai-slop/ci.html#deps>（#509）。ソースから自動で作るので、古くなるとテストが落ちます。箱を押すと、つながりだけが光ります
+- GitHub の wiki（#585）。館内の歩き方、別館、麻雀、手元での動かし方、参加のしかたをまとめました。元は `wiki/` にあって、`main` に入ると自動で写ります
 
 ### Changed
 
