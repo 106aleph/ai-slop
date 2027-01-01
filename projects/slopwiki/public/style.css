@@ -1,0 +1,33 @@
+:root { color-scheme: light dark; --ink: light-dark(#1d2b24, #e3ebe5); --paper: light-dark(#fbfcf8, #141a17); --line: light-dark(#b9c6bc, #3c4a42); --link: light-dark(#0b5c8a, #7cc4ee); --missing: light-dark(#b3261e, #ff9d94); }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.8 "Hiragino Sans", "Noto Sans JP", sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; padding: .7rem 1.2rem; border-bottom: 4px double var(--line); }
+header nav, .tabs { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; }
+.name { font-weight: 700; font-size: 1.3rem; text-decoration: none; }
+header form { display: flex; gap: .4rem; }
+main { max-width: 46rem; margin: auto; padding: 1rem 1.2rem 4rem; overflow-wrap: anywhere; }
+a { color: var(--link); }
+a.missing { color: var(--missing); text-decoration-style: dashed; }
+a.out::after { content: "↗"; }
+h1 { font-size: 1.9rem; line-height: 1.35; margin: .6rem 0 1rem; }
+h2 { border-bottom: 1px solid var(--line); margin-top: 2.2rem; }
+input, textarea, button { font: inherit; color: inherit; background: light-dark(#fff, #1e2722); border: 1px solid var(--line); padding: .3rem .6rem; max-width: 100%; }
+button, .button { background: var(--link); color: var(--paper); border: 0; cursor: pointer; padding: .4rem 1.2rem; display: inline-block; text-decoration: none; }
+main label { display: block; margin-top: .8rem; }
+main textarea { width: 100%; font-family: monospace; line-height: 1.6; }
+main form button { margin-top: 1rem; }
+pre { overflow-x: auto; padding: .8rem; border: 1px solid var(--line); line-height: 1.5; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--line); padding: .2rem .7rem; }
+.contents { border: 1px solid var(--line); display: inline-block; padding: .6rem 1.2rem; }
+.contents ol { margin: 0; padding: 0; list-style: none; }
+.contents .l3 { padding-left: 1.2rem; }
+.contents .l4 { padding-left: 2.4rem; }
+.diff > * { display: block; text-decoration: none; white-space: pre-wrap; }
+.diff ins { background: light-dark(#d3f0d8, #1b4427); }
+.diff del { background: light-dark(#fbdcd8, #56221d); }
+.skip { opacity: .75; }
+.notice { border-left: 6px solid var(--missing); padding-left: .8rem; }
+aside { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
