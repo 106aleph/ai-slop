@@ -2,13 +2,21 @@ package slopirc
 
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Properties
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import javax.net.ServerSocketFactory
+import javax.net.ssl.SSLContext
 
 /** 全員の状態は、この 1 つの鍵で守る。送るのは列に入れるだけなので、鍵を持ったまま待つことはない */
-class Server(private val name: String, port: Int, address: String, private val password: String? = null, private val patience: Long = 120) {
-    private val socket = ServerSocket(port, 50, InetAddress.getByName(address))
+class Server(private val name: String, port: Int, address: String, private val password: String? = null, private val patience: Long = 120, private val file: Path? = null, tls: SSLContext? = null) {
+    private val socket: ServerSocket = (tls?.serverSocketFactory ?: ServerSocketFactory.getDefault()).createServerSocket(port, 50, InetAddress.getByName(address))
     val port: Int get() = socket.localPort
     private val started = Instant.now()
     private val clients = linkedSetOf<Client>()
@@ -18,6 +26,48 @@ class Server(private val name: String, port: Int, address: String, private val p
     private val clock = Executors.newSingleThreadScheduledExecutor { Thread(it, "時計").apply { isDaemon = true } }
     private val sloppy = setOf("スロップ", "たぶん", "念のため", "基本的に", "おそらく")
     private val slopCounts = mutableMapOf<String, Int>()
+    private val supported = setOf("server-time", "echo-message", "away-notify")
+    /** いなくなった人。新しい順に 100 人 */
+    private val gone = ArrayDeque<List<String>>()
+    /** 名前ごとの、預かった伝言 */
+    private val letters = mutableMapOf<String, MutableList<String>>()
+    private val reminders = mutableMapOf<String, Int>()
+    private val topics = linkedMapOf<String, List<String>>()
+    private var changed = false
+
+    init {
+        // 前に止めたときの、話題、伝言、スロップの数
+        if (file != null && Files.exists(file)) Files.newBufferedReader(file).use { Properties().apply { load(it) } }.forEach { (key, value) ->
+            val (kind, who) = key.toString().split(' ', limit = 2)
+            val lines = value.toString().split('\n')
+            when (kind) {
+                "話題" -> topics[who] = lines
+                "伝言" -> letters[who] = lines.toMutableList()
+                "数" -> slopCounts[who] = lines[0].toIntOrNull() ?: 0
+            }
+        }
+    }
+
+    /** 書き終わってから、名前を入れかえる。途中で止まっても、前のものが残る */
+    private fun save() {
+        if (file == null) return
+        val all = synchronized(this) {
+            if (!changed) return
+            changed = false
+            Properties().apply {
+                topics.forEach { (room, lines) -> setProperty("話題 $room", lines.joinToString("\n")) }
+                letters.forEach { (who, lines) -> setProperty("伝言 $who", lines.joinToString("\n")) }
+                slopCounts.forEach { (who, count) -> setProperty("数 $who", "$count") }
+            }
+        }
+        try {
+            val fresh = file.resolveSibling("${file.fileName}.new")
+            Files.newBufferedWriter(fresh).use { all.store(it, null) }
+            Files.move(fresh, file, ATOMIC_MOVE)
+        } catch (e: java.io.IOException) {
+            System.err.println("覚えておけません: $e")
+        }
+    }
 
     fun run() {
         clock.scheduleAtFixedRate({ sweep() }, 1, 1, TimeUnit.SECONDS)
@@ -38,10 +88,12 @@ class Server(private val name: String, port: Int, address: String, private val p
         socket.close()
         clock.shutdownNow()
         synchronized(this) { clients.toList() }.forEach { it.drop("サーバーを止めます") }
+        save()
     }
 
     /** 黙っている人には声をかけ、それでも黙っていたら切る */
     private fun sweep() {
+        save()
         val now = System.nanoTime()
         for (client in synchronized(this) { clients.toList() }) {
             val quiet = (now - client.lastHeard) / 1_000_000_000
@@ -54,6 +106,7 @@ class Server(private val name: String, port: Int, address: String, private val p
         if (!clients.remove(client)) return@synchronized
         passed -= client
         client.nick?.let { if (nicks[fold(it)] === client) nicks -= fold(it) }
+        if (client.registered) { gone.addFirst(listOf(client.nick!!, client.user!!, client.host, "*", client.realName)); if (gone.size > 100) gone.removeLast() }
         if (client.registered) neighbors(client).forEach { it.send(Message("QUIT", listOf(why), client.mask)) }
         for (channel in client.channels) remove(client, channel)
         client.channels.clear()
@@ -68,7 +121,7 @@ class Server(private val name: String, port: Int, address: String, private val p
 
     private fun Client.reply(code: Int, vararg args: String) = send(Message("%03d".format(code), listOf(nick ?: "*") + args, name))
 
-    private val needs = mapOf("JOIN" to 1, "PART" to 1, "PRIVMSG" to 0, "NOTICE" to 0, "TOPIC" to 1, "KICK" to 2, "INVITE" to 2, "MODE" to 1, "WHOIS" to 1, "WHO" to 0, "USER" to 4, "PASS" to 1, "CAP" to 1, "USERHOST" to 1, "ISON" to 1)
+    private val needs = mapOf("JOIN" to 1, "PART" to 1, "PRIVMSG" to 0, "NOTICE" to 0, "TOPIC" to 1, "KICK" to 2, "INVITE" to 2, "MODE" to 1, "WHOIS" to 1, "WHOWAS" to 1, "WHO" to 0, "USER" to 4, "PASS" to 1, "CAP" to 1, "USERHOST" to 1, "ISON" to 1)
 
     private fun handle(client: Client, message: Message) {
         val (command, args) = message
@@ -104,22 +157,40 @@ class Server(private val name: String, port: Int, address: String, private val p
             "MODE" -> if (args[0].startsWith("#")) channelMode(client, args) else userMode(client, args)
             "WHO" -> who(client, args.firstOrNull() ?: "*")
             "WHOIS" -> whois(client, args.last())
-            "AWAY" -> { client.away = args.firstOrNull()?.ifEmpty { null }; if (client.away == null) client.reply(305, "おかえりなさい") else client.reply(306, "席を外しました") }
+            "WHOWAS" -> {
+                val found = gone.filter { fold(it[0]) == fold(args[0]) }
+                if (found.isEmpty()) client.reply(406, args[0], "その人は、いたことがありません")
+                found.forEach { client.reply(314, *it.toTypedArray()) }
+                client.reply(369, args[0], "終わり")
+            }
+            "AWAY" -> { client.away = args.firstOrNull()?.ifEmpty { null }; if (client.away == null) client.reply(305, "おかえりなさい") else client.reply(306, "席を外しました"); neighbors(client).forEach { tellAway(it, client) } }
             "USERHOST" -> client.reply(302, args.take(5).mapNotNull { nicks[fold(it)] }.joinToString(" ") { "${it.nick}=${if (it.away == null) "+" else "-"}${it.user}@${it.host}" })
             "ISON" -> client.reply(303, args.flatMap { it.split(' ') }.mapNotNull { nicks[fold(it)]?.nick }.joinToString(" "))
             "MOTD" -> motd(client)
-            "VERSION" -> client.reply(351, "slopirc-1.0", name, "たぶん動きます")
+            "VERSION" -> client.reply(351, "slopirc-1.1", name, "たぶん動きます")
             "TIME" -> client.reply(391, name, Instant.now().toString())
             else -> client.reply(421, command, "知らない命令です")
         }
     }
 
     private fun cap(client: Client, args: List<String>) {
-        when (args[0].uppercase()) {
-            "LS", "LIST" -> { client.negotiating = !client.registered; client.send(Message("CAP", listOf(client.nick ?: "*", args[0].uppercase(), ""), name)) }
-            "REQ" -> { client.negotiating = !client.registered; client.send(Message("CAP", listOf(client.nick ?: "*", "NAK", args.getOrElse(1) { "" }), name)) }
+        val answer = { word: String, list: String -> client.send(Message("CAP", listOf(client.nick ?: "*", word, list), name)) }
+        when (val word = args[0].uppercase()) {
+            "LS", "LIST" -> { client.negotiating = !client.registered; answer(word, (if (word == "LS") supported else client.extras).joinToString(" ")) }
+            "REQ" -> {
+                client.negotiating = !client.registered
+                val wanted = args.getOrElse(1) { "" }.split(' ').filter { it.isNotEmpty() }
+                // 1 つでもわからなければ、全部断る決まり
+                val good = wanted.all { it.removePrefix("-") in supported }
+                answer(if (good) "ACK" else "NAK", wanted.joinToString(" "))
+                if (good) client.extras = client.extras + wanted.filter { !it.startsWith("-") } - wanted.filter { it.startsWith("-") }.map { it.drop(1) }.toSet()
+            }
             "END" -> { client.negotiating = false; register(client) }
         }
+    }
+
+    private fun tellAway(to: Client, client: Client) {
+        if ("away-notify" in to.extras) to.send(Message("AWAY", listOfNotNull(client.away), client.mask))
     }
 
     private fun nick(client: Client, wanted: String) {
@@ -132,6 +203,7 @@ class Server(private val name: String, port: Int, address: String, private val p
         client.nick = wanted
         if (!client.registered) return register(client)
         (neighbors(client) + client).forEach { it.send(Message("NICK", listOf(wanted), before)) }
+        deliver(client)
     }
 
     private fun register(client: Client) {
@@ -141,15 +213,16 @@ class Server(private val name: String, port: Int, address: String, private val p
         client.reply(1, "ようこそ、${client.mask}")
         client.reply(2, "ここは $name です")
         client.reply(3, "$started から動いています")
-        client.reply(4, name, "slopirc-1.0", "i", "biklmnostv")
+        client.reply(4, name, "slopirc-1.1", "i", "biklmnostv")
         client.reply(5, "CHANTYPES=#", "PREFIX=(ov)@+", "CHANMODES=b,k,l,imnst", "CASEMAPPING=rfc1459", "NICKLEN=30", "CHANNELLEN=50", "TOPICLEN=300", "NETWORK=slop", "使えるもの")
         client.reply(251, "${clients.count { it.registered }} 人、部屋は ${channels.size} つ")
         motd(client)
+        deliver(client)
     }
 
     private fun motd(client: Client) {
         client.reply(375, "- $name からのお知らせ")
-        listOf("スロップを話す場所です。", "#slop で「!slop」と言うと、誰がいちばんスロップか教えます。", "あとから来た人は「!さっき」と言うと、その前の話が読めます。").forEach { client.reply(372, "- $it") }
+        listOf("スロップを話す場所です。", "#slop で「!slop」と言うと、誰がいちばんスロップか教えます。", "あとから来た人は「!さっき」と言うと、その前の話が読めます。", "ほかにできることは「!使い方」で。").forEach { client.reply(372, "- $it") }
         client.reply(376, "おわり")
     }
 
@@ -183,6 +256,9 @@ class Server(private val name: String, port: Int, address: String, private val p
         room.members[client] = Channel.Seat(op = channel == null)
         client.channels += room
         room.send(Message("JOIN", listOf(room.name), client.mask))
+        if (client.away != null) room.members.keys.forEach { if (it !== client) tellAway(it, client) }
+        // だれもいなくなった部屋の話題を、思い出す
+        if (channel == null) topics[fold(wanted)]?.let { (topic, by, at) -> room.topic = topic; room.topicBy = by; room.topicAt = at.toLong() }
         if (room.topic != null) showTopic(client, room)
         names(client, room)
     }
@@ -209,12 +285,14 @@ class Server(private val name: String, port: Int, address: String, private val p
                 val channel = channels[fold(to)]
                 if (channel == null) { complain(403, arrayOf(to, "その部屋はありません")); continue }
                 if (!channel.canSpeak(client)) { complain(404, arrayOf(channel.name, "ここでは話せません")); continue }
-                channel.send(Message(command, listOf(channel.name, text), client.mask), except = client)
-                if (command == "PRIVMSG") { slop(client, channel, text); before(client, channel, text) }
+                channel.send(Message(command, listOf(channel.name, text), client.mask), except = client.takeIf { "echo-message" !in it.extras })
+                if (command == "PRIVMSG") { slop(client, channel, text); before(client, channel, text); order(client, channel, text.trim()) }
             } else {
                 val person = nicks[fold(to)]?.takeIf { it.registered }
                 if (person == null) { complain(401, arrayOf(to, "その人はいません")); continue }
-                person.send(Message(command, listOf(person.nick!!, text), client.mask))
+                val said = Message(command, listOf(person.nick!!, text), client.mask)
+                person.send(said)
+                if ("echo-message" in client.extras && person !== client) client.send(said)
                 person.away?.let { if (command == "PRIVMSG") client.reply(301, person.nick!!, it) }
             }
         }
@@ -223,7 +301,7 @@ class Server(private val name: String, port: Int, address: String, private val p
     /** スロップな言葉を数えておき、「!slop」と言われたら順位を出す */
     private fun slop(client: Client, channel: Channel, text: String) {
         val found = sloppy.sumOf { word -> text.windowed(word.length).count { it == word } }
-        if (found > 0) slopCounts.merge(client.nick!!, found, Int::plus)
+        if (found > 0) { slopCounts.merge(client.nick!!, found, Int::plus); changed = true }
         if (text.trim() != "!slop") return
         val top = slopCounts.entries.sortedByDescending { it.value }.take(3)
         val words = if (top.isEmpty()) "まだ誰もスロップを言っていません" else top.withIndex().joinToString("、") { (i, entry) -> "${i + 1} 位 ${entry.key}（${entry.value} 回）" }
@@ -234,13 +312,100 @@ class Server(private val name: String, port: Int, address: String, private val p
     private fun before(client: Client, channel: Channel, text: String) {
         if (text.trim() == "!さっき") {
             if (channel.recent.isEmpty()) client.send(Message("NOTICE", listOf(channel.name, "覚えている話はありません"), name))
-            channel.recent.forEach { client.send(Message("NOTICE", listOf(channel.name, it), name)) }
-        } else if (channel.secret || channel.inviteOnly || channel.key != null) {
+            channel.recent.forEach {
+                // 時刻の付くクライアントには、言った人の言葉のまま渡す
+                if ("server-time" in client.extras) client.send(Message("PRIVMSG", listOf(channel.name, it.text), it.mask), it.at)
+                else client.send(Message("NOTICE", listOf(channel.name, "${LocalTime.ofInstant(it.at, ZoneId.systemDefault()).toString().take(5)} ${it.mask.substringBefore('!')}: ${it.text}"), name))
+            }
+        } else if (!channel.open) {
             channel.recent.clear()
         } else {
-            channel.recent.addLast("${java.time.LocalTime.now().toString().take(5)} ${client.nick}: $text")
+            channel.recent.addLast(Said(Instant.now(), client.mask, text))
             if (channel.recent.size > 20) channel.recent.removeFirst()
         }
+    }
+
+    private val luck = listOf("大吉。たぶん", "中吉。念のため、もう一度", "小吉。仕様です", "末吉。あとで直します", "凶。手元では大吉でした")
+
+    /** 「!」で始まる頼みごとと、しりとり */
+    private fun order(client: Client, channel: Channel, text: String) {
+        val nick = client.nick!!
+        val all = { words: String -> channel.send(Message("NOTICE", listOf(channel.name, words), name)) }
+        val only = { words: String -> client.send(Message("NOTICE", listOf(channel.name, words), name)) }
+        if (!text.startsWith("!")) {
+            val game = channel.shiritori ?: return
+            game.play(nick, text)?.let(all)
+            if (game.over) channel.shiritori = null
+            return
+        }
+        val words = text.split(Regex("[ 　]+"), limit = 3)
+        val number = words[0].drop(1).toIntOrNull()
+        when {
+            words[0] == "!使い方" -> listOf("!slop　だれがいちばんスロップか", "!さっき　さっきまでの話", "!おみくじ", "!さいころ 2d6", "!しりとり　始める、やめる", "!投票 題 / そば / うどん　!1 で入れる。!投票 で途中、!締切 で終わり", "!あとで 10分 お茶　時間が来たら言う", "!伝言 名前 内容　次に来たときに渡す").forEach(only)
+            words[0] == "!おみくじ" -> all("${nick}さんは、${luck.random()}")
+            words[0] == "!さいころ" -> {
+                val (count, sides) = Regex("(\\d{1,2})[dD](\\d{1,4})").matchEntire(words.getOrElse(1) { "1d6" })?.destructured?.let { (a, b) -> a.toInt() to b.toInt() } ?: (0 to 0)
+                if (count !in 1..20 || sides < 2) return only("「!さいころ 2d6」のように言ってください。20 個までです")
+                val rolled = List(count) { (1..sides).random() }
+                all("${nick}さん: ${rolled.sum()}${if (count > 1) "（${rolled.joinToString("、")}）" else ""}")
+            }
+            words[0] == "!しりとり" -> {
+                channel.shiritori = if (channel.shiritori == null) Shiritori() else null
+                all(if (channel.shiritori == null) "しりとりは、おしまいです" else "しりとりを始めます。ひらがなかカタカナだけで言ってください。しりとりの「り」から")
+            }
+            words[0] == "!投票" && words.size == 1 -> channel.vote?.result()?.forEach(all) ?: only("投票は、していません")
+            words[0] == "!投票" -> {
+                val parts = text.removePrefix("!投票").split('/', '／').map { it.trim().take(40) }.filter { it.isNotEmpty() }
+                if (channel.vote != null) return only("いまの投票を「!締切」してからにしてください")
+                if (parts.size !in 3..10) return only("「!投票 題 / そば / うどん」のように、2 つから 9 つで")
+                channel.vote = Vote(parts[0], parts.drop(1)).also { it.result().forEach(all) }
+            }
+            words[0] == "!締切" -> {
+                val vote = channel.vote ?: return only("投票は、していません")
+                vote.result().forEach(all)
+                val most = vote.choices.indices.groupBy { i -> vote.votes.values.count { it == i } }.maxBy { it.key }
+                all(if (vote.votes.isEmpty()) "だれも入れませんでした。決まらないことに、決まりました" else if (most.value.size > 1) "同点です。もう一度どうぞ" else "「${vote.choices[most.value[0]]}」に、たぶん決まりです")
+                channel.vote = null
+            }
+            number != null -> channel.vote?.let { vote ->
+                if (number !in 1..vote.choices.size) return only("1 から ${vote.choices.size} で")
+                vote.votes[client.host + " " + fold(nick)] = number - 1
+                only("「${vote.choices[number - 1]}」に入れました")
+            }
+            words[0] == "!あとで" -> later(client, channel, words, only)
+            words[0] == "!伝言" -> {
+                if (words.size < 3) return only("「!伝言 名前 内容」のように言ってください")
+                val to = fold(words[1])
+                if (nicks[to]?.registered == true) return only("${words[1]}さんは、いまいます")
+                if (letters.size >= 1000 || (letters[to]?.size ?: 0) >= 10) return only("もう預かれません")
+                letters.getOrPut(to) { mutableListOf() } += "${nick}さんから: ${words[2]}"
+                changed = true
+                only("預かりました。${words[1]}さんが来たら渡します")
+            }
+        }
+    }
+
+    private fun later(client: Client, channel: Channel, words: List<String>, only: (String) -> Unit) {
+        val (amount, unit) = Regex("(\\d{1,5})(秒|分|時間)").matchEntire(words.getOrElse(1) { "" })?.destructured ?: return only("「!あとで 10分 お茶」のように言ってください")
+        val seconds = amount.toLong() * mapOf("秒" to 1, "分" to 60, "時間" to 3600)[unit]!!
+        if (seconds !in 1..86_400) return only("1 秒から 24 時間までです")
+        if ((reminders[client.host] ?: 0) >= 5) return only("あとでが、たまりすぎています")
+        val (nick, what) = client.nick!! to words.getOrElse(2) { "（何でしたっけ）" }
+        reminders.merge(client.host, 1, Int::plus)
+        only("${words[1]}たったら言います。たぶん")
+        clock.schedule({
+            synchronized(this) {
+                reminders.merge(client.host, -1) { a, b -> (a + b).takeIf { it > 0 } }
+                // 部屋がなくなっていたら、言う相手もいない
+                if (channels[fold(channel.name)] === channel) channel.send(Message("NOTICE", listOf(channel.name, "${nick}さん、${words[1]}たちました: $what"), name))
+            }
+        }, seconds, TimeUnit.SECONDS)
+    }
+
+    /** 預かった伝言を渡す */
+    private fun deliver(client: Client) {
+        letters.remove(fold(client.nick!!))?.forEach { client.send(Message("NOTICE", listOf(client.nick!!, "伝言です。$it"), name)) } ?: return
+        changed = true
     }
 
     private fun showTopic(client: Client, channel: Channel) {
@@ -256,6 +421,9 @@ class Server(private val name: String, port: Int, address: String, private val p
         channel.topic = topic.take(300).ifEmpty { null }
         channel.topicBy = client.nick!!
         channel.topicAt = Instant.now().epochSecond
+        val kept = channel.topic
+        if (file != null && kept != null && channel.open && (topics.size < 1000 || fold(channel.name) in topics)) topics[fold(channel.name)] = listOf(kept, channel.topicBy, "${channel.topicAt}") else topics -= fold(channel.name)
+        changed = true
         channel.send(Message("TOPIC", listOf(channel.name, channel.topic ?: ""), client.mask))
     }
 
@@ -319,6 +487,7 @@ class Server(private val name: String, port: Int, address: String, private val p
             }
             else -> client.reply(472, mode.toString(), "知らない設定です")
         }
+        if (!channel.open && topics.remove(fold(channel.name)) != null) changed = true
         if (done.isNotEmpty()) channel.send(Message("MODE", listOf(channel.name, done.toString()) + values, client.mask))
     }
 

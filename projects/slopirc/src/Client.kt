@@ -3,7 +3,10 @@ package slopirc
 import java.io.InputStream
 import java.net.Socket
 import java.nio.charset.StandardCharsets
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.LinkedBlockingQueue
+import javax.net.ssl.SSLSocket
 
 /** つながっている 1 人。送る分は列にためて、別の係が順に送る。受け取りの遅い人がいても、ほかの人は待たない */
 class Client(private val socket: Socket, private val gone: (Client, String) -> Unit) {
@@ -17,6 +20,8 @@ class Client(private val socket: Socket, private val gone: (Client, String) -> U
     val host: String = socket.inetAddress.hostAddress.replace(':', '-').let { if (it.startsWith("-")) "0$it" else it }
     val channels = linkedSetOf<Channel>()
     val invited = mutableSetOf<String>()
+    /** 相談して決めた、付け足し */
+    @Volatile var extras = setOf<String>()
 
     @Volatile var lastHeard: Long = System.nanoTime()
     @Volatile var pinged = false
@@ -26,9 +31,10 @@ class Client(private val socket: Socket, private val gone: (Client, String) -> U
 
     val mask get() = "$nick!${user ?: "?"}@$host"
 
-    fun send(message: Message) {
+    fun send(message: Message, at: Instant = Instant.now()) {
         synchronized(this) { if (closed) return }
-        if (!queue.offer(clip(message.toString()))) drop("受け取りが遅すぎます")
+        val time = if ("server-time" in extras) "@time=${at.truncatedTo(ChronoUnit.MILLIS)} " else ""
+        if (!queue.offer(time + clip(message.toString()))) drop("受け取りが遅すぎます")
     }
 
     /** 1 行は 510 バイトまで。文字の途中では切らない */
@@ -41,8 +47,22 @@ class Client(private val socket: Socket, private val gone: (Client, String) -> U
     }
 
     fun start(handle: (Client, Message) -> Unit) {
-        Thread({ write() }, "書く係").apply { isDaemon = true }.start()
-        Thread({ read(handle) }, "読む係").apply { isDaemon = true }.start()
+        Thread({ if (shake()) { Thread({ write() }, "書く係").apply { isDaemon = true }.start(); read(handle) } else gone(this, "暗号の相談がまとまりませんでした") }, "読む係").apply { isDaemon = true }.start()
+    }
+
+    /** TLS なら、先に相手と相談する。黙っている人を、いつまでも待たない */
+    private fun shake(): Boolean {
+        if (socket !is SSLSocket) return true
+        try {
+            socket.soTimeout = 10_000
+            socket.startHandshake()
+            socket.soTimeout = 0
+            return true
+        } catch (_: java.io.IOException) {
+            synchronized(this) { closed = true }
+            socket.close()
+            return false
+        }
     }
 
     private fun write() {
