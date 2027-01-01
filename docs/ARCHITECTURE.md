@@ -142,7 +142,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/phone/` | 同じ Wi-Fi にいる 2 台をじかにつないで、文字と声で話す。あいだにサーバーはない。公開先は `docs/phone.html` | WebRTC、jsQR |
 | `web/aquarium/` | コミット 1 つを魚 1 匹にして泳がせる。つつくと、何のコミットかわかる。エサもまける。公開先は `docs/aquarium.html` | PixiJS（WebGL） |
 | `web/marker/` | スロップに線を引く。ここで試して、拡張機能としてブラウザーに入れられる。公開先は `docs/marker.html` | CSS Custom Highlight API、WebAssembly |
-| `web/mahjong/` | 3D の卓で、AI 3 人と東風戦か半荘戦を打つ。相手は、強い Miai か、すぐ始まる軽い AI。全自動なら AI 4 人で打つ。役、符、フリテン、槓、流局まで本物のルールで進む。公開先は `docs/mahjong.html` | Three.js、Web Audio、WebAssembly（Miai） |
+| `web/mahjong/` | 3D の卓で、AI 3 人と東風戦か半荘戦を打つ。相手は 1 人ずつ、強い Miai（逃げ、バランス、トップ）か、すぐ始まる軽い AI から選ぶ。全自動なら AI 4 人で打つ。役、符、フリテン、槓、流局まで本物のルールで進む。公開先は `docs/mahjong.html` | Three.js、Web Audio、WebAssembly（Miai） |
 | `web/annex/` | 別館の 20 室を見て回る。5 室は、`projects/` のものを WebAssembly にして、その場で動かす。残りの 15 室は、何を渡すと何が出てくるかを 3 コマの絵で見せる。公開先は `docs/annex.html` | WebAssembly（Emscripten）、Web Audio |
 | `web/failures/` | CI が落ちた理由を探す。`ci-failures` ブランチの SQLite のファイルを、ブラウザーの中の本物の SQLite で開く。公開先は `docs/failures.html` | SQLite（公式の WebAssembly 版、FTS5） |
 
