@@ -1,6 +1,9 @@
 // 落下記録を探す文。ページと、端末の scripts/failures.mjs が、同じものを使う。
 export interface Failure { job: number; run: number; at: string; workflow: string; name: string; step: string; kind: string; reason: string; log: string; branch: string; sha: string; title: string; event: string; url: string; fixed_at: string | null; fixed_sha: string | null; fixed_title: string | null }
 
+/** 落ちたのではなく、人が自分で止めたもの */
+export const STOPPED = '自分で止めた';
+
 /** 3 文字からは索引（trigram）で探し、短い言葉は 1 行ずつ見る */
 export function query(text: string, kind = ''): { sql: string; values: string[] } {
   const words = text.normalize('NFKC').split(/\s+/).filter(Boolean);

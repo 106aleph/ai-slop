@@ -86,3 +86,22 @@ test('始まらなかった理由は、分かるときだけ書く。読み方�
   const { sql, values } = query('魚がわかる');
   assert.equal(db.prepare(sql).all(...values).length, 1, '探すほうの索引も、作り直す');
 });
+
+test('人が止めた実行だけを、止めた人と一緒に残す。自動の取り消しは、数に入れない', async () => {
+  const db = await open(':memory:');
+  const run = { name: 'Screens', head_branch: 'a', head_sha: 'aaa', created_at: '2026-12-29T22:23:49Z', updated_at: '2026-12-29T22:43:03Z', display_title: '題', event: 'pull_request', run_attempt: 1, conclusion: 'cancelled', html_url: 'https://example.com' };
+  const job = (id, attempt = 1) => ({ id, name: `job${id}`, run_attempt: attempt, conclusion: 'cancelled', started_at: '2026-12-29T22:26:08Z', completed_at: '2026-12-29T22:43:03Z', html_url: 'https://example.com', steps: [{ name: '用意', conclusion: 'success' }, { name: '開く', conclusion: 'cancelled' }] });
+  const jobs = { 1: [job(10), job(11)], 2: [job(20)], 3: [] };
+  const notes = { 10: [], 11: [{ message: 'The run was canceled by @106aleph.' }], 20: [{ message: 'Canceling since a higher priority waiting request for CI-1 exists' }] };
+  let asked = 0;
+  const ask = async (path) => { asked++; const id = path.match(/\/(\d+)/)[1]; return path.endsWith('/logs') ? log('##[group]Run x', '起動中', '##[error]The operation was canceled.') : path.endsWith('/annotations') ? notes[id] : { jobs: jobs[id] }; };
+  const list = async function* (filter) { if (filter === 'status=cancelled') for (const id of [1, 2, 3]) yield { ...run, id }; };
+  assert.equal(await collect(db, { ask, list }), 1);
+  const { sql, values } = query('', '自分で止めた');
+  const [one] = db.prepare(sql).all(...values);
+  assert.deepEqual([one.job, one.name, one.step, one.reason], [11, 'job10、job11', '開く', '106aleph の名義で止めた\n始めてから 17 分、「開く」の途中だった\n止めた理由は、GitHub に残っていない']);
+  assert.match(one.log, /起動中/);
+  asked = 0;
+  assert.equal(await collect(db, { ask, list }), 0);
+  assert.equal(asked, 0, '1 度見た取り消しは、2 度は聞かない');
+});

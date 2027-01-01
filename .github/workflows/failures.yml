@@ -1,6 +1,6 @@
 name: Failures
 
-# 落ちた CI の理由を集めて、SQLite のまま ci-failures ブランチに置く。docs/failures.html が、それを読んで探せるようにする。
+# 落ちた CI の理由と、人が止めた CI を集めて、SQLite のまま ci-failures ブランチに置く。docs/failures.html が、それを読んで探せるようにする。
 on:
   workflow_run:
     workflows: [CI, CodeQL, Compose, Images, Infra, Lines, Lint, MicroVM, Package, Panel, Policy, Projects, Relay, Slop Report, Screens, Web, Wiki]
@@ -15,17 +15,18 @@ on:
 
 permissions:
   actions: read
+  checks: read # 誰が止めたかは、ここに書いてある
   contents: write
   pull-requests: read # 始まらなかった理由を、フォークの PR から調べる
 
 # 待てるのは 1 つだけで、あとから来たものに追い出される。集めない実行（下の if で飛ばすもの）は、列に並ばせない
 concurrency:
-  group: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure') && 'failures' || github.run_id }}
+  group: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled') && 'failures' || github.run_id }}
 
 jobs:
   collect:
     # 通ったときは、やることがない
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

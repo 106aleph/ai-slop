@@ -91,7 +91,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 - `lines.mjs`: リポジトリ全体の行数の推移と、何でできているかの内訳を SVG にします。README のグラフはこれです
 - `ci-figure.mjs`: `docs/ci.dot` から CI の図を、`docs/deps.dot` からコードの依存関係の図を作ります。線が重なったら、作り直します
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
-- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます。理由の取り出し方を変えたら `READING` を 1 つ増やします。今までの記録も読み直します
+- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます。人が自分で止めた実行も、止めた名義と一緒に入れます。止めた理由は GitHub に残らないので、確かめられたものだけを `WHY` に書きます。新しい push で自動で取り消された分は、入れません。理由の取り出し方を変えたら `READING` を 1 つ増やします。今までの記録も読み直します
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
 - `wiki.mjs`: `wiki/` の文書に部屋の一覧を入れて、GitHub の wiki に置く形にします
 
@@ -166,7 +166,7 @@ README の看板は、階を増やしたら `npm run banner` で撮り直しま�
 | MicroVM | VM を立てて、スロップを出して、電源を切る |
 | Package | リリースを公開したら、コンテナを ghcr.io に配布する |
 | Lines | 行数のグラフを描き直して `stats` ブランチに置く |
-| Failures | CI が落ちるたびに、理由を `ci-failures` ブランチの SQLite に書き足す。1 日 1 回、直ったかどうかも見直す |
+| Failures | CI が落ちるか、止められるたびに、理由を `ci-failures` ブランチの SQLite に書き足す。1 日 1 回、直ったかどうかも見直す |
 | Wiki | `wiki/` を GitHub の wiki に写す |
 | Relay | 35 言語で 0 を手渡しして、0 のまま届くか確認する |
 | Compose / Lint / Policy | 設定の文法と、守るべき掟を確認する |

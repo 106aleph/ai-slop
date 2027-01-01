@@ -8,7 +8,7 @@ PR を出すと、CI がテストして、本当に動かして確かめます�
 - 種類で絞る
 - 「SQL で調べる」で、好きなように数える
 
-記録の本体は、[`ci-failures` ブランチ](https://github.com/106aleph/ai-slop/tree/ci-failures)の SQLite のファイルです。やり直して通った分と、始まる前に落ちた分も入ります。取り消した分は入りません。
+記録の本体は、[`ci-failures` ブランチ](https://github.com/106aleph/ai-slop/tree/ci-failures)の SQLite のファイルです。やり直して通った分と、始まる前に落ちた分も入ります。人が自分で止めた分は「自分で止めた」で絞れます。新しい push で自動で取り消された分は入りません。
 
 ## よくある落ち方
 

@@ -655,10 +655,10 @@ test('部屋の帯: 下の階へ、上の階へ、歩いて行ける', async ({ 
 
 test('落下記録: 言葉と種類で探せて、SQL でも調べられる', async ({ page }) => {
   await page.goto('failures.html');
-  await expect(page.locator('#said')).toHaveText('全部で 2 件');
+  await expect(page.locator('#said')).toHaveText('全部で 3 件');
   await page.getByLabel('落ちた理由を探す').fill('水そう');
-  await expect(page.locator('#said')).toHaveText('2 件のうち 1 件');
-  await expect(page.locator('#list li')).toContainText('20 分後に直りました');
+  await expect(page.locator('#said')).toHaveText('3 件のうち 1 件');
+  await expect(page.locator('#list li')).toContainText('20 分後に直りました: fix: 直した');
   // 長い行のログを開いても、ページは横に広がらない
   await page.getByText('ログ', { exact: true }).click();
   await expect(page.locator('#list pre')).toContainText('水そう');
@@ -667,10 +667,12 @@ test('落下記録: 言葉と種類で探せて、SQL でも調べられる', as
   await page.getByLabel('落ちた理由を探す').fill('');
   await page.getByRole('button', { name: 'シェルの書き方' }).click();
   await expect(page.locator('#list h2')).toHaveText(['SC2086 (info): Double quote']);
+  await page.getByRole('button', { name: '自分で止めた' }).click();
+  await expect(page.locator('#list .stopped')).toContainText('30 分後に通りました');
   await page.getByText('SQL で調べる').click();
   await page.locator('#sql').fill('SELECT count(*) AS 数 FROM failures');
   await page.getByRole('button', { name: '調べる', exact: true }).click();
-  await expect(page.locator('#table td')).toHaveText('2');
+  await expect(page.locator('#table td')).toHaveText('3');
   await page.locator('#sql').fill('DELETE FROM failures');
   await page.getByRole('button', { name: '調べる', exact: true }).click();
   await expect(page.locator('#told')).toContainText(/readonly|read-only/i);

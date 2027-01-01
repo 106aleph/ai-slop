@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="10420" height="5121" viewBox="0 0 10420 5121" data-overlaps="0" data-source="98e4b2d2da2348ce8e3f61554b11acdee0ae379f9245adb991ca4ddba6386d83" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="10420" height="5121" viewBox="0 0 10420 5121" data-overlaps="0" data-source="1e661a7bde32843b73164ce7db6a29cf98a10ad2e2264623a5b95e151b9e182d" role="img" aria-labelledby="title">
 <title id="title">コードの依存関係（全部）</title>
 <defs>
 <marker id="h85512f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#85512f"/></marker><marker id="o85512f" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#ffffff" stroke="#85512f" stroke-width="1.8"/></marker>
@@ -98,7 +98,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="5639" y="1225" width="458" height="174" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
 <rect x="695.1666666666666" y="3731" width="664.5" height="518" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="4996" y="312" width="594" height="174" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
-<rect x="30" y="30" width="2029" height="180" rx="12" fill="#efeee9" stroke="#5b6675" stroke-width="4"/>
+<rect x="30" y="30" width="2040" height="180" rx="12" fill="#efeee9" stroke="#5b6675" stroke-width="4"/>
 <rect x="7729.833333333333" y="3731" width="546.3333333333334" height="280" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="4813.833333333333" y="3731" width="537" height="320" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="2485" y="3203" width="1155" height="244" rx="12" fill="#fbe6e9" stroke="#d6186f" stroke-width="4"/>
@@ -348,7 +348,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" data-a="195" data-b="331" d="M5553.400000000001 468L5553.1 486Q5553 491 5553 496L5553 502Q5553 507 5558 507L10149 507Q10154 507 10154 512L10154 2961Q10154 2966 10149 2966L10018 2966Q10013 2966 10013 2971L10012.7 3515Q10012.666666666668 3520 10012.7 3525L10012.666666666668 3609" stroke="#5b6675" stroke-width="2.4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="195" data-b="335" d="M5051.2 468L5051 486Q5051 491 5051 496L5051 526Q5051 531 5046 531L2145 531Q2140 531 2140 536L2140 1043Q2140 1048 2135 1048L2132 1048Q2127 1048 2127 1053L2127 3487Q2127 3492 2132 3492L9552 3492Q9557 3492 9556.9 3497L9556.7 3515Q9556.666666666668 3520 9556.7 3525L9556.666666666668 3609" stroke="#5b6675" stroke-width="2.4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="196" data-b="326" d="M580.5 172L580.9 210Q581 215 581 220L581 226Q581 231 576 231L520 231Q515 231 515 236L515 1799Q515 1804 520 1804L727 1804Q732 1804 732 1809L732 2142.9Q732 2147.857142857143 727 2147.9L719.7 2147.9Q714.7142857142857 2147.857142857143 714.7 2152.9L714.7142857142857 2167.857142857143" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
-<path class="wire" data-a="197" data-b="177" d="M1619.5 172L1619.5 177Q1619.5 182 1624.5 182L1804 182Q1809 182 1809 187L1809 550Q1809 555 1814 555L2006 555Q2011 555 2011 560L2010.5 702.3Q2010.5 707.2608695652174 2010.5 712.3L2010.5 803.2608695652174" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
+<path class="wire" data-a="197" data-b="177" d="M1625 172L1625 177Q1625 182 1630 182L1815 182Q1820 182 1820 187L1820 550Q1820 555 1825 555L2006 555Q2011 555 2011 560L2010.5 702.3Q2010.5 707.2608695652174 2010.5 712.3L2010.5 803.2608695652174" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="198" data-b="324" d="M475.5 172L475.9 210Q476 215 476 220L476 1847Q476 1852 481 1852L556 1852Q561 1852 561 1857L560.8 1975.9Q560.75 1980.857142857143 560.8 1985.9L560.75 2077.857142857143" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="199" data-b="178" d="M1366.5 172L1366.9 210Q1367 215 1367 220L1367 526Q1367 531 1372 531L1501 531Q1506 531 1506 536L1505.5 702.3Q1505.5 707.2608695652174 1505.5 712.3L1505.5 796.2608695652174" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="200" data-b="123" d="M909.25 172L909 210Q909 215 909 220L909 262Q909 267 904 267L559 267Q554 267 554 272L554 1067Q554 1072 559 1072L1066 1072Q1071 1072 1071 1077L1071 2937Q1071 2942 1066 2942L849 2942Q844 2942 844 2947L844 3287" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
@@ -361,10 +361,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" data-a="204" data-b="180" d="M1173.5 172L1173.9 210Q1174 215 1174 220L1174 502Q1174 507 1179 507L1289 507Q1294 507 1294 512L1293.8 702.3Q1293.75 707.2608695652174 1293.8 712.3L1293.75 796.2608695652174" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="205" data-b="180" d="M1048.5 172L1048.9 210Q1049 215 1049 220L1049 526Q1049 531 1054 531L1222 531Q1227 531 1227 536L1226.5 702.3Q1226.5 707.2608695652174 1226.5 712.3L1226.5 796.2608695652174" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="206" data-b="60" d="M693.5 172L693.9 210Q694 215 694 220L694 238Q694 243 689 243L533 243Q528 243 528 248L528 1115Q528 1120 533 1120L590 1120Q595 1120 595 1125L595 1515.8Q595 1520.8181818181818 600 1520.8L654.8 1520.8Q659.75 1520.8181818181818 659.8 1525.8L659.75 1530.8181818181818" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
-<path class="wire" data-a="207" data-b="195" d="M2000.5 172L2000.9 210Q2001 215 2001 220L2001 226Q2001 231 2006 231L5381 231Q5386 231 5386 236L5386 396" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
-<path class="wire" data-a="208" data-b="63" d="M1893 172L1893 502Q1893 507 1898 507L3038 507Q3043 507 3043 512L3042.8 1215Q3042.7999999999997 1220 3042.8 1225L3042.7999999999997 1443" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
-<path class="wire" data-a="208" data-b="181" d="M1799 172L1799 286Q1799 291 1794 291L1778 291Q1773 291 1773 296L1772.5 702.3Q1772.5 707.2608695652174 1772.5 712.3L1772.5 796.2608695652174" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
-<path class="wire" data-a="208" data-b="213" d="M1846 172L1846 538Q1846 543 1851 543L2148 543Q2153 543 2153 548L2153 3069Q2153 3074 2158 3074L2509 3074Q2514 3074 2514 3079L2514 3360Q2514 3365 2519 3365L2597.8 3365Q2602.75 3365 2602.8 3370L2602.75 3385" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
+<path class="wire" data-a="207" data-b="195" d="M2011.5 172L2011.9 210Q2012 215 2012 220L2012 226Q2012 231 2017 231L5381 231Q5386 231 5386 236L5386 396" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
+<path class="wire" data-a="208" data-b="63" d="M1904 172L1904 502Q1904 507 1909 507L3038 507Q3043 507 3043 512L3042.8 1215Q3042.7999999999997 1220 3042.8 1225L3042.7999999999997 1443" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
+<path class="wire" data-a="208" data-b="181" d="M1810 172L1810 286Q1810 291 1805 291L1778 291Q1773 291 1773 296L1772.5 702.3Q1772.5 707.2608695652174 1772.5 712.3L1772.5 796.2608695652174" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
+<path class="wire" data-a="208" data-b="213" d="M1857 172L1857 538Q1857 543 1862 543L2148 543Q2153 543 2153 548L2153 3069Q2153 3074 2158 3074L2509 3074Q2514 3074 2514 3079L2514 3360Q2514 3365 2519 3365L2597.8 3365Q2602.75 3365 2602.8 3370L2602.75 3385" stroke="#5b6675" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="210" data-b="141" d="M3418.75 3345L3419 3447Q3419 3452 3419 3457L3418.5 3515Q3418.5 3520 3418.5 3525L3418.5 3609" stroke="#d6186f" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#hd6186f)"/>
 <path class="wire" data-a="210" data-b="330" d="M3554.25 3345L3554 3447Q3554 3452 3554 3457L3554 3463Q3554 3468 3559 3468L9678 3468Q9683 3468 9683 3473L9683.2 3515Q9683.2 3520 9683.2 3525L9683.2 3609" stroke="#5b6675" stroke-width="2.4" marker-end="url(#h5b6675)"/>
 <path class="wire" data-a="210" data-b="335" d="M3486.5 3345L3487 3447Q3487 3452 3487 3457L3487 3475Q3487 3480 3492 3480L9520 3480Q9525 3480 9525 3485L9525.3 3515Q9525.333333333332 3520 9525.3 3525L9525.333333333332 3609" stroke="#5b6675" stroke-width="2.4" marker-end="url(#h5b6675)"/>
@@ -671,7 +671,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect data-n="194" x="5657" y="1309" width="422" height="72" rx="9" fill="#ffffff" stroke="#1268d6" stroke-width="1.8"/>
 <rect data-n="195" x="5014" y="396" width="558" height="72" rx="9" fill="#ffffff" stroke="#1268d6" stroke-width="1.8"/>
 <rect data-n="196" x="544" y="142" width="73" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
-<rect data-n="197" x="1507" y="114" width="225" height="58" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
+<rect data-n="197" x="1507" y="114" width="236" height="58" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="198" x="427" y="142" width="97" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="199" x="1246" y="114" width="241" height="58" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="200" x="887" y="142" width="89" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
@@ -681,8 +681,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect data-n="204" x="1121" y="142" width="105" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="205" x="996" y="142" width="105" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="206" x="637" y="142" width="113" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
-<rect data-n="207" x="1960" y="142" width="81" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
-<rect data-n="208" x="1752" y="114" width="188" height="58" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
+<rect data-n="207" x="1971" y="142" width="81" height="30" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
+<rect data-n="208" x="1763" y="114" width="188" height="58" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="209" x="2960" y="3287" width="241" height="58" rx="9" fill="#ffffff" stroke="#d6186f" stroke-width="1.8"/>
 <rect data-n="210" x="3351" y="3287" width="271" height="58" rx="9" fill="#ffffff" stroke="#d6186f" stroke-width="1.8"/>
 <rect data-n="211" x="3221" y="3287" width="110" height="44" rx="9" fill="#ffffff" stroke="#d6186f" stroke-width="1.8"/>
@@ -1231,9 +1231,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="5293" y="445" font-size="11" fill="#3d4657" text-anchor="middle">ファイルずつ書き出す（GitHub Page…</text>
 <text x="5293" y="459" font-size="11" fill="#3d4657" text-anchor="middle">外: @sveltejs/vite-plugin-svelte、@tailwindcss/vite、@vitejs/plugin-react ほか 3</text>
 <text x="580.5" y="162" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">ci.yml</text>
-<text x="1619.5" y="134" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">failures.yml</text>
-<text x="1619.5" y="149" font-size="11" fill="#3d4657" text-anchor="middle">落ちた CI の理由を集めて、SQLite </text>
-<text x="1619.5" y="163" font-size="11" fill="#3d4657" text-anchor="middle">のまま ci-failures ブランチに置…</text>
+<text x="1625" y="134" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">failures.yml</text>
+<text x="1625" y="149" font-size="11" fill="#3d4657" text-anchor="middle">落ちた CI の理由と、人が止めた CI を</text>
+<text x="1625" y="163" font-size="11" fill="#3d4657" text-anchor="middle">集めて、SQLite のまま ci-fail…</text>
 <text x="475.5" y="162" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">infra.yml</text>
 <text x="1366.5" y="134" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">lines.yml</text>
 <text x="1366.5" y="149" font-size="11" fill="#3d4657" text-anchor="middle">行数のグラフを描いて stats ブランチに</text>
@@ -1246,10 +1246,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="1173.5" y="162" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">policy.yml</text>
 <text x="1048.5" y="162" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">report.yml</text>
 <text x="693.5" y="162" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">screens.yml</text>
-<text x="2000.5" y="162" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">web.yml</text>
-<text x="1846" y="134" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">wiki.yml</text>
-<text x="1846" y="149" font-size="11" fill="#3d4657" text-anchor="middle">wiki/ を、GitHub の wiki </text>
-<text x="1846" y="163" font-size="11" fill="#3d4657" text-anchor="middle">に載せる</text>
+<text x="2011.5" y="162" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">web.yml</text>
+<text x="1857" y="134" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">wiki.yml</text>
+<text x="1857" y="149" font-size="11" fill="#3d4657" text-anchor="middle">wiki/ を、GitHub の wiki </text>
+<text x="1857" y="163" font-size="11" fill="#3d4657" text-anchor="middle">に載せる</text>
 <text x="3080.5" y="3307" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">github.ts</text>
 <text x="3080.5" y="3322" font-size="11" fill="#3d4657" text-anchor="middle">GitHub に置いてあるものを、そのまま読</text>
 <text x="3080.5" y="3336" font-size="11" fill="#3d4657" text-anchor="middle">む</text>

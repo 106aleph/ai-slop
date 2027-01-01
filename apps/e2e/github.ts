@@ -19,7 +19,8 @@ function failures(): Buffer {
     const db = await open(process.argv[2]);
     const add = db.prepare("INSERT INTO failures (job, run, at, workflow, name, step, kind, reason, log, branch, sha, title, event, url, fixed_at, fixed_sha, fixed_title) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'push', 'https://github.com/106aleph/ai-slop', ?, ?, ?)");
     add.run(1, 1, '2026-12-31T15:00:00Z', 'Web', 'web', '中身を試す', 'テスト', '魚がわかる\\nREADME がない', 'ログの中の水そう ' + 'とても長い行'.repeat(60), 'a', 'aaa', 'feat: 水族館', '2026-12-31T15:20:00Z', 'bbb', 'fix: 直した');
-    add.run(2, 2, '2026-12-31T16:00:00Z', 'Lint', 'syntax', 'Shell check', 'シェルの書き方', 'SC2086 (info): Double quote', '', 'b', 'ccc', 'docs: 説明', null, null, null);`;
+    add.run(2, 2, '2026-12-31T16:00:00Z', 'Lint', 'syntax', 'Shell check', 'シェルの書き方', 'SC2086 (info): Double quote', '', 'b', 'ccc', 'docs: 説明', null, null, null);
+    add.run(3, 3, '2026-12-31T14:00:00Z', 'Screens', 'open', 'Run bash admin/open.sh', '自分で止めた', '106aleph の名義で止めた\\n始めてから 17 分', '', 'c', 'ddd', 'fix: 閲覧者', '2026-12-31T14:30:00Z', 'ddd', 'fix: 閲覧者');`;
   execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', script, pathToFileURL(`${root}scripts/failures.mjs`).href, path]);
   return made = readFileSync(path);
 }
