@@ -23,6 +23,11 @@ on:
 permissions:
   contents: read
 
+# 同じ PR に続けて push したら、古いほうは止める。main は止めない
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -52,9 +57,14 @@ jobs:
           npm run build
           git diff --exit-code -- ../docs || { echo "apps/ で npm run build を実行して、docs/ もコミットしてください"; exit 1; }
 
+  # 1 台で順番に触ると 5 分以上かかるので、ブラウザーごとに分けて、同時に触る
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     defaults:
       run:
         working-directory: apps
@@ -69,14 +79,14 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Chrome、Firefox、Safari（iPhone の大きさ）で、本当に触ってみる
-        run: npm run e2e
+        run: npm run e2e -- --project=${{ matrix.browser }}
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: apps/playwright-report
           retention-days: 7
