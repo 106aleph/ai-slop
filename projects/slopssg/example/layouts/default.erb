@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="<%= site['language'] %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= page.address.empty? ? site['title'] : "#{page.title} | #{site['title']}" %></title>
+<meta name="description" content="<%= page.summary %>">
+<link rel="stylesheet" href="<%= up %>style.css">
+<link rel="alternate" type="application/atom+xml" href="<%= up %>feed.xml" title="<%= site['title'] %>">
+</head>
+<body>
+<header><a href="<%= link.('') %>"><%= site['title'] %></a></header>
+<main>
+<%== content %>
+</main>
+<footer><a href="<%= up %>feed.xml">更新を受け取る</a></footer>
+</body>
+</html>
