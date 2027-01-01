@@ -159,8 +159,11 @@ test('スタンプラリー: 触った階にだけ、印が押される', async 
   await expect(page.getByText('まだ 1 つも押していません')).toBeVisible();
   await page.goto('reserve.html');
   await page.getByLabel('お名前').click();
+  // 印を書き終わる前にページを離れると、残らない
+  await page.waitForTimeout(600);
   await page.goto('game.html');
   await page.locator('#box').click();
+  await page.waitForTimeout(600);
   await expect(async () => {
     await page.goto('stamps.html');
     await expect(page.getByText('回りはじめました')).toBeVisible({ timeout: 1000 });
@@ -270,6 +273,8 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   // 絵を描く手間を減らして、牌の動きを待たない
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 420, height: 560 });
+  await page.goto('mahjong.html');
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
   const hand = page.locator('#hand button');
   /** 決まった山で始めて、want が出るまで、いちばん右の牌を切り続ける */
   const deal = async (seed: number, want: ReturnType<typeof page.getByRole>, quiet: boolean) => {
