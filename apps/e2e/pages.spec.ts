@@ -134,6 +134,11 @@ test('放送局: 流すと、本当に音が出て、次のコミットへ進む
   const midi = page.waitForEvent('download');
   await page.getByRole('button', { name: /MIDI にする$/ }).click();
   expect((await midi).suggestedFilename()).toBe('slop-radio.mid');
+  await page.goto('radio.html#' + '4'.repeat(10));
+  await page.reload();
+  await expect(page.locator('#count')).toHaveText('2 / 3 番目のコミット');
+  await page.goto('radio.html#');
+  await page.reload();
   // 修正を外すと、機能の次は文書になる
   await page.getByRole('button', { name: /^直したもの/ }).click();
   await page.getByRole('button', { name: '次へ' }).click();
