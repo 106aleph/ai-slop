@@ -28,6 +28,17 @@ test('入口から全部の階へ行って、戻ってこられる', async ({ pa
   }
 });
 
+test('入口: やりたいことで階を絞り、おまかせでも行ける', async ({ page }) => {
+  await page.goto('');
+  await page.getByLabel('何をしたいですか').fill('聞く');
+  await expect(page.locator('li:visible')).toHaveCount(1);
+  await page.getByLabel('何をしたいですか').fill('泳ぐ');
+  await expect(page.getByText('その階は、まだありません。')).toBeVisible();
+  await page.getByLabel('何をしたいですか').fill('水族館');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/aquarium\.html$/);
+});
+
 test('検索: 言葉を探して、その行へのリンクが出る', async ({ page }) => {
   await page.goto('search.html');
   await expect(page.getByText('件から探せます')).toBeVisible();
