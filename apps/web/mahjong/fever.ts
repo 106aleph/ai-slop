@@ -4,6 +4,8 @@
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
 import type { Sound } from './sound.ts';
+import { kindOf } from './tiles.ts';
+import { LEGENDS, type View } from './yakuman.ts';
 
 export interface Ground {
   host: HTMLElement;
@@ -11,10 +13,14 @@ export interface Ground {
   table: HTMLElement;
   front(seat: number): { x: number; y: number };
   sprite(tile: number): HTMLCanvasElement;
+  /** 大きく見せる牌。種類で渡す。-1 なら裏 */
+  thick(kind: number): HTMLCanvasElement;
   still: boolean;
   /** 音を切っているか、まだ鳴らせなければ null */
   sound(): Sound | null;
   wait(ms: number): Promise<unknown>;
+  /** 進む速さ。「速く」なら、1 より大きい */
+  speed(): number;
   /** まだ演出を出すか。切ったら、途中でも切り上げる */
   live(): boolean;
 }
@@ -76,6 +82,9 @@ export const planOf = (tier: number) => ({
   power: 0.55 + tier * 0.13,
 });
 
+/** その手で見せる、役満の専用の演出。複合していたら、役の数だけ続ける。数え役満は、役を数え終わってから見せる */
+export const legendsOf = ({ yakuman, yaku }: Pick<Score, 'yakuman' | 'yaku'>) => yakuman ? yaku.map(({ name }) => name).filter((name) => Object.hasOwn(LEGENDS, name)) : [];
+
 export class Fever {
   #ground: Ground;
   #canvas = document.createElement('canvas');
@@ -99,6 +108,7 @@ export class Fever {
   #heat = 0;
   /** 画面のふちを回る電球。点の高さで、色が変わる。0 なら消えている */
   #lamps = 0;
+  #thick = new Map<number, HTMLCanvasElement>();
 
   constructor(ground: Ground) {
     this.#ground = ground;
@@ -223,18 +233,24 @@ export class Fever {
     this.#stage(true);
     this.#play((sound) => sound.groove(0));
     const gone = () => !this.#on || !this.#ground.live() || this.#skipped;
-    for (const { player, hand, tile, score, points } of result.winners) {
+    for (const { player, hand, melds, tile, score, points } of result.winners) {
       if (gone()) break;
       this.#clear();
       const tier = tierOf(score);
-      const plan = planOf(tier);
+      const legends = legendsOf(score);
+      const counted = score.title === '数え役満';
+      // 本物の役満は、専用の演出でもう盛り上がっているので、ためるところと、共通の出し物は省く
+      const plan = legends.length ? { ...planOf(tier), hearts: 0, charge: 0, yaku: 0, acts: [] } : counted ? { ...planOf(tier), acts: [] } : planOf(tier);
       const { power } = plan;
+      const kinds = [...hand, ...melds.flatMap((meld) => meld.tiles), tile].map(kindOf).sort((a, b) => a - b);
+      const legend = (name: string) => this.#legend(name, kinds, kindOf(tile), gone);
       const grand = tier > 2;
       const { x, y } = front(player);
       const center = [this.#w / 2, this.#h * 0.44] as const;
 
       // 0. 満貫からは、あがった瞬間に確定。そのあと、音も動きも止める。次を大きく見せるため
-      if (tier > 1) await this.#jackpot(tier, gone);
+      // 役満なら、画面が落ちて、そのまま役ごとの演出に入る
+      if (legends.length) { await this.#blackout(jackpotOf(tier).freeze, gone); for (const name of legends) if (!gone()) await legend(name); } else if (tier > 1) await this.#jackpot(tier, gone);
       if (gone()) break;
       if (tier) await wait(260 + tier * 70);
       if (gone()) break;
@@ -249,7 +265,7 @@ export class Fever {
       if (gone()) break;
       // 2. 光を集めて、ためる
       this.#focus = { seat: player, zoom: 1.15 + tier * 0.09 };
-      this.#play((sound) => sound.riser(plan.charge / 1000, power));
+      if (plan.charge) this.#play((sound) => sound.riser(plan.charge / 1000, power));
       for (let left = plan.charge; left > 0 && !gone(); left -= 500) { this.#gather(player); await wait(Math.min(500, left)); }
       if (gone()) break;
 
@@ -285,11 +301,13 @@ export class Fever {
 
       // 4. 手を並べて、あがり牌を最後に置く
       this.#focus = null;
-      const tiles = [...hand, tile].map((one) => sprite(one));
+      // 鳴いた牌も、いっしょに並べる
+      const rest = [...hand, ...melds.flatMap((meld) => meld.tiles)];
+      const tiles = [...rest, tile].map((one) => sprite(one));
       const board: Board = { tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now(), grand };
       this.#add(300_000, () => this.#board(board));
       await wait(280);
-      for (let i = 0; i < hand.length && !gone(); i++) { board.laid++; this.#play((sound) => sound.clack(0.9, (i / hand.length - 0.5) * 1.4)); await wait(plan.lay); }
+      for (let i = 0; i < rest.length && !gone(); i++) { board.laid++; this.#play((sound) => sound.clack(0.9, (i / rest.length - 0.5) * 1.4)); await wait(plan.lay); }
       if (gone()) break;
       await wait(140 + tier * 70);
       board.laid++;
@@ -314,7 +332,7 @@ export class Fever {
           this.#burst(this.#w * (0.15 + Math.random() * 0.7), this.#h * 0.45, 20 + tier * 14, heavy ? PAINTS.rainbow : PAINTS.gold, 640);
           this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.clap(1.1); sound.stab([up - 12, up, up + 4, up + 7], heavy ? 0.8 : 0.5, 0.15); if (heavy && tier > 1) sound.kyuin(0.9, sound.now + 0.05, step); });
           await wait(time);
-        } else this.#play((sound) => { sound.clap(0.9); sound.bell(up + 12, 0.35, 0.18); });
+        } else this.#play((sound) => { sound.clap(0.9); sound.bell(up + 12, 0.35, 0.18); if (score.yakuman) sound.impact(power * 0.8); });
         board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
         board.han += score.yakuman ? 0 : one.han;
         board.hit = performance.now();
@@ -352,8 +370,8 @@ export class Fever {
       if (tier > 1) this.#light(tier);
       await wait(160 + tier * 110);
 
-      // 6. 満貫からは、もう一度、暗くしてから叩きつける
-      if (score.title) {
+      // 6. 満貫からは、もう一度、暗くしてから叩きつける。数え役満は、ここで専用の演出
+      if (counted) { await legend(score.title); if (gone()) break; board.stamp = score.title; board.hit = performance.now(); this.#light(tier); } else if (score.title) {
         this.#dark(480 + tier * 90);
         await wait(360 + tier * 90);
         if (gone()) break;
@@ -411,18 +429,60 @@ export class Fever {
     this.#clear();
   }
 
+  /** 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない */
+  async #blackout(time: number, gone: () => boolean) {
+    this.#play((sound) => sound.cut(time / 1000 / this.#ground.speed() - 0.1));
+    this.#add(time + 60, (age) => this.#off(age));
+    for (let left = time; left > 0 && !gone(); left -= 250) await this.#ground.wait(Math.min(250, left));
+  }
+
+  /** 役満の、役ごとの演出。画面を全部使う。飛ばしたら、その場で終わる */
+  async #legend(name: string, hand: readonly number[], won: number, gone: () => boolean) {
+    const { still, speed, wait } = this.#ground;
+    const { life, hit, still: pose, colors, draw, cues } = LEGENDS[name]!;
+    const tile: View['tile'] = (kind) => { let one = this.#thick.get(kind); if (!one) this.#thick.set(kind, one = this.#ground.thick(kind)); return one; };
+    // 「速く」を途中で押しても、絵と音がずれないように、1 つの時計で進める
+    let [t, last] = [0, performance.now()];
+    const clock = () => { const now = performance.now(); t += ((now - last) / 1000) * speed(); last = now; return t; };
+    this.#clear();
+    this.#bits = [];
+    const scene: Effect = { born: last, life: 600_000, draw: () => {
+      const pen = this.#pen;
+      const [w, h, at, shake] = [this.#w, this.#h, clock(), still ? 0 : this.#shake];
+      pen.save();
+      pen.beginPath(); pen.rect(0, 0, w, h); pen.clip();
+      pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h);
+      // 揺れても、ふちに隙間が出ないように、揺れの分だけ大きく描く
+      const grow = 1 + (shake * 2.4) / Math.min(w, h);
+      pen.translate(w / 2 + Math.sin(at * 59) * shake, h / 2 + Math.cos(at * 77) * shake * 0.8);
+      pen.scale(grow, grow);
+      pen.translate(-w / 2, -h / 2);
+      draw({ pen, w, h, t: still ? pose : at, tile, hand, won });
+      pen.restore();
+      // 始まりと終わりは、黒から、黒へ
+      pen.fillStyle = `rgb(0 0 0 / ${1 - Math.min(clamp(at / 0.4), clamp((life - at) / 0.4))})`;
+      pen.fillRect(0, 0, w, h);
+    } };
+    this.#effects.push(scene);
+    const todo = [...cues].sort((a, b) => a.at - b.at);
+    let thrown = false;
+    while (clock() < life && !gone()) {
+      while (todo[0] && todo[0].at <= t) { const { play, jolt } = todo.shift()!; this.#play(play); if (jolt) this.#jolt(jolt); }
+      if (!thrown && t >= hit) { thrown = true; this.#burst(this.#w / 2, this.#h * 0.55, this.#w < 620 ? 130 : 240, colors, 900); }
+      // 「速く」では、待つ時間も縮む
+      await wait(30);
+    }
+    this.#effects = this.#effects.filter((one) => one !== scene);
+    this.#bits = [];
+  }
+
   /** 確定。ふちの電球がつき、玉がこぼれる */
   async #jackpot(tier: number, gone: () => boolean) {
     const { wait, still } = this.#ground;
     const plan = jackpotOf(tier);
     const step = async (ms: number, each?: () => void) => { for (let left = ms; left > 0 && !gone(); left -= 250) { each?.(); await wait(Math.min(250, left)); } };
-    if (plan.freeze) {
-      // 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない
-      this.#play((sound) => sound.cut(plan.freeze / 1000 - 0.1));
-      this.#add(plan.freeze + 60, (age) => this.#off(age));
-      await step(plan.freeze);
-      if (gone()) return;
-    }
+    if (plan.freeze) await this.#blackout(plan.freeze, gone);
+    if (gone()) return;
     const long = plan.shout;
     this.#light(tier);
     this.#dark(long + 200);

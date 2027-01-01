@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
-import { jackpotOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
+import { readFileSync } from 'node:fs';
+import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, kindOf, lay, nameOf, parse, type Meld, type MeldType } from './tiles.ts';
+import { LEGENDS, sampleOf } from './yakuman.ts';
 
 let n = 2687;
 const random = () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 2 ** 32; };
@@ -230,6 +232,27 @@ test('和了の演出は、点が高いほど、長くて派手', () => {
   const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.shout + plan.lay * 13 + 3 * (plan.yaku + 180) + plan.acts.length * 1500 + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
   for (let i = 1; i < length.length; i++) assert.ok(length[i]! > length[i - 1]! + 1000, String(length));
   assert.ok(length[0]! < 6000 && length[6]! > 25_000, String(length));
+});
+
+test('役満には、全部、その役だけの演出がある', () => {
+  // 点の計算に出てくる役満の名前を、そのまま拾う。役満を足して演出を忘れたら、ここで落ちる
+  const source = readFileSync(new URL('score.ts', import.meta.url), 'utf8');
+  const names = new Set([...source.matchAll(/add\((?:great|big), .*, '(.+?)', 1\)/g)].map(([, name]) => name!));
+  for (const name of ['国士無双', '数え役満']) { assert.ok(source.includes(`'${name}'`)); names.add(name); }
+  assert.equal(names.size, 13);
+  assert.deepEqual(Object.keys(LEGENDS).sort(), [...names].sort());
+  assert.equal(new Set(Object.values(LEGENDS).map(({ draw }) => draw)).size, 13, '使い回さない');
+  for (const [name, { life, hit, still, cues }] of Object.entries(LEGENDS)) {
+    assert.ok(hit > 4 && hit < still && still < life - 0.4 && life <= 11, name);
+    for (const { at } of cues) assert.ok(at >= 0 && at < life - 0.2, `${name} の音 ${at}`);
+    const win = sampleOf(name)!;
+    assert.equal(win.hand.length + win.melds.length * 3, 14, name);
+    const found = evaluate(win)!;
+    assert.ok(found.title === name || found.yaku.some((one) => one.name === name), `${name} の見本: ${JSON.stringify(found)}`);
+    assert.deepEqual(legendsOf(found), found.yakuman ? found.yaku.map((one) => one.name) : []);
+  }
+  assert.equal(sampleOf('満貫'), null);
+  assert.equal(sampleOf('constructor'), null);
 });
 
 test('満貫からは、あがった瞬間に確定が出て、高いほど長い', () => {
