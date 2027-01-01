@@ -1,0 +1,6 @@
+# 動作確認の予約（docs/reserve.html）が、題名と本文を入れた白紙の Issue を開く。false にすると開けなくなる
+blank_issues_enabled: true
+contact_links:
+  - name: 動作確認の予約
+    url: https://106aleph.github.io/ai-slop/reserve.html
+    about: 人間が見て確かめる日を決めるとき。空きはたくさんあります

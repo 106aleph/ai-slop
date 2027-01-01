@@ -1,0 +1,29 @@
+name: ほしい、変えたい
+description: ないものを足す、今あるものを変える。役に立たなくて構いません
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: 題名には、足りないことをそのまま書いてください。「スロップの街が、ずっと昼」くらいで十分です。
+  - type: textarea
+    id: now
+    attributes:
+      label: 今はどうなっていますか
+      placeholder: 別館に、将棋を指せる部屋がない
+    validations:
+      required: true
+  - type: textarea
+    id: want
+    attributes:
+      label: どうなってほしいですか
+      description: 箇条書きで。全部できたら、この Issue を閉じます。
+      placeholder: |
+        - AI と指せる
+        - 待ったができる
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: 気をつけること
+      description: 変えてほしくないところや、先に終わらせる Issue があれば。なければ空で構いません。
