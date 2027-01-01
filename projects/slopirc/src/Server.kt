@@ -149,7 +149,7 @@ class Server(private val name: String, port: Int, address: String, private val p
 
     private fun motd(client: Client) {
         client.reply(375, "- $name からのお知らせ")
-        listOf("スロップを話す場所です。", "#slop で「!slop」と言うと、誰がいちばんスロップか教えます。").forEach { client.reply(372, "- $it") }
+        listOf("スロップを話す場所です。", "#slop で「!slop」と言うと、誰がいちばんスロップか教えます。", "あとから来た人は「!さっき」と言うと、その前の話が読めます。").forEach { client.reply(372, "- $it") }
         client.reply(376, "おわり")
     }
 
@@ -210,7 +210,7 @@ class Server(private val name: String, port: Int, address: String, private val p
                 if (channel == null) { complain(403, arrayOf(to, "その部屋はありません")); continue }
                 if (!channel.canSpeak(client)) { complain(404, arrayOf(channel.name, "ここでは話せません")); continue }
                 channel.send(Message(command, listOf(channel.name, text), client.mask), except = client)
-                if (command == "PRIVMSG") slop(client, channel, text)
+                if (command == "PRIVMSG") { slop(client, channel, text); before(client, channel, text) }
             } else {
                 val person = nicks[fold(to)]?.takeIf { it.registered }
                 if (person == null) { complain(401, arrayOf(to, "その人はいません")); continue }
@@ -228,6 +228,19 @@ class Server(private val name: String, port: Int, address: String, private val p
         val top = slopCounts.entries.sortedByDescending { it.value }.take(3)
         val words = if (top.isEmpty()) "まだ誰もスロップを言っていません" else top.withIndex().joinToString("、") { (i, entry) -> "${i + 1} 位 ${entry.key}（${entry.value} 回）" }
         channel.send(Message("NOTICE", listOf(channel.name, words), name))
+    }
+
+    /** 「!さっき」と言うと、その人にだけ、さっきまでの話を見せる。秘密の部屋と、招待や鍵のいる部屋の話は、覚えない */
+    private fun before(client: Client, channel: Channel, text: String) {
+        if (text.trim() == "!さっき") {
+            if (channel.recent.isEmpty()) client.send(Message("NOTICE", listOf(channel.name, "覚えている話はありません"), name))
+            channel.recent.forEach { client.send(Message("NOTICE", listOf(channel.name, it), name)) }
+        } else if (channel.secret || channel.inviteOnly || channel.key != null) {
+            channel.recent.clear()
+        } else {
+            channel.recent.addLast("${java.time.LocalTime.now().toString().take(5)} ${client.nick}: $text")
+            if (channel.recent.size > 20) channel.recent.removeFirst()
+        }
     }
 
     private fun showTopic(client: Client, channel: Channel) {

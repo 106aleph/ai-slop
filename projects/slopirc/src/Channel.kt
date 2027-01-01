@@ -17,6 +17,8 @@ class Channel(val name: String) {
     var closedToOutside = true
     var secret = false
     val bans = mutableListOf<String>()
+    /** さっきの話。最後の 20 個だけ覚えておく */
+    val recent = ArrayDeque<String>()
 
     fun isOp(client: Client) = members[client]?.op == true
     fun isBanned(client: Client) = bans.any { matches(it, client.mask) }

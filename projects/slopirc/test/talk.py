@@ -99,6 +99,25 @@ class TalkTest(unittest.TestCase):
         c.say("QUIT :また明日")
         self.assertIn("QUIT :終了: また明日", a.hear("QUIT"))
 
+    def test_before(self):
+        a, b = self.join("太郎", "花子")
+        a.say("PRIVMSG #slop :!さっき")
+        self.assertIn("覚えている話はありません", a.hear("NOTICE"))
+        for n in range(22):
+            a.say(f"PRIVMSG #slop :話 {n}")
+            time.sleep(0.3)
+        b.silent()
+        (late,) = self.join("遅刻")
+        late.say("PRIVMSG #slop :!さっき")
+        lines = [line for line in late.silent() if "NOTICE" in line]
+        self.assertEqual(len(lines), 20, lines)
+        self.assertTrue(lines[-1].endswith("太郎: 話 21"), lines)
+        self.assertRegex(lines[0], r"NOTICE #slop :\d\d:\d\d 太郎: 話 2$")
+        self.assertFalse([line for line in b.silent() if "NOTICE" in line], "ほかの人には見えない")
+        # 鍵をかけたら、忘れる
+        a.say("MODE #slop +k himitsu", "PRIVMSG #slop :ないしょ", "PRIVMSG #slop :!さっき")
+        self.assertIn("覚えている話はありません", a.hear("NOTICE"))
+
     def test_registration(self):
         a = Person(self.port)
         self.people.append(a)
@@ -194,7 +213,7 @@ class TalkTest(unittest.TestCase):
 
 class PasswordTest(TalkTest):
     options = ["--password", "卵", "--patience", "1"]
-    test_talking = test_registration = test_channel_rules = test_looking = test_rough_handling = None
+    test_talking = test_before = test_registration = test_channel_rules = test_looking = test_rough_handling = None
 
     def test_password_and_ping(self):
         a = Person(self.port)
