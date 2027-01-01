@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -47,11 +50,26 @@ func run(path string, check, quiet bool) error {
 	if config.Admin != "" {
 		servers = append(servers, &http.Server{Addr: config.Admin, Handler: proxy.Admin(), ReadHeaderTimeout: 5 * time.Second})
 	}
+	var cert atomic.Pointer[tls.Certificate]
+	if s := config.Secure; s != nil {
+		cert.Store(s.pair)
+		// 証明書は、つなぐたびに見る。SIGHUP で新しいものに替わる
+		now := func(*tls.ClientHelloInfo) (*tls.Certificate, error) { return cert.Load(), nil }
+		servers = append(servers, &http.Server{Addr: s.Listen, Handler: proxy, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, TLSConfig: &tls.Config{GetCertificate: now}})
+		if s.Only {
+			servers[0].Handler = http.HandlerFunc(toSecure(s.Listen))
+		}
+	}
 	failed := make(chan error, len(servers))
 	for _, server := range servers {
 		listener, err := net.Listen("tcp", server.Addr)
 		if err != nil {
 			return err
+		}
+		if server.TLSConfig != nil {
+			fmt.Fprintf(os.Stderr, "https://%s で待っています\n", listener.Addr())
+			go func() { failed <- server.ServeTLS(listener, "", "") }()
+			continue
 		}
 		fmt.Fprintf(os.Stderr, "http://%s で待っています\n", listener.Addr())
 		go func() { failed <- server.Serve(listener) }()
@@ -69,6 +87,9 @@ func run(path string, check, quiet bool) error {
 				if next, err := LoadConfig(path); err != nil {
 					log.Error("設定を読み直せませんでした", "error", err)
 				} else {
+					if next.Secure != nil {
+						cert.Store(next.Secure.pair)
+					}
 					proxy.Use(next)
 					log.Warn("設定を読み直しました")
 				}
@@ -83,5 +104,22 @@ func run(path string, check, quiet bool) error {
 			}
 			return wrong
 		}
+	}
+}
+
+// toSecure は、同じ場所の https へ行ってもらう。
+func toSecure(listen string) http.HandlerFunc {
+	_, port, _ := net.SplitHostPort(listen)
+	return func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = strings.Trim(r.Host, "[]")
+		}
+		if port != "443" {
+			host = net.JoinHostPort(host, port)
+		} else if strings.Contains(host, ":") {
+			host = "[" + host + "]"
+		}
+		http.Redirect(w, r, "https://"+host+r.URL.RequestURI(), http.StatusPermanentRedirect)
 	}
 }

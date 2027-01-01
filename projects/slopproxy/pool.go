@@ -1,11 +1,17 @@
 package main
 
 import (
+	"compress/gzip"
 	"context"
 	"hash/fnv"
+	"io/fs"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"os"
+	"path"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -188,4 +194,208 @@ func (b *Buckets) Take(who string, now time.Time) (bool, time.Duration) {
 	}
 	one.water--
 	return true, 0
+}
+
+// shelf は、返事を覚えておく棚。
+type shelf struct {
+	mu    sync.Mutex
+	all   map[string]*answer
+	bytes int
+}
+
+type answer struct {
+	header http.Header
+	body   []byte
+	at     time.Time
+}
+
+// 1 つの道で覚えておく量。1 つの返事の量。全部だめなときに、古い返事を出してよい時間
+const (
+	shelfSize  = 64 << 20
+	answerSize = 1 << 20
+	staleTime  = time.Hour
+)
+
+func (s *shelf) get(key string) *answer {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.all[key]
+}
+
+func (s *shelf) put(key string, a *answer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.all == nil {
+		s.all = map[string]*answer{}
+	}
+	s.drop(key)
+	s.all[key] = a
+	s.bytes += len(a.body) + answerCost
+	// あふれたら、どれからでも捨てる。また聞けばよい
+	for old := range s.all {
+		if s.bytes <= shelfSize {
+			break
+		}
+		if old != key {
+			s.drop(old)
+		}
+	}
+}
+
+// 中身のほかに、ヘッダーなどにかかる分
+const answerCost = 2048
+
+func (s *shelf) drop(key string) {
+	if a := s.all[key]; a != nil {
+		s.bytes -= len(a.body) + answerCost
+		delete(s.all, key)
+	}
+}
+
+// tape は、流しながら、覚えておけそうな返事を写しておく。
+type tape struct {
+	http.ResponseWriter
+	header http.Header
+	body   []byte
+	asked  bool
+}
+
+func (t *tape) WriteHeader(status int) {
+	h := t.Header()
+	if !t.asked && status >= 200 {
+		t.asked = true
+		control := strings.ToLower(strings.Join(h.Values("Cache-Control"), ","))
+		private := strings.Contains(control, "no-store") || strings.Contains(control, "private") || strings.Contains(control, "no-cache")
+		vary := strings.Join(h.Values("Vary"), ",")
+		if status == http.StatusOK && !private && len(h["Set-Cookie"]) == 0 && (vary == "" || strings.EqualFold(vary, "Accept-Encoding")) {
+			t.header = h.Clone()
+		}
+	}
+	t.ResponseWriter.WriteHeader(status)
+}
+
+func (t *tape) Write(data []byte) (int, error) {
+	if !t.asked {
+		t.WriteHeader(http.StatusOK)
+	}
+	if t.header != nil {
+		if t.body = append(t.body, data...); len(t.body) > answerSize {
+			t.header, t.body = nil, nil
+		}
+	}
+	return t.ResponseWriter.Write(data)
+}
+
+func (t *tape) Unwrap() http.ResponseWriter { return t.ResponseWriter }
+
+// dress は、出ていく直前の返事に、ヘッダーを付けて、縮める。
+type dress struct {
+	http.ResponseWriter
+	headers map[string]string
+	squeeze bool // 縮めてもよい相手か
+	zip     *gzip.Writer
+	asked   bool
+}
+
+func (d *dress) WriteHeader(status int) {
+	if d.asked || status < 200 {
+		d.ResponseWriter.WriteHeader(status)
+		return
+	}
+	d.asked = true
+	h := d.Header()
+	if d.squeeze && wordy(h.Get("Content-Type")) {
+		h.Add("Vary", "Accept-Encoding")
+		small, err := strconv.Atoi(h.Get("Content-Length"))
+		if status == http.StatusOK && h.Get("Content-Encoding") == "" && (err != nil || small > 500) {
+			h.Set("Content-Encoding", "gzip")
+			h.Del("Content-Length")
+			h.Del("Accept-Ranges")
+			if tag := h.Get("ETag"); tag != "" && !strings.HasPrefix(tag, "W/") {
+				h.Set("ETag", "W/"+tag)
+			}
+			d.zip = gzip.NewWriter(d.ResponseWriter)
+		}
+	}
+	for name, value := range d.headers {
+		if value == "" {
+			h[http.CanonicalHeaderKey(name)] = nil // nil にしておくと、あとから自動でも付かない
+		} else {
+			h.Set(name, value)
+		}
+	}
+	d.ResponseWriter.WriteHeader(status)
+}
+
+func wordy(kind string) bool {
+	kind, _, _ = strings.Cut(strings.ToLower(kind), ";")
+	switch kind = strings.TrimSpace(kind); kind {
+	case "application/json", "application/javascript", "application/xml", "image/svg+xml":
+		return true
+	case "text/event-stream":
+		return false
+	}
+	return strings.HasPrefix(kind, "text/") || strings.HasSuffix(kind, "+json") || strings.HasSuffix(kind, "+xml")
+}
+
+func (d *dress) Write(data []byte) (int, error) {
+	if !d.asked {
+		if d.Header().Get("Content-Type") == "" {
+			d.Header().Set("Content-Type", http.DetectContentType(data))
+		}
+		d.WriteHeader(http.StatusOK)
+	}
+	if d.zip != nil {
+		return d.zip.Write(data)
+	}
+	return d.ResponseWriter.Write(data)
+}
+
+// FlushError は、少しずつ届く返事を、縮めながらでも、ためずに出す。
+func (d *dress) FlushError() error {
+	if d.zip != nil {
+		if err := d.zip.Flush(); err != nil {
+			return err
+		}
+	}
+	return http.NewResponseController(d.ResponseWriter).Flush()
+}
+
+func (d *dress) close() {
+	if d.zip != nil {
+		_ = d.zip.Close()
+	}
+}
+
+func (d *dress) Unwrap() http.ResponseWriter { return d.ResponseWriter }
+
+// open は、フォルダーの中だけを見せる。「.」で始まるものと、目次のないフォルダーの中身は見せない。
+func open(folder string) (http.Handler, error) {
+	root, err := os.OpenRoot(folder)
+	if err != nil {
+		return nil, err
+	}
+	return http.FileServerFS(shown{root.FS()}), nil
+}
+
+type shown struct{ fs.FS }
+
+func (s shown) Open(name string) (fs.File, error) {
+	for part := range strings.SplitSeq(name, "/") {
+		if strings.HasPrefix(part, ".") && part != "." {
+			return nil, fs.ErrNotExist
+		}
+	}
+	file, err := s.FS.Open(name)
+	if err != nil {
+		// 外へ出るリンクなども、ないことにする
+		return nil, fs.ErrNotExist
+	}
+	if info, err := file.Stat(); err == nil && info.IsDir() {
+		if _, err := fs.Stat(s.FS, path.Join(name, "index.html")); err != nil {
+			file.Close()
+			return nil, fs.ErrNotExist
+		}
+	}
+	return file, nil
 }
