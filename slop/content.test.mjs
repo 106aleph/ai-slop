@@ -315,6 +315,7 @@ test('公開ページには、入口へ戻るところがある', () => {
     const page = read(join('docs', name));
     assert.ok(page.includes('館内案内へ戻る') && page.includes('./'), `docs/${name} から戻れない`);
     assert.ok(read('docs/index.html').includes(`href="${name}"`), `入口に docs/${name} がない`);
+    assert.ok(page.includes(read('apps/web/shared/stamp.js').trim()), `docs/${name} でスタンプが押せない（apps/web/shared/stamp.js を入れてください）`);
   }
   // README の看板と、入口に書いてある階が同じか
   const floors = (text, pattern) => [...text.matchAll(pattern)].map(([, floor, name]) => `${floor} ${name}`);
