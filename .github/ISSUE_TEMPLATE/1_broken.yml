@@ -1,0 +1,40 @@
+name: 動かない、おかしい
+description: 本当に壊れているとき。スロップでも、動くはずのものは動かします
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 題名には、起きていることをそのまま書いてください。「麻雀の結果が、iPad だと見切れる」くらいで十分です。
+  - type: input
+    id: where
+    attributes:
+      label: 場所
+      description: ページの名前か URL か、ファイル
+      placeholder: 3D麻雀
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きましたか
+      description: 画面の写真があれば、ここに貼ってください。コマンドなら、出てきたものも。
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: どうすると起きますか
+      description: 分からなければ空で構いません。たまに起きるなら「たまに」と書いてください。
+      placeholder: |
+        1. 東風戦を始める
+        2. 全自動を押す
+  - type: dropdown
+    id: device
+    attributes:
+      label: 何で見ましたか
+      multiple: true
+      options:
+        - スマホ
+        - iPad
+        - パソコン
+        - 画面のないもの（CI、端末など）
