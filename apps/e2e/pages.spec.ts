@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -102,6 +102,21 @@ test('放送局: 流すと、本当に音が出て、次のコミットへ進む
   await page.getByRole('button', { name: '次へ' }).click();
   await expect(page.getByText('本日の放送を終わります')).toBeVisible();
   await expect(page.getByRole('button', { name: '流す' })).toBeVisible();
+});
+
+test('自販機: 買うと缶が出て、スロップが読めて、お釣りが返る', async ({ page }) => {
+  await page.goto('vending.html');
+  await page.getByRole('button', { name: '慎重な緑茶' }).click();
+  await expect(page.getByText('あと 130 円です')).toBeVisible();
+  await page.getByRole('button', { name: '500 円を入れる' }).click();
+  await page.getByRole('button', { name: '慎重な緑茶' }).click();
+  await page.getByRole('button', { name: '慎重な緑茶を取り出す' }).click();
+  const can = page.locator('section').filter({ hasText: '原材料: slop/claude.md' });
+  await expect(can).toBeVisible();
+  await expect(can).not.toContainText('読んでいます');
+  await expect(can).not.toContainText('読めません');
+  await page.getByRole('button', { name: 'お金を返す' }).click();
+  await expect(page.getByRole('heading', { name: /お財布/ })).toContainText('1,370 円');
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
