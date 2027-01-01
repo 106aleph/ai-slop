@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+type Reply = { content: { text: string }[]; isError?: boolean };
+const client = new Client({ name: 'test', version: '0' });
+test.before(() => client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('server.ts', import.meta.url))] })));
+test.after(() => client.close());
+const call = async (name: string, args = {}) => { const { content, isError } = await client.callTool({ name, arguments: args }) as Reply; return { text: content[0]!.text, isError: isError ?? false }; };
+
+test('道具が 5 つあり、どれも読むだけだと名乗る', async () => {
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map(({ name }) => name).sort(), ['examine_text', 'list_slop', 'read_slop', 'search_slop', 'to_kouki']);
+  assert.ok(tools.every(({ annotations }) => annotations?.readOnlyHint));
+});
+
+test('一覧から選んで、全文を読める', async () => {
+  assert.match((await call('list_slop')).text, /^claude-haiku: .+（[\d,]+ 字）$/m);
+  assert.match((await call('read_slop', { name: 'claude-haiku' })).text, /^# /);
+});
+
+test('一覧にないものは読ませない', async () => {
+  for (const name of ['../package', '../../etc/passwd', 'ない', '']) assert.equal((await call('read_slop', { name })).isError, true, name);
+});
+
+test('探す、診断する、皇紀に直す', async () => {
+  assert.match((await call('search_slop', { query: '縦読み' })).text, /slop\/akeome\.md:\d+/);
+  assert.equal((await call('search_slop', { query: '絶対にない言葉の列' })).text, '見つかりませんでした。');
+  assert.match((await call('examine_text', { text: 'たぶん完璧です。' })).text, /^スロップ度: \d+（.+）[^]*引っかかった言葉: たぶん、完璧$/);
+  assert.equal((await call('to_kouki', { year: 2027 })).text, '皇紀 2687 年');
+  assert.equal((await call('to_kouki', { year: -660 })).text, '皇紀 1 年');
+  assert.equal((await call('to_kouki', { year: 0 })).isError, true);
+});
+
+test('リソースとプロンプトも使える', async () => {
+  const { resources } = await client.listResources();
+  const { contents } = await client.readResource({ uri: resources.find(({ uri }) => uri === 'slop://muse')!.uri });
+  assert.match((contents[0] as { text: string }).text, /^# Muse/);
+  const { messages } = await client.getPrompt({ name: 'write_slop', arguments: { who: 'Muse' } });
+  assert.match((messages[0]!.content as { text: string }).text, /^Muse として/);
+});

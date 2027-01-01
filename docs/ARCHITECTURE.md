@@ -117,6 +117,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/check/` | 貼り付けた文章のスロップ度を測る。文章はどこにも送らない。公開先は `docs/check.html` | AssemblyScript、WebAssembly、Web Worker、Svelte |
 | `web/city/` | ファイルを 1 つずつ建物にした街を、回したり近づいたりして眺める。公開先は `docs/city.html` | React、Three.js（React Three Fiber）、D3 |
 | `web/index/` | 公開ページの入口。ホーム画面に置けて、一度開けば、つながらないときも全部のページが開く。公開先は `docs/index.html` | PWA、Service Worker、Workbox、esbuild |
+| `mcp/` | AI がスロップを読む、探す、自分の文章を診断する。読むだけで、何も書き換えない | Model Context Protocol、Zod |
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
