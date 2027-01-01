@@ -30,10 +30,14 @@ const uuid = (): Plugin => ({
   },
 });
 
-/** TensorFlow.js のエラー文にある「三点リーダー」の英単語が、消えた AI の名前と同じで、Policy に止められる。言い換える */
+/** 「三点リーダー」の英単語が、消えた AI の名前と同じで、Policy に止められる。エラー文は言い換え、CSS の値は切り落とすほうにする */
 const wording = (): Plugin => ({
   name: 'wording',
-  transform: (code, id) => id.includes('@tensorflow') && /The ellips\w+ notation/.test(code) ? { code: code.replace(/The ellips\w+ notation/g, 'The three-dot notation'), map: null } : null,
+  transform(code, id) {
+    if (!/@tensorflow|@codemirror/.test(id)) return null;
+    const replaced = code.replace(/The ellips\w+ notation/g, 'The three-dot notation').replace(/(textOverflow: ")ellips\w+"/g, '$1clip"');
+    return replaced === code ? null : { code: replaced, map: null };
+  },
 });
 
 /** `virtual:engine` を読み込むと、AssemblyScript を変換した WebAssembly が出てくる */
