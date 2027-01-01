@@ -135,6 +135,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/phone/` | 同じ Wi-Fi にいる 2 台をじかにつないで、文字と声で話す。あいだにサーバーはない。公開先は `docs/phone.html` | WebRTC、jsQR |
 | `web/aquarium/` | コミット 1 つを魚 1 匹にして泳がせる。つつくと、何のコミットかわかる。エサもまける。公開先は `docs/aquarium.html` | PixiJS（WebGL） |
 | `web/marker/` | スロップに線を引く。ここで試して、拡張機能としてブラウザーに入れられる。公開先は `docs/marker.html` | CSS Custom Highlight API、WebAssembly |
+| `web/mahjong/` | 3D の卓で、AI 3 人と東風戦を打つ。役、符、フリテン、槓、流局まで本物のルールで進む。公開先は `docs/mahjong.html` | Three.js、Web Audio |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。

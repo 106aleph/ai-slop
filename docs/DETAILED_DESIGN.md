@@ -234,6 +234,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/phone.html`: スロップ糸電話（`apps/web/phone/` から作る）
 - `docs/aquarium.html`: スロップ水族館（`apps/web/aquarium/` から作る）
 - `docs/marker.html`: スロップ蛍光ペン（`apps/web/marker/` から作る）
+- `docs/mahjong.html`: 3D麻雀（`apps/web/mahjong/` から作る）
 
 ## 7. API 設計
 

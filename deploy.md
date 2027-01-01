@@ -34,6 +34,7 @@
 | スロップ糸電話 | `main` に入れる。<https://106aleph.github.io/ai-slop/phone.html> に出る | [apps/web/phone](apps/web/phone) |
 | スロップ水族館 | `main` に入れる。<https://106aleph.github.io/ai-slop/aquarium.html> に出る | [apps/web/aquarium](apps/web/aquarium) |
 | スロップ蛍光ペン | `main` に入れる。<https://106aleph.github.io/ai-slop/marker.html> に出る | [apps/web/marker](apps/web/marker) |
+| 3D麻雀 | `main` に入れる。<https://106aleph.github.io/ai-slop/mahjong.html> に出る | [apps/web/mahjong](apps/web/mahjong) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。
