@@ -24,10 +24,12 @@ const BUILT: Record<string, Omit<Part, 'name' | 'version' | 'rooms' | 'text'> & 
   'ReScript runtime': { license: 'MIT', url: 'https://rescript-lang.org/', file: '../licenses/rescript.txt' },
   Haxe: { license: 'MIT', url: 'https://haxe.org/', file: '../licenses/haxe.txt' },
   Agda: { license: 'MIT', url: 'https://github.com/agda/agda', file: '../licenses/agda.txt' },
+  fengari: { license: 'MIT', url: 'https://fengari.io/', file: '../licenses/fengari.txt' },
+  'sprintf-js': { license: 'BSD-3-Clause', url: 'https://github.com/alexei/sprintf.js', file: '../licenses/sprintf-js.txt' },
 };
 
 /** 別館の、自分のページを持つ部屋（projects/ で組み立てたもの）に入っている部品 */
-const ANNEX = ['Zig', 'Fable', 'Dart', 'Nim', 'ReScript runtime', 'Haxe', 'Agda'];
+const ANNEX = ['Zig', 'Fable', 'Dart', 'Nim', 'ReScript runtime', 'Haxe', 'Agda', 'fengari', 'sprintf-js'];
 
 /** npm のフォルダに許諾文が入っていない部品。配布元の原文を置いてある */
 const SPARE: Record<string, string> = {

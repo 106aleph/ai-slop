@@ -826,6 +826,17 @@ test('別館の部屋: 負けない石取り', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 文で編む編みもの機', async ({ page }) => {
+  const room = await enter(page, 'slopami');
+  await room.getByLabel('模様の決め方（Lua）').fill('haba, dan = 8, 8\niro = {');
+  await room.getByRole('button', { name: 'この模様で編む' }).click();
+  await expect(room.locator('#said')).not.toBeEmpty();
+  await room.getByRole('button', { name: '矢羽根' }).click();
+  await expect(room.locator('#said')).not.toHaveClass(/bad/);
+  await expect(room.getByLabel('模様の決め方（Lua）')).toHaveValue(/haba/);
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
