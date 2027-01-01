@@ -95,7 +95,7 @@ export function Scene(props: Props) {
   const { picked, night } = props;
   return (
     <Canvas shadows="percentage" frameloop="demand" dpr={[1, 2]} camera={{ fov: 38, near: 1, far: 900 }} onPointerMissed={() => props.onPick(null)}>
-      <color attach="background" args={[night ? '#0b1420' : '#a9c4d0']} />
+      <color attach="background" args={[night ? '#0b1420' : '#8fc7e8']} />
       <hemisphereLight args={night ? ['#3f5d94', '#0b1420', 1.1] : ['#ffffff', '#7b8f99', 1.5]} />
       <directionalLight position={[60, 90, 25]} intensity={night ? 0.35 : 2.4} color={night ? '#9fb8ff' : '#ffffff'} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-far={260} shadow-normalBias={0.12} />
       <mesh position={[0, -0.6, 0]} receiveShadow><boxGeometry args={[SIZE + 8, 1, SIZE + 8]} /><meshStandardMaterial color="#5f7680" /></mesh>
