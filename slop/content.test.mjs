@@ -315,7 +315,12 @@ test('公開ページには、入口へ戻るところがある', () => {
     assert.ok(page.includes('館内案内へ戻る') && page.includes('./'), `docs/${name} から戻れない`);
     assert.ok(read('docs/index.html').includes(`href="${name}"`), `入口に docs/${name} がない`);
   }
-  assert.ok(read('README.md').includes('(https://106aleph.github.io/ai-slop/)'));
+  // README の看板と、入口に書いてある階が同じか
+  const floors = (text, pattern) => [...text.matchAll(pattern)].map(([, floor, name]) => `${floor} ${name}`);
+  const listed = floors(read('docs/index.html'), /<b>(\dF)<\/b><span>(.+?)<\/span>/g);
+  assert.deepEqual(floors(read('apps/web/banner/sign.html'), /<b>(\dF)<\/b>(.+?)<\/li>/g), listed);
+  const readme = read('README.md');
+  assert.ok(readme.includes('<a href="https://106aleph.github.io/ai-slop/">') && readme.includes(listed.join('、')), 'README の看板が、入口と違う');
 });
 
 test('予約フォームで選べる場所は、CI の図で人間の確認を待っている場所と同じ', () => {
