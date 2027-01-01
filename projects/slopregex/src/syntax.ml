@@ -8,6 +8,8 @@ type t =
   | Cat of t * t
   | Alt of t * t
   | Star of t
+  | Group of int * t (* ( )。左から 1、2、3… *)
+  | Absent of t (* (?~x)。x をどこにも含まない、いちばん自由な文字の並び *)
   | Start (* ^ *)
   | End (* $ *)
 
@@ -54,16 +56,17 @@ let rec repeat node low high =
   | n, _ -> Cat (node, repeat node (n - 1) (Option.map pred high))
 
 (* 木の大きさ *)
-let rec weight = function Cat (a, b) | Alt (a, b) -> weight a + weight b + 1 | Star a -> weight a + 1 | _ -> 1
+let rec weight = function Cat (a, b) | Alt (a, b) -> weight a + weight b + 1 | Star a | Group (_, a) -> weight a + 1 | Absent a -> weight a + 2 | _ -> 1
 
 (* 大文字と小文字を区別しないときは、両方を入れておく *)
 let fold_case ranges =
   let shift (a, b) (c, d) by = (max a c + by, min b d + by) in
   tidy (ranges @ List.concat_map (fun r -> [ shift r (code 'a', code 'z') (-32); shift r (code 'A', code 'Z') 32 ]) ranges)
 
+(* 木と、( ) の数を返す *)
 let parse ?(ignore_case = false) source =
   let length = String.length source in
-  let at = ref 0 in
+  let at = ref 0 and groups = ref 0 in
   let bad why = raise (Bad (!at, why)) in
   let peek () = if !at < length then fst (decode source !at) else -1 in
   let next () =
@@ -165,9 +168,14 @@ let parse ?(ignore_case = false) source =
     match if c < 128 then Char.chr c else 'x' with
     | '(' ->
         let start = !at - 1 in
-        if eat '?' then if not (eat ':') then bad "(? の後ろは : だけ使えます";
+        let wrap =
+          if not (eat '?') then begin incr groups; let n = !groups in fun tree -> Group (n, tree) end
+          else if eat ':' then Fun.id
+          else if eat '~' then fun tree -> Absent tree
+          else bad "(? の後ろは : と ~ だけ使えます"
+        in
         let inside = alternatives (depth + 1) in
-        if eat ')' then inside else (at := start; bad "( が閉じていません")
+        if eat ')' then wrap inside else (at := start; bad "( が閉じていません")
     | '[' -> bracket ()
     | '.' -> Set any
     | '^' -> Start
@@ -178,4 +186,4 @@ let parse ?(ignore_case = false) source =
   in
   let tree = alternatives 0 in
   if !at < length then bad "( がないのに ) があります";
-  tree
+  (tree, !groups)
