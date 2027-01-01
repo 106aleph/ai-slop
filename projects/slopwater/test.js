@@ -52,6 +52,12 @@ try {
   const wall = water.read('wall'), at = (x, y) => wall[(y * 320 + x) * 4];
   check('書いた形は、上下さかさまにならない', at(40, 170) === 1 && at(40, 10) === 0 && at(300, 170) === 0);
 
+  const all = () => { const flat = water.read('wall'); let sum = 0; for (let i = 0; i < flat.length; i += 4) sum += flat[i]; return sum / flat.length * 4; };
+  water.stamp(paper, [1, 0, 0]);
+  const [stones, inked] = [all(), ink()];
+  water.lighten();
+  check('細かさを半分にしても、岩とインクは残る', canvas.width === 160 && Math.abs(all() - stones) < 0.01 && Math.abs(ink() * 4 / inked - 1) < 0.02);
+
   for (let kind = 0; kind < 4; kind++) water.show(kind);
   check('絵にできる', canvas.getContext('webgl2').getError() === 0);
 } catch (error) { said.push(`だめ ${error.message}`); }
