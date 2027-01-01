@@ -45,4 +45,6 @@ export const DOORS: Door[] = [
     art: box(12, 16, 76, 46, paper, 6) + shape('M26 60l-2 18l20-18z') + [0, 1, 2, 3, 4].map((i) => box(20 + i * 12, 28, 10, 10, i < 4 ? '#d9363e' : '#d5d9de', 0)).join('') + line('M20 50h44', 4) },
   { name: 'slop-vscode', lang: 'TypeScript', title: 'スロップに波線', about: 'VS Code で書くと波線が付き、押すと直る', wall: '#1aa7b8', words: '書く 直す 拡張機能',
     art: box(12, 18, 76, 60) + letter('念のため', 50, 48, 17) + line('M17 58q4-7 8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0', 4, '#d9363e') },
+  { name: 'slopshogi', lang: 'Zig', title: '将棋と詰将棋', about: 'AI と指せる。詰将棋の問題も、その場で作る', wall: '#e9b866', live: true, words: '遊ぶ ゲーム 勝つ 将棋 詰将棋',
+    art: shape('M50 8L78 22L88 88H12L22 22z', '#fff1cf') + letter('玉', 50, 68, 40) },
 ];

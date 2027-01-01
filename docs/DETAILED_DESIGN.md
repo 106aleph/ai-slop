@@ -247,7 +247,7 @@ GitHub Pages にあります。どれも自前のサーバーは要りません�
 - `docs/aquarium.html`: スロップ水族館（`apps/web/aquarium/` から作る）
 - `docs/marker.html`: スロップ蛍光ペン（`apps/web/marker/` から作る）
 - `docs/mahjong.html`: 3D麻雀（`apps/web/mahjong/` から作る）
-- `docs/annex.html`: 別館（`apps/web/annex/` から作る）。動く部屋の中身は `apps/web/annex/live/build.sh` で、動かない部屋の記録は `apps/web/annex/live/record.sh` で作り直す。記録が変わったら、3 コマの見本（`apps/web/annex/story.ts`）も合わせる
+- `docs/annex.html`: 別館（`apps/web/annex/` から作る）。動く部屋の中身は `apps/web/annex/live/build.sh` で、自分のページを持つ部屋は `apps/web/annex/live/page.sh 名前` で、動かない部屋の記録は `apps/web/annex/live/record.sh` で作り直す。記録が変わったら、3 コマの見本（`apps/web/annex/story.ts`）も合わせる
 - `docs/failures.html`: CI 落下記録（`apps/web/failures/` から作る）。記録は `scripts/failures.mjs` が集めて、`.github/workflows/failures.yml` が `ci-failures` ブランチに置く。`main` には入れない
 
 ## 7. API 設計

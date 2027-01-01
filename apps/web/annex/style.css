@@ -9,7 +9,7 @@ a { color: inherit; }
 button, input, textarea { font: inherit; color: inherit; }
 button { min-height: 46px; padding: 0 16px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; font-weight: 700; cursor: pointer; }
 button:hover:not(:disabled) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
-button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover, button[aria-pressed="true"]:hover:not(:disabled) { background: #39435c; }
 :focus-visible { outline: 4px solid #1f5fd1; outline-offset: 3px; }
 
 /* 建物。窓が部屋 */
@@ -64,6 +64,7 @@ canvas { display: block; width: 100%; }
 .pads { display: flex; justify-content: space-between; max-width: 832px; margin: 10px auto 0; gap: 12px; }
 .pad { flex: 1; min-height: 64px; font-size: 1.6rem; touch-action: none; user-select: none; }
 iframe { display: block; width: 100%; height: 620px; border: 2px solid #1b2230; background: #fff; }
+iframe.page { border: 0; background: none; }
 footer { padding: 20px 0 48px; }
 @media (max-width: 860px) { #doors { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 760px) { .story { grid-template-columns: 1fr; gap: 30px; } .story > li + li::before { top: -24px; left: calc(50% - 11px); border: 11px solid transparent; border-top: 16px solid #d9363e; } .screen { min-height: 0; } }

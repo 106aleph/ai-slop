@@ -17,7 +17,11 @@ const BUILT: Record<string, Omit<Part, 'name' | 'version' | 'rooms' | 'text'> & 
   Emscripten: { license: 'MIT / NCSA', url: 'https://github.com/emscripten-core/emscripten', file: '../licenses/emscripten.txt' },
   musl: { license: 'MIT', url: 'https://musl.libc.org/', file: '../licenses/musl.txt' },
   'libc++ / libc++abi': { license: 'Apache-2.0 WITH LLVM-exception', url: 'https://libcxx.llvm.org/', file: '../licenses/libcxx.txt' },
+  Zig: { license: 'MIT', url: 'https://ziglang.org/', file: '../licenses/zig.txt' },
 };
+
+/** 別館の、自分のページを持つ部屋（projects/ で組み立てたもの）に入っている部品 */
+const ANNEX = ['Zig'];
 
 /** npm のフォルダに許諾文が入っていない部品。配布元の原文を置いてある */
 const SPARE: Record<string, string> = {
@@ -48,6 +52,7 @@ export const npm = (name: string) => join(MODULES, name, '/');
 /** 組み立ての記録に出ないもの。WebAssembly の中に入ったものと、楽器の音と、拡張機能の中身 */
 export function hidden(room: string) {
   if (room === 'annex' || room === 'mahjong') for (const name of ['Emscripten', 'musl', 'libc++ / libc++abi']) use(room, name);
+  if (room === 'annex') for (const name of ANNEX) use(room, name);
   if (room === 'mahjong') for (const name of ['Mikiri', 'FluidR3 GM']) use(room, name);
   if (room === 'marker') use(room, npm('assemblyscript'));
 }

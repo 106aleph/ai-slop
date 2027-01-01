@@ -57,7 +57,7 @@ console.log('docs/slop-marker.zip');
 
 // つながらないときのための Service Worker と、ホーム画面に置くためのファイル
 for (const name of ['app.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(join(web, 'offline', name), join(docs, name));
-const pages = ['./', ...readdirSync(docs).filter((name) => /\.(html|webmanifest|png)$/.test(name) || name === 'ci.svg' || name === 'deps.svg').sort(), 'annex/slopsheet.html', 'licenses/'];
+const pages = ['./', ...readdirSync(docs).filter((name) => /\.(html|webmanifest|png)$/.test(name) || name === 'ci.svg' || name === 'deps.svg').sort(), ...readdirSync(join(docs, 'annex')).filter((name) => name.endsWith('.html')).sort().map((name) => `annex/${name}`), 'licenses/'];
 const worker = await bundle({
   absWorkingDir: root, metafile: true,
   entryPoints: [join(web, 'offline', 'sw.ts')], outfile: join(docs, 'sw.js'),

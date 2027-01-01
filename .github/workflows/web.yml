@@ -11,6 +11,7 @@ on:
       - docs/miai/**
       - docs/band/**
       - docs/licenses/**
+      - docs/annex/**
   pull_request:
     paths:
       - .github/workflows/web.yml
@@ -20,6 +21,7 @@ on:
       - docs/miai/**
       - docs/band/**
       - docs/licenses/**
+      - docs/annex/**
   workflow_dispatch:
 
 permissions:

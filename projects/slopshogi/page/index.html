@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopshogi</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row" role="group" aria-label="何をするか">
+    <button type="button" data-mode="play" aria-pressed="true">対局</button>
+    <button type="button" data-mode="tsume" aria-pressed="false">詰将棋</button>
+    <button type="button" data-mode="watch" aria-pressed="false">AI どうし</button>
+  </div>
+  <div class="table">
+    <div class="play">
+      <div class="stand" id="theirs" role="group" aria-label="相手の持ち駒"></div>
+      <div id="board" role="group" aria-label="将棋盤"></div>
+      <div class="stand" id="mine" role="group" aria-label="自分の持ち駒"></div>
+    </div>
+    <div class="side">
+      <p id="said" role="status"></p>
+      <div id="gauge" role="img" aria-label="形勢"><i></i></div>
+      <div class="row" id="play-tools">
+        <label>相手 <select id="level"><option value="0">たぶん指せる</option><option value="1" selected>ふつう</option><option value="2">つよい</option><option value="3">本気</option></select></label>
+        <label>手加減 <select id="handicap"><option value="0">なし</option><option value="1">飛車なし</option><option value="2">飛車と角なし</option><option value="3">ほぼなし</option><option value="4">玉だけ</option></select></label>
+        <label>自分 <select id="seat"><option value="0">先手</option><option value="1">後手</option></select></label>
+      </div>
+      <div class="row" id="tsume-tools" hidden>
+        <label>長さ <select id="plies"><option>1</option><option selected>3</option><option>5</option><option>7</option></select> 手詰め</label>
+      </div>
+      <div class="row">
+        <button type="button" class="main" id="new">はじめから</button>
+        <button type="button" id="back">待った</button>
+        <button type="button" id="hint">教えて</button>
+        <button type="button" id="copy">棋譜をコピー</button>
+      </div>
+      <ol id="record" aria-label="棋譜" tabindex="0"></ol>
+    </div>
+  </div>
+</main>
+<dialog id="promote"><p>成りますか</p><div class="row"><button type="button" class="main" value="1"></button><button type="button" value="0"></button></div></dialog>
+<script type="text/plain" id="worker">/*worker*/</script>
+<script type="text/plain" id="wasm">/*wasm*/</script>
+<script type="module">/*main*/</script>
+</body>
+</html>

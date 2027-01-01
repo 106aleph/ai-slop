@@ -38,6 +38,16 @@ test('動かない部屋の見本は、本当に動かしたときの記録と�
   }
 });
 
+test('自分のページを持っている部屋は、projects/ の画面と同じものを公開している', () => {
+  for (const { name, live } of DOORS) {
+    if (!live || !existsSync(new URL(`projects/${name}/page/`, root))) continue;
+    const shown = read(`docs/annex/${name}.html`);
+    // 部品を読みこむ main.js は、まとめるときに縮むので、見た目だけをくらべる
+    const parts = /^import /m.test(read(`projects/${name}/page/main.js`)) ? ['style.css'] : ['main.js', 'style.css'];
+    for (const part of parts) assert.ok(shown.includes(read(`projects/${name}/page/${part}`).trim()), `${name} の ${part} が古い。bash apps/web/annex/live/page.sh ${name} で直る`);
+  }
+});
+
 test('ゲーム機: 組み立てて、動いて、間違いは行の番号で教える', () => {
   const start = (source: string) => engine.ccall('slop8_start', 'number', ['string', 'number'], [source, 1]);
   assert.ok(start(read('projects/slop8/games/yoke.asm')) > 100);

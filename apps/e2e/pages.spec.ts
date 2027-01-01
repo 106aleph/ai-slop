@@ -675,6 +675,22 @@ test('別館: 入口から部屋へ行って、その場で動かせる', async 
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
 });
 
+test('別館の将棋: 指すと指し返してきて、詰将棋も出る', async ({ page }) => {
+  await page.goto('annex.html#slopshogi');
+  const room = page.frameLocator('#room iframe');
+  await room.getByRole('button', { name: '７七 自分の歩' }).click();
+  await room.getByRole('button', { name: '７六 ここへ行ける' }).click();
+  await expect(room.locator('#record li')).toHaveCount(2, { timeout: 15_000 });
+  await room.getByRole('button', { name: '詰将棋' }).click();
+  await expect(room.getByText('3 手詰めです')).toBeVisible({ timeout: 20_000 });
+  await room.getByRole('button', { name: '教えて' }).click();
+  await expect(room.getByText('はどうでしょう')).toBeVisible();
+  // 枠の中だけで巻き物にならないよう、高さは中身に合っている
+  expect(await page.locator('#room iframe').evaluate((frame: HTMLIFrameElement) => frame.contentDocument!.documentElement.scrollHeight - frame.clientHeight)).toBeLessThanOrEqual(1);
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
