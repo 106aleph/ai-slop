@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -232,6 +232,23 @@ test('糸電話: 2 つの窓をつないで、話して、切れる', async ({ p
   await expect(other.locator('#status')).toHaveText('相手が声で話すのをやめました。');
   await other.getByRole('button', { name: '糸を切る' }).click();
   await expect(page.locator('#status')).toHaveText('糸が切れました。');
+});
+
+test('水族館: 魚を呼ぶとコミットがわかり、エサを食べ、たたくと逃げる', async ({ page }) => {
+  await page.goto('aquarium.html');
+  const status = page.locator('#status');
+  await expect(status).toHaveText('3 匹います。');
+  await page.getByRole('button', { name: '1 匹呼ぶ' }).click();
+  await expect(page.locator('#title')).toHaveText(/^(docs: 説明を書く|fix: 直す|feat: 作る)$/);
+  await expect(page.getByRole('link', { name: 'コミットを見る' })).toHaveAttribute('href', /\/commit\/[345]{40}$/);
+  await page.getByRole('button', { name: 'ガラスをたたく' }).click();
+  await expect(status).toHaveText(/逃げました|気にしていません/);
+  await page.getByRole('button', { name: '水を替える' }).click();
+  await expect(status).toHaveText('もともときれいでした。');
+  await expect(async () => {
+    await page.getByRole('button', { name: 'エサをまく' }).click();
+    await expect(status).toHaveText(/エサを \d+ 粒食べました。/, { timeout: 4000 });
+  }).toPass();
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
