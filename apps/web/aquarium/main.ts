@@ -10,11 +10,17 @@ const status = (text: string) => { $('status').textContent = text; };
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FLOOR = 54;
 
-for (const { name, word, color } of KINDS) {
+let only = -1;
+for (const [kind, { name, word, color }] of KINDS.entries()) {
   const one = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-pressed', 'false');
+  button.onclick = () => choose(only === kind ? -1 : kind);
   const dot = document.createElement('i');
   dot.style.background = `#${color.toString(16).padStart(6, '0')}`;
-  one.append(dot, `${word} は ${name}`);
+  button.append(dot, `${word} は ${name}`);
+  one.append(button);
   $('kinds').append(one);
 }
 
@@ -138,10 +144,21 @@ $('feed').onclick = () => {
   food = food.slice(-120);
   status('エサをまきました。水が少し汚れます。');
 };
+/** その種類だけを、はっきり見せる */
+function choose(kind: number) {
+  only = kind;
+  asked = '';
+  for (const [i, one] of [...$('kinds').querySelectorAll('button')].entries()) one.setAttribute('aria-pressed', String(i === kind));
+  spotlight = kind < 0 ? null : (i) => fish[i]!.kind === kind;
+  if (chosen >= 0 && spotlight && !spotlight(chosen)) pick(-1);
+  const count = fish.filter((one) => one.kind === kind).length;
+  status(kind < 0 ? 'みんな見えるようにしました。' : count ? `${KINDS[kind]!.name}は ${count} 匹います。` : `${KINDS[kind]!.name}は、いません。`);
+}
 // 探すたびに、見つかった魚を順に呼ぶ
 let asked = '';
 $<HTMLFormElement>('search').onsubmit = (event) => {
   event.preventDefault();
+  if (only >= 0) choose(-1);
   const word = $<HTMLInputElement>('word').value.normalize('NFKC').trim().toLowerCase();
   if (!word) { spotlight = null; asked = ''; pick(-1); status('みんな見えるようにしました。'); return; }
   const found = commits.flatMap(({ title, sha }, i) => title.normalize('NFKC').toLowerCase().includes(word) || sha.startsWith(word) ? [i] : []);
