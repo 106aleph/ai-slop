@@ -13,7 +13,7 @@ import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
-import { GLOWS, OMENS, pick, SCENES, styleOf, SURES, type SceneName } from './scenes.ts';
+import { GLOWS, OMENS, pick, prizeOf, SCENES, styleOf, SURES, type SceneName } from './scenes.ts';
 import { LEGENDS, sampleOf } from './yakuman.ts';
 
 let n = 2687;
@@ -315,6 +315,11 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
     const done = record(name, t, w, h);
     if (silent.has(name)) assert.ok(!done.includes('fillText') && !done.includes('strokeText'), name);
   }
+  // あがり牌。字牌と、一の牌と、赤い五は、1 枚ずつ違う。ほかは、牌の数だけ、ものが出る
+  const prizes = Array.from({ length: 136 }, (_, tile) => prizeOf(tile));
+  assert.equal(new Set(prizes.map(({ scene }) => scene)).size, 14);
+  assert.deepEqual([33 * 4, 32 * 4, 31 * 4, 27 * 4, 0, 36, 72, 16, 17, 44, 104].map((tile) => prizeOf(tile)), [['中', 1], ['發', 1], ['白', 1], ['東', 1], ['一萬', 1], ['一筒', 1], ['一索', 1], ['赤五', 5], ['萬子', 5], ['筒子', 3], ['索子', 9]].map(([scene, n]) => ({ scene, n })));
+  for (const scene of new Set(prizes.map((one) => one.scene))) assert.ok(!record(scene, 1, 390, 844).includes('fillText'), scene);
   assert.deepEqual([styleOf('平和', 1), styleOf('対々和', 2), styleOf('赤ドラ', 1), styleOf('混一色', 3)], ['短冊', '巻物', '宝石', '刷毛']);
 });
 
