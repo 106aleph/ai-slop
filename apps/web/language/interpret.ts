@@ -2,7 +2,7 @@
 export type Value = number | string | Value[];
 type Line = { line: number };
 export type Node = { type: string } & Partial<Line> & Record<string, any>;
-export type Event = { type: 'say'; text: string } | { type: 'step'; line: number };
+export type Event = { type: 'say'; text: string } | { type: 'step'; line: number } | { type: 'ask'; text: string };
 export interface Result { steps: number; sorry: number; someday: number; skipped: number }
 
 export class SlopError extends Error {
@@ -46,6 +46,11 @@ export function* run(program: Node[], random: () => number = Math.random): Gener
         const answer = node.op === '+' ? left + right : node.op === '-' ? left - right : node.op === '*' ? left * right : node.op === '/' ? left / right : left % right;
         if (!Number.isFinite(answer)) throw new SlopError('数が大きくなりすぎました', line);
         return answer;
+      }
+      case 'ask': {
+        // 返事は、next() に渡してもらう。数なら、数として受け取る
+        const reply = String((yield { type: 'ask', text: show(yield* value(node.of, scope, depth)) }) ?? '').normalize('NFKC').trim();
+        return /^-?\d+(\.\d+)?$/.test(reply) ? Number(reply) : short(reply, line);
       }
       case 'any': { const items = list(yield* value(node.of, scope, depth)); return items[Math.floor(random() * items.length)]!; }
       case 'count': { const of = yield* value(node.of, scope, depth); return typeof of === 'string' ? [...of].length : list(of).length; }
