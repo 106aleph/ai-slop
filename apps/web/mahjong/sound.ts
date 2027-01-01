@@ -1,39 +1,17 @@
-// 効果音と曲。録音は 1 つも使わず、波を重ねて、その場で作る。
+// 効果音。曲は music.ts にある。録音は 1 つも使わず、波を重ねて、その場で作る。
 // どの音も「いつ鳴らすか」を受け取るので、拍に合わせて並べられる。
+
+import { Music } from './music.ts';
 
 /** 440 Hz から半音でいくつ離れているか */
 const hertz = (note: number) => 440 * 2 ** (note / 12);
-const STEP = 60 / 156 / 4; // 156 拍の、16 分音符 1 つ
-// 勝ちの曲。ハ長調で書いて、鳴らすときに高さを決める。1 行が 1 小節
-const TUNE = 60 / 166 / 4;
-/** 根っこの音と、和音 */
-const CHORDS = [[5, 9, 12, 17], [7, 11, 14, 19], [4, 7, 11, 16], [9, 12, 16, 21], [5, 9, 12, 17], [7, 11, 14, 19], [0, 12, 16, 19], [0, 11, 14, 19]] as const;
-/** 旋律。[16 分でいくつめから, いくつ分, 高さ] */
-const TUNES: readonly (readonly [from: number, long: number, note: number])[][] = [
-  [[0, 3, 12], [3, 3, 11], [6, 2, 9], [8, 4, 16], [12, 2, 14], [14, 2, 12]],
-  [[0, 3, 14], [3, 3, 12], [6, 2, 11], [8, 6, 7], [14, 2, 9]],
-  [[0, 3, 11], [3, 3, 12], [6, 2, 14], [8, 4, 16], [12, 2, 11], [14, 2, 7]],
-  [[0, 6, 12], [6, 2, 9], [8, 2, 12], [10, 2, 14], [12, 4, 16]],
-  [[0, 3, 17], [3, 3, 16], [6, 2, 14], [8, 4, 12], [12, 2, 14], [14, 2, 16]],
-  [[0, 3, 19], [3, 3, 17], [6, 2, 16], [8, 4, 14], [12, 4, 11]],
-  [[0, 3, 12], [3, 3, 16], [6, 6, 19], [12, 2, 21], [14, 2, 19]],
-  [[0, 8, 24], [8, 2, 19], [10, 2, 16], [12, 2, 14], [14, 2, 11]],
-];
 
 export class Sound {
   readonly box: BaseAudioContext;
   #out: GainNode;
   #room: GainNode;
   #noise: AudioBuffer;
-  #loop = 0;
-  #next = 0;
-  #beat = 0;
-  /** 曲の激しさ。0 なら鳴らない */
-  #heat = 0;
-  #music: GainNode;
-  #band = 0;
-  #stage: GainNode | null = null;
-  #level: number | null = null;
+  #music: Music;
 
   constructor(box: BaseAudioContext) {
     this.box = box;
@@ -43,8 +21,6 @@ export class Sound {
     // それでも飛び出した山は、角を丸めて 1 の中に収める
     const soft = new WaveShaperNode(box, { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i - 512) / 512 * 1.25) * 0.97) });
     this.#out.connect(limit).connect(soft).connect(box.destination);
-    this.#music = new GainNode(box, { gain: 0.5 });
-    this.#music.connect(this.#out);
     const length = Math.ceil(box.sampleRate * 2);
     this.#noise = box.createBuffer(1, length, box.sampleRate);
     const data = this.#noise.getChannelData(0);
@@ -54,17 +30,18 @@ export class Sound {
     for (const side of [0, 1]) { const wave = hall.getChannelData(side); for (let i = 0; i < wave.length; i++) wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length) ** 3.2; }
     this.#room = new GainNode(box, { gain: 1.3 });
     this.#room.connect(new ConvolverNode(box, { buffer: hall })).connect(this.#out);
+    this.#music = new Music(box, this.#out, this.#room, this.#noise);
   }
   get now() { return this.box.currentTime + 0.005; }
 
   /** 出口。wet は響きの量、pan は左右 */
-  #to(gain: number, at: number, length: number, { wet = 0.3, pan = 0, attack = 0.003, into = this.#out }: { wet?: number; pan?: number; attack?: number; into?: AudioNode } = {}): GainNode {
+  #to(gain: number, at: number, length: number, { wet = 0.3, pan = 0, attack = 0.003 }: { wet?: number; pan?: number; attack?: number } = {}): GainNode {
     const loud = new GainNode(this.box, { gain: 0 });
     loud.gain.setValueAtTime(0, at);
     loud.gain.linearRampToValueAtTime(gain, at + attack);
     loud.gain.exponentialRampToValueAtTime(0.0006, at + length);
     const place = new StereoPannerNode(this.box, { pan });
-    loud.connect(place).connect(into);
+    loud.connect(place).connect(this.#out);
     if (wet) place.connect(new GainNode(this.box, { gain: wet })).connect(this.#room);
     return loud;
   }
@@ -86,20 +63,20 @@ export class Sound {
   }
 
   // ---- 太鼓 ----
-  kick(power = 1, at = this.now, into: AudioNode = this.#out) {
-    this.#osc('sine', 190, 44, at, 0.34, this.#to(1.1 * power, at, 0.34, { wet: 0, into }), 0.09);
-    this.#hiss(at, 0.02, this.#to(0.35 * power, at, 0.02, { wet: 0, into }), 'highpass', 2500);
+  kick(power = 1, at = this.now) {
+    this.#osc('sine', 190, 44, at, 0.34, this.#to(1.1 * power, at, 0.34, { wet: 0 }), 0.09);
+    this.#hiss(at, 0.02, this.#to(0.35 * power, at, 0.02, { wet: 0 }), 'highpass', 2500);
   }
-  clap(power = 1, at = this.now, into: AudioNode = this.#out) {
-    for (const late of [0, 0.011, 0.023]) this.#hiss(at + late, 0.16, this.#to(0.42 * power, at + late, late ? 0.16 : 0.03, { wet: 0.35, into }), 'bandpass', 1700, 1500, 1.1);
+  clap(power = 1, at = this.now) {
+    for (const late of [0, 0.011, 0.023]) this.#hiss(at + late, 0.16, this.#to(0.42 * power, at + late, late ? 0.16 : 0.03, { wet: 0.35 }), 'bandpass', 1700, 1500, 1.1);
   }
-  hat(power = 1, at = this.now, into: AudioNode = this.#out) { this.#hiss(at, 0.05, this.#to(0.16 * power, at, 0.05, { wet: 0, pan: 0.25, into }), 'highpass', 8000); }
+  hat(power = 1, at = this.now) { this.#hiss(at, 0.05, this.#to(0.16 * power, at, 0.05, { wet: 0, pan: 0.25 }), 'highpass', 8000); }
 
   // ---- 楽器 ----
   /** 少しずつずらしたのこぎり波を重ねた、厚い和音 */
-  stab(notes: readonly number[], length = 0.5, gain = 0.13, at = this.now, into: AudioNode = this.#out) {
+  stab(notes: readonly number[], length = 0.5, gain = 0.13, at = this.now) {
     for (const note of notes) for (const [pan, cents] of [[-0.7, -14], [-0.25, -5], [0.25, 6], [0.7, 13]] as const) {
-      const loud = this.#to(gain / 1.6, at, length, { wet: 0.4, pan, into });
+      const loud = this.#to(gain / 1.6, at, length, { wet: 0.4, pan });
       const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 9000, Q: 1.2 });
       cut.frequency.setValueAtTime(9000, at);
       cut.frequency.exponentialRampToValueAtTime(1100, at + length);
@@ -108,7 +85,7 @@ export class Sound {
     }
   }
   /** 澄んだ鐘。周波数を別の波で揺らして作る */
-  bell(note: number, length = 0.5, gain = 0.2, at = this.now, pan = 0, into: AudioNode = this.#out) {
+  bell(note: number, length = 0.5, gain = 0.2, at = this.now, pan = 0) {
     const base = hertz(note);
     const voice = new OscillatorNode(this.box, { frequency: base });
     const shake = new OscillatorNode(this.box, { frequency: Math.min(18_000, base * 3.5) });
@@ -116,7 +93,7 @@ export class Sound {
     depth.gain.setValueAtTime(base * 2.6, at);
     depth.gain.exponentialRampToValueAtTime(1, at + length * 0.6);
     shake.connect(depth).connect(voice.frequency);
-    voice.connect(this.#to(gain, at, length, { wet: 0.45, pan, into }));
+    voice.connect(this.#to(gain, at, length, { wet: 0.45, pan }));
     for (const one of [voice, shake]) { one.start(at); one.stop(at + length + 0.03); }
   }
   coin(at = this.now, pan = 0, gain = 0.28) { this.bell(14, 0.09, gain, at, pan); this.bell(19, 0.42, gain, at + 0.06, pan); }
@@ -249,8 +226,8 @@ export class Sound {
     this.#hiss(at, 1.5, this.#to(0.2 * power, at, 1.5, { wet: 0.9, attack: 0.3 }), 'highpass', 6500);
   }
   /** シンバル */
-  crash(power = 1, at = this.now, into: AudioNode = this.#out) {
-    for (const [f, pan] of [[5200, -0.5], [8200, 0.5]] as const) this.#hiss(at, 1.8, this.#to(0.34 * power, at, 1.8, { wet: 0.5, pan, into }), 'highpass', f);
+  crash(power = 1, at = this.now) {
+    for (const [f, pan] of [[5200, -0.5], [8200, 0.5]] as const) this.#hiss(at, 1.8, this.#to(0.34 * power, at, 1.8, { wet: 0.5, pan }), 'highpass', f);
   }
   /** ピロリロリロ。四角い波で、和音を細かく往復する */
   trill(notes: readonly number[], length: number, gain = 0.1, at = this.now) {
@@ -313,135 +290,12 @@ export class Sound {
     for (let i = 0; i < 9; i++) { const t = at + 0.12 + Math.random() * 0.5; this.#hiss(t, 0.02, this.#to(0.13, t, 0.02, { wet: 0.4, pan: pan + (Math.random() - 0.5) * 0.6 }), 'highpass', 4500); }
   }
 
-  // ---- 1 局が終わったあとの曲 ----
+  // ---- 曲 ----
   /**
-   * 結果を見ているあいだ、ずっと流れる。あがったら勝ちの曲、流れたら、ゆっくりした曲。
-   * level は手の高さ（0 から 6）で、高いほど、高い調で、楽器が多い。-1 なら流局の曲。null で、すっと消える。
+   * 結果を見ているあいだ、ずっと流れる曲。level は手の高さ（0 から 6）で、高いほど、楽器が多い。
+   * -1 なら流局の曲。null で、すっと消える。
    */
-  song(level: number | null) {
-    if (level === this.#level) return;
-    const now = this.box.currentTime;
-    clearInterval(this.#band);
-    this.#band = 0;
-    // 前の曲は、自分の出口ごと小さくして捨てる。次の曲とは混ざらない
-    const old = this.#stage;
-    if (old) { old.gain.cancelScheduledValues(now); old.gain.setTargetAtTime(0, now, 0.16); window.setTimeout(() => old.disconnect(), 1500); }
-    this.#stage = null;
-    this.#level = level;
-    if (level === null) return;
-    const stage = this.#stage = new GainNode(this.box, { gain: level < 0 ? 0.75 : 0.62 + Math.min(6, level) * 0.04 });
-    stage.connect(this.#out);
-    let [beat, next] = [0, this.now + 0.03];
-    const play = () => {
-      if (next < this.box.currentTime) next = this.now;
-      while (next < this.box.currentTime + 0.3) { if (level < 0) { this.calm(beat++, next, stage); next += 60 / 84 / 4; } else { this.victory(beat++, next, level, stage); next += TUNE; } }
-    };
-    play();
-    this.#band = window.setInterval(play, 70);
-  }
-
-  /** 歌う音。3 つの波を少しずつずらして重ね、遅れて震えさせる */
-  #sing(note: number, at: number, length: number, gain: number, into: AudioNode) {
-    const loud = this.#to(gain, at, length + 0.12, { wet: 0.34, attack: 0.008, into });
-    // 伸ばしているあいだは、小さくしない
-    loud.gain.cancelScheduledValues(at);
-    loud.gain.setValueAtTime(0, at);
-    loud.gain.linearRampToValueAtTime(gain, at + 0.008);
-    loud.gain.setTargetAtTime(gain * 0.72, at + 0.03, 0.08);
-    loud.gain.setTargetAtTime(0, at + length * 0.94, 0.03);
-    const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 7200, Q: 1.4 });
-    cut.frequency.setValueAtTime(7200, at);
-    cut.frequency.exponentialRampToValueAtTime(3400, at + length);
-    cut.connect(loud);
-    for (const [type, down, cents, part] of [['sawtooth', 0, -9, 0.5], ['sawtooth', 0, 9, 0.5], ['square', 12, 0, 0.32]] as const) {
-      const voice = new OscillatorNode(this.box, { type, frequency: hertz(note - down), detune: cents });
-      if (length > 0.3) {
-        const shake = new OscillatorNode(this.box, { frequency: 5.8 });
-        const depth = new GainNode(this.box, { gain: 0 });
-        depth.gain.setValueAtTime(0, at + 0.18);
-        depth.gain.linearRampToValueAtTime(22, at + 0.34);
-        shake.connect(depth).connect(voice.detune);
-        shake.start(at); shake.stop(at + length + 0.15);
-      }
-      voice.connect(new GainNode(this.box, { gain: part })).connect(cut);
-      voice.start(at); voice.stop(at + length + 0.15);
-    }
-  }
-
-  /** 勝ちの曲の、16 分音符 1 つ分。8 小節の A と、それを高くした B をくり返す */
-  victory(beat: number, at: number, level: number, into: AudioNode = this.#out) {
-    const bar = Math.floor(beat / 16);
-    const i = beat % 16;
-    const place = bar % 8;
-    // 2 回りめは、2 つ上の調で、楽器も全部
-    const lap = Math.floor(bar / 8);
-    const full = lap > 0 || level > 2;
-    const key = 3 + Math.min(4, Math.max(0, level - 2)) + (lap % 2) * 2;
-    const [root, ...chord] = CHORDS[place]!;
-    const last = place === 7;
-    // 太鼓。曲の頭と、8 小節ごとにシンバル。終わりの小節は、だだだだ、と埋める
-    if (i === 0 && place % 4 === 0) this.crash(place ? 0.5 : 0.95, at, into);
-    if (i % 4 === 0) this.kick(1, at, into);
-    if (i === 4 || i === 12) { this.clap(0.95, at, into); this.#hiss(at, 0.13, this.#to(0.3, at, 0.13, { wet: 0.2, into }), 'bandpass', 2400, 1400, 0.7); }
-    if (last && i > 9) this.#osc('triangle', 330 - (i - 9) * 30, 90, at, 0.13, this.#to(0.5, at, 0.13, { wet: 0.15, into }), 0.1);
-    if (i % 4 === 2) this.hat(1.7, at, into); else if (full) this.hat(0.7, at, into);
-    // 低音は、8 分で、下と上を行き来する
-    if (i % 2 === 0) { const note = root! + key - 24 + (i % 4 ? 12 : 0); const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 1500, Q: 3 }); cut.connect(this.#to(0.42, at, TUNE * 1.9, { wet: 0, into })); this.#osc('sawtooth', hertz(note), hertz(note), at, TUNE * 1.9, cut); }
-    // 和音は、シンコペーションで刻む
-    if ([0, 3, 6, 10, 12].includes(i)) this.stab(chord.map((note) => note + key - 12), TUNE * (i === 6 ? 3.6 : 2.3), 0.062, at, into);
-    // 細かい和音のくずし
-    if (full) { const note = chord[[0, 1, 2, 1][i % 4]!]! + key + (i % 8 > 3 ? 12 : 0); this.bell(note, 0.2, 0.05, at, i % 2 ? 0.65 : -0.65, into); }
-    for (const [from, long, note] of TUNES[place]!) if (from === i) {
-      this.#sing(note + key, at, long * TUNE, 0.25, into);
-      // 高い手なら、上にもう 1 つの声と、鐘
-      if (level > 3) this.#sing((chord.map((one) => one + 12).find((one) => one > note) ?? chord[0]! + 24) + key, at, long * TUNE, 0.1, into);
-      if (full) this.bell(note + key + 12, 0.45, 0.06, at, 0, into);
-    }
-  }
-
-  /** 流局の曲の、16 分音符 1 つ分。やわらかい鍵盤と、低い音だけ */
-  calm(beat: number, at: number, into: AudioNode = this.#out) {
-    const bar = Math.floor(beat / 16) % 4;
-    const i = beat % 16;
-    const [root, ...chord] = ([[5, 9, 12, 16], [4, 7, 11, 14], [2, 5, 9, 12], [0, 4, 7, 11]] as const)[bar]!;
-    const soft = (note: number, length: number, gain: number, pan = 0) => { this.#osc('sine', hertz(note), hertz(note), at, length, this.#to(gain, at, length, { wet: 0.5, pan, attack: 0.012, into })); this.#osc('triangle', hertz(note + 12), hertz(note + 12), at, length * 0.5, this.#to(gain * 0.16, at, length * 0.5, { wet: 0.5, pan, into })); };
-    if (i === 0 || i === 10) { for (const [n, note] of chord.entries()) soft(note + 3 - 12, i ? 1 : 1.7, 0.12, (n - 1) * 0.4); soft(root + 3 - 24, 1.5, 0.34); }
-    const note = ([[16, 0, 14, 0, 12, 0, 0, 9], [14, 0, 11, 0, 7, 0, 0, 11], [12, 0, 9, 0, 5, 0, 0, 9], [11, 0, 0, 7, 0, 0, 4, 0]] as const)[bar]![i / 2];
-    if (i % 2 === 0 && note) soft(note + 3, 0.9, 0.17, 0.15);
-    if (i % 4 === 2) this.hat(0.35, at, into);
-    if (i === 0) this.#osc('sine', 90, 42, at, 0.25, this.#to(0.4, at, 0.25, { wet: 0, into }), 0.08);
-  }
-
-  // ---- 立直のあいだ鳴り続ける曲 ----
-  /** heat は 1 から 4。太鼓だけで始まって、低音、鐘、和音の順に重なる。0 にすると、すっと消える */
-  groove(heat: number) {
-    this.#heat = Math.min(4, heat);
-    const { gain } = this.#music;
-    gain.cancelScheduledValues(this.box.currentTime);
-    gain.setTargetAtTime(heat ? 0.2 + heat * 0.11 : 0, this.box.currentTime, heat ? 0.08 : 0.12);
-    if (heat && !this.#loop) {
-      this.#next = this.now + 0.05;
-      this.#beat = 0;
-      // 少し先まで、まとめて予約しておく。画面が重くても、拍がずれない
-      this.#loop = window.setInterval(() => this.#ahead(), 60);
-    }
-    if (!heat && this.#loop) { clearInterval(this.#loop); this.#loop = 0; }
-  }
-  #ahead() {
-    // 止まっていたあいだの分は、まとめて鳴らさずに捨てる
-    if (this.#next < this.box.currentTime) this.#next = this.now;
-    while (this.#next < this.box.currentTime + 0.25) { this.measure(this.#beat++, this.#next, this.#heat); this.#next += STEP; }
-  }
-  /** 曲の、16 分音符 1 つ分 */
-  measure(beat: number, at: number, heat: number) {
-    const into = this.#music;
-    const i = beat % 16;
-    const root = [-24, -24, -28, -26][Math.floor(beat / 16) % 4]! + (heat > 1 ? 1 : 0);
-    if (i % 4 === 0) this.kick(0.9, at, into);
-    if (heat > 1 && i % 8 === 4) this.clap(0.7, at, into);
-    if (i % 2 === 0 || heat > 3) this.hat(i % 4 === 2 ? 1.3 : 0.7, at, into);
-    if (heat > 1 && i % 4) { const loud = this.#to(0.34, at, STEP * 1.1, { wet: 0, into }); const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 500 + heat * 260, Q: 5 }); cut.connect(loud); this.#osc('sawtooth', hertz(root), hertz(root), at, STEP * 1.1, cut); }
-    if (heat > 2) this.bell(root + 36 + [0, 7, 12, 15, 19, 15, 12, 7][beat % 8]!, 0.16, 0.06 + heat * 0.012, at, beat % 2 ? 0.5 : -0.5, into);
-    if (heat > 3 && (i === 0 || i === 6 || i === 12)) this.stab([root + 24, root + 31, root + 36, root + (Math.floor(beat / 16) % 4 < 2 ? 27 : 28)], STEP * 3, 0.05, at, into);
-  }
+  song(level: number | null) { if (level === null) this.#music.stop('win', 'draw'); else this.#music.play(level < 0 ? 'draw' : 'win', Math.min(6, Math.max(0, level))); }
+  /** 立直のあいだ鳴り続ける曲。heat は 1 から 4。0 で、すっと消える */
+  groove(heat: number) { if (heat) this.#music.play('reach', Math.min(4, heat)); else this.#music.stop('reach'); }
 }
