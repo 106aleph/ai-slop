@@ -229,4 +229,13 @@ async function slopsheet(room: HTMLElement): Promise<Leave> {
   return () => {};
 }
 
+/** 自分のページを持っている部屋。docs/annex/ の 1 枚を、そのまま開く。高さは中身に合わせる */
+export const framed = (name: string, title: string) => async (room: HTMLElement): Promise<Leave> => {
+  const frame = make('iframe', { src: `annex/${name}.html`, title, className: 'page' });
+  const watch = new ResizeObserver(() => { const body = frame.contentDocument?.body; if (body) frame.style.height = `${Math.ceil(body.getBoundingClientRect().height)}px`; });
+  frame.addEventListener('load', () => { const body = frame.contentDocument!.body; body.style.padding = '0'; watch.observe(body); });
+  room.append(frame);
+  return () => watch.disconnect();
+};
+
 export const LIVE: Record<string, (room: HTMLElement) => Promise<Leave>> = { slop8, slopsynth, slopray, slopwasm, slopsheet };

@@ -13,7 +13,7 @@ import { basename, dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CODE = /\.(ts|tsx|jsx|svelte|vue|mjs|js|peggy|wgsl|py|rs|go|c|h|cpp|hpp|hs|ml|ex|exs|pl|pm|php|rb|java|kt|sh|tf|sql|html)$/;
+const CODE = /\.(ts|tsx|jsx|svelte|vue|mjs|js|peggy|wgsl|py|rs|go|c|h|cpp|hpp|hs|ml|ex|exs|pl|pm|php|rb|java|kt|sh|tf|sql|html|zig)$/;
 const TEST = /(^|\/)(tests?|t|e2e)\/|[._](test|spec)\.|(^|\/)test\.\w+$|Test\.java$|\/tests\.py$|(^|\/)(build|check)\.(mjs|sh)$/;
 
 /** 読む場所と、枠の名前と、色。上から順に、最初に合ったところに入る */
@@ -76,6 +76,8 @@ for (const file of files) {
   } else if (['.c', '.h', '.cpp', '.hpp'].includes(end)) {
     for (const [, name] of text.matchAll(/^#include\s+"([^"]+)"/gm)) link(file, normalize(join(dirname(file), name)));
     // 見出しのファイルに書いた関数は、同じ名前の .c か .cpp にある
+  } else if (end === '.zig') {
+    for (const [, name] of text.matchAll(/@import\("([^"]+\.zig)"\)/g)) link(file, normalize(join(dirname(file), name)));
   } else if (end === '.rs') {
     for (const other of same(file, '.rs')) {
       const name = basename(other, '.rs');

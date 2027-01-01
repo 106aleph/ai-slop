@@ -3,7 +3,7 @@
 1 つのフォルダが、1 つのリポジトリくらいの大きさです。ほかのフォルダには頼りません。
 気に入ったものがあれば、フォルダごと持っていってください。まだ誰も持っていっていません。
 
-<https://106aleph.github.io/ai-slop/annex.html> で、全部の部屋を見て回れます。5 つは、その場で動きます。
+<https://106aleph.github.io/ai-slop/annex.html> で、全部の部屋を見て回れます。「ここで動く」の部屋は、その場で動きます。
 
 | 名前 | 言語 | 何か |
 |---|---|---|
@@ -27,6 +27,7 @@
 | [slopsheet](slopsheet/README.md) | TypeScript | 皇紀が計算できる表計算 |
 | [slop-action](slop-action/README.md) | JavaScript | PR のスロップを知らせる GitHub Action |
 | [slop-vscode](slop-vscode/README.md) | TypeScript | スロップに波線を引く VS Code 拡張機能 |
+| [slopshogi](slopshogi/README.md) | Zig | 将棋の AI と、詰将棋を作る機械 |
 
 組み立て済みのものは、[リリース](https://github.com/106aleph/ai-slop/releases)に付いています。付くのは v2687.1.2.1 の次のリリースからです。Mac と Windows の分は、動くものだけです。
 

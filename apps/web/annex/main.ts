@@ -1,7 +1,7 @@
 import './style.css';
 import { dark } from '../shared/rooms.ts';
 import { DOORS, type Door } from './doors.ts';
-import { LIVE, make, type Leave } from './live.ts';
+import { framed, LIVE, make, type Leave } from './live.ts';
 import { story } from './story.ts';
 
 const records = Object.fromEntries(Object.entries(import.meta.glob<string>('./live/records/*.txt', { query: '?raw', import: 'default', eager: true })).map(([path, text]) => [path.replace(/.*\/|\.txt$/g, ''), text]));
@@ -48,7 +48,7 @@ async function enter(moved: boolean) {
     make('div', { className: 'take' }, make('h3', { textContent: '持って帰る' }), make('div', {}, code, copy)),
   );
   if (moved) { room.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); room.focus({ preventScroll: true }); }
-  const open = LIVE[door.name];
+  const open = door.live && (LIVE[door.name] ?? framed(door.name, door.title));
   if (!open) { inside.append(story(door.name), make('details', {}, make('summary', { textContent: '本当に動かした記録' }), terminal(records[door.name]!))); return; }
   const here = location.hash;
   const done = await open(inside);
