@@ -5,43 +5,63 @@ import { Music } from './music.ts';
 
 /** 440 Hz から半音でいくつ離れているか */
 const hertz = (note: number) => 440 * 2 ** (note / 12);
+/** 叫びのもとになる波の高さ。これを速く回して、上げ下げする */
+const CROWD = 600;
+/** 叫びの歪ませ方 */
+const TUBE = Float32Array.from({ length: 513 }, (_, i) => Math.tanh(((i - 256) / 256) * 5));
+/** 少しずつ高さの違う 8 人の声を、先に 1 本に混ぜておく。1 声ごとに 8 つ鳴らすと、iPhone では画面まで遅くなる */
+function crowd(box: BaseAudioContext): AudioBuffer {
+  const length = box.sampleRate * 2;
+  const mixed = box.createBuffer(1, length, box.sampleRate);
+  const data = mixed.getChannelData(0);
+  const size = 2048;
+  // 6 倍音まで。いちばん高く回しても、耳障りな折り返しが出ない
+  const cycle = (square: boolean) => Float32Array.from({ length: size + 1 }, (_, i) => { let sum = 0; for (let n = 1; n <= 6; n++) if (!square || n % 2) sum += (square ? 4 : n % 2 ? 2 : -2) / (n * Math.PI) * Math.sin((i / size) * Math.PI * 2 * n); return sum; });
+  const [saw, square] = [cycle(false), cycle(true)];
+  for (const [k, cents] of [-17, -11, -6, -2, 2, 6, 11, 17].entries()) {
+    const wave = k % 3 === 1 ? square : saw;
+    // 端がつながるように、きりのいい回数だけ回す
+    const step = (Math.round(CROWD * 2 * 2 ** (cents / 1200)) * size) / length;
+    for (let i = 0; i < length; i++) data[i]! += wave[Math.floor((i * step) % size)]! * 0.16;
+  }
+  return mixed;
+}
 
 // ---- キュインの鳴き方 ----
-/** 声の色。糸は細くて明るい。笛は丸い。電子はざらつく。[波, 何倍の高さ, 大きさ, ずれ, 左右] */
-const WAVES = {
-  糸: [['sawtooth', 1, 0.34, -7, -0.5], ['sawtooth', 1, 0.34, 7, 0.5], ['sine', 1, 0.5, 0, 0], ['triangle', 2, 0.22, 3, 0]],
-  笛: [['sine', 1, 0.85, -4, -0.3], ['triangle', 1, 0.5, 4, 0.3], ['sine', 2, 0.3, 0, 0], ['sine', 3, 0.12, 0, 0]],
-  電子: [['square', 1, 0.26, -6, -0.5], ['square', 1, 0.26, 6, 0.5], ['sawtooth', 2, 0.14, 0, 0], ['sine', 1, 0.3, 0, 0]],
-} as const satisfies Record<string, readonly (readonly [OscillatorType, number, number, number, number])[]>;
-type Wave = keyof typeof WAVES;
+/**
+ * 声の色。糸は、あがった瞬間だけの、明るい声。叫びは、そのほかの場面の声。
+ * 叫びは、高いところから一瞬で落ちて（キュ）、下から跳ね上がる（イーン）。8 つの声を少しずつずらして重ね、歪ませて、低い音と高すぎる音を削る。
+ * 場面の違いは、声の色ではなく、鳴き方と回数で付ける。丸い声や電子音を混ぜると、別の機械に聞こえるため。
+ */
+type Wave = '糸' | '叫び';
 /** 1 声。late 秒後に、from から to ヘルツへ、rise 秒で跳ねる */
 interface Cry { late: number; from: number; to: number; rise: number; length: number; gain?: number; sway?: number; rate?: number }
-/** 鳴る場面。上の 2 つは、結果が出る前の知らせ。太鼓も衝撃も付けず、細く澄んだ音だけにして、当たった瞬間と間違えないようにする */
+/** 鳴る場面。上の 2 つは、結果が出る前の知らせ。太鼓も衝撃も付けず、声だけにして、当たった瞬間と間違えないようにする */
 export const KYUINS = ['先バレ', '確定の先バレ', '立直', '当たり', '余韻', '掛け声', '役', '昇格', '発表'] as const;
 export type Kyuin = (typeof KYUINS)[number];
 /** その場面の鳴き方。chirps が多いほど、前置きが長い。land は、最後に伸びはじめる時刻 */
 export function cry(kind: Kyuin, chirps: number): { land: number; wave: Wave; cries: Cry[] } {
   const many = (n: number, one: (i: number) => Cry) => Array.from({ length: n }, (_, i) => one(i));
-  const last = (wave: Wave, land: number, before: Cry[], end: Omit<Cry, 'late'>, ...more: Cry[]) => ({ land, wave, cries: [...before, { late: land, ...end }, ...more] });
+  const last = (wave: Wave, land: number, before: Cry[], end: Omit<Cry, 'late'>) => ({ land, wave, cries: [...before, { late: land, ...end }] });
   switch (kind) {
-    // ……ピキーン。1 回だけ、静かなところに、まっすぐ刺さる
-    case '先バレ': return last('笛', 0.045, [{ late: 0, from: 2500, to: 2640, rise: 0.01, length: 0.05 }], { from: 3240, to: 3320, rise: 0.02, length: 1.7, sway: 0.006, rate: 18 });
-    // キュキュキュイーン。いちばん派手で、これが鳴るのは、あがった瞬間だけ
+    // キュキュキュイーン。高くなりながら畳みかける。これが鳴るのは、あがった瞬間だけ
     case '当たり': return last('糸', chirps * 0.088, many(chirps, (i) => ({ late: i * 0.088, from: 560 * 1.06 ** i, to: 1750 * 1.06 ** i, rise: 0.055, length: 0.078 })), { from: 640, to: 2750, rise: 0.13, length: 1.05, sway: 0.03 });
-    // キキキキキキッ、キーン
-    case '役': return last('電子', chirps * 0.1 + 0.05, many(chirps * 2, (i) => ({ late: i * 0.05, from: 1000 * 1.035 ** i, to: 1900 * 1.035 ** i, rise: 0.02, length: 0.042 })), { from: 1500, to: 3300, rise: 0.05, length: 0.85, sway: 0.012, rate: 22 });
-    // キュウン、キュウン、ギュイーン。上から落ちて、跳ね返る
-    case '立直': { const n = Math.ceil(chirps / 2); return last('糸', n * 0.17 + 0.2, [...many(n, (i) => ({ late: i * 0.17, from: 2700, to: 1000, rise: 0.13, length: 0.16 })), { late: n * 0.17, from: 3300, to: 520, rise: 0.19, length: 0.21 }], { from: 520, to: 3000, rise: 0.2, length: 1.1, sway: 0.03 }); }
+    // ……キュイーーン。1 回だけ、まっすぐ伸びて、こだまする
+    case '先バレ': return last('叫び', 0, [], { from: 620, to: 2500, rise: 0.11, length: 1.5, sway: 0.012, rate: 12 });
+    // ピリリリリリ、キュイーン。2 つの高さを、細かく行き来する
+    case '確定の先バレ': { const n = chirps + 5; return last('叫び', n * 0.052, many(n, (i) => ({ late: i * 0.052, from: i % 2 ? 1976 : 1480, to: i % 2 ? 2093 : 1568, rise: 0.02, length: 0.05 })), { from: 740, to: 2960, rise: 0.1, length: 1.3, sway: 0.02, rate: 14 }); }
+    // ギュン、ギュイーーーン。低いところから、うなって上がる
+    case '立直': return last('叫び', 0.2, [{ late: 0, from: 310, to: 980, rise: 0.1, length: 0.18 }], { from: 310, to: 1760, rise: 0.38, length: 1.35, sway: 0.035, rate: 10 });
     // キュイン、キュイーン
-    case '掛け声': { const n = Math.max(0, chirps - 3); return last('笛', 0.34 + n * 0.08, [{ late: 0, from: 620, to: 2050, rise: 0.09, length: 0.3 }, ...many(n, (i) => ({ late: 0.32 + i * 0.08, from: 900, to: 2100, rise: 0.05, length: 0.07 }))], { from: 800, to: 3050, rise: 0.12, length: 1.15, sway: 0.02 }); }
-    // キュイ、キュイ、キュイ、イーン。ド、ミ、ソ、ドと上がる
-    case '昇格': return last('笛', 0.15 * 3 + chirps * 0.02, [1, 1.26, 1.5].map((times, i) => ({ late: i * (0.15 + chirps * 0.0067), from: 760 * times, to: 1568 * times, rise: 0.06, length: 0.15 })), { from: 1568, to: 3136, rise: 0.09, length: 1.1, sway: 0.015, rate: 9 });
-    // キュ、ワワワワーン。大きくうねる
-    case '余韻': return last('糸', chirps * 0.07, many(chirps, (i) => ({ late: i * 0.07, from: 1500, to: 2400, rise: 0.03, length: 0.06 })), { from: 900, to: 2300, rise: 0.16, length: 1.5, sway: 0.2, rate: 6.5 });
-    // ピロピロピロ、ピーン。2 つの高さを行き来する
-    case '確定の先バレ': { const n = chirps + 4; return last('笛', n * 0.06, many(n, (i) => ({ late: i * 0.06, from: (i % 2 ? 2300 : 1700) * 1.02 ** i, to: (i % 2 ? 2350 : 1750) * 1.02 ** i, rise: 0.02, length: 0.062 })), { from: 2200, to: 3100, rise: 0.06, length: 1.4, sway: 0.01, rate: 18 }); }
-    // ギュウウウ、キーン。低いところから、じりじり上がって、一瞬だまる
-    case '発表': { const long = 0.34 + chirps * 0.05; return last('糸', long + 0.1, [{ late: 0, from: 330, to: 1700, rise: long, length: long + 0.02, sway: 0 }], { from: 1700, to: 3250, rise: 0.045, length: 1.1, sway: 0.02, rate: 16 }); }
+    case '掛け声': return last('叫び', 0.2, [{ late: 0, from: 590, to: 2090, rise: 0.06, length: 0.18 }], { from: 590, to: 2350, rise: 0.08, length: 0.95, sway: 0.02 });
+    // キュキュン
+    case '役': return last('叫び', chirps * 0.085, many(chirps, (i) => ({ late: i * 0.085, from: 700, to: 2090, rise: 0.045, length: 0.078 })), { from: 700, to: 2350, rise: 0.05, length: 0.42 });
+    // キュイ、キュイ、キュイ、キュイーン。ド、ミ、ソ、ドと上がる
+    case '昇格': { const step = 0.125 + chirps * 0.006; return last('叫び', step * 3, [1, 1.26, 1.5].map((times, i) => ({ late: i * step, from: 392 * times, to: 1568 * times, rise: 0.06, length: step * 0.94 })), { from: 784, to: 3136, rise: 0.09, length: 1, sway: 0.02, rate: 14 }); }
+    // キュイン、キュイン、キュイーン。同じ高さで、くり返す
+    case '余韻': { const n = Math.min(5, chirps); return last('叫び', n * 0.165, many(n, (i) => ({ late: i * 0.165, from: 560, to: 2240, rise: 0.065, length: 0.155 })), { from: 560, to: 2240, rise: 0.08, length: 0.8, sway: 0.03 }); }
+    // ギュイイイイ、キーン。ふるえながら上りつめて、一瞬だまってから、突き抜ける
+    case '発表': { const long = 0.34 + chirps * 0.05; return last('叫び', long + 0.07, [{ late: 0, from: 330, to: 2090, rise: long * 0.95, length: long, sway: 0.05, rate: 22 }], { from: 1040, to: 3140, rise: 0.05, length: 1.05, sway: 0.02, rate: 14 }); }
   }
 }
 
@@ -51,6 +71,11 @@ export class Sound {
   #room: GainNode;
   #noise: AudioBuffer;
   #music: Music;
+
+  #crowd: AudioBuffer;
+  #places = new Map<string, AudioNode>();
+  #sides: GainNode;
+  #echo: GainNode;
 
   constructor(box: BaseAudioContext) {
     this.box = box;
@@ -70,6 +95,12 @@ export class Sound {
     this.#room = new GainNode(box, { gain: 1.3 });
     this.#room.connect(new ConvolverNode(box, { buffer: hall })).connect(this.#out);
     this.#music = new Music(box, this.#out);
+    this.#crowd = crowd(box);
+    // 叫びを、左右へほんの少し遅らせて広げるところと、こだま。全部の声で、1 つずつを使い回す
+    this.#sides = new GainNode(box);
+    for (const [late, pan] of [[0.011, -0.9], [0.017, 0.9]] as const) this.#sides.connect(new DelayNode(box, { delayTime: late })).connect(new StereoPannerNode(box, { pan })).connect(new GainNode(box, { gain: 0.4 })).connect(this.#out);
+    this.#echo = new GainNode(box);
+    for (const [n, pan] of [[1, -0.6], [2, 0.6], [3, -0.3]] as const) this.#echo.connect(new DelayNode(box, { delayTime: n * 0.17 })).connect(new StereoPannerNode(box, { pan })).connect(new GainNode(box, { gain: 0.3 / n })).connect(this.#out);
   }
   get now() { return this.box.currentTime + 0.005; }
 
@@ -79,10 +110,21 @@ export class Sound {
     loud.gain.setValueAtTime(0, at);
     loud.gain.linearRampToValueAtTime(gain, at + attack);
     loud.gain.exponentialRampToValueAtTime(0.0006, at + length);
-    const place = new StereoPannerNode(this.box, { pan });
-    loud.connect(place).connect(this.#out);
-    if (wet) place.connect(new GainNode(this.box, { gain: wet })).connect(this.#room);
+    loud.connect(this.#place(pan, wet));
     return loud;
+  }
+  /** 左右の場所と、響きの量。同じ場所の音は、同じ部品を通す。1 音ごとに作ると、鳴り終わるまで全部が計算に残って、画面まで遅くなる */
+  #place(pan: number, wet: number): AudioNode {
+    const [side, deep] = [Math.round(pan * 10) / 10, Math.round(wet * 20) / 20];
+    const key = `${side} ${deep}`;
+    let place = this.#places.get(key);
+    if (!place) {
+      place = new StereoPannerNode(this.box, { pan: side });
+      place.connect(this.#out);
+      if (deep) place.connect(new GainNode(this.box, { gain: deep })).connect(this.#room);
+      this.#places.set(key, place);
+    }
+    return place;
   }
   #osc(type: OscillatorType, from: number, to: number, at: number, length: number, into: AudioNode, glide = length, detune = 0) {
     const voice = new OscillatorNode(this.box, { type, frequency: from, detune });
@@ -172,13 +214,16 @@ export class Sound {
   kyuin(kind: Kyuin, power = 1, at = this.now, up = 0, chirps = 2) {
     const tune = 2 ** (up / 12);
     const { land, wave, cries } = cry(kind, chirps);
-    for (const { late, from, to, rise, length, gain = 0.35, sway, rate } of cries) this.#squeal(at + late, from * tune, to * tune, rise, length, gain * power, sway, rate, wave);
+    for (const { late, from, to, rise, length, gain = 0.35, sway, rate } of cries) {
+      const voice = [at + late, from * tune, to * tune, rise, length, gain * power, sway, rate] as const;
+      if (wave === '糸') this.#squeal(...voice); else this.#scream(...voice);
+    }
     // 上に重なる、きらきらした余り
     for (const [late, note, pan] of [[0.14, 29, -0.6], [0.2, 33, 0.6], [0.26, 36, -0.3], [0.32, 41, 0.3]] as const) this.bell(note + up, 0.5, 0.07 * power, at + land + late, pan);
     return land;
   }
   /** 細い音が、from から to へ跳ね上がって、そのまま伸びる。sway は震えの深さ */
-  #squeal(at: number, from: number, to: number, rise: number, length: number, gain: number, sway = 0, rate = 13, wave: Wave = '糸') {
+  #squeal(at: number, from: number, to: number, rise: number, length: number, gain: number, sway = 0, rate = 13) {
     const out = new GainNode(this.box, { gain: 0 });
     out.gain.setValueAtTime(0, at);
     out.gain.linearRampToValueAtTime(gain, at + 0.004);
@@ -190,7 +235,7 @@ export class Sound {
     mouth.frequency.exponentialRampToValueAtTime(3300, at + rise);
     const thin = new BiquadFilterNode(this.box, { type: 'highpass', frequency: 700 });
     mouth.connect(thin).connect(out);
-    for (const [type, times, loud, cents, pan] of WAVES[wave]) {
+    for (const [type, times, loud, cents, pan] of [['sawtooth', 1, 0.34, -7, -0.5], ['sawtooth', 1, 0.34, 7, 0.5], ['sine', 1, 0.5, 0, 0], ['triangle', 2, 0.22, 3, 0]] as const) {
       const voice = new OscillatorNode(this.box, { type, frequency: from * times, detune: cents });
       voice.frequency.setValueAtTime(from * times, at);
       voice.frequency.exponentialRampToValueAtTime(to * times, at + rise);
@@ -207,6 +252,46 @@ export class Sound {
     }
     out.connect(this.#out);
     out.connect(new GainNode(this.box, { gain: 0.28 })).connect(this.#room);
+  }
+  /** 叫び。一瞬で落ちてから、跳ね上がる。重ねて、歪ませて、真ん中の高さだけを残す */
+  #scream(at: number, from: number, to: number, rise: number, length: number, gain: number, sway = 0, rate = 13) {
+    const end = at + length;
+    // 声の高さ。落ちるのは 16 ミリ秒。ここが「キュ」に聞こえる
+    const voice = new AudioBufferSourceNode(this.box, { buffer: this.#crowd, loop: true });
+    const pitch = voice.playbackRate;
+    const drop = Math.min(0.016, rise * 0.3);
+    pitch.setValueAtTime(Math.min(9000, from * 9) / CROWD, at);
+    pitch.exponentialRampToValueAtTime(from / CROWD, at + drop);
+    pitch.exponentialRampToValueAtTime(to / CROWD, at + rise);
+    if (sway) {
+      const shake = new OscillatorNode(this.box, { frequency: rate });
+      const depth = new GainNode(this.box, { gain: 0 });
+      depth.gain.setValueAtTime(0, at + Math.min(rise, 0.1));
+      depth.gain.linearRampToValueAtTime((to * sway) / CROWD, at + rise + 0.1);
+      shake.connect(depth).connect(pitch);
+      shake.start(at); shake.stop(end + 0.03);
+    }
+    // 口。高さを追いかけて開く
+    const mouth = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 1800, Q: 7 });
+    mouth.frequency.setValueAtTime(Math.max(1400, from * 2), at);
+    mouth.frequency.exponentialRampToValueAtTime(Math.min(7000, to * 2.3), at + rise);
+    voice.connect(mouth);
+    voice.start(at); voice.stop(end + 0.03);
+    const tube = new WaveShaperNode(this.box, { curve: TUBE, oversample: '2x' });
+    const low = new BiquadFilterNode(this.box, { type: 'highpass', frequency: 650, Q: 0.8 });
+    const nose = new BiquadFilterNode(this.box, { type: 'peaking', frequency: 2600, Q: 0.9, gain: 5 });
+    const high = new BiquadFilterNode(this.box, { type: 'highshelf', frequency: 6500, gain: -9 });
+    const out = new GainNode(this.box, { gain: 0 });
+    out.gain.setValueAtTime(0, at);
+    out.gain.linearRampToValueAtTime(gain * 0.62, at + 0.002);
+    out.gain.setValueAtTime(gain * 0.62, at + Math.max(rise, length * 0.5));
+    out.gain.exponentialRampToValueAtTime(0.0006, end);
+    mouth.connect(tube).connect(low).connect(nose).connect(high).connect(out);
+    out.connect(this.#out);
+    // 長く伸びる声だけ、こだまを付ける
+    out.connect(this.#sides);
+    if (length > 0.6) out.connect(this.#echo);
+    out.connect(new GainNode(this.box, { gain: 0.16 })).connect(this.#room);
   }
   /** ためる音。雑音と和音がせり上がって、太鼓がどんどん細かくなる */
   riser(length = 1.3, power = 1, at = this.now) {
@@ -239,10 +324,34 @@ export class Sound {
   }
   /** 鉄の玉が、じゃらじゃら出てくる */
   balls(length = 1, rate = 30, at = this.now) {
+    // 玉は何百個も出るので、先に 1 本の音に混ぜておく
+    const { sampleRate } = this.box;
+    const buffer = this.box.createBuffer(2, Math.ceil((length + 0.05) * sampleRate), sampleRate);
+    const [left, right] = [buffer.getChannelData(0), buffer.getChannelData(1)];
+    const noise = this.#noise.getChannelData(0);
+    const one = Math.floor(0.035 * sampleRate);
     for (let t = 0; t < length; t += (0.4 + Math.random() * 1.2) / rate) {
-      const f = 3600 + Math.random() * 5200;
-      this.#hiss(at + t, 0.035, this.#to(0.9 + Math.random() * 0.8, at + t, 0.035, { wet: 0.06, pan: Math.random() * 1.6 - 0.8, attack: 0.0008 }), 'bandpass', f, f, 22);
+      // 雑音を、せまい幅だけ通す
+      const turn = (2 * Math.PI * (3600 + Math.random() * 5200)) / sampleRate;
+      const narrow = Math.sin(turn) / 44;
+      const side = ((Math.random() * 1.6 - 0.8 + 1) * Math.PI) / 4;
+      const gain = 1.1 + Math.random() * 0.9;
+      const [start, from] = [Math.floor(t * sampleRate), Math.floor(Math.random() * (noise.length - one))];
+      let [x1, x2, y1, y2] = [0, 0, 0, 0];
+      for (let i = 0; i < one; i++) {
+        const x = noise[from + i]!;
+        const y = (narrow * (x - x2) + 2 * Math.cos(turn) * y1 - (1 - narrow) * y2) / (1 + narrow);
+        [x2, x1, y2, y1] = [x1, x, y1, y];
+        const loud = y * gain * Math.min(1, i / (0.0008 * sampleRate)) * Math.exp((-7.3 * i) / one);
+        left[start + i]! += loud * Math.cos(side);
+        right[start + i]! += loud * Math.sin(side);
+      }
     }
+    const source = new AudioBufferSourceNode(this.box, { buffer });
+    // 左右はもう混ぜてあるので、そのまま出す
+    source.connect(this.#out);
+    source.connect(new GainNode(this.box, { gain: 0.06 })).connect(this.#room);
+    source.start(at);
   }
   /** 回る灯の、うなる音 */
   siren(length = 1, gain = 0.1, at = this.now) {
