@@ -73,4 +73,6 @@ export const DOORS: Door[] = [
     art: box(12, 10, 76, 76, '#ffffff') + line('M50 14v68M16 48h68', 2, '#c9c2b0') + letter('あ', 50, 66, 50) + `<g transform="rotate(40 78 70)">${box(73, 46, 10, 34, '#d9363e')}</g>` },
   { name: 'slopkuki', lang: 'FORTRAN', title: '会議室の空気', about: '窓を開けて、扇風機を向けて、全員をちょうどよくする', wall: '#5fa3a8', live: true, words: '調べる 直す 考える',
     art: box(16, 30, 68, 42, '#c99a63', 6) + [26, 50, 74].map((x) => dot(x, 24, 8, '#f3d3ad') + dot(x, 78, 8, '#f3d3ad')).join('') + line('M26 44q8-7 16 0t16 0t16 0M26 58q8-7 16 0t16 0t16 0', 5, '#dff3ff') },
+  { name: 'slopishi', lang: 'Agda', title: '負けない石取り', about: '石を取りあう。相手が負けないことは、証明してある', wall: '#c4b28a', live: true, words: '遊ぶ ゲーム 勝つ 考える',
+    art: ([[30, 26], [50, 26]] as const).map(([x, y]) => dot(x, y, 9, '#9aa5ad')).join('') + ([[20, 50], [40, 50], [60, 50]] as const).map(([x, y]) => dot(x, y, 9, '#cdc4b4')).join('') + ([[20, 74], [40, 74], [60, 74], [80, 74]] as const).map(([x, y], i) => dot(x, y, 9, i > 1 ? '#ffd23f' : '#a5b7a8')).join('') },
 ];

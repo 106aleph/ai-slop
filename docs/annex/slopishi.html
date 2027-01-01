@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopishi</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+main { grid-template-columns: minmax(0, 1fr); }
+#shapes + #rivals { margin-left: 12px; }
+.face { display: flex; align-items: center; gap: 16px; } .face p { flex: 1; padding: 12px 18px; border: 2px solid #1b2230; border-radius: 14px; background: #fff; font-size: 1.15rem; font-weight: 700; min-height: 3.9em; display: flex; align-items: center; }
+#machine { flex: none; width: 110px; fill: #c9d3dc; stroke: #1b2230; stroke-width: 4; stroke-linecap: round; } .screen { fill: #1f3b34; } #eyes { fill: #8df0b8; stroke: none; } .lamp { fill: #e0483e; } #mouth { fill: none; }
+.sad #eyes { fill: #f0c48d; } .sad #mouth { d: path("M44 77Q60 66 76 77"); } .glad #mouth { d: path("M44 70Q60 82 76 70"); } .busy .lamp { animation: blink .4s steps(2) infinite; } @keyframes blink { 50% { fill: #ffd23f; } }
+#table { display: grid; gap: 8px; padding: 14px; border: 2px solid #1b2230; border-radius: 10px; background: #d9c7a3; }
+.pile { display: flex; align-items: center; min-height: 52px; gap: 14px; } .stones { display: flex; flex: 1; min-width: 0; }
+.stones button { flex: 0 1 62px; min-width: 0; min-height: 52px; padding: 0 2px; border: 0; background: none; } .stones button:hover { background: none; }
+.stones i { display: block; height: 46px; border: 2px solid #1b2230; border-radius: 48% 52% 50% 50% / 58% 56% 44% 42%; background: radial-gradient(circle at 35% 28%, #fff 0 9%, #aab4bd 12%, #6f7a86 75%); transition: transform .15s, opacity .5s; }
+.stones button:nth-child(3n+2) i { background: radial-gradient(circle at 35% 28%, #fff 0 9%, #cdc4b4 12%, #948a78 75%); } .stones button:nth-child(4n+3) i { background: radial-gradient(circle at 35% 28%, #fff 0 9%, #a5b7a8 12%, #66786a 75%); }
+#table .on i { transform: translateY(-7px); background: radial-gradient(circle at 35% 28%, #fff 0 9%, #ffe07a 12%, #e0a81e 75%); } #table .gone i { transform: translateY(-34px); opacity: 0; }
+.bits { display: none; grid-template-columns: repeat(3, 44px); gap: 4px; } .shown .bits { display: grid; } .bits span { display: grid; grid-template-columns: repeat(2, 12px); place-content: center; gap: 3px; height: 46px; border-radius: 6px; background: #f4ecd9; } .bits b { width: 12px; height: 12px; border-radius: 50%; background: #1b2230; }
+.sum { display: none; justify-content: flex-end; } .shown .sum { display: flex; } .sum .stones { display: none; } .sum span { font-size: 1.5rem; font-weight: 700; } .sum .odd { background: #b3261e; color: #fff; } .sum .even { background: #1e6b42; color: #fff; }
+summary { min-height: 46px; display: flex; align-items: center; cursor: pointer; font-weight: 700; } summary::before { content: "＋"; margin-right: 8px; } details[open] summary::before { content: "－"; }
+pre { max-height: 420px; overflow: auto; padding: 14px; border: 2px solid #1b2230; border-radius: 6px; background: #fff; font-size: .85rem; line-height: 1.5; }
+@media (max-width: 640px) { body { padding: 10px; } #shapes + #rivals { margin-left: 0; } #machine { width: 80px; } .face { gap: 10px; } .face p { padding: 10px 12px; font-size: 1rem; } #table { padding: 10px 8px; } .pile { gap: 8px; } .bits { grid-template-columns: repeat(3, 32px); gap: 3px; } .bits span { grid-template-columns: repeat(2, 9px); } .bits b { width: 9px; height: 9px; } .shown .stones i { height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .stones i { transition: none; } .busy .lamp { animation: none; } }</style>
+</head>
+<body>
+<main>
+  <div class="row"><div class="row" id="shapes" role="group" aria-label="石のならべ方"></div><div class="row" id="rivals" role="group" aria-label="相手"></div></div>
+  <div class="face"><svg id="machine" viewBox="0 0 120 100" role="img" aria-label="機械"><path d="M60 16V4" /><circle cx="60" cy="6" r="5" class="lamp" /><rect x="14" y="16" width="92" height="70" rx="12" /><rect x="26" y="30" width="68" height="32" rx="6" class="screen" /><g id="eyes"><circle cx="45" cy="46" r="6" /><circle cx="75" cy="46" r="6" /></g><path id="mouth" d="M44 74H76" /></svg><p id="said" role="status"></p></div>
+  <div id="table"></div>
+  <div class="row"><button type="button" id="take" class="main">取る</button><button type="button" id="again">並べ直す</button><button type="button" id="why" aria-pressed="false">つりあいを見る</button></div>
+  <details><summary>機械が負けない証明</summary><pre tabindex="0"><code id="proof">{-# OPTIONS --safe --without-K #-}
+
+-- 石取りゲームの必勝法と、それがまちがっていない証明。
+-- 証明が通らないと、このファイルはコンパイルできない。画面の機械は、ここにある関数だけで石を取る。
+--
+-- きまり: 山がいくつかある。順番に、1 つの山から好きなだけ（1 個以上）取る。取れなくなった人が負け。
+
+module Ishi where
+
+-- 標準ライブラリーは使わない。いるものは、ここで作る
+
+data ⊥ : Set where
+
+¬_ : Set → Set
+¬ A = A → ⊥
+
+data _≡_ {A : Set} (x : A) : A → Set where
+  refl : x ≡ x
+
+infix 4 _≡_ _&lt;_
+
+sym : {A : Set} {x y : A} → x ≡ y → y ≡ x
+sym refl = refl
+
+trans : {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+trans refl q = q
+
+cong : {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
+cong f refl = refl
+
+subst : {A : Set} (P : A → Set) {x y : A} → x ≡ y → P x → P y
+subst P refl p = p
+
+data Either (A B : Set) : Set where
+  left  : A → Either A B
+  right : B → Either A B
+
+data Nat : Set where
+  zero : Nat
+  suc  : Nat → Nat
+
+data Bit : Set where
+  o i : Bit
+
+-- 山の石の数を、2 進法で書いたもの。大きいけたが先
+data Heap : Nat → Set where
+  []  : Heap zero
+  _,_ : ∀ {n} → Bit → Heap n → Heap (suc n)
+
+data Heaps (n : Nat) : Set where
+  end : Heaps n
+  _∷_ : Heap n → Heaps n → Heaps n
+
+infixr 5 _,_ _∷_
+
+-- 数が小さい、ということ。はじめてちがうけたで決まる
+data _&lt;_ : ∀ {n} → Heap n → Heap n → Set where
+  here  : ∀ {n} {a b : Heap n} → (o , a) &lt; (i , b)
+  there : ∀ {n} {x} {a b : Heap n} → a &lt; b → (x , a) &lt; (x , b)
+
+-- 1 手。どこか 1 つの山だけを、小さくする
+data Move {n : Nat} : Heaps n → Heaps n → Set where
+  take : ∀ {a b hs} → b &lt; a → Move (a ∷ hs) (b ∷ hs)
+  skip : ∀ {a hs hs'} → Move hs hs' → Move (a ∷ hs) (a ∷ hs')
+
+-- けたごとの、くり上がらない足し算。同じものどうしは消える
+_+_ : Bit → Bit → Bit
+o + y = y
+i + o = i
+i + i = o
+
+_⊕_ : ∀ {n} → Heap n → Heap n → Heap n
+[] ⊕ [] = []
+(x , a) ⊕ (y , b) = (x + y) , (a ⊕ b)
+
+infixl 6 _+_ _⊕_
+
+none : ∀ {n} → Heap n
+none {zero}  = []
+none {suc n} = o , none
+
+-- 全部の山を足したもの。none なら「つりあっている」
+total : ∀ {n} → Heaps n → Heap n
+total end      = none
+total (h ∷ hs) = h ⊕ total hs
+
+Even : ∀ {n} → Heaps n → Set
+Even hs = total hs ≡ none
+
+-- ここから、足し算についての小さな証明
+
+bit-self : ∀ x → x + x ≡ o
+bit-self o = refl
+bit-self i = refl
+
+bit-none : ∀ x → x + o ≡ x
+bit-none o = refl
+bit-none i = refl
+
+bit-swap : ∀ x y z → (x + y) + z ≡ (x + z) + y
+bit-swap o o z = sym (bit-none z)
+bit-swap o i o = refl
+bit-swap o i i = refl
+bit-swap i o o = refl
+bit-swap i o i = refl
+bit-swap i i o = refl
+bit-swap i i i = refl
+
+glue : ∀ {n} {x y} {a b : Heap n} → x ≡ y → a ≡ b → (x , a) ≡ (y , b)
+glue refl refl = refl
+
+self : ∀ {n} (a : Heap n) → a ⊕ a ≡ none
+self []      = refl
+self (x , a) = glue (bit-self x) (self a)
+
+swap : ∀ {n} (a b c : Heap n) → (a ⊕ b) ⊕ c ≡ (a ⊕ c) ⊕ b
+swap [] [] []                = refl
+swap (x , a) (y , b) (z , c) = glue (bit-swap x y z) (swap a b c)
+
+bit-cancel : ∀ x y z → x + z ≡ y + z → x ≡ y
+bit-cancel o o z p  = refl
+bit-cancel i i z p  = refl
+bit-cancel o i o ()
+bit-cancel o i i ()
+bit-cancel i o o ()
+bit-cancel i o i ()
+
+bit-cancel' : ∀ x y z → x + y ≡ x + z → y ≡ z
+bit-cancel' o y z p = p
+bit-cancel' i o o p = refl
+bit-cancel' i i i p = refl
+bit-cancel' i o i ()
+bit-cancel' i i o ()
+
+top : ∀ {n} {x y} {a b : Heap n} → (x , a) ≡ (y , b) → x ≡ y
+top refl = refl
+
+rest : ∀ {n} {x y} {a b : Heap n} → (x , a) ≡ (y , b) → a ≡ b
+rest refl = refl
+
+cancel : ∀ {n} (a b c : Heap n) → a ⊕ c ≡ b ⊕ c → a ≡ b
+cancel [] [] [] p                = refl
+cancel (x , a) (y , b) (z , c) p = glue (bit-cancel x y z (top p)) (cancel a b c (rest p))
+
+cancel' : ∀ {n} (a b c : Heap n) → a ⊕ b ≡ a ⊕ c → b ≡ c
+cancel' [] [] [] p                = refl
+cancel' (x , a) (y , b) (z , c) p = glue (bit-cancel' x y z (top p)) (cancel' a b c (rest p))
+
+less : ∀ {n} {a b : Heap n} → b &lt; a → ¬ (a ≡ b)
+less here ()
+less (there p) q = less p (rest q)
+
+-- 定理 1。1 手動かすと、合計はかならず変わる。だから、つりあった形からは、つりあわない形にしか行けない
+
+changes : ∀ {n} {hs hs' : Heaps n} → Move hs hs' → ¬ (total hs ≡ total hs')
+changes (take {a} {b} {hs} p) q       = less p (cancel a b (total hs) q)
+changes (skip {a} {hs} {hs'} m) q     = changes m (cancel' a (total hs) (total hs') q)
+
+breaks : ∀ {n} {hs hs' : Heaps n} → Even hs → Move hs hs' → ¬ Even hs'
+breaks e m e' = changes m (trans e (sym e'))
+
+-- 定理 2。つりあわない形からは、つりあう形にする手が、かならずある
+-- 合計 s のいちばん上のけたが 1 の山を見つけて、その山を h ⊕ s にする。それは h より小さい
+
+Hit : ∀ {n} → Heap n → Heap n → Set
+Hit s h = (h ⊕ s) &lt; h
+
+under : ∀ {n} (x : Bit) {a b : Heap n} → a &lt; b → ((x + o) , a) &lt; (x , b)
+under o p = there p
+under i p = there p
+
+over : ∀ {n} (x : Bit) {a b : Heap n} → ((x + o) , a) &lt; (x , b) → a &lt; b
+over o (there p) = p
+over i (there p) = p
+
+split : ∀ {n} (s a b : Heap n) → Hit s (a ⊕ b) → Either (Hit s a) (Hit s b)
+split [] [] [] ()
+split (i , s) (i , a) (y , b) p = left here
+split (i , s) (o , a) (i , b) p = right here
+split (i , s) (o , a) (o , b) ()
+split (o , s) (x , a) (y , b) p with split s a b (over (x + y) p)
+... | left q  = left (under x q)
+... | right q = right (under y q)
+
+empty : ∀ {n} (s : Heap n) → ¬ Hit s none
+empty [] ()
+empty (o , s) (there p) = empty s p
+
+-- 取ったあとの形と、その手と、つりあった証明
+data Reply {n : Nat} (s : Heap n) (hs : Heaps n) : Set where
+  reply : ∀ {hs'} → Move hs hs' → total hs' ≡ total hs ⊕ s → Reply s hs
+
+none-left : ∀ {n} (a : Heap n) → none ⊕ a ≡ a
+none-left []      = refl
+none-left (x , a) = glue refl (none-left a)
+
+assoc : ∀ {n} (a b c : Heap n) → a ⊕ (b ⊕ c) ≡ (a ⊕ b) ⊕ c
+assoc [] [] []                = refl
+assoc (x , a) (y , b) (z , c) = glue (bits x y z) (assoc a b c)
+  where
+  bits : ∀ x y z → x + (y + z) ≡ (x + y) + z
+  bits o y z = refl
+  bits i o z = refl
+  bits i i o = refl
+  bits i i i = refl
+
+find : ∀ {n} (s : Heap n) (hs : Heaps n) → Hit s (total hs) → Reply s hs
+find s end p with empty s p
+... | ()
+find s (h ∷ hs) p with split s h (total hs) p
+... | left q = reply (take q) (swap h s (total hs))
+... | right q with find s hs q
+...   | reply {hs'} m e = reply (skip m) (trans (cong (h ⊕_) e) (assoc h (total hs) s))
+
+data Look {n : Nat} (s : Heap n) : Set where
+  same : s ≡ none → Look s
+  more : Hit s s → Look s
+
+look : ∀ {n} (s : Heap n) → Look s
+look []      = same refl
+look (i , s) = more here
+look (o , s) with look s
+... | same p = same (glue refl p)
+... | more p = more (there p)
+
+-- 機械の手。つりあわせるか、もうつりあっている（自分の負け）と認める
+data Answer {n : Nat} (hs : Heaps n) : Set where
+  play   : ∀ {hs'} → Move hs hs' → Even hs' → Answer hs
+  resign : Even hs → Answer hs
+
+answer : ∀ {n} (hs : Heaps n) → Answer hs
+answer hs with look (total hs)
+... | same p = resign p
+... | more p with find (total hs) hs p
+...   | reply m e = play m (trans e (self (total hs)))
+
+-- 定理 3。石は減っていくので、ゲームはかならず終わる
+
+data Ends {n : Nat} (h : Heap n) : Set where
+  ends : (∀ {b} → b &lt; h → Ends b) → Ends h
+
+zeros : ∀ {n} {a : Heap n} → Ends a → Ends (o , a)
+zeros (ends f) = ends λ { (there p) → zeros (f p) }
+
+ones : ∀ {n} {a : Heap n} → (∀ b → Ends (o , b)) → Ends a → Ends (i , a)
+ones z (ends f) = ends λ { here → z _ ; (there p) → ones z (f p) }
+
+shrinks : ∀ {n} (h : Heap n) → Ends h
+shrinks []      = ends λ ()
+shrinks (o , a) = zeros (shrinks a)
+shrinks (i , a) = ones (λ b → zeros (shrinks b)) (shrinks a)
+
+data Stops {n : Nat} (hs : Heaps n) : Set where
+  stops : (∀ {hs'} → Move hs hs' → Stops hs') → Stops hs
+
+both : ∀ {n} {h : Heap n} {hs} → Ends h → Stops hs → Stops (h ∷ hs)
+both (ends f) (stops g) = stops λ { (take p) → both (f p) (stops g) ; (skip m) → both (ends f) (g m) }
+
+over' : ∀ {n} (hs : Heaps n) → Stops hs
+over' end      = stops λ ()
+over' (h ∷ hs) = both (shrinks h) (over' hs)
+
+-- まとめ。次の人が勝てる形と、負ける形。取れなくなったら負け、というきまりは、Lose の中に入っている
+
+mutual
+  data Win {n : Nat} (hs : Heaps n) : Set where
+    by : ∀ {hs'} → Move hs hs' → Lose hs' → Win hs
+
+  data Lose {n : Nat} (hs : Heaps n) : Set where
+    any : (∀ {hs'} → Move hs hs' → Win hs') → Lose hs
+
+no : {A : Set} → ⊥ → A
+no ()
+
+mutual
+  loses : ∀ {n} {hs : Heaps n} → Stops hs → Even hs → Lose hs
+  loses (stops f) e = any λ {hs'} m → wins (f m) (breaks e m)
+
+  wins : ∀ {n} {hs : Heaps n} → Stops hs → ¬ Even hs → Win hs
+  wins {hs = hs} (stops f) u with answer hs
+  ... | play m e = by m (loses (f m) e)
+  ... | resign e = no (u e)
+
+-- どの形でも、次の人の勝ちか負けが決まっていて、どちらなのかと、勝ち方がわかる
+theorem : ∀ {n} (hs : Heaps n) → Either (Win hs) (Lose hs)
+theorem hs with answer hs
+... | play m e = left (by m (loses (over' _) e))
+... | resign e = right (loses (over' hs) e)
+
+-- ここから下は、画面とのやりとり。中身を、証明のいらない形で渡す
+
+data Bits : Set where
+  stop : Bits
+  next : Bit → Bits → Bits
+
+data Piles : Set where
+  done : Piles
+  pile : Bits → Piles → Piles
+
+data Turn : Set where
+  quit : Turn
+  move : Piles → Turn
+
+pack : ∀ {n} → Bits → Heap n
+pack {zero}  b          = []
+pack {suc n} stop       = none
+pack {suc n} (next x b) = x , pack b
+
+bits : ∀ {n} → Heap n → Bits
+bits []      = stop
+bits (x , a) = next x (bits a)
+
+piles : ∀ {n} → Heaps n → Piles
+piles end      = done
+piles (h ∷ hs) = pile (bits h) (piles hs)
+
+turn : ∀ {n} → Heaps n → Turn
+turn hs with answer hs
+... | play {hs'} m e = move (piles hs')
+... | resign e       = quit
+
+sum : ∀ {n} → Heaps n → Bits
+sum hs = bits (total hs)</code></pre></details>
+</main>
+<script>
+(()=>{var ne=Object.create;var W=Object.defineProperty;var ie=Object.getOwnPropertyDescriptor;var oe=Object.getOwnPropertyNames;var ae=Object.getPrototypeOf,ue=Object.prototype.hasOwnProperty;var y=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(n){throw t=0,n}};var le=(e,t,n,o)=>{if(t&&typeof t=="object"||typeof t=="function")for(let a of oe(t))!ue.call(e,a)&&a!==n&&W(e,a,{get:()=>t[a],enumerable:!(o=ie(t,a))||o.enumerable});return e};var se=(e,t,n)=>(n=e!=null?ne(ae(e)):{},le(t||!e||!e.__esModule?W(n,"default",{value:e,enumerable:!0}):n,e));var q=y(i=>{i.primIntegerFromString=BigInt;i.primShowInteger=e=>e.toString();i.uprimIntegerPlus=(e,t)=>e+t;i.uprimIntegerMinus=(e,t)=>e-t;i.uprimIntegerMultiply=(e,t)=>e*t;i.uprimIntegerRem=(e,t)=>e%t;i.uprimIntegerQuot=(e,t)=>e/t;i.uprimIntegerEqual=(e,t)=>e===t;i.uprimIntegerGreaterOrEqualThan=(e,t)=>e>=t;i.uprimIntegerLessThan=(e,t)=>e<t;var I=18446744073709552000n;i.primWord64ToNat=e=>e;i.primWord64FromNat=e=>e%I;i.uprimWord64Plus=(e,t)=>(e+t)%I;i.uprimWord64Minus=(e,t)=>(e+I-t)%I;i.uprimWord64Multiply=(e,t)=>e*t%I;i.primNatMinus=e=>t=>{let n=e-t;return n<0n?0n:n};var me=function(e,t){var n;for(e=Math.abs(e),t=Math.abs(t);t;)n=e%t,e=t,t=n;return e};i._primFloatRound=function(e){return i.primFloatIsNaN(e)||i.primFloatIsInfinite(e)?null:Math.round(e)};i._primFloatFloor=function(e){return i.primFloatIsNaN(e)||i.primFloatIsInfinite(e)?null:Math.floor(e)};i._primFloatCeiling=function(e){return i.primFloatIsNaN(e)||i.primFloatIsInfinite(e)?null:Math.ceil(e)};i._primFloatToRatio=function(e){if(i.primFloatIsNaN(e))return{numerator:0,denominator:0};if(e<0&&i.primFloatIsInfinite(e))return{numerator:-1,denominator:0};if(e>0&&i.primFloatIsInfinite(e))return{numerator:1,denominator:0};if(i.primFloatIsNegativeZero(e))return{numerator:0,denominator:1};if(e==0)return{numerator:0,denominator:1};var t=Math.round(e*1e9),n=1e9,o=me(t,n);return t/=o,n/=o,{numerator:t,denominator:n}};i._primFloatDecode=function(e){if(i.primFloatIsNaN(e))return null;if(e<0&&i.primFloatIsInfinite(e))return null;if(e>0&&i.primFloatIsInfinite(e))return null;for(var t=e,n=0;!Number.isInteger(t);)t*=2,n-=1;for(;t%2===0;)t/=2,n+=1;return{mantissa:t,exponent:n}};i.uprimFloatEquality=function(e,t){return e===t};i.primFloatEquality=function(e){return function(t){return i.uprimFloatEquality(e,t)}};i.primFloatInequality=function(e){return function(t){return e<=t}};i.primFloatLess=function(e){return function(t){return e<t}};i.primFloatIsInfinite=function(e){return!Number.isNaN(e)&&!Number.isFinite(e)};i.primFloatIsNaN=function(e){return Number.isNaN(e)};i.primFloatIsNegativeZero=function(e){return Object.is(e,-0)};i.primFloatIsSafeInteger=function(e){return Number.isSafeInteger(e)};var pe=9218868437227405312n,ce=18442240474082181120n,de=0n,fe=9223372036854775808n;i.primFloatToWord64=function(e){if(i.primFloatIsNaN(e))return null;if(e<0&&i.primFloatIsInfinite(e))return ce;if(e>0&&i.primFloatIsInfinite(e))return pe;if(i.primFloatIsNegativeZero(e))return fe;if(e==0)return de;var t,n;({mantissa:t,exponent:n}=i._primFloatDecode(e));var o=Math.sign(t);return console.log(t),t*=o,o=o===-1?"1":"0",t=t.toString(2).padStart(11,"0"),n=t.toString(2).padStart(52,"0"),BigInt(parseInt(o+t+n,2))};i.primNatToFloat=Number;i.primIntToFloat=Number;i.primRatioToFloat=e=>t=>Number(e)/Number(t);i.uprimFloatEncode=(e,t)=>{let n=Number(e),o=Number(t);return Number.isSafeInteger(n)&&-1024<=o&&o<=1024?n*2**o:null};i.primShowFloat=function(e){return Number.isInteger(e)?i.primFloatIsNegativeZero(e)?"-0.0":e.toString()+".0":e.toString()};i.primFloatPlus=function(e){return function(t){return e+t}};i.primFloatMinus=function(e){return function(t){return e-t}};i.primFloatTimes=function(e){return function(t){return e*t}};i.primFloatNegate=function(e){return-e};i.primFloatDiv=function(e){return function(t){return e/t}};i.primFloatPow=function(e){return function(t){return e**t}};i.primFloatSqrt=function(e){return Math.sqrt(e)};i.primFloatExp=function(e){return Math.exp(e)};i.primFloatLog=function(e){return Math.log(e)};i.primFloatSin=function(e){return Math.sin(e)};i.primFloatCos=function(e){return Math.cos(e)};i.primFloatTan=function(e){return Math.tan(e)};i.primFloatASin=function(e){return Math.asin(e)};i.primFloatACos=function(e){return Math.acos(e)};i.primFloatATan=function(e){return Math.atan(e)};i.primFloatATan2=function(e){return function(t){return Math.atan2(e,t)}};i.primFloatSinh=function(e){return Math.sinh(e)};i.primFloatCosh=function(e){return Math.cosh(e)};i.primFloatTanh=function(e){return Math.tanh(e)};i.primFloatASinh=function(e){return Math.asinh(e)};i.primFloatACosh=function(e){return Math.acosh(e)};i.primFloatATanh=function(e){return Math.atanh(e)};i.primIMin=e=>t=>e&&t;i.primIMax=e=>t=>e||t;i.primINeg=e=>!e;i.primPartial=e=>t=>n=>n;i.primPartialP=e=>t=>n=>n;i.primPOr=e=>t=>n=>o=>a=>u=>t?a:u;i.primComp=e=>t=>n=>o=>a=>a;i.primTransp=e=>t=>n=>o=>o;i.primHComp=e=>t=>n=>o=>a=>a;i.primSubOut=e=>t=>n=>o=>a=>a;i.prim_glueU=e=>t=>n=>o=>a=>u=>u;i.prim_unglueU=e=>t=>n=>o=>a=>a;i.primFaceForall=e=>e(!0)==!0&&e(!1)==!1;i.primDepIMin=e=>t=>e?t({tt:n=>n.tt()}):!1;i.primConId=e=>t=>n=>o=>a=>u=>({i:a,p:u});i.primIdFace=e=>t=>n=>o=>a=>a.i;i.primIdPath=e=>t=>n=>o=>a=>a.p;i.primIdElim=e=>t=>n=>o=>a=>u=>p=>m=>u(m.i)(p)(m.p);i.primSeq=(e,t)=>t;i.uprimQNameEquality=(e,t)=>e.id===t.id&&e.moduleId===t.moduleId;i.primQNameEquality=e=>t=>i.uprimQNameEquality(e,t);i.primQNameLess=e=>t=>e.id===t.id?e.moduleId<t.moduleId:e.id<t.id;i.primShowQName=e=>e.name;i.primQNameFixity=e=>e.fixity;i.primShowMeta=e=>"_"+e.id+"@"+e.module;i.primMetaToNat=e=>e.module*2^64+e.id;i.primMetaEquality=e=>t=>e.id===t.id&&e.module===t.module;i.primMetaLess=e=>t=>e.id===t.id?e.module<t.module:e.id<t.id});var C=y(N=>{var Ie=q();N.Level=void 0;N.lzero=void 0;N.lsuc=void 0;N["_⊔_"]=void 0});var D=y(r=>{var b=q(),be=C();r["⊥"]={};r["_≡_"]={};r.Either={};r.Nat={};r.Bit={};r.Heap={};r.Heaps={};r["_<_"]={};r.Move={};r.Reply={};r.Look={};r.Answer={};r.Ends={};r.Stops={};r.Win={};r.Lose={};r.Bits={};r.Piles={};r.Turn={};r["_≡_"].refl=e=>e[0]();r.subst=e=>e;r.Either.left=e=>t=>t[0](e);r.Either.right=e=>t=>t[1](e);r.Nat.zero=e=>e[0]();r.Nat.suc=e=>t=>t[1](e);r.Bit.o=e=>e[0]();r.Bit.i=e=>e[1]();r.Heap["[]"]=e=>e[0]();r.Heap["_,_"]=e=>t=>n=>n[1](e,t);r.Heaps.end=e=>e[0]();r.Heaps["_∷_"]=e=>t=>n=>n[1](e,t);r["_<_"].here=e=>e[0]();r["_<_"].there=e=>t=>t[1](e);r.Move.take=e=>t=>t[0](e);r.Move.skip=e=>t=>t[1](e);r["_+_"]=e=>t=>e([()=>t,()=>t([()=>e,()=>r.Bit.o])]);r["_⊕_"]=e=>t=>n=>t([()=>b.primSeq(n,t),(o,a)=>e([null,u=>n([null,(p,m)=>r.Heap["_,_"](r["_+_"](o)(p))(r["_⊕_"](u)(a)(m))])])]);r.none=e=>e([()=>r.Heap["[]"],t=>r.Heap["_,_"](r.Bit.o)(r.none(t))]);r.total=e=>t=>t([()=>r.none(e),(n,o)=>r["_⊕_"](e)(n)(r.total(e)(o))]);r.under=e=>t=>b.primSeq(e,r["_<_"].there(t));r.over=e=>t=>b.primSeq(e,t([null,n=>n]));r.split=e=>t=>n=>o=>t([null,(a,u)=>e([null,p=>a([()=>n([null,(m,d)=>o([null,(c,F)=>r.split(p)(u)(d)(F)([T=>r.Either.left(r.under(m)(T)),T=>r.Either.right(r.under(c)(T))])])]),()=>n([null,(m,d)=>m([()=>o([null,(c,F)=>b.primSeq(c,r.Either.right(r["_<_"].here))]),()=>b.primSeq(o,r.Either.left(r["_<_"].here))])])])])]);r.Reply.reply=e=>t=>n=>n[0](e,t);r.find=e=>t=>n=>n([null,(o,a)=>r.split(e)(t)(o)(r.total(e)(a))([u=>r.Reply.reply(r.Heaps["_∷_"](r["_⊕_"](e)(o)(t))(a))(r.Move.take(u)),u=>r.find(e)(t)(a)([(p,m)=>r.Reply.reply(r.Heaps["_∷_"](o)(p))(r.Move.skip(m))])])]);r.Look.same=e=>e[0]();r.Look.more=e=>t=>t[1](e);r.look=e=>t=>t([()=>r.Look.same,(n,o)=>e([null,a=>n([()=>r.look(a)(o)([()=>r.Look.same,u=>r.Look.more(r["_<_"].there(u))]),()=>r.Look.more(r["_<_"].here)])])]);r.Answer.play=e=>t=>n=>n[0](e,t);r.Answer.resign=e=>e[1]();r.answer=e=>t=>r.look(e)(r.total(e)(t))([()=>r.Answer.resign,n=>r.find(e)(r.total(e)(t))(t)([(o,a)=>r.Answer.play(o)(a)])]);r.Ends.ends=e=>e[0]();r.Stops.stops=e=>e[0]();r.Win.by=e=>t=>n=>o=>o[0](e,t,n);r.Lose.any=e=>t=>t[0](e);r.loses=e=>r.Lose.any(t=>n=>r.wins(e)(t));r.wins=e=>t=>r.answer(e)(t)([(n,o)=>r.Win.by(n)(o)(r.loses(e)),()=>r.no]);r.theorem=e=>t=>r.answer(e)(t)([(n,o)=>r.Either.left(r.Win.by(n)(o)(r.loses(e))),()=>r.Either.right(r.loses(e))]);r.Bits.stop=e=>e[0]();r.Bits.next=e=>t=>n=>n[1](e,t);r.Piles.done=e=>e[0]();r.Piles.pile=e=>t=>n=>n[1](e,t);r.Turn.quit=e=>e[0]();r.Turn.move=e=>t=>t[1](e);r.pack=e=>t=>e([()=>r.Heap["[]"],n=>t([()=>r.none(e),(o,a)=>r.Heap["_,_"](o)(r.pack(n)(a))])]);r.bits=e=>t=>t([()=>r.Bits.stop,(n,o)=>e([null,a=>r.Bits.next(n)(r.bits(a)(o))])]);r.piles=e=>t=>t([()=>r.Piles.done,(n,o)=>r.Piles.pile(r.bits(e)(n))(r.piles(e)(o))]);r.turn=e=>t=>r.answer(e)(t)([(n,o)=>r.Turn.move(r.piles(e)(n)),()=>r.Turn.quit]);r.sum=e=>t=>r.bits(e)(r.total(e)(t));r.no=void 0});var M=se(D(),1),{Nat:$,Bit:j,Bits:Q,Heaps:z}=M.default,_e=15,L=[0,0,0,0].reduce(e=>$.suc(e),$.zero),he=e=>M.default.pack(L)([8,4,2,1].reduceRight((t,n)=>Q.next(e&n?j.i:j.o)(t),Q.stop)),Z=e=>e.reduceRight((t,n)=>z["_∷_"](he(n))(t),z.end),S=(e,t)=>e(Object.assign(Object.values(t),t)),O=(e,t=0)=>S(e,{stop:()=>t,next:(n,o)=>O(o,t*2+S(n,{o:()=>0,i:()=>1}))}),G=e=>S(e,{done:()=>[],pile:(t,n)=>[O(t),...G(n)]});function R(e){if(e.some(t=>!Number.isInteger(t)||t<0||t>_e))throw new RangeError("山は、0 個から 15 個まで");return S(M.default.turn(L)(Z(e)),{quit:()=>{},move:t=>G(t)})}var U=e=>O(M.default.sum(L)(Z(e)));var s=e=>document.getElementById(e),K={"3・5・7":()=>[3,5,7],"1・3・5・7":()=>[1,3,5,7],気まぐれ:()=>Array.from({length:3+Math.floor(Math.random()*3)},()=>1+Math.floor(Math.random()*7))},V=matchMedia("(prefers-reduced-motion: reduce)").matches?300:800,P="3・5・7",A="機械が後",X,f,h,l,g=!1,k=0;function Y(e,t,n,o){e.replaceChildren(...t.map(a=>{let u=Object.assign(document.createElement("button"),{type:"button",textContent:a});return u.setAttribute("aria-pressed",String(a===n)),u.onclick=()=>{for(let p of e.children)p.setAttribute("aria-pressed",String(p===u));o(a)},u}))}var _=(e,t="")=>{s("said").textContent=e,s("machine").setAttribute("class",t)},E=()=>A!=="友だち",x=()=>E()?["あなた","機械"][h]:["先の人","後の人"][h];function B(){document.querySelectorAll(".stones button").forEach(e=>{let t=l&&Number(e.dataset.pile)===l[0]&&Number(e.dataset.at)>=l[1];e.classList.toggle("on",!!t),e.setAttribute("aria-pressed",String(!!t))}),s("take").disabled=!l||g,s("take").textContent=l?`${f[l[0]]-l[1]} 個取る`:"取る"}function ee(){let e=U(f);s("table").replaceChildren(...f.map((o,a)=>{let u=document.createElement("div");u.className="pile";let p=document.createElement("div");p.className="stones";for(let d=0;d<o;d++){let c=document.createElement("button");c.type="button",Object.assign(c.dataset,{pile:a,at:d}),c.append(document.createElement("i")),c.setAttribute("aria-label",`${a+1} 番めの山から ${o-d} 個`),c.onclick=()=>{if(!g){if(l&&l[0]===a&&l[1]===d){re();return}l=[a,d],B()}},p.append(c)}let m=document.createElement("div");m.className="bits",m.setAttribute("aria-hidden","true");for(let d of[4,2,1]){let c=document.createElement("span");if(o&d)for(let F=0;F<d;F++)c.append(document.createElement("b"));m.append(c)}return u.append(p,m),u}));let t=document.createElement("div");t.className="pile sum";let n=document.createElement("div");n.className="bits",n.setAttribute("role","img"),n.setAttribute("aria-label",e?"つりあっていない":"つりあっている");for(let o of[4,2,1]){let a=document.createElement("span");a.className=e&o?"odd":"even",a.textContent=e&o?"余":"組",n.append(a)}t.append(n),s("table").append(t),B()}var v=()=>f.reduce((e,t)=>e+t,0);function J(){E()?h===1?_("取る石がありません。あなたの勝ちです。","sad"):_("取る石がありませんね。証明のとおりです。","glad"):_(`${x()}は、もう取れません。${h?"先":"後"}の人の勝ちです。`),s("take").disabled=!0}function te(e,t){g=!0;let n=k,o=f.findIndex((a,u)=>a!==e[u]);l=[o,e[o]],B(),setTimeout(()=>{n===k&&(document.querySelectorAll(".stones .on").forEach(a=>a.classList.add("gone")),setTimeout(()=>{n===k&&(f=e,l=void 0,h=1-h,g=!1,ee(),t())},V*.6))},h===1&&E()?V:0)}function re(){if(!l||g)return;let e=[...f];e[l[0]]=l[1],te(e,H)}function H(){if(!v()){J();return}if(!E()){_(`${x()}の番です。`);return}if(h===0)return;let e=R(f);e?_(v()===e.reduce((n,o)=>n+o,0)+1?"1 個だけ、もらいます。":`${v()-e.reduce((n,o)=>n+o,0)} 個、もらいます。`,"busy"):(_("負けが証明されました。1 個だけ取って、ねばります。","sad"),e=[...f],e[e.indexOf(Math.max(...e))]--);let t=s("machine").getAttribute("class");te(e,()=>{v()?t==="busy"?_("あなたの番です。どう取っても、私が勝ちます。","glad"):_("あなたの番です。","sad"):J()})}function w(e){if(k++,g=!1,l=void 0,e&&(X=K[P]()),f=[...X],h=A==="機械が先"?1:0,ee(),!E()){H();return}h?H():R(f)?_("石を 1 つの山から好きなだけどうぞ。最後の 1 個を取った人の勝ちです。"):_("お先にどうぞ。この形は、先の人が負けると証明されています。","glad")}s("take").onclick=re;s("again").onclick=()=>w(!0);s("why").onclick=()=>{let e=s("why").getAttribute("aria-pressed")!=="true";s("why").setAttribute("aria-pressed",String(e)),s("table").classList.toggle("shown",e)};Y(s("shapes"),Object.keys(K),P,e=>{P=e,w(!0)});Y(s("rivals"),["機械が後","機械が先","友だち"],A,e=>{A=e,w(!1)});w(!0);})();
+</script>
+</body>
+</html>
