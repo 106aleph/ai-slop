@@ -41,7 +41,7 @@ const SEATS = [0, 1, 2, 3] as const;
 
 export class Game {
   scores = [25000, 25000, 25000, 25000];
-  /** 0 から 3 が東場、4 から 7 が南場 */
+  /** 0 から 3 が東場、4 から 7 が南場、8 から 11 が西場 */
   round = 0;
   honba = 0;
   sticks = 0;
@@ -58,8 +58,11 @@ export class Game {
   #brains: Brain[];
   #tell: (event: Happening) => void | Promise<void>;
   #random: () => number;
+  /** 1 なら東風戦、2 なら半荘戦 */
+  readonly winds: 1 | 2;
 
-  constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random) {
+  constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random, winds: 1 | 2 = 1) {
+    this.winds = winds;
     this.#brains = brains;
     this.#tell = tell;
     this.#random = random;
@@ -98,11 +101,11 @@ export class Game {
     const top = Math.max(...this.scores);
     const leads = this.scores[this.dealer] === top && this.scores.indexOf(top) === this.dealer;
     const broke = this.scores.some((score) => score < 0);
-    // 東 4 局からは、30,000 点に届いた人がいれば終わり。親が続くときは、親がトップのときだけ
-    const enough = top >= 30000 && this.round >= 3 && !result.aborted && (!result.again || leads);
+    // 最後の局（東 4 局か南 4 局）からは、30,000 点に届いた人がいれば終わり。親が続くときは、親がトップのときだけ
+    const enough = top >= 30000 && this.round >= this.winds * 4 - 1 && !result.aborted && (!result.again || leads);
     if (result.again) this.honba++;
     else { this.round++; this.honba = result.winners.length ? 0 : this.honba + 1; }
-    if (broke || enough || this.round >= 8) {
+    if (broke || enough || this.round >= (this.winds + 1) * 4) {
       this.over = true;
       // 残った供託は、トップの人がもらう
       this.scores[this.scores.indexOf(Math.max(...this.scores))]! += this.sticks * 1000;
