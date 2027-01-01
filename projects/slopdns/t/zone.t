@@ -24,6 +24,16 @@ is look('mail.slop', 'AAAA'), 'NOERROR', '名前はあるが、種類がない';
 is look('_tcp.slop', 'A'), 'NOERROR', '途中の名前も、ある';
 is look('a.b.たぶん.slop', 'A'), 'NOERROR A=192.0.2.87', '何でも受ける名前';
 is look('たぶん.slop', 'A'), 'NOERROR', '* は、そのものには当たらない';
+for (['12*3+4', 40], ['2-3*4', -10], ['-2*-3', 6], ['7/2', 3.5], ['1/0', '割れません'], ['0/1-1/0', '割れません'], ['1+', '読めない式です'], ['ls', '読めない式です'], ['1.5', '読めない式です'], ['3x4', 12]) {
+    is look("$_->[0].計算.slop", 'TXT'), "NOERROR TXT=$_->[1]", "計算 $_->[0]";
+}
+is look('念のため.もう一度.おうむ.slop', 'TXT'), 'NOERROR TXT=念のため.もう一度、と言いましたか', '聞かれた名前';
+like look('さいころ.slop', 'TXT'), qr/TXT=[1-6]\z/, 'さいころ';
+like look('おみくじ.slop', 'TXT'), qr/吉|凶/, 'おみくじ';
+my $long = Slopdns::Zone->parse("\$ORIGIN x.\n@ SOA a b 1 2 3 4 5\n* TXT \"{名前}{名前}{名前}\"\n@ TXT \"\"\n");
+my $parts = $long->answer(('a' x 60 . '.') x 3 . 'x.', 'TXT')->{answer}[0]{value};
+ok @$parts == 3 && !(grep { length > 255 } @$parts) && length(join '', @$parts) == 3 * 182, '長くなったら、分ける';
+is_deeply $long->answer('x.', 'TXT')->{answer}[0]{value}, [''], '空の TXT';
 my $a = $zone->answer('slop.', 'MX');
 is $a->{additional}[0]{value}, '192.0.2.25', 'おまけに番地をつける';
 is $zone->answer(to_ascii('x.たぶん.slop'), 'A')->{answer}[0]{name}, to_ascii('x.たぶん.slop'), '聞かれた名前で答える';

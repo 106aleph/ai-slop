@@ -8,7 +8,7 @@ use Exporter 'import';
 use Socket qw(inet_aton inet_ntoa inet_pton inet_ntop AF_INET6);
 our @EXPORT_OK = qw(encode decode %TYPE %NAME %RCODE);
 
-our %TYPE = (A => 1, NS => 2, CNAME => 5, SOA => 6, PTR => 12, MX => 15, TXT => 16, AAAA => 28, SRV => 33, OPT => 41, ANY => 255);
+our %TYPE = (A => 1, NS => 2, CNAME => 5, SOA => 6, PTR => 12, MX => 15, TXT => 16, AAAA => 28, SRV => 33, OPT => 41, AXFR => 252, ANY => 255);
 our %NAME = reverse %TYPE;
 our %RCODE = (NOERROR => 0, FORMERR => 1, SERVFAIL => 2, NXDOMAIN => 3, NOTIMP => 4, REFUSED => 5);
 
