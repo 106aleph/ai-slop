@@ -149,6 +149,8 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。
+ページに入れた部品の許諾文は、作るたびに `docs/licenses/` に集めます。入口のページから読めます。許諾文が見つからない部品があると、作るのをやめます。
+リポジトリは MIT License ですが、`models` ブランチにある Miai の重みは違います。[Miai Model License 1.0](https://github.com/106aleph/ai-slop/blob/models/MODEL-LICENSE.txt) のまま配っています。
 つながらないときのための `docs/sw.js` は、`web/offline/` から作ります。つながっているときは、必ず最新を見に行きます。
 
 ### 4.9 .github/

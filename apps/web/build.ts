@@ -1,7 +1,7 @@
 // web/ の各ページを、docs/ に 1 ファイルずつ書き出す（GitHub Pages で公開される）。
 // 使い方: cd apps && npm ci && npm run build
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, readdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
@@ -19,10 +19,12 @@ import { DOORS } from './annex/doors.ts';
 import { furnish } from './shared/sill.ts';
 import { HEAD, SCRIPT } from './shared/offline.ts';
 import { compile } from './check/wasm.ts';
+import { collect, inspect, npm, page as licenses, use } from './shared/licenses.ts';
 import { files, pack } from '../extension/build.ts';
 
 const web = fileURLToPath(new URL('.', import.meta.url));
 const docs = fileURLToPath(new URL('../../docs/', import.meta.url));
+const root = fileURLToPath(new URL('..', import.meta.url));
 
 /** Three.js が ID を作る関数を、ブラウザーの標準のものに替える。元は Math.random() で、重なることがある */
 const uuid = (): Plugin => ({
@@ -96,10 +98,12 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [rooms(), engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), pure(), wording(), viteSingleFile()],
-    worker: { plugins: () => [engine()] },
+    plugins: [rooms(), engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), pure(), wording(), collect(page), viteSingleFile()],
+    worker: { plugins: () => [engine(), collect(page)] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
+  // Tailwind CSS は、スタイルの中にだけ残る
+  if (readFileSync(join(outDir, 'index.html'), 'utf8').includes('--tw-')) use(page, npm('tailwindcss'));
   // 行末の空白などで差分が出ないよう、最後の改行だけそろえる
   const html = readFileSync(join(outDir, 'index.html'), 'utf8').trimEnd()
     .replace('<title>', () => `${HEAD}\n<title>`).replace(/<\/body>(?![^]*<\/body>)/, () => `${SCRIPT}\n</body>`)
@@ -119,15 +123,27 @@ console.log('docs/slop-marker.zip');
 
 // つながらないときのための Service Worker と、ホーム画面に置くためのファイル
 for (const name of ['app.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(join(web, 'offline', name), join(docs, name));
-const pages = ['./', ...readdirSync(docs).filter((name) => /\.(html|webmanifest|png)$/.test(name) || name === 'ci.svg' || name === 'deps.svg').sort(), 'annex/slopsheet.html'];
-await bundle({
+const pages = ['./', ...readdirSync(docs).filter((name) => /\.(html|webmanifest|png)$/.test(name) || name === 'ci.svg' || name === 'deps.svg').sort(), 'annex/slopsheet.html', 'licenses/'];
+const worker = await bundle({
+  absWorkingDir: root, metafile: true,
   entryPoints: [join(web, 'offline', 'sw.ts')], outfile: join(docs, 'sw.js'),
   bundle: true, minify: true, target: 'es2022', legalComments: 'none',
   define: { PAGES: JSON.stringify(pages), 'process.env.NODE_ENV': '"production"' },
 });
+inspect('offline', worker.metafile, root);
 console.log('docs/sw.js');
 
 // 麻雀 AI の裏方。エンジンの mikiri.js と mikiri.wasm は、mahjong/miai/engine.sh で作って、もう置いてある
-await bundle({ entryPoints: [join(web, 'mahjong', 'miai', 'worker.ts')], outfile: join(docs, 'miai', 'worker.js'), bundle: true, minify: true, target: 'es2022', format: 'iife' });
+const miai = await bundle({ absWorkingDir: root, metafile: true, entryPoints: [join(web, 'mahjong', 'miai', 'worker.ts')], outfile: join(docs, 'miai', 'worker.js'), bundle: true, minify: true, target: 'es2022', format: 'iife' });
+inspect('mahjong', miai.metafile, root);
 console.log('docs/miai/worker.js');
+
+// 部品の許諾文。WebAssembly の中に入ったものと、楽器の音は、組み立ての記録に出ないので、ここで足す
+for (const name of ['Emscripten', 'musl', 'libc++ / libc++abi']) for (const page of ['annex', 'mahjong']) use(page, name);
+use('mahjong', 'Mikiri');
+use('mahjong', 'FluidR3 GM');
+use('marker', npm('assemblyscript'));
+mkdirSync(join(docs, 'licenses'), { recursive: true });
+writeFileSync(join(docs, 'licenses', 'index.html'), licenses({ ...Object.fromEntries(ROOMS.map(({ page, name }) => [page.replace('.html', ''), name])), index: '館内案内', annex: '別館', offline: 'つながらないときの用意' }));
+console.log('docs/licenses/index.html');
 rmSync(join(web, 'dist'), { recursive: true, force: true });

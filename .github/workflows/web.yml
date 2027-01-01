@@ -10,6 +10,7 @@ on:
       - docs/slop-marker.zip
       - docs/miai/**
       - docs/band/**
+      - docs/licenses/**
   pull_request:
     paths:
       - .github/workflows/web.yml
@@ -18,6 +19,7 @@ on:
       - docs/slop-marker.zip
       - docs/miai/**
       - docs/band/**
+      - docs/licenses/**
   workflow_dispatch:
 
 permissions:

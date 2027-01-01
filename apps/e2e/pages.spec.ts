@@ -5,7 +5,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html', 'mahjong.html', 'annex.html', 'failures.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html', 'mahjong.html', 'annex.html', 'failures.html', 'licenses/'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -40,6 +40,16 @@ test('入口: やりたいことで階を絞り、おまかせでも行ける', 
   await page.goto('');
   await page.getByRole('button', { name: 'おまかせで、どこかの階へ' }).click();
   await expect(page).toHaveURL(/\w\.html$/);
+});
+
+test('入口から、使っている部品の許諾文を読める', async ({ page }) => {
+  await page.goto('');
+  await page.getByRole('link', { name: '使っている部品' }).click();
+  await expect(page).toHaveURL(/licenses\/$/);
+  await page.getByText('three-stdlib').click();
+  await expect(page.locator('details[open] pre')).toContainText('Permission is hereby granted');
+  await page.getByRole('link', { name: '館内案内へ戻る' }).click();
+  await expect(page.locator('h1')).toHaveText('館内案内');
 });
 
 test('検索: 言葉を探して、その行へのリンクが出る', async ({ page }) => {
