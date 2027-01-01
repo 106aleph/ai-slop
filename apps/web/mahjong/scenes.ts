@@ -81,6 +81,71 @@ function thread({ pen, w, h, t, life }: Stage) {
   glow(pen, x, foot * drop, 70, '200 240 255', show);
 }
 
+/** 先バレ: 蛍が、暗がりから手元に集まる */
+function fireflies({ pen, w, h, t, life }: Stage) {
+  const show = Math.min(1, t * 4, (life - t) * 4);
+  const p = both(span(t, 0, life * 0.75));
+  for (const i of range(26)) {
+    const a = dice(i) * TURN + t * (1.2 + dice(i + 3) * 1.6);
+    const far = Math.hypot(w, h) * (0.12 + 0.42 * dice(i + 6)) * (1 - p * 0.86);
+    const [x, y] = [w / 2 + Math.cos(a) * far, h * (0.5 + 0.32 * p) + Math.sin(a * 1.3 + i) * far * 0.55];
+    pen.globalAlpha = show * (0.45 + 0.55 * Math.sin(t * 3 + i * 2) ** 2);
+    glow(pen, x, y, 26 + dice(i + 9) * 22, '190 255 90', 0.9);
+    disc(pen, x, y, 3, '#fbffd8');
+  }
+}
+/** 先バレ: 星が 1 つ、尾を引いて、斜めに流れる */
+function meteor({ pen, w, h, t, life }: Stage) {
+  const p = both(span(t, 0, 0.85));
+  const at = (q: number) => [mix(w * 1.1, w * 0.08, q), mix(-h * 0.05, h * 0.66, q ** 1.25)] as const;
+  pen.globalAlpha = clamp((life - t) * 4);
+  for (const i of range(70)) { const q = p - i * 0.0075; if (q <= 0) break; const [x, y] = at(q); disc(pen, x, y, 9 * (1 - i / 70) + 0.5, `hsl(${205 + i * 1.6} 100% ${92 - i * 0.5}% / ${(1 - i / 70) * 0.8})`); }
+  const [x, y] = at(p);
+  if (p < 1) glow(pen, x, y, 90, '200 230 255', 1);
+  // 通ったあとに、小さな星が残って、またたく
+  for (const i of range(22)) { const q = i / 22; if (q > p) break; const [sx, sy] = at(q); const size = 9 * Math.sin(clamp((t - q * 0.85) / 0.7) * Math.PI); const [cx, cy] = [sx + (dice(i) - 0.5) * 90, sy + (dice(i + 7) - 0.5) * 90]; if (size > 0.3) for (const turn of [0, Math.PI / 2]) oval(pen, cx, cy, size, size * 0.16, '#ffffff', turn); }
+}
+/** 先バレ: 光る蝶が、手元から 1 匹だけ飛び立つ */
+function butterfly({ pen, w, h, t, life }: Stage) {
+  const p = span(t, 0, life);
+  const unit = Math.min(w, h) * 0.15;
+  const at = (q: number) => [w / 2 + Math.sin(q * 5.4) * w * 0.24, mix(h * 0.9, h * 0.2, out(q * 0.75))] as const;
+  const [x, y] = at(p);
+  pen.globalAlpha = Math.min(1, t * 6, (life - t) * 4);
+  for (const i of range(26)) { const q = p - i * 0.018; if (q <= 0) break; const [dx, dy] = at(q); disc(pen, dx + (dice(i) - 0.5) * 34, dy + i * 1.6, 2.6 * (1 - i / 26), '#a9e4ff'); }
+  glow(pen, x, y, unit * 1.7, '90 170 255', 0.8);
+  pen.translate(x, y);
+  pen.rotate(Math.cos(p * 5.4) * 0.45);
+  const flap = 0.3 + 0.7 * Math.abs(Math.cos(t * 9));
+  for (const side of [-1, 1]) {
+    pen.save();
+    pen.scale(side * flap, 1);
+    const shade = pen.createRadialGradient(0, 0, 0, 0, 0, unit);
+    shade.addColorStop(0, '#f4feff'); shade.addColorStop(0.5, '#58b8ff'); shade.addColorStop(1, '#3b48e8');
+    pen.fillStyle = shade;
+    pen.beginPath(); pen.moveTo(0, 0); pen.bezierCurveTo(unit * 0.3, -unit, unit * 1.1, -unit * 0.9, unit * 0.85, -unit * 0.2); pen.bezierCurveTo(unit * 0.75, 0, unit * 0.3, unit * 0.08, 0, 0); pen.fill();
+    pen.beginPath(); pen.moveTo(0, 0); pen.bezierCurveTo(unit * 0.7, unit * 0.05, unit * 0.75, unit * 0.6, unit * 0.4, unit * 0.72); pen.bezierCurveTo(unit * 0.15, unit * 0.66, unit * 0.05, unit * 0.3, 0, 0); pen.fill();
+    pen.restore();
+  }
+  oval(pen, 0, 0, unit * 0.045, unit * 0.3, '#10163c');
+}
+/** 先バレ: 画面のふちから、霜の枝が伸びる */
+function frost({ pen, w, h, t, life }: Stage) {
+  pen.globalAlpha = clamp((life - t) * 3);
+  pen.strokeStyle = '#dff6ff';
+  pen.lineCap = 'round';
+  const unit = Math.min(w, h);
+  const grow = (x: number, y: number, way: number, long: number, deep: number, start: number): void => {
+    const p = out(span(t, start, start + 0.35));
+    if (!p) return;
+    const [ex, ey] = [x + Math.cos(way) * long * p, y + Math.sin(way) * long * p];
+    pen.lineWidth = deep * 1.5 + 0.8;
+    pen.beginPath(); pen.moveTo(x, y); pen.lineTo(ex, ey); pen.stroke();
+    if (deep) for (const k of [0.45, 0.8]) for (const side of [-1, 1]) grow(mix(x, ex, k), mix(y, ey, k), way + side * Math.PI / 3, long * 0.42, deep - 1, start + 0.16 * k + 0.05);
+  };
+  for (const i of range(4)) { const [x, y] = [i % 2 ? w : 0, i > 1 ? h : 0]; for (const k of [-0.42, 0, 0.42]) grow(x, y, Math.atan2(h / 2 - y, w / 2 - x) + k, unit * (k ? 0.36 : 0.5), 2, Math.abs(k) * 0.2); }
+}
+
 /** 確定の先バレ: 提灯が、下から浮かんでくる。高い手ほど、数が多い。字は、真ん中の 1 つにだけ書く */
 function lanterns({ pen, w, h, t, life, text, sub, n }: Stage) {
   const leave = span(t, life - 0.35, life);
@@ -111,6 +176,46 @@ function lanterns({ pen, w, h, t, life, text, sub, n }: Stage) {
   const y = mix(h * 1.4, h * 0.44, rise) + Math.sin(t * 2) * 5;
   lamp(w / 2, y, big, text, 1);
   seal(pen, sub, w / 2, y + big * 0.53, Math.min(38, w * 0.07));
+}
+
+/** 確定の先バレ: 障子が左右に開いて、金の光の中に字がある */
+function shoji({ pen, w, h, t, life, text, sub, n }: Stage) {
+  pen.globalAlpha = Math.min(1, t * 8, (life - t) * 4);
+  const open = both(span(t, 0.2, 0.75)) * 0.84;
+  const light = pen.createRadialGradient(w / 2, h * 0.46, 0, w / 2, h * 0.46, Math.hypot(w, h) * 0.55);
+  light.addColorStop(0, '#fffbe0'); light.addColorStop(0.45, '#ffcf55'); light.addColorStop(1, '#a8560a');
+  pen.fillStyle = light; pen.fillRect(0, 0, w, h);
+  // 高い手ほど、奥の光の筋が多い
+  for (const i of range(n * 4)) { const a = (i / (n * 4)) * TURN + t * 0.1; const far = Math.hypot(w, h); path(pen, [[w / 2, h * 0.46], [w / 2 + Math.cos(a) * far, h * 0.46 + Math.sin(a) * far], [w / 2 + Math.cos(a + 0.07) * far, h * 0.46 + Math.sin(a + 0.07) * far]]); pen.fillStyle = 'rgb(255 255 255 / .3)'; pen.fill(); }
+  const size = fit({ w, h } as Stage, text, 0.62, 0.24);
+  write(pen, text, w / 2, h * 0.46, size, ['#8c1010', '#4a0610'], { edge: '#fff6d0', rim: '' });
+  seal(pen, sub, w / 2, h * 0.46 + size * 1.05, Math.min(38, w * 0.07));
+  for (const side of [-1, 1]) {
+    pen.save();
+    pen.translate(w / 2 + side * (w / 4 + open * w / 2), h / 2);
+    pen.fillStyle = '#fbf6e6'; pen.fillRect(-w / 4, -h / 2, w / 2, h);
+    pen.strokeStyle = '#4a2c18';
+    pen.lineWidth = 6;
+    for (const i of range(4)) { pen.beginPath(); pen.moveTo((i - 1.5) * w * 0.125, -h / 2); pen.lineTo((i - 1.5) * w * 0.125, h / 2); pen.stroke(); }
+    for (const i of range(8)) { pen.beginPath(); pen.moveTo(-w / 4, (i - 3.5) * h * 0.125); pen.lineTo(w / 4, (i - 3.5) * h * 0.125); pen.stroke(); }
+    pen.lineWidth = 18; pen.strokeRect(-w / 4, -h / 2, w / 2, h);
+    pen.restore();
+  }
+}
+/** 確定の先バレ: 雲の海に、大きな虹がかかる */
+function bow({ pen, w, h, t, life, text, sub, n }: Stage) {
+  pen.globalAlpha = Math.min(1, t * 8, (life - t) * 4);
+  fill({ pen, w, h } as Stage, '#2a62c8', '#8fd0ff', '#fff0d8');
+  const r = Math.min(w * 0.56, h * 0.74);
+  const ground = Math.min(h * 0.86, h * 0.5 + r * 0.72);
+  const drawn = both(span(t, 0.05, 0.8));
+  const fat = r * (0.03 + n * 0.007);
+  for (const i of range(7)) { pen.strokeStyle = ['#ff4d6d', '#ff9a2e', '#ffe34d', '#3ddc84', '#35c4ff', '#4a6bff', '#a05bff'][i]!; pen.lineWidth = fat * 1.1; pen.beginPath(); pen.arc(w / 2, ground, r - i * fat, Math.PI, Math.PI + Math.PI * drawn); pen.stroke(); }
+  const size = fit({ w, h } as Stage, text, 0.72, 0.22) * Math.max(0.01, over(span(t, 0.35, 0.7)));
+  write(pen, text, w / 2, h * 0.5, size, ['#ffffff', '#fff3a8', '#ffa52e'], { edge: '#123a80' });
+  seal(pen, sub, w / 2, h * 0.5 + size * 0.95, Math.min(38, w * 0.07));
+  pen.fillStyle = '#ffffff'; pen.fillRect(0, ground + h * 0.13, w, h);
+  for (const row of range(3)) for (const i of range(12)) disc(pen, ((i + dice(i + row * 20)) / 11) * w * 1.1 - w * 0.05 + Math.sin(t * 0.7 + row * 2) * 16, ground + h * (0.03 + row * 0.055), Math.hypot(w, h) * (0.045 + 0.025 * dice(i + row * 9)), ['#d5e8fb', '#ecf5ff', '#ffffff'][row]!);
 }
 
 /** 立直: 席の色の丸に、点棒が飛んできて突き刺さり、丸が割れる。前に立直した人の分も、いっしょに並ぶ */
@@ -277,6 +382,116 @@ function mirrors({ pen, w, h, t, life }: Stage) {
     pen.restore();
   }
   glow(pen, 0, 0, far * 0.3, '255 255 255', show * (0.6 + 0.2 * Math.sin(t * 3)));
+}
+
+/** 満貫: 虹色のシャボン玉が、下からいっせいに昇る */
+function bubbles({ pen, w, h, t, life }: Stage) {
+  const show = Math.min(1, t * 5, (life - t) * 4);
+  const unit = Math.min(w, h);
+  pen.globalCompositeOperation = 'lighter';
+  for (const i of range(w < 620 ? 26 : 40)) {
+    const r = unit * (0.04 + 0.13 * dice(i) ** 2);
+    const y = h + r - ((t + dice(i + 5) * 1.6) * (0.35 + dice(i + 9) * 0.45) * h) % (h + r * 2);
+    const x = dice(i + 20) * w + Math.sin(t * 1.4 + i) * r * 0.5;
+    const film = pen.createConicGradient(t * 0.8 + i, x, y);
+    for (const k of range(7)) film.addColorStop(k / 6, `hsl(${k * 60 + i * 40} 100% 62%)`);
+    pen.globalAlpha = show * 0.22; pen.fillStyle = film;
+    pen.beginPath(); pen.arc(x, y, r, 0, TURN); pen.fill();
+    pen.globalAlpha = show * 0.95; pen.strokeStyle = film; pen.lineWidth = r * 0.13;
+    pen.beginPath(); pen.arc(x, y, r * 0.93, 0, TURN); pen.stroke();
+    oval(pen, x - r * 0.42, y - r * 0.45, r * 0.2, r * 0.1, '#ffffff', -0.7);
+  }
+}
+/** 跳満: 虹色の幕が、空いっぱいにゆれる */
+function curtain({ pen, w, h, t, life }: Stage) {
+  const show = Math.min(1, t * 4, (life - t) * 4);
+  pen.globalCompositeOperation = 'lighter';
+  const wide = w / 54;
+  for (const row of range(3)) for (const i of range(56)) {
+    const x = i * wide;
+    const wave = Math.sin(i * 0.17 + t * (0.9 + row * 0.25) + row * 2) + 0.5 * Math.sin(i * 0.39 - t * 0.7);
+    const foot = h * (0.5 + row * 0.2) + wave * h * 0.13;
+    const tall = h * (0.55 + 0.12 * Math.sin(i * 0.5 + t * 1.6 + row));
+    const hue = i * 5 + row * 110 + t * 45;
+    const shade = pen.createLinearGradient(0, foot, 0, foot - tall);
+    shade.addColorStop(0, `hsl(${hue} 100% 62% / 0)`); shade.addColorStop(0.07, `hsl(${hue} 100% 66% / .8)`); shade.addColorStop(1, `hsl(${hue + 80} 100% 50% / 0)`);
+    pen.globalAlpha = show * (0.62 + 0.3 * Math.sin(i * 0.8 + t));
+    pen.fillStyle = shade;
+    pen.fillRect(x, foot - tall, wide + 1, tall);
+  }
+}
+/** 倍満: 虹の帯が、真ん中へゆっくり渦を巻く */
+function whirl({ pen, w, h, t, life }: Stage) {
+  const show = Math.min(1, t * 4, (life - t) * 4);
+  const far = Math.hypot(w, h) * 0.62;
+  pen.translate(w / 2, h * 0.44);
+  pen.globalAlpha = show * 0.88;
+  for (const arm of range(14)) {
+    const edge = (turn: number) => range(25).map((i) => { const q = i / 24; const a = turn + t * 0.5 + 2.7 * (1 - q) ** 1.6; return [Math.cos(a) * far * q, Math.sin(a) * far * q] as const; });
+    path(pen, [...edge((arm / 14) * TURN), ...edge(((arm + 1.04) / 14) * TURN).reverse()]);
+    pen.fillStyle = `hsl(${(arm / 7) * 360 + t * 24} 100% ${arm % 2 ? 50 : 62}%)`;
+    pen.fill();
+  }
+  glow(pen, 0, 0, far * 0.4, '255 255 255', show);
+}
+/** 三倍満: 虹色の花が、内から外へ、何重にも開く */
+function corolla({ pen, w, h, t, life }: Stage) {
+  const show = Math.min(1, t * 4, (life - t) * 4);
+  const far = Math.hypot(w, h) * 0.62;
+  pen.translate(w / 2, h * 0.44);
+  pen.globalAlpha = show * 0.92;
+  pen.fillStyle = '#1a0638'; pen.fillRect(-w, -h, w * 2, h * 2);
+  for (const ring of range(5).reverse()) {
+    const p = out(span(t, ring * 0.12, 0.7 + ring * 0.12));
+    if (!p) continue;
+    const long = far * ((ring + 1) / 5) * p * (1 + 0.03 * Math.sin(t * 2 + ring));
+    const count = 8 + ring * 2;
+    for (const i of range(count)) {
+      pen.save();
+      pen.rotate((i / count) * TURN + (ring % 2 ? 1 : -1) * t * 0.1);
+      const shade = pen.createLinearGradient(0, 0, long, 0);
+      const hue = ring * 72 + t * 28;
+      shade.addColorStop(0, `hsl(${hue + 40} 100% 40%)`); shade.addColorStop(0.7, `hsl(${hue} 100% 62%)`); shade.addColorStop(1, `hsl(${hue - 20} 100% 88%)`);
+      pen.fillStyle = shade;
+      const wide = long * 0.95 * Math.sin(Math.PI / count);
+      pen.beginPath(); pen.moveTo(0, 0); pen.quadraticCurveTo(long * 0.6, -wide * 1.7, long, 0); pen.quadraticCurveTo(long * 0.6, wide * 1.7, 0, 0); pen.fill();
+      pen.restore();
+    }
+  }
+  glow(pen, 0, 0, far * 0.16, '255 245 190', show);
+}
+/** 役満: 画面いっぱいの虹が回って、輪が広がり、星がまたたく */
+function wheel({ pen, w, h, t, life }: Stage) {
+  const show = Math.min(1, t * 5.5, (life - t) * 4);
+  const [cx, cy, far] = [w / 2, h * 0.44, Math.hypot(w, h) * 0.62];
+  pen.globalCompositeOperation = 'lighter';
+  // 2 枚を逆に回して、重なりで色が流れるように見せる
+  for (const [turn, repeat, alpha] of [[t / 1.5, 1, 0.5], [-t / 2.3, 3, 0.42]] as const) {
+    const sweep = pen.createConicGradient(turn, cx, cy);
+    for (const i of range(25)) sweep.addColorStop(i / 24, `hsl(${((i / 24) * 360 * repeat) % 360} 100% ${repeat > 1 && i % 2 ? 16 : 52}%)`);
+    pen.globalAlpha = show * alpha; pen.fillStyle = sweep; pen.fillRect(0, 0, w, h);
+  }
+  for (const i of range(5)) { const grow = (t / 1.5 + i / 5) % 1; pen.globalAlpha = show * 0.9 * (1 - grow) * Math.min(1, grow * 6); for (const [width, light] of [[46, 50], [14, 70], [4, 92]] as const) { pen.lineWidth = width * (1 - grow * 0.6); pen.strokeStyle = `hsl(${i * 72 + t * 140} 100% ${light}%)`; pen.beginPath(); pen.arc(cx, cy, grow * far * 1.15, 0, TURN); pen.stroke(); } }
+  for (const i of range(90)) { const size = (8 + dice(i) * 30) * Math.sin((t / (0.7 + dice(i + 1) * 1.1)) * Math.PI + i) ** 2; if (size < 1) continue; pen.globalAlpha = show; for (const turn of [0, Math.PI / 2]) oval(pen, dice(i + 300) * w, dice(i + 600) * h, size, size * 0.13, i % 3 ? '#ffffff' : `hsl(${i * 47} 100% 75%)`, turn); }
+}
+/** 役満: 虹の滝が、画面の幅いっぱいに流れ落ちる */
+function cascade({ pen, w, h, t, life }: Stage) {
+  const show = Math.min(1, t * 4, (life - t) * 4);
+  const count = w < 620 ? 26 : 52;
+  const wide = w / count;
+  const front = h * 1.25 * out(span(t, 0, 0.8));
+  for (const i of range(count)) {
+    const foot = Math.min(h, front - dice(i) * h * 0.25);
+    if (foot <= 0) continue;
+    const hue = (i / count) * 320 + Math.sin(t * 0.8 + i * 0.2) * 24;
+    pen.globalAlpha = show * 0.85;
+    pen.fillStyle = `hsl(${hue} 100% ${46 + 12 * dice(i + 3)}%)`;
+    pen.fillRect(i * wide, 0, wide + 1, foot);
+    // 水の筋。速さが 1 本ずつ違う
+    for (const k of range(3)) { const y = ((dice(i * 3 + k) + t * (0.7 + dice(i + k * 9) * 0.6)) % 1) * h * 1.3 - h * 0.2; const tall = h * (0.1 + 0.16 * dice(i + k)); pen.globalAlpha = show * 0.6; pen.fillStyle = `hsl(${hue + 12} 100% 84%)`; pen.fillRect((i + 0.2 + 0.25 * k) * wide, y, wide * 0.16, clamp((foot - y) / tall) * tall); }
+  }
+  // 滝つぼの、しぶき
+  for (const i of range(60)) { const p = (dice(i) + t * (0.6 + dice(i + 2) * 0.5)) % 1; pen.globalAlpha = show * (1 - p) * clamp(t - 0.6) * 0.9; disc(pen, dice(i + 5) * w + (dice(i + 8) - 0.5) * p * 120, h - Math.sin(p * Math.PI) * h * 0.2 * dice(i + 4), 6 + 26 * p * dice(i + 6), '#ffffff'); }
 }
 
 // ---- 掛け声の 1 文字め、2 文字め ----
@@ -619,8 +834,11 @@ function screen(v: Stage) {
 
 /** 場面と絵の組。1 つの絵は、1 つの場面だけで使う */
 export const SCENES = {
-  先バレ: { still: 0.4, draw: thread }, 確定の先バレ: { still: 0.6, draw: lanterns }, 立直: { still: 0.6, draw: stick }, 放銃: { still: 0.3, draw: glass },
-  光2: { still: 0.5, draw: ripples }, 光3: { still: 0.5, draw: pillars }, 光4: { still: 0.5, draw: tunnel }, 光5: { still: 0.5, draw: mirrors },
+  糸: { still: 0.4, draw: thread }, 蛍: { still: 0.5, draw: fireflies }, 流れ星: { still: 0.4, draw: meteor }, 蝶: { still: 0.6, draw: butterfly }, 霜: { still: 0.6, draw: frost },
+  提灯: { still: 0.6, draw: lanterns }, 障子: { still: 0.7, draw: shoji }, 虹の橋: { still: 0.7, draw: bow },
+  立直: { still: 0.6, draw: stick }, 放銃: { still: 0.3, draw: glass },
+  波紋: { still: 0.5, draw: ripples }, シャボン玉: { still: 0.6, draw: bubbles }, 光の柱: { still: 0.5, draw: pillars }, 虹の幕: { still: 0.5, draw: curtain }, 虹の穴: { still: 0.5, draw: tunnel }, 虹の渦: { still: 0.5, draw: whirl },
+  万華鏡: { still: 0.5, draw: mirrors }, 虹の花: { still: 0.6, draw: corolla }, 虹の輪: { still: 0.5, draw: wheel }, 虹の滝: { still: 0.6, draw: cascade },
   ツモ: { still: 0.6, draw: pull }, ロン: { still: 0.6, draw: slash },
   短冊: { still: 0.7, draw: strip }, 巻物: { still: 0.7, draw: scroll }, 宝石: { still: 0.7, draw: gems }, 刷毛: { still: 0.7, draw: brush },
   昇格: { still: 0.7, draw: pagoda }, 金粉: { still: 0.5, draw: dust },
@@ -629,6 +847,14 @@ export const SCENES = {
 export type SceneName = keyof typeof SCENES;
 /** 点数の名前の絵で、画面を全部塗るもの */
 export const FULL: readonly string[] = ['満貫', '跳満', '倍満', '三倍満', '役満'];
+
+/** 何種類かある場面。どれが出るかは、そのたびに変わる */
+export const OMENS: readonly SceneName[] = ['糸', '蛍', '流れ星', '蝶', '霜'];
+export const SURES: readonly SceneName[] = ['提灯', '障子', '虹の橋'];
+/** あがった瞬間に、画面全体を光らせる絵。満貫から役満まで、段ごとに違う。字は書かない */
+export const GLOWS: Readonly<Record<number, readonly SceneName[]>> = { 2: ['波紋', 'シャボン玉'], 3: ['光の柱', '虹の幕'], 4: ['虹の穴', '虹の渦'], 5: ['万華鏡', '虹の花'], 6: ['虹の輪', '虹の滝'] };
+/** 前と同じものは選ばない */
+export const pick = (from: readonly SceneName[], last: SceneName | undefined, random = Math.random): SceneName => { const rest = from.filter((name) => name !== last); return rest[Math.floor(random() * rest.length)]!; };
 
 /** 役の出し方 */
 export const styleOf = (yaku: string, han: number): SceneName => yaku.includes('ドラ') ? '宝石' : yaku.endsWith('一色') ? '刷毛' : han > 1 ? '巻物' : '短冊';
