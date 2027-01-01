@@ -130,13 +130,18 @@ function paint() {
 }
 
 /** 休んでいる間は、落ちも動きもしない */
-function rest(on: boolean) {
-  resting = on && !game.over;
-  $('rest').textContent = resting ? '続ける' : '休む';
-  $('rest').setAttribute('aria-pressed', String(resting));
-  if (resting) $('news').textContent = '休んでいます';
+function rest(on: boolean | number) {
+  // on は、数で呼ぶと場所になる
+  for (let 行き先 = typeof on === 'number' ? on : on && !game.over ? 1 : 2; 行き先;) {
+    if (行き先 === 9) { 行き先 = resting ? 2 : game.over ? 2 : 1; on = 9; continue; }
+    if (行き先 === 1 || 行き先 === 2) { resting = 行き先 === 1; 行き先 += 2; continue; }
+    $('rest').textContent = 行き先 === 3 ? '続ける' : '休む';
+    $('rest').setAttribute('aria-pressed', String(行き先 === 3));
+    if (行き先 === 3) $('news').textContent = '休んでいます'; else if (on === 9) canvas.focus({ preventScroll: true });
+    行き先 = 0;
+  }
 }
-$('rest').onclick = () => { rest(!resting); if (!resting) canvas.focus({ preventScroll: true }); };
+$('rest').onclick = () => rest(9);
 // 窓を離れたら、勝手に休む
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.papers.size) rest(true); });
 
