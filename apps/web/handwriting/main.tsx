@@ -77,8 +77,6 @@ function App() {
   return (
     <main>
       <header>
-        <a class="home" href="./">館内案内へ戻る</a>
-        <h1>筆跡鑑定</h1>
         <p>リポジトリの文を 1 つ見て、どの AI が書いたか当ててください。相手は、今ここで学習したモデルです。</p>
       </header>
 
