@@ -184,11 +184,19 @@ const table: Record<string, Definition> = {
   DAY: [1, 1, (a) => dateOf(n(a)).getUTCDate()],
   TODAY: [0, 0, () => today(new Date())],
   // ここから下は、ほかの表計算にはない
+  // 数のならびを、1 つのセルに入る小さなグラフにする。空いているところは、空ける
+  SPARK: [1, many, (...a) => {
+    const all = a.flatMap(grid).flat().map((v) => (typeof v === 'number' ? v : null));
+    const values = all.filter((v) => v !== null);
+    if (!values.length) return '';
+    const [low, high] = [Math.min(...values), Math.max(...values)];
+    return all.map((v) => (v === null ? ' ' : '▁▂▃▄▅▆▇█'[high === low ? 3 : Math.round(((v - low) / (high - low)) * 7)]!)).join('');
+  }],
   KOKI: [0, 1, (a) => dateOf(a === undefined ? today(new Date()) : n(a)).getUTCFullYear() + 660],
   SLOP: [1, 1, (a) => (t(a!).match(/念のため|なお、|以上です|たぶん|重要なのは|いかがでしたか|包括的|シームレス/g) ?? []).length],
 };
 
-const ALIASES: Record<string, string> = { 合計: 'SUM', 平均: 'AVERAGE', 最大: 'MAX', 最小: 'MIN', 個数: 'COUNT', もし: 'IF', 四捨五入: 'ROUND', 皇紀: 'KOKI', スロップ: 'SLOP', 今日: 'TODAY', CONCATENATE: 'CONCAT' };
+const ALIASES: Record<string, string> = { 合計: 'SUM', 平均: 'AVERAGE', 最大: 'MAX', 最小: 'MIN', 個数: 'COUNT', もし: 'IF', 四捨五入: 'ROUND', 皇紀: 'KOKI', スロップ: 'SLOP', 今日: 'TODAY', グラフ: 'SPARK', CONCATENATE: 'CONCAT' };
 
 function size(k: number): number {
   if (k < 0) throw new CellError('#VALUE!', '0 より小さい数は使えません');
