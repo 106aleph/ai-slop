@@ -3,6 +3,29 @@
 1 つのフォルダが、1 つのリポジトリくらいの大きさです。ほかのフォルダには頼りません。
 気に入ったものがあれば、フォルダごと持っていってください。まだ誰も持っていっていません。
 
+| 名前 | 言語 | 何か |
+|---|---|---|
+| [slopgit](slopgit/README.md) | Go | Git を、いちばん下から |
+| [slopsql](slopsql/README.md) | Rust | SQL のデータベース |
+| [slopzip](slopzip/README.md) | Rust | gzip の圧縮と展開 |
+| [slopray](slopray/README.md) | C++ | 光を追いかけて絵を描く |
+| [slopsynth](slopsynth/README.md) | C | MML を音にするシンセサイザー |
+| [slopreversi](slopreversi/README.md) | Java | リバーシと、その AI |
+| [slop8](slop8/README.md) | C | CHIP-8 のエミュレーター |
+| [slopssg](slopssg/README.md) | Ruby | Markdown からサイトを作る |
+| [slopgpt](slopgpt/README.md) | Python | 自分で学習する、小さな GPT |
+| [slopproxy](slopproxy/README.md) | Go | 止まったサーバーを避けるプロキシ |
+| [slopirc](slopirc/README.md) | Kotlin | 日本語の部屋が作れる IRC サーバー |
+| [slopregex](slopregex/README.md) | OCaml | 止まらない正規表現と、grep |
+| [slopwasm](slopwasm/README.md) | Haskell | 日本語で書くと WebAssembly になるコンパイラ |
+| [slopwiki](slopwiki/README.md) | PHP | だれでも書きかえられる wiki |
+| [slopqueue](slopqueue/README.md) | Elixir | 「あとでやる」を、本当にあとでやる |
+| [slopdns](slopdns/README.md) | Perl | 日本語の名前が使える DNS サーバー |
+| [slopedit](slopedit/README.md) | Rust | スロップに色がつく、端末のエディター |
+| [slopsheet](slopsheet/README.md) | TypeScript | 皇紀が計算できる表計算 |
+| [slop-action](slop-action/README.md) | JavaScript | PR のスロップを知らせる GitHub Action |
+| [slop-vscode](slop-vscode/README.md) | TypeScript | スロップに波線を引く VS Code 拡張機能 |
+
 どれも、次の 3 つがそろっています。
 
 - `README.md`: 何ができて、どう使うか
