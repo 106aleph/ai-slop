@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23e8604c'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23f7d354'/%3E%3C/svg%3E">
+<title>スロップ落とし</title>
+</head>
+<body>
+<main>
+  <section class="play">
+    <canvas id="box" tabindex="0" role="application" aria-label="書類の箱。左右の矢印で動かし、スペースで落とします"></canvas>
+    <div id="over" hidden>
+      <p>箱がいっぱいです</p>
+      <b id="final"></b>
+      <button id="again" type="button">もう一度</button>
+    </div>
+  </section>
+  <aside>
+    <a class="home" href="./">館内案内へ戻る</a>
+    <h1>スロップ落とし</h1>
+    <p>同じ文書をぶつけると、1 つ大きい文書になります。最後はスロップになります。</p>
+    <dl>
+      <div><dt>点</dt><dd id="score">0</dd></div>
+      <div><dt>最高</dt><dd id="best">0</dd></div>
+      <div><dt>次</dt><dd><canvas id="next" width="120" height="120" role="img"></canvas></dd></div>
+    </dl>
+    <p class="sr" id="news" role="status"></p>
+    <ol id="kinds" aria-label="大きくなる順番"></ol>
+    <p class="keys">指かマウスで場所を決めて、離すと落ちます。キーボードでは、左右の矢印とスペースです。</p>
+    <p><a href="https://github.com/106aleph/ai-slop">リポジトリ</a></p>
+  </aside>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

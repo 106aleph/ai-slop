@@ -1,0 +1,170 @@
+import './style.css';
+import { Game, HEIGHT, KINDS, LINE, WIDTH, type Merge } from './rules.ts';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = $<HTMLCanvasElement>('box');
+const draw = canvas.getContext('2d')!;
+const FONT = '"BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+let game: Game;
+let aim = WIDTH / 2;
+let bursts: (Merge & { age: number })[] = [];
+let best = 0;
+try { best = Number(localStorage.getItem('slop-game-best')) || 0; } catch { /* 覚えられなくても遊べる */ }
+
+function begin() {
+  game = new Game();
+  bursts = [];
+  game.onMerge = (merge) => {
+    bursts.push({ ...merge, age: 0 });
+    $('score').textContent = game.score.toLocaleString('ja-JP');
+    if (merge.kind >= 5) $('news').textContent = `${KINDS[merge.kind]!.name}ができました`;
+    if (merge.kind < 0) $('news').textContent = 'スロップが消えました';
+  };
+  $('score').textContent = '0';
+  $('over').hidden = true;
+  showNext();
+}
+
+/** はんこのような丸。名前は、丸に入る大きさにする */
+function stamp(to: CanvasRenderingContext2D, kind: number, x: number, y: number, angle = 0, scale = 1) {
+  const { name, radius, color } = KINDS[kind]!;
+  to.save();
+  to.translate(x, y);
+  to.rotate(angle);
+  to.scale(scale, scale);
+  to.fillStyle = color;
+  to.beginPath();
+  to.arc(0, 0, radius, 0, Math.PI * 2);
+  to.fill();
+  to.lineWidth = Math.max(1.5, radius / 18);
+  to.strokeStyle = '#fff';
+  to.beginPath();
+  to.arc(0, 0, radius - to.lineWidth * 1.9, 0, Math.PI * 2);
+  to.stroke();
+  to.fillStyle = kind < 2 ? '#3a2500' : '#fff';
+  to.textAlign = 'center';
+  to.textBaseline = 'middle';
+  const lines = name === '箇条書き' ? ['箇条', '書き'] : name === '設計書の設計書' ? ['設計書の', '設計書'] : [name];
+  const longest = Math.max(...lines.map((line) => line.length));
+  const size = Math.min(radius * 1.05, (radius * 1.5) / longest);
+  to.font = `800 ${size}px ${FONT}`;
+  lines.forEach((line, i) => to.fillText(line, 0, (i - (lines.length - 1) / 2) * size * 1.1 + size * 0.05));
+  to.restore();
+}
+
+function showNext() {
+  const small = $<HTMLCanvasElement>('next');
+  const to = small.getContext('2d')!;
+  const { radius, name } = KINDS[game.after]!;
+  to.clearRect(0, 0, 120, 120);
+  stamp(to, game.after, 60, 60, 0, Math.min(1.6, 54 / radius));
+  small.setAttribute('aria-label', name);
+}
+
+function paint() {
+  const ratio = canvas.width / WIDTH;
+  draw.setTransform(ratio, 0, 0, ratio, 0, 0);
+  draw.fillStyle = '#e9d3a8';
+  draw.fillRect(0, 0, WIDTH, HEIGHT);
+  draw.strokeStyle = '#c0392b';
+  draw.lineWidth = 2;
+  draw.setLineDash([10, 8]);
+  draw.beginPath();
+  draw.moveTo(0, LINE);
+  draw.lineTo(WIDTH, LINE);
+  draw.stroke();
+  draw.setLineDash([]);
+
+  if (!game.over) {
+    const x = game.place(aim);
+    const { radius } = KINDS[game.next]!;
+    draw.globalAlpha = game.ready ? 1 : 0.35;
+    draw.strokeStyle = '#8a7347';
+    draw.lineWidth = 1;
+    draw.beginPath();
+    draw.moveTo(x, radius * 2 + 8);
+    draw.lineTo(x, HEIGHT);
+    draw.stroke();
+    stamp(draw, game.next, x, radius + 4);
+    draw.globalAlpha = 1;
+  }
+  for (const { body, kind } of game.papers.values()) stamp(draw, kind, body.position.x, body.position.y, body.angle);
+  for (const { x, y, kind, points, age } of bursts) {
+    const radius = KINDS[kind < 0 ? KINDS.length - 1 : kind]!.radius;
+    draw.globalAlpha = 1 - age;
+    if (!calm.matches) {
+      draw.strokeStyle = '#fff';
+      draw.lineWidth = 5 * (1 - age);
+      draw.beginPath();
+      draw.arc(x, y, radius * (1 + age * 0.5), 0, Math.PI * 2);
+      draw.stroke();
+    }
+    draw.font = `800 22px ${FONT}`;
+    draw.textAlign = 'center';
+    draw.lineWidth = 5;
+    draw.strokeStyle = '#fff';
+    draw.fillStyle = '#1c1c1c';
+    const top = Math.max(20, y - radius - 8 - age * 18);
+    draw.strokeText(`+${points}`, x, top);
+    draw.fillText(`+${points}`, x, top);
+    draw.globalAlpha = 1;
+  }
+}
+
+function drop() { if (game.drop(aim)) showNext(); }
+const held = new Set<string>();
+const at = (event: PointerEvent) => { const { left, width } = canvas.getBoundingClientRect(); aim = ((event.clientX - left) * WIDTH) / width; };
+canvas.addEventListener('pointermove', at);
+canvas.addEventListener('pointerdown', (event) => { at(event); canvas.setPointerCapture(event.pointerId); });
+canvas.addEventListener('pointerup', (event) => { at(event); drop(); });
+// 箱を選んでいなくても、ボタンやリンクの上でなければ動かせる
+document.addEventListener('keydown', (event) => {
+  if (event.target !== canvas && event.target !== document.body) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { held.add(event.key); event.preventDefault(); }
+  if ((event.key === ' ' || event.key === 'ArrowDown' || event.key === 'Enter') && !event.repeat) { event.preventDefault(); drop(); }
+});
+document.addEventListener('keyup', (event) => held.delete(event.key));
+window.addEventListener('blur', () => held.clear());
+$('again').onclick = () => { begin(); canvas.focus({ preventScroll: true }); };
+
+function size() {
+  const { width } = canvas.getBoundingClientRect();
+  canvas.width = Math.round(width * Math.min(3, devicePixelRatio));
+  canvas.height = Math.round((canvas.width * HEIGHT) / WIDTH);
+}
+new ResizeObserver(size).observe(canvas);
+
+KINDS.forEach(({ name, color }) => {
+  const item = document.createElement('li');
+  const dot = document.createElement('i');
+  dot.style.background = color;
+  item.append(dot, name);
+  $('kinds').append(item);
+});
+
+let last = performance.now();
+function frame(now: number) {
+  const ms = Math.min(100, now - last);
+  last = now;
+  if (held.has('ArrowLeft')) aim = game.place(aim) - ms * 0.3;
+  if (held.has('ArrowRight')) aim = game.place(aim) + ms * 0.3;
+  game.advance(ms);
+  bursts = bursts.map((burst) => ({ ...burst, age: burst.age + ms / 600 })).filter(({ age }) => age < 1);
+  paint();
+  if (game.over && $('over').hidden) {
+    const record = game.score > best;
+    best = Math.max(best, game.score);
+    try { localStorage.setItem('slop-game-best', String(best)); } catch { /* 同上 */ }
+    $('final').textContent = `${game.score.toLocaleString('ja-JP')} 点${record ? '。最高記録です' : ''}`;
+    $('best').textContent = best.toLocaleString('ja-JP');
+    $('over').hidden = false;
+    $('news').textContent = `終わりました。${game.score} 点です`;
+    $('again').focus({ preventScroll: true });
+  }
+  requestAnimationFrame(frame);
+}
+$('best').textContent = best.toLocaleString('ja-JP');
+begin();
+requestAnimationFrame(frame);
