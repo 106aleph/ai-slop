@@ -117,6 +117,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/check/` | 貼り付けた文章のスロップ度を測る。文章はどこにも送らない。公開先は `docs/check.html` | AssemblyScript、WebAssembly、Web Worker、Svelte |
 | `web/city/` | ファイルを 1 つずつ建物にした街を、回したり近づいたりして眺める。公開先は `docs/city.html` | React、Three.js（React Three Fiber）、D3 |
 | `web/index/` | 公開ページの入口。ホーム画面に置けて、一度開けば、つながらないときも全部のページが開く。公開先は `docs/index.html` | PWA、Service Worker、Workbox、esbuild |
+| `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 つながらないときのための `docs/sw.js` は、`web/offline/` から作ります。つながっているときは、必ず最新を見に行きます。
@@ -136,7 +137,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | Lines | 行数のグラフを描き直して `stats` ブランチに置く |
 | Relay | 35 言語で 0 を手渡しして、0 のまま届くか確認する |
 | Compose / Lint / Policy | 設定の文法と、守るべき掟を確認する |
-| Web | `apps/` の型とテストを確認し、公開ページがソースと同じか確かめる |
+| Web | `apps/` の型とテストを確認し、公開ページがソースと同じか確かめる。3 種類のブラウザーで触ってみる |
 | Images | 使っているイメージが、配布元から消えていないか確認する |
 | CodeQL | 静的解析。たまに本当に見つける |
 | Slop Report | 集計結果を表示する |

@@ -16,11 +16,15 @@ for (const name of PAGES) {
   });
 }
 
-test('入口から、全部の階へ行ける', async ({ page }) => {
+test('入口から全部の階へ行って、戻ってこられる', async ({ page }) => {
   await page.goto('');
   const links = await page.locator('li a').evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
   expect(links).toHaveLength(6);
-  for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
+  for (const link of links) {
+    expect((await page.goto(link))?.status(), link).toBe(200);
+    await page.getByRole('link', { name: '館内案内へ戻る' }).click();
+    await expect(page.getByRole('heading', { name: '館内案内' })).toBeVisible();
+  }
 });
 
 test('検索: 言葉を探して、その行へのリンクが出る', async ({ page }) => {
