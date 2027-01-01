@@ -29,6 +29,17 @@
     if (to < 0) field?.focus(); else links[Math.min(to, links.length - 1)]!.focus();
   }
 
+  // しおり。このブラウザーの中にだけ残る
+  interface Mark { path: string; line: number; heading: string }
+  const KEY = 'slop-search-marks';
+  const readMarks = (): Mark[] => { try { const all: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(all) ? all.filter((one): one is Mark => typeof one?.path === 'string' && typeof one.line === 'number' && typeof one.heading === 'string') : []; } catch { return []; } };
+  let marks = $state.raw<Mark[]>(readMarks());
+  const marked = (section: { path: string; line: number }) => marks.some(({ path, line }) => path === section.path && line === section.line);
+  function toggle({ path, line, heading }: Mark) {
+    marks = marked({ path, line }) ? marks.filter((one) => one.path !== path || one.line !== line) : [...marks, { path, line, heading }];
+    try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch { /* 残せなくても、開いている間は使える */ }
+  }
+
   const search = $derived(createIndex(folder ? sections.filter(({ path }) => folderOf(path) === folder) : sections));
   const results = $derived(ready ? search(query, LIMIT + 1) : []);
   const shown = $derived(results.slice(0, LIMIT));
@@ -100,6 +111,13 @@
   {#if problem}<button class="big" type="button" onclick={load}>もう一度読む</button>{/if}
   {#if ready && missed.length > 0}<p class="missed">読めなかった文書: {missed.join('、')}</p>{/if}
 
+  {#if marks.length > 0 && !query.trim()}
+    <section class="marks" aria-labelledby="marks">
+      <h2 id="marks">しおり</h2>
+      <ul>{#each marks as mark (`${mark.path}#${mark.line}`)}<li><a href={linkTo(mark.path, mark.line)}>{mark.heading}</a> <small>{mark.path}</small> <button type="button" aria-label="「{mark.heading}」のしおりを外す" onclick={() => toggle(mark)}>外す</button></li>{/each}</ul>
+    </section>
+  {/if}
+
   {#if ready && !query.trim()}
     <ul class="examples">
       {#each EXAMPLES as word (word)}<li><button type="button" onclick={() => { query = word; }}>{word}</button></li>{/each}
@@ -115,6 +133,7 @@
           <span class="where">{section.path} <b>{section.line} 行目</b></span>
         </a>
         <p>{#each excerpt(section, query) as piece}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
+        <button class="mark" type="button" aria-pressed={marked(section)} aria-label="「{section.heading}」にしおりを挟む" onclick={() => toggle(section)}>しおり</button>
       </li>
     {/each}
   </ol>
@@ -150,6 +169,12 @@
   .dots { flex: 1 1 24px; border-bottom: 2px dotted #000; }
   .where { max-width: 100%; font-size: .85rem; overflow-wrap: anywhere; }
   .listing p { margin: 4px 0 0; font-size: .92rem; overflow-wrap: anywhere; }
+  .mark { margin-top: 6px; }
+  .mark[aria-pressed="true"] { background: #000; color: #ffd21f; }
+  .marks h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .marks ul { margin: 0 0 20px; padding: 0; list-style: none; }
+  .marks li { padding: 4px 0; }
+  .marks a { color: inherit; font-weight: 700; }
   mark { background: #ffd21f; color: #000; }
   footer { padding-top: 40px; padding-bottom: 40px; }
   footer a { color: inherit; }
