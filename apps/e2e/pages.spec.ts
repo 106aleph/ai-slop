@@ -782,6 +782,13 @@ test('別館の部屋: どこにもない土地の地図', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: カメに絵をかかせる', async ({ page }) => {
+  const room = await enter(page, 'slopkame');
+  await room.getByLabel('文（直すと、かき直す）').fill('100 すすむ ほげ');
+  await expect(room.locator('#said')).toContainText('ほげ');
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

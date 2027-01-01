@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopkame</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row" id="works" role="group" aria-label="見本"></div>
+  <div class="desk">
+    <div>
+      <canvas id="paper" width="1000" height="1000" role="img" aria-label="かいた絵"></canvas>
+      <div class="row tools"><button type="button" class="main" id="again">もう一度かく</button><button type="button" id="save">画像で保存（SVG）</button></div>
+    </div>
+    <div>
+      <label class="say">文（直すと、かき直す）<textarea id="source" rows="14" spellcheck="false" autocapitalize="off"></textarea></label>
+      <p id="said" role="status"></p>
+      <div id="words"></div>
+    </div>
+  </div>
+</main>
+<script type="application/json" id="texts">/*texts*/</script>
+<script type="text/plain" id="wasm">/*wasm*/</script>
+<script type="module">
+/*main*/
+</script>
+</body>
+</html>
