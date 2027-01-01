@@ -82,7 +82,7 @@
     <p>文章を貼り付けると、その場で結果が出ます。文章はどこにも送りません。</p>
   </header>
 
-  <section class="sample" class:over role="group" aria-label="検体を入れるところ" ondragover={(event) => { event.preventDefault(); over = true; }} ondragleave={() => { over = false; }} ondrop={(event) => { event.preventDefault(); over = false; void open(event.dataTransfer?.files[0]); }}>
+  <section class={['sample', { over }]} role="group" aria-label="文章を入れるところ" ondragover={(event) => { event.preventDefault(); over = true; }} ondragleave={() => { over = false; }} ondrop={(event) => { event.preventDefault(); over = false; void open(event.dataTransfer?.files[0]); }}>
     <label for="text">検体</label>
     <textarea id="text" bind:value={text} maxlength={MAX} placeholder="ここに文章を貼り付けてください" spellcheck="false"></textarea>
     <div class="buttons">
@@ -145,7 +145,8 @@
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; max-width: 1180px; margin: 0 auto; padding: clamp(18px, 4vw, 44px) clamp(12px, 3vw, 32px) 48px; align-items: start; }
   header, .film, footer { grid-column: 1 / -1; }
   .over { outline: 4px dashed #0b5c43; outline-offset: 6px; }
-  .file { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 2px solid #0a2e23; cursor: pointer; font-weight: 700; }
+  .file { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin: 0; border: 1px solid #0b5c43; background: #fff; color: #0b5c43; cursor: pointer; font-weight: 400; }
+  .paper { margin: 16px 18px 0; }
   .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .file:focus-within { outline: 3px solid #0a2e23; outline-offset: 2px; }
   .home { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 6px; color: inherit; font-weight: 700; }
@@ -157,7 +158,7 @@
   .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   button { min-height: 44px; padding: 0 14px; border: 1px solid #0b5c43; border-radius: 0; background: #fff; color: #0b5c43; font: inherit; cursor: pointer; }
   button:hover:enabled { background: #0b5c43; color: #fff; }
-  button:disabled { opacity: .6; cursor: progress; }
+  button:disabled { opacity: .6; cursor: default; }
   .problem { margin-top: 10px; font-weight: 700; color: #a11d10; }
   .result { background: #fff; border-top: 10px solid #0b5c43; }
   .overall { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; align-items: end; padding: 18px 18px 14px; }
