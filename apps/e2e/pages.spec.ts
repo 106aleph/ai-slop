@@ -398,7 +398,7 @@ test('蛍光ペン: 線を引いて、消して、元に戻せる', async ({ pag
   await page.getByRole('button', { name: '次のところへ' }).click();
   await page.getByRole('button', { name: '次のところへ' }).click();
   await expect(status).toHaveText('16 か所のうちの 2 か所目です。');
-  expect(await page.evaluate(() => [...CSS.highlights.get('slop-now')!].map(String))).toEqual(['念のため']);
+  expect(await page.evaluate(() => [...CSS.highlights.get('slop-now')!].map(String))).toEqual(['スロップ']);
   await page.getByRole('button', { name: '消せるものを消す' }).click();
   await expect(last).toHaveText('包括的なソリューションが実現できた。');
   await page.getByRole('button', { name: '元に戻す' }).click();
