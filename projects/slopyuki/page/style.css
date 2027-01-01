@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+main { grid-template-columns: minmax(0, 1fr); } .desk { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+canvas { display: block; width: 100%; aspect-ratio: 1; border: 2px solid #1b2230; border-radius: 6px; background: #2b405d; cursor: crosshair; touch-action: none; }
+.side { display: grid; gap: 14px; } label { display: block; font-weight: 700; } output { font-weight: 400; } input { display: block; width: 100%; height: 40px; margin: 0; accent-color: #1b2230; }
+#name { min-height: 1.6em; font-size: 1.3rem; font-weight: 700; }
+#box { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; min-height: 80px; margin-top: 4px; padding: 10px; border: 2px solid #1b2230; border-radius: 6px; background: #ece6d6; } #box button { min-height: 0; padding: 0; overflow: hidden; line-height: 0; } #box button[aria-pressed="true"] { outline: 4px solid #1f5fd1; } #box img { width: 100%; }
+@media (max-width: 640px) { body { padding: 10px; } .desk { grid-template-columns: minmax(0, 1fr); } }

@@ -36,6 +36,7 @@
 | [slopcad](slopcad/README.md) | F# | 文で作る立体。湯のみも歯車も、STL にして本当に印刷できる |
 | [sloptrain](sloptrain/README.md) | Dart | スロップ電鉄の乗換案内。走っている列車に、そのまま乗れる |
 | [slopvoice](slopvoice/README.md) | Nim | しゃべる機械。録音は使わず、のどと口の形から声を作る |
+| [slopyuki](slopyuki/README.md) | D | 雪の結晶を 1 粒ずつ育てる。水気が広がって、凍るところを計算する |
 
 どれも、次の 3 つがそろっています。
 

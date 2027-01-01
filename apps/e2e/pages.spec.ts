@@ -753,6 +753,15 @@ test('別館の部屋: しゃべる機械', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 雪の結晶を育てる', async ({ page }) => {
+  const room = await enter(page, 'slopyuki');
+  await room.getByRole('button', { name: '止める' }).click();
+  await expect(room.locator('#stop')).toHaveAttribute('aria-pressed', 'true');
+  await room.getByRole('slider', { name: '空の温度' }).fill('-5');
+  await expect(room.locator('#coldness')).toContainText('5');
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
