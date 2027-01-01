@@ -12,10 +12,10 @@ emcc "${flags[@]}" -std=c11 -D_DEFAULT_SOURCE -sFILESYSTEM=0 live.c "$p"/slop8/s
 em++ "${flags[@]}" -std=c++20 -fexceptions -include one.hpp --embed-file "$p/slopray/scenes/pyramid.obj@/scenes/pyramid.obj" ray.cpp "$p"/slopray/src/{bvh,render,scene}.cpp -o "$work/ray.mjs"
 cp "$work"/{c,ray}.mjs .
 bash "$p/slopwasm/check.sh" > /dev/null
-for one in queens primes mandelbrot; do "$p/slopwasm/_build/slopwasm" "$p/slopwasm/examples/$one.slop" "$work/$one.wasm"; done
+for one in queens primes mandelbrot life; do "$p/slopwasm/_build/slopwasm" "$p/slopwasm/examples/$one.slop" "$work/$one.wasm"; done
 node - "$work" > programs.json <<'JS'
 const fs = require('node:fs');
-console.log(JSON.stringify(Object.fromEntries(['queens', 'primes', 'mandelbrot'].map((one) => [one, fs.readFileSync(`${process.argv[2]}/${one}.wasm`).toString('base64')])), null, 1));
+console.log(JSON.stringify(Object.fromEntries(['queens', 'primes', 'mandelbrot', 'life'].map((one) => [one, fs.readFileSync(`${process.argv[2]}/${one}.wasm`).toString('base64')])), null, 1));
 JS
 bash "$p/slopsheet/check.sh" > /dev/null
 mkdir -p ../../../../docs/annex
