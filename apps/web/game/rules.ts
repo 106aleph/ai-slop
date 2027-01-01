@@ -32,6 +32,8 @@ export class Game {
   over = false;
   next: number;
   after: number;
+  /** 箱を揺らせる残りの回数 */
+  shakes = 3;
   onMerge: (merge: Merge) => void = () => {};
   #engine = Engine.create({ gravity: { x: 0, y: 1.15 } });
   #random: () => number;
@@ -77,6 +79,19 @@ export class Game {
     Composite.add(this.#engine.world, body);
     this.papers.set(body.id, { body, kind, born: this.#time });
     return body;
+  }
+
+  /** 箱を揺らす。積み方が変わって、くっつくことがある */
+  shake(): boolean {
+    if (this.over || !this.shakes || !this.papers.size) return false;
+    this.shakes--;
+    for (const { body, kind } of this.papers.values()) {
+      const light = 1 - kind / (KINDS.length * 1.6);
+      Body.setVelocity(body, { x: (this.#random() - 0.5) * 14 * light, y: -(3 + this.#random() * 5) * light });
+    }
+    // 飛び上がっただけで、終わりにしない
+    this.#above = 0;
+    return true;
   }
 
   /** 経った時間の分だけ進める。遅い端末でも、落ちる速さは変わらない。 */
