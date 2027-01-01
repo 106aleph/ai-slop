@@ -1,5 +1,6 @@
 import jsQR from 'jsqr';
 import qrcode from 'qrcode-generator';
+import { add, MOST, pathOf, type Ink } from './ink.ts';
 import { Line, type News } from './line.ts';
 import './style.css';
 
@@ -44,9 +45,39 @@ function write(text: string, who: 'mine' | 'yours') {
   $('said').scrollTop = $('said').scrollHeight;
   shake(who, 12);
 }
+function hang(ink: Ink, who: 'mine' | 'yours') {
+  const one = document.createElement('li');
+  one.className = who;
+  const svg = $('pad').cloneNode(true) as SVGElement;
+  svg.removeAttribute('id');
+  svg.setAttribute('aria-label', who === 'mine' ? '自分が描いた絵' : '相手が描いた絵');
+  const path = svg.querySelector('path')!;
+  path.setAttribute('d', pathOf(ink));
+  if (who === 'yours') path.setAttribute('stroke', '#1b5fa8');
+  one.append(svg);
+  $('said').append(one);
+  $('said').scrollTop = $('said').scrollHeight;
+  shake(who, 20);
+}
+// 描いている途中の絵
+let ink: Ink = [];
+const showInk = () => $('pad').querySelector('path')!.setAttribute('d', pathOf(ink));
+const spot = ({ clientX, clientY }: PointerEvent) => { const { left, top, width, height } = $('pad').getBoundingClientRect(); return [((clientX - left) / width) * 1000, ((clientY - top) / height) * 1000] as const; };
+$<SVGElement>('pad').addEventListener('pointerdown', (event) => { $('pad').setPointerCapture(event.pointerId); const line: number[] = []; add(line, ...spot(event)); ink.push(line); showInk(); });
+$<SVGElement>('pad').addEventListener('pointermove', (event) => {
+  if (!$('pad').hasPointerCapture(event.pointerId)) return;
+  if (ink.reduce((sum, line) => sum + line.length / 2, 0) >= MOST) { status('紙がいっぱいです。'); return; }
+  if (add(ink.at(-1)!, ...spot(event))) showInk();
+});
+const wipe = () => { ink = []; showInk(); };
+$('wipe').onclick = wipe;
+$('paint').onclick = () => { $('board').hidden = !$('board').hidden; $('paint').setAttribute('aria-expanded', String(!$('board').hidden)); };
+$('give').onclick = () => { if (!ink.length || !line) { status('まだ何も描いていません。'); return; } line.draw(ink); hang(ink, 'mine'); wipe(); status('絵を送りました。'); };
+
 function hear(news: News) {
   if (news.type === 'open') { clearTimeout(waiting); closeCamera(); tie(true); show('talk'); status('つながりました。'); window.history.replaceState(null, '', location.pathname); $('words').focus(); }
   else if (news.type === 'text') write(news.text, 'yours');
+  else if (news.type === 'ink') { hang(news.ink, 'yours'); status('絵が届きました。'); }
   else if (news.type === 'pull') { shake('yours', 34); status('相手が糸を引きました。'); navigator.vibrate?.(200); }
   else if (news.type === 'voice') { $<HTMLAudioElement>('ear').srcObject = news.stream; status('相手の声が聞こえます。'); }
   else if (news.type === 'quiet') { $<HTMLAudioElement>('ear').srcObject = null; status('相手が声で話すのをやめました。'); }

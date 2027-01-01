@@ -27,5 +27,8 @@ input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 2px so
 #said li { max-width: 80%; padding: 8px 16px; background: #fff; overflow-wrap: anywhere; }
 #said .mine { align-self: flex-start; border-left: 8px solid #c22b22; }
 #said .yours { align-self: flex-end; border-right: 8px solid #1b5fa8; }
+#said svg { display: block; width: 180px; max-width: 100%; height: auto; }
+#board { display: grid; gap: 10px; justify-items: start; }
+#pad { width: min(340px, 100%); height: auto; background: #fff; outline: 2px solid #10293a; touch-action: none; cursor: crosshair; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
 footer { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 34px; }

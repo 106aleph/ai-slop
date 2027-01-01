@@ -326,6 +326,14 @@ test('糸電話: 2 つの窓をつないで、話して、切れる', async ({ p
   await page.getByLabel('糸に向かって言う').fill('<b>もしもし</b>');
   await page.getByRole('button', { name: '言う' }).click();
   await expect(other.locator('#said')).toHaveText('<b>もしもし</b>');
+  await page.getByRole('button', { name: '絵を描く' }).click();
+  const pad = (await page.locator('#pad').boundingBox())!;
+  await page.mouse.move(pad.x + 20, pad.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(pad.x + 120, pad.y + 90, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'この絵を送る' }).click();
+  await expect(other.getByRole('img', { name: '相手が描いた絵' }).locator('path')).toHaveAttribute('d', /^M\d+ \d+( \d+){4,}$/);
   await other.getByRole('button', { name: '糸を引く' }).click();
   await expect(page.locator('#status')).toHaveText('相手が糸を引きました。');
   // 両方が同時に話し始めても、もつれない
