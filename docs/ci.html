@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>CI の処理フロー（全部）</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; }
@@ -86,5 +88,6 @@ document.getElementById('fit').onclick = fit;
 addEventListener('resize', draw);
 fit();
 </script>
+<script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
 </body>
 </html>

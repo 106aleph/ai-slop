@@ -1,6 +1,6 @@
 // web/ の各ページを、docs/ に 1 ファイルずつ書き出す（GitHub Pages で公開される）。
 // 使い方: cd apps && npm ci && npm run build
-import { readdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
@@ -8,6 +8,8 @@ import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { build as bundle } from 'esbuild';
+import { HEAD, SCRIPT } from './shared/offline.ts';
 import { compile } from './check/wasm.ts';
 
 const web = fileURLToPath(new URL('.', import.meta.url));
@@ -44,7 +46,22 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
   // 行末の空白などで差分が出ないよう、最後の改行だけそろえる
-  writeFileSync(join(docs, `${page}.html`), `${readFileSync(join(outDir, 'index.html'), 'utf8').trimEnd()}\n`);
+  const html = readFileSync(join(outDir, 'index.html'), 'utf8').trimEnd()
+    .replace('<title>', () => `${HEAD}\n<title>`).replace(/<\/body>(?![^]*<\/body>)/, () => `${SCRIPT}\n</body>`)
+    .replace("base-uri 'none'", () => "manifest-src 'self'; base-uri 'none'").replace("img-src data:", () => "img-src 'self' data:")
+    // Service Worker は worker-src に従う。診断は blob: の Worker も使う
+    .replace(/(worker-src blob:)|(; manifest-src)/, (_, worker) => worker ? "worker-src 'self' blob:" : "; worker-src 'self'; manifest-src");
+  writeFileSync(join(docs, `${page}.html`), `${html}\n`);
   console.log(`docs/${page}.html`);
 }
+
+// つながらないときのための Service Worker と、ホーム画面に置くためのファイル
+for (const name of ['app.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(join(web, 'offline', name), join(docs, name));
+const pages = ['./', ...readdirSync(docs).filter((name) => /\.(html|webmanifest|png)$/.test(name) || name === 'ci.svg').sort()];
+await bundle({
+  entryPoints: [join(web, 'offline', 'sw.ts')], outfile: join(docs, 'sw.js'),
+  bundle: true, minify: true, target: 'es2022', legalComments: 'none',
+  define: { PAGES: JSON.stringify(pages), 'process.env.NODE_ENV': '"production"' },
+});
+console.log('docs/sw.js');
 rmSync(join(web, 'dist'), { recursive: true, force: true });
