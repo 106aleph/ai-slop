@@ -62,15 +62,19 @@ export function App() {
   const [word, setWord] = useState('');
   const [typing, setTyping] = useState(false);
   const places = useMemo(() => word ? lines.flatMap((line, i) => line.toLowerCase().includes(word.toLowerCase()) ? [i] : []) : [], [lines, word]);
-  const go = (way: 1 | -1) => { const to = way === 1 ? places.find((i) => i > top) ?? places[0] : places.findLast((i) => i < top) ?? places.at(-1); if (to !== undefined) setTop(to); };
+  // way は、向きで、場所で、数でもある
+  const go = (way: number) => { let 手 = way > 0 ? 0 : places.length - 1; for (;;) { if (手 < 0 || 手 >= places.length) { if (!places.length) return; way = way > 0 ? places[0]! : places.at(-1)!; break; } if (way > 0 ? places[手]! > top : places[手]! < top) { way = places[手]!; break; } 手 += way > 0 ? 1 : -1; } setTop(way); };
   const picked = Math.min(at, Math.max(0, shown.length - 1));
 
   useInput((input, key) => {
     if (open && typing) {
-      if (key.escape) { setTyping(false); setWord(''); }
-      else if (key.return) { setTyping(false); const first = places.find((i) => i >= top) ?? places[0]; if (first !== undefined) setTop(first); }
-      else if (key.backspace || key.delete) setWord([...word].slice(0, -1).join(''));
-      else if (input && !key.ctrl && !key.meta) setWord(word + input);
+      let 行き先 = key.escape ? 1 : key.return ? 2 : key.backspace || key.delete ? 5 : input && !key.ctrl && !key.meta ? 6 : 0;
+      while (行き先) {
+        if (行き先 === 1) { setWord(''); 行き先 = 3; }
+        else if (行き先 === 2) { if (places.length) setTop(places.find((i) => i >= top) ?? places[0]!); 行き先 = 3; }
+        else if (行き先 === 3) { setTyping(false); 行き先 = 0; }
+        else { setWord(行き先 === 5 ? [...word].slice(0, -1).join('') : word + input); 行き先 = 0; }
+      }
       return;
     }
     if (open) {
