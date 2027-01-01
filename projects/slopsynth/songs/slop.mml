@@ -1,0 +1,11 @@
+# スロップのテーマ。A が主旋律、B が伴奏、C が低音、D が太鼓
+A: t132 @p @e2,80,60,60 v11 m12 p40 l8 o5
+[ e4ga>c4<ag  e4gab2  >c4<bae4ga  g2.r4
+  e4ga>c4<ag  >d4c<bg2  a4b>cd4c<b  >c2.r4< ]2
+B: t132 @n @e1,40,40,30 v6 p70 l16 o4
+[ [cegec>c<ge]2 [gb>d<bg>g<db]2  [fa>c<af>f<ca]2 [egb>e<bgeg]2
+  [cegec>c<ge]2 [gb>d<bg>g<db]2  [fa>c<af>f<ca]2 [cegec>c<ge]2 ]2
+C: t132 @t v15 q6 l8 o2
+[ [c>c<]4 [g>g<]4 [f>f<]4 [e>e<]4  [c>c<]4 [g>g<]4 [f>f<]4 [c>c<]4 ]2
+D: t132 @z @e0,40,0,10 v7 q4 l8
+[ [o5c o9c o7c16 o9c16 o9c]32 ]1
