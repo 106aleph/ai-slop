@@ -131,6 +131,9 @@ test('放送局: 流すと、本当に音が出て、次のコミットへ進む
   });
   await page.goto('radio.html');
   await expect(page.locator('#count')).toHaveText('1 / 3 番目のコミット');
+  const midi = page.waitForEvent('download');
+  await page.getByRole('button', { name: /MIDI にする$/ }).click();
+  expect((await midi).suggestedFilename()).toBe('slop-radio.mid');
   await page.getByRole('button', { name: '流す' }).click();
   await expect(page.locator('#count')).toHaveText('2 / 3 番目のコミット');
   expect(await page.evaluate(() => (window as unknown as { peak: number }).peak)).toBeGreaterThan(0.02);

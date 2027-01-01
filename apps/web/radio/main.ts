@@ -1,6 +1,7 @@
 import './style.css';
 import * as Tone from 'tone';
 import { listCommits, type Commit } from '../shared/github.ts';
+import { toMidi } from './midi.ts';
 import { compose, PARTS, when, type Kind, type Measure } from './score.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -113,6 +114,11 @@ function setVolume() { if (studio) { const value = Number($<HTMLInputElement>('v
 $('play').onclick = () => { if (playing) { stop(); at = Number(dial.value); } else void play(); };
 $('back').onclick = () => jump(Number(dial.value) - 1);
 $('on').onclick = () => jump(Number(dial.value) + 1);
+$('midi').onclick = () => {
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([toMidi(commits, Number(dial.value), 32, transport.bpm.value)], { type: 'audio/midi' })), download: 'slop-radio.mid' });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+};
 dial.oninput = () => { if (!playing) { at = Number(dial.value); show(at); } };
 dial.onchange = () => jump(Number(dial.value));
 $('volume').oninput = setVolume;
@@ -153,7 +159,7 @@ try {
   commits = await listCommits(4);
   dial.max = String(commits.length - 1);
   for (const item of document.querySelectorAll<HTMLElement>('#parts li')) item.querySelector('b')!.textContent = `${commits.filter(({ title }, i) => compose({ sha: '', title, date: '' }, i).kind === item.dataset.kind).length}`;
-  for (const id of ['play', 'back', 'on', 'dial']) $<HTMLButtonElement>(id).disabled = false;
+  for (const id of ['play', 'back', 'on', 'midi', 'dial']) $<HTMLButtonElement>(id).disabled = false;
   show(0);
 } catch (error) {
   $('title').textContent = '放送できません';
