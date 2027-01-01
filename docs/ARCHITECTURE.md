@@ -30,6 +30,7 @@
   ├──▶ [文章]
   │      ├── slop/
   │      ├── docs/
+  │      ├── wiki/ ──▶ GitHub の wiki
   │      └── bulk/
   │
   ├──▶ [アプリ]
@@ -91,6 +92,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
 - `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
+- `wiki.mjs`: `wiki/` の文書に部屋の一覧を入れて、GitHub の wiki に置く形にします
 
 ### 4.5 api/ と auth/
 
@@ -162,6 +164,7 @@ README の看板は、階を増やしたら `npm run banner` で撮り直しま�
 | Package | リリースを公開したら、コンテナを ghcr.io に配布する |
 | Lines | 行数のグラフを描き直して `stats` ブランチに置く |
 | Failures | CI が落ちるたびに、理由を `ci-failures` ブランチの SQLite に書き足す。1 日 1 回、直ったかどうかも見直す |
+| Wiki | `wiki/` を GitHub の wiki に写す |
 | Relay | 35 言語で 0 を手渡しして、0 のまま届くか確認する |
 | Compose / Lint / Policy | 設定の文法と、守るべき掟を確認する |
 | Web | `apps/` の型とテストを確認し、公開ページがソースと同じか確かめる。3 種類のブラウザーで触ってみる |

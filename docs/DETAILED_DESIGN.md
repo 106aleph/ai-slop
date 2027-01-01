@@ -40,6 +40,7 @@
 - `api/`、`auth/`、`admin/`、`grafana/`
 - `k8s/`、`microvm/`、`infra/`
 - `.github/` 以下のワークフローと Dependabot 設定
+- `wiki/` 以下の、GitHub の wiki の元
 
 ### 2.2 対象外
 

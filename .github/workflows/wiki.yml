@@ -1,0 +1,53 @@
+name: Wiki
+
+# wiki/ を、GitHub の wiki に載せる。wiki は別のリポジトリなので、main に入ったら写す。
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/wiki.yml
+      - wiki/**
+      - scripts/wiki.mjs
+      - apps/web/shared/rooms.ts
+      - apps/web/annex/doors.ts
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: wiki に写す
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global credential.helper '!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f'
+          # 最初の 1 ページを GitHub の画面で作るまで、wiki のリポジトリはない
+          if ! git clone -q --depth 1 "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$RUNNER_TEMP/wiki"; then
+            echo "::error::wiki がまだありません。https://github.com/$GITHUB_REPOSITORY/wiki で「Create the first page」を押して保存してから、やり直してください"
+            exit 1
+          fi
+          node scripts/wiki.mjs "$RUNNER_TEMP/wiki"
+          cd "$RUNNER_TEMP/wiki"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "変わったところはない"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'wiki/ の中身に合わせる'
+          git push -q

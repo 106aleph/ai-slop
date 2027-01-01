@@ -3,7 +3,7 @@ name: Failures
 # 落ちた CI の理由を集めて、SQLite のまま ci-failures ブランチに置く。docs/failures.html が、それを読んで探せるようにする。
 on:
   workflow_run:
-    workflows: [CI, CodeQL, Compose, Images, Infra, Lines, Lint, MicroVM, Package, Panel, Policy, Projects, Relay, Slop Report, Screens, Web]
+    workflows: [CI, CodeQL, Compose, Images, Infra, Lines, Lint, MicroVM, Package, Panel, Policy, Projects, Relay, Slop Report, Screens, Web, Wiki]
     types: [completed]
   schedule:
     - cron: "17 0 * * *" # 直ったかどうかを、1 日 1 回見直す
