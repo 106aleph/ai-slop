@@ -1,8 +1,8 @@
 import { binary, instantiate } from 'virtual:engine';
 import { judge, KINDS, toHits, type Hit } from '../web/check/judge.ts';
-import { COLORS, type erase, type mark, type read, type restore } from '../web/marker/paint.ts';
+import { COLORS, type erase, type jump, type mark, type read, type restore } from '../web/marker/paint.ts';
 
-declare const slopMarker: { read: typeof read; mark: typeof mark; erase: typeof erase; restore: typeof restore };
+declare const slopMarker: { read: typeof read; mark: typeof mark; erase: typeof erase; jump: typeof jump; restore: typeof restore };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const engine = WebAssembly.compile(Uint8Array.from(atob(binary), (letter) => letter.charCodeAt(0)) as BufferSource).then((module) => instantiate(module));
@@ -16,7 +16,7 @@ async function inPage<A extends unknown[], R>(func: (...args: A) => R, ...args: 
 const status = (text: string) => { $('status').textContent = text; };
 
 async function look() {
-  for (const id of ['result', 'erase', 'restore']) $(id).hidden = true;
+  for (const id of ['result', 'next', 'erase', 'restore']) $(id).hidden = true;
   const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   tab = active?.id ?? 0;
   let text: string;
@@ -39,6 +39,7 @@ async function look() {
     return row;
   }));
   $('result').hidden = false;
+  $('next').hidden = !marked;
   $('erase').hidden = !hits.length;
   status(marked ? `${marked} か所に引きました。` : text.trim() ? '引くところがありませんでした。' : '文字がありません。');
   await chrome.action.setBadgeBackgroundColor({ color: '#111111' });
@@ -52,6 +53,7 @@ $('erase').onclick = async () => {
   $('restore').hidden = false;
   status(`${count} か所を消しました。`);
 };
+$('next').onclick = async () => { const { at, count } = await inPage(() => slopMarker.jump(1)); status(count ? `${count} か所のうちの ${at} か所目です。` : '引いたところがありません。'); };
 $('restore').onclick = async () => { await inPage(() => slopMarker.restore()); await look(); status('元に戻しました。'); };
 $('again').onclick = look;
 void look();

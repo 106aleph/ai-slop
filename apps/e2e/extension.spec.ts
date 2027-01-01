@@ -35,6 +35,8 @@ test('拡張機能: 線を引いて、消して、元に戻せる', async ({ bro
     // 隠れている文字と、コードの中は数えない。太字をまたぐ言葉は数える
     await expect(popup.locator('#status')).toHaveText('3 か所に引きました。');
     await expect(popup.locator('#kinds li').first()).toHaveText('逃げ 1 か所');
+    await press('次のところへ');
+    await expect(popup.locator('#status')).toHaveText('3 か所のうちの 1 か所目です。');
     await press('消せるものを消す');
     await expect(popup.locator('#status')).toHaveText('2 か所を消しました。');
     await expect(page.locator('p').nth(0)).toHaveText('これは革新的です。');
