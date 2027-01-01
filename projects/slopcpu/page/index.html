@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopcpu</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row" id="programs" role="group" aria-label="動かすもの"></div>
+  <div class="desk">
+    <div class="left">
+      <canvas id="screen" width="480" height="480" role="img" aria-label="16 × 16 の光る画面"></canvas>
+      <div class="pads"><button type="button" class="pad" data-key="1" aria-label="左">◀</button><output id="lamp" aria-label="見せている数">0</output><button type="button" class="pad" data-key="2" aria-label="右">▶</button></div>
+    </div>
+    <div class="right">
+      <canvas id="chip" tabindex="0" role="img" aria-label="CPU の部品。光っているところに、電気が来ている"></canvas>
+      <p id="part" role="status"></p>
+      <ol id="shelves" aria-label="棚の中身"></ol>
+      <p id="now"></p>
+    </div>
+  </div>
+  <div class="row">
+    <button type="button" class="main" id="go">止める</button>
+    <button type="button" id="step">1 拍だけ</button>
+    <button type="button" id="reset">はじめから</button>
+    <label>速さ <input type="range" id="speed" min="0" max="100" value="45"> <span id="pace"></span></label>
+  </div>
+  <label class="editor">命令（直して、動かせます）<textarea id="source" rows="14" spellcheck="false" autocapitalize="off"></textarea></label>
+  <div class="row"><button type="button" class="main" id="load">直したもので動かす</button><p id="said" role="status"></p></div>
+</main>
+<script type="application/json" id="netlist">/*netlist*/</script>
+<script type="application/json" id="texts">/*texts*/</script>
+<script type="module">
+/*words*/
+
+/*machine*/
+
+/*main*/
+</script>
+</body>
+</html>

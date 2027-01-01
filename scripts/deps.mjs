@@ -13,7 +13,7 @@ import { basename, dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CODE = /\.(ts|tsx|jsx|svelte|vue|mjs|js|peggy|wgsl|py|rs|go|c|h|cpp|hpp|hs|ml|ex|exs|pl|pm|php|rb|java|kt|sh|tf|sql|html|zig|frag|vert)$/;
+const CODE = /\.(ts|tsx|jsx|svelte|vue|mjs|js|peggy|wgsl|py|rs|go|c|h|cpp|hpp|hs|ml|ex|exs|pl|pm|php|rb|java|kt|sh|tf|sql|html|zig|frag|vert|v)$/;
 const TEST = /(^|\/)(tests?|t|e2e)\/|[._](test|spec)\.|(^|\/)test\.\w+$|Test\.java$|\/tests\.py$|(^|\/)(build|check)\.(mjs|sh)$/;
 
 /** 読む場所と、枠の名前と、色。上から順に、最初に合ったところに入る */
@@ -54,6 +54,11 @@ const bare = (text, file) => /\.(py|rb|ex|exs|pl|pm|sh|tf)$/.test(file) ? text.r
 const find = (base, name) => ['', '.ts', '.tsx', '.js', '.mjs', '/index.ts'].map((end) => normalize(join(dirname(base), name)) + end).find((file) => nodes.has(file));
 const same = (file, end) => files.filter((other) => other !== file && extname(other) === end && areaOf(other).name === areaOf(file).name);
 
+/** 同じ部屋の中のファイルを、どう書いて呼ぶか。名前を渡すと、さがす形になる */
+const NEAR = {
+  '.v': (name) => `\\b${name}\\b`,
+};
+
 for (const file of files) {
   const text = bare(read(file), file);
   const end = extname(file);
@@ -64,6 +69,8 @@ for (const file of files) {
       if (local) link(file, local);
       else if (!/^(\.|https?:|node:|virtual:|data:|#|\$)/.test(clean) && /^(@[\w.-]+\/)?[\w.-]+/.test(clean)) use(file, clean.match(/^(@[\w.-]+\/)?[\w.-]+/)[0]);
     }
+  } else if (NEAR[end]) {
+    for (const other of same(file, end)) if (new RegExp(NEAR[end](basename(other, end)), 'm').test(text)) link(file, other);
   } else if (end === '.py') {
     for (const [, dots, from, names] of text.matchAll(/^\s*from\s+(\.*)([\w.]*)\s+import\s+([^\n#]+)/gm)) {
       const near = dots ? dirname(file) : undefined;
