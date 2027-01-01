@@ -19,6 +19,7 @@ digraph ci {
     clock1 [label="毎日 12:00", desc="Slop Report が集計し直す"]
     clock2 [label="毎週月曜 11:41", desc="Images が、使っているイメージを\n全部取り直してみる"]
     clock3 [label="毎週月曜 12:27", desc="CodeQL が、コードを調べ直す"]
+    clock5 [label="毎日 9:17", desc="Failures が、落ちたものが\n直ったか見直す"]
     clock4 [label="毎週月曜", desc="Dependabot が、古いものを探す。\n何時かは GitHub が決める"] }
   dependabot [label="Dependabot", desc="古くなったイメージや\nライブラリを見つける", color="#8b949e"]
   green [label="全部成功？", desc="落ちたら直す、通れば人間に見せる", fontsize=16, color="#ffffff", fillcolor="#30363d", penwidth=2]
@@ -244,6 +245,10 @@ digraph ci {
   subgraph cluster_lines { label="Lines"; when="main"; style="rounded,filled"; color="#56d364"; fillcolor="#0f2616"; fontcolor="#56d364"; node [color="#56d364", fillcolor="#0d1117"]; edge [color="#56d364"]
     n1 [step="行数を数えてグラフにする", label="全コミットの行数を数える", desc="git の記録を最初から足し上げて、\n両対数グラフの SVG を描く"]; n2 [label="main が進んだ？", shape=diamond]; n3 [step="stats ブランチに置く", label="stats ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
     n1 -> n2; n2 -> n3 [label="いいえ"] }
+
+  subgraph cluster_failures { label="Failures"; when="CI が落ちる、毎日 9:17"; style="rounded,filled"; color="#ff9a8f"; fillcolor="#3a1714"; fontcolor="#ff9a8f"; node [color="#ff9a8f", fillcolor="#0d1117"]; edge [color="#ff9a8f"]
+    f1 [step="今までの記録を持ってくる", label="今までの記録を\n持ってくる", desc="ci-failures ブランチの\nSQLite のファイル"]; f2 [step="落ちた理由を集める", label="落ちた理由を集める", desc="ログから理由の行だけを取り出して、\n種類を付けて書き足す。\n直った時刻も書く"]; f3 [step="ci-failures ブランチに置く", label="ci-failures ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
+    f1 -> f2 -> f3 }
   readme [label="README のグラフが伸びる", desc="必要な行は 0 のまま", color="#56d364", fillcolor="#14401f", penwidth=2]
   giveup [label="次の実行に任せる", desc="何も置かずに終わる"]
 
@@ -260,7 +265,8 @@ digraph ci {
     subgraph cluster_pages { label="GitHub Pages"; color="#4fd1a5"; fillcolor="#123d31"
       w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。入口から開く"]; w3 [label="admin.html", desc="監視盤の公開版。スイッチは偽物で、\nほかの画面は再現"]; w4 [label="reserve.html", desc="人間の動作確認を予約する。\n全日程、空きがある"]; w5 [label="search.html", desc="文書を全部から探す。開くたびに、
 GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロップ度を、\n貼り付けたその場で測る"]; w7 [label="city.html", desc="ファイルが 1 棟ずつ建物になる。\n大きいほど高い"]; w8 [label="index.html", desc="公開ページの入口。README から開く。\n一度開けば、つながらなくても全部開く"]; w9 [label="game.html", desc="同じ文書をぶつけて大きくするゲーム。\n最後はスロップになる"]; w10 [label="radio.html", desc="コミットを曲にして流す。\n1 つが 1 小節"]; w11 [label="vending.html", desc="お金を入れると、スロップが 1 行\n書いてある缶が出る"]; w12 [label="handwriting.html", desc="どの AI が書いたか当てる。相手は、\nその場で学習したモデル"]; w13 [label="culture.html", desc="皿をなぞると模様が育つ。\nGPU で計算する"]; w14 [label="stamps.html", desc="各階で何か触ると、印が押される。\n全部そろうと賞状"]; w15 [label="language.html", desc="日本語のプログラムを動かす。\n「たぶん」は半分の確率でやる"]; w16 [label="phone.html", desc="同じ Wi-Fi の 2 台をじかにつなぐ。\nあいだにサーバーはない"]; w17 [label="aquarium.html", desc="コミット 1 つが、魚 1 匹。\nつつくと、何のコミットかわかる"]; w18 [label="marker.html", desc="スロップに線を引く。\n拡張機能も配っている"]; w19 [label="mahjong.html", desc="3D の卓で、AI 3 人と打つ。\n全自動なら、AI 4 人で打つ"]
-      w1 -> {w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19} }
+      w1 -> {w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21}
+    w20 [label="annex.html", desc="別館の 20 部屋を見て回る。\n5 部屋は、その場で動く"]; w21 [label="failures.html", desc="CI が落ちた理由を探す。\nSQL でも調べられる"] }
   }
   subgraph cluster_auth { label="auth（守るものはない）"; style="rounded,filled"; color="#cdd65f"; fillcolor="#25280f"; fontcolor="#cdd65f"; node [color="#cdd65f", fillcolor="#0d1117"]; edge [color="#cdd65f"]
     h1 [label="login", desc="名前を聞いて、信じる。\n確認コードを同じ画面に出す"]; h2 [label="verify", desc="画面のコードを打ち直させる。\n本物の TOTP で確かめる"]
@@ -324,7 +330,7 @@ GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロッ
   // docs/reserve.html の一覧にも、同じ日付を足す。
   w7 -> x3 [check="済み", label="2687-01-01", color="#ffffff"]
   x3 [label="人間が動作確認", fontsize=40, color="#ffffff", fillcolor="#30363d", penwidth=2]
-  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 w3 w4 w5 w6 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 h7 y80 x2 x5 x6 x8 x9 x10 x11 x12 x13} -> x3 [check="まだ", color="#ffffff"]
+  {green readme k4 a1 a2 a3 a4 a5 a6 a7 a10 w2 w3 w4 w5 w6 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 h7 y80 x2 x5 x6 x8 x9 x10 x11 x12 x13} -> x3 [check="まだ", color="#ffffff"]
   main -> x10 [label="そのまま", borrow=true, constraint=false]
   x11 -> pr [label="外から", borrow=true, constraint=false]
   y1 -> x1 [label="ここだけ持っていった", borrow=true]
@@ -345,6 +351,7 @@ GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロッ
   edge [color="#f2cc60"]
   clock1 -> r1 [penwidth=2, constraint=false]
   clock2 -> m1 [penwidth=2, constraint=false]
+  clock5 -> f1 [penwidth=2, constraint=false]
   clock3 -> {q1 q2 q3} [penwidth=2, constraint=false]
   // リリースのとき
   release -> k0 [color="#d2a8ff", penwidth=2]
@@ -379,6 +386,7 @@ GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロッ
   merge -> main [color="#56d364", penwidth=2.5]
   n2 -> giveup [label="はい"]
   n3 -> readme [color="#56d364"]
+  f3 -> w21 [color="#ff9a8f"]
   giveup -> n1 [constraint=false, borrow=true]
   readme -> human [label="満足して、また言う", constraint=false, color="#f2cc60"]
 
