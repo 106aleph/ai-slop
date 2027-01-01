@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -150,6 +150,27 @@ test('培養: 植えると広がり、ふき取ると消える', async ({ page }
   await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 6 });
   await page.mouse.up();
   await expect.poll(spread, { timeout: 20_000 }).toBeGreaterThan(0);
+});
+
+test('スタンプラリー: 触った階にだけ、印が押される', async ({ page }) => {
+  await page.goto('reserve.html');
+  await page.getByRole('link', { name: '館内案内へ戻る' }).click();
+  await page.goto('stamps.html');
+  await expect(page.getByText('まだ 1 つも押していません')).toBeVisible();
+  await page.goto('reserve.html');
+  await page.getByLabel('お名前').click();
+  await page.goto('game.html');
+  await page.locator('#box').click();
+  await expect(async () => {
+    await page.goto('stamps.html');
+    await expect(page.getByText('回りはじめました')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.getByRole('link', { name: /動作確認の予約、押しました/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /スロップ落とし、押しました/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /スロップ検索、まだです/ })).toBeVisible();
+  await page.getByRole('button', { name: '新しい台紙にする' }).click();
+  await page.getByRole('button', { name: '消す', exact: true }).click();
+  await expect(page.getByText('まだ 1 つも押していません')).toBeVisible();
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
