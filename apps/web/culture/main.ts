@@ -1,6 +1,6 @@
 import './style.css';
 import { cpuDish, gpuDish, type Dish } from './dish.ts';
-import { RECIPES, seed, type Touch } from './recipe.ts';
+import { plant, RECIPES, seed, type Touch } from './recipe.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let canvas = $<HTMLCanvasElement>('dish');
@@ -38,6 +38,25 @@ async function prepare(allowGpu = true) {
   fresh();
 }
 function fresh() { dish.fill(seed(dish.size, dish.size, Math.random)); pending.length = 0; }
+
+$<HTMLFormElement>('letters').onsubmit = (event) => {
+  event.preventDefault();
+  const letters = [...$<HTMLInputElement>('word').value.trim()];
+  if (!letters.length) return;
+  const { size } = dish;
+  const paper = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const pen = paper.getContext('2d')!;
+  // 皿は丸いので、4 字を超えたら 2 行にする
+  const rows = letters.length > 4 ? [letters.slice(0, Math.ceil(letters.length / 2)), letters.slice(Math.ceil(letters.length / 2))] : [letters];
+  const high = Math.min((size * 0.84) / rows[0]!.length, size * 0.5);
+  pen.font = `900 ${high}px "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif`;
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  rows.forEach((row, i) => pen.fillText(row.join(''), size / 2, size / 2 + (i - (rows.length - 1) / 2) * high * 1.1, size * 0.88));
+  const { data } = pen.getImageData(0, 0, size, size);
+  dish.fill(plant(Array.from({ length: size * size }, (_, i) => data[i * 4 + 3]! > 127 ? 1 : 0), size));
+  pending.length = 0;
+};
 
 const NOTHING: Touch = { x: 0, y: 0, radius: 0, kind: 0 };
 let busy = 0;
