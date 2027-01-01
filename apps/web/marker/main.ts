@@ -10,17 +10,17 @@ const engine = WebAssembly.compile(Uint8Array.from(atob(binary), (letter) => let
 async function look() {
   const { examine, places } = await engine;
   const { score } = judge(examine(read($('paper'))));
-  return { score, hits: toHits(places()).filter(({ kind }) => wanted.has(kind)) };
+  return { score, hits: toHits(places()).filter(({ kind }) => wanted >> kind & 1) };
 }
-// 線を引く種類。押して外せる
-const wanted = new Set<number>(KINDS.keys());
+// 線を引く種類。押して外せる。1 桁が 1 種類で、全部で 31
+let wanted = 31;
 let drawn = false;
 for (const [kind, name] of KINDS.entries()) {
   const row = document.createElement('li');
   const chip = document.createElement('button');
   chip.type = 'button';
   chip.setAttribute('aria-pressed', 'true');
-  chip.onclick = () => { if (!wanted.delete(kind)) wanted.add(kind); chip.setAttribute('aria-pressed', String(wanted.has(kind))); if (drawn) $('mark').click(); };
+  chip.onclick = () => { chip.setAttribute('aria-pressed', `${!!((wanted ^= 1 << kind) & (1 << kind))}`); drawn && $('mark').click(); };
   chip.style.borderColor = COLORS[kind]!;
   chip.textContent = name;
   row.append(chip);
