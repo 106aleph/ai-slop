@@ -59,7 +59,7 @@
 - `relay/`: 必要な行数の 0 を、35 言語で手渡しするリレー。GitHub の Languages 欄をにぎわせるためのもの。
 - `docs/`: 読まれない文書。読まなくて大丈夫です。`ci.html`（CI の図）、`admin.html`（監視盤の公開版）、`reserve.html`（動作確認の予約）、`search.html`（検索）、`check.html`（スロップ診断）、`city.html`（スロップの街）、`index.html`（入口）、`game.html`（スロップ落とし）、`radio.html`（スロップ放送局）、`vending.html`（スロップ自販機）、`handwriting.html`（筆跡鑑定）、`culture.html`（スロップ培養）、`stamps.html`（スタンプラリー）、`language.html`（スロップ語）、`phone.html`（スロップ糸電話）、`aquarium.html`（スロップ水族館）、`marker.html`（スロップ蛍光ペン）、`mahjong.html`（3D麻雀）、`annex.html`（別館）、`failures.html`（CI 落下記録）は、GitHub Pages で公開しています。
 - `bulk/`: 行数を増やすために自動生成した行。手で直さないでください。
-- `scripts/`: 集計（`tally.mjs`）と、README の行数グラフ（`lines.mjs`）と CI の図（`ci-figure.mjs`）と、CI が落ちた理由のデータベース（`failures.mjs`）と、コードの依存関係の図の元（`deps.mjs`。ファイルを足したり、読み込みを変えたりしたら動かす）と、監視盤の公開版（`public-panel.mjs`）と、そのテスト。
+- `scripts/`: 集計（`tally.mjs`）と、README の行数グラフ（`lines.mjs`）と CI の図（`ci-figure.mjs`）と、CI が落ちた理由のデータベース（`failures.mjs`）と、コードの依存関係の図の元（`deps.mjs`。ファイルを足したり、読み込みを変えたりしたら動かす）と、監視盤の公開版（`public-panel.mjs`）と、GitHub の wiki（`wiki.mjs`）と、そのテスト。
 - `api/`: サーバーのない API。置いた JSON を GitHub が返します。
 - `auth/`: 守るもののない認証。
 - `admin/`: 監視盤と、それを本物につなぐ `server.mjs` と、本物の画面を全部開く `open.sh`。`index.html` か `replica.html` を直したら、`node scripts/public-panel.mjs` で公開版を作り直す。
@@ -67,6 +67,7 @@
   麻雀の AI「Miai」の重みは `models` ブランチにある。`main` に混ぜない。許諾文と作者名を消さない。
   `行き先` と `鍋` が出てくるところは、わざとスパゲティにしてある。親切で直さないこと。
 - `projects/`: それだけで 1 つのリポジトリになるもの。ほかのフォルダには頼らない。足すときは `README.md`、テスト、`check.sh` をそろえる。
+- `wiki/`: GitHub の wiki の元。`main` に入ると、自動で写る。wiki のほうを直しても上書きされるので、ここを直す。部屋の一覧は自動で入る。
 - `ledger/`: 無駄に追加した行を管理する Django の台帳。
 - `grafana/`: 「いい感じ」を監視するダッシュボードの設定。
 - `k8s/`: Docker の中の Kubernetes。CI のテストもこの中で動きます。

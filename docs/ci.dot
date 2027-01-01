@@ -249,6 +249,10 @@ digraph ci {
   subgraph cluster_failures { label="Failures"; when="CI が落ちる、毎日 9:17"; style="rounded,filled"; color="#d92b1c"; node [color="#d92b1c"]; edge [color="#d92b1c"]
     f1 [step="今までの記録を持ってくる", label="今までの記録を\n持ってくる", desc="ci-failures ブランチの\nSQLite のファイル"]; f2 [step="落ちた理由を集める", label="落ちた理由を集める", desc="ログから理由の行だけを取り出して、\n種類を付けて書き足す。\n直った時刻も書く"]; f3 [step="ci-failures ブランチに置く", label="ci-failures ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
     f1 -> f2 -> f3 }
+
+  subgraph cluster_wiki { label="Wiki"; when="main"; style="rounded,filled"; color="#1a8a3a"; node [color="#1a8a3a"]; edge [color="#1a8a3a"]
+    wk1 [step="wiki に写す", label="部屋の一覧を入れる", desc="wiki/ の文書に、本館と別館の\n部屋の一覧を足す"]; wk2 [label="GitHub の wiki に写す", desc="wiki は別のリポジトリ。\n変わったときだけ書き込む"]
+    wk1 -> wk2 }
   readme [label="README のグラフが伸びる", desc="必要な行は 0 のまま", color="#1a8a3a", solid=true]
   giveup [label="次の実行に任せる", desc="何も置かずに終わる"]
 
@@ -346,6 +350,7 @@ GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロッ
   edge [color="#1a8a3a"]
   main -> {ci0 c1 l1 p1 q1 q2 q3 r1} [penwidth=2, constraint=false]
   main -> {s1 i1 v0 e1 t1 b1 pj1} [style=dashed, constraint=false]
+  main -> wk1 [style=dashed]
   main -> n1 [penwidth=2]
   main -> {a0 a7 w1} [penwidth=2]
   // 時間のとき
