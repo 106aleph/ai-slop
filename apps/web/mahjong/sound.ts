@@ -241,6 +241,81 @@ export class Sound {
     this.#osc('sine', 165, 24, at, 2.2, this.#to(1.25 * power, at, 2.2, { wet: 0.12 }), 1.5);
     this.#osc('triangle', 82, 31, at, 1.4, this.#to(0.5 * power, at, 1.4, { wet: 0.2 }), 1);
   }
+  // ---- 役満の音 ----
+  /** 大太鼓。皮が鳴って、胴が残る */
+  taiko(power = 1, note = 0, at = this.now) {
+    const tune = 2 ** (note / 12);
+    this.#osc('sine', 150 * tune, 58 * tune, at, 0.8, this.#to(power, at, 0.8, { wet: 0.35 }), 0.16);
+    this.#osc('triangle', 96 * tune, 52 * tune, at, 0.4, this.#to(0.4 * power, at, 0.4, { wet: 0.2 }), 0.1);
+    this.#hiss(at, 0.07, this.#to(0.5 * power, at, 0.07, { wet: 0.3 }), 'bandpass', 900, 400, 1);
+  }
+  /** 銅鑼。割り切れない高さを重ねて、長く残す */
+  gong(power = 1, at = this.now) {
+    for (const [i, times] of [1, 1.47, 2.09, 2.56, 3.39, 4.08, 5.43].entries()) this.#osc('sine', 98 * times, 96 * times, at, 4.2 - i * 0.4, this.#to((0.26 * power) / (1 + i * 0.35), at, 4.2 - i * 0.4, { wet: 0.6, pan: i % 2 ? 0.4 : -0.4, attack: 0.01 + i * 0.03 }), 4);
+    this.#hiss(at, 2.4, this.#to(0.12 * power, at, 2.4, { wet: 0.7, attack: 0.25 }), 'bandpass', 2600, 900, 0.8);
+  }
+  /** 風。ふくらんで、細くなる */
+  wind(length = 2, power = 1, pan = 0, at = this.now) {
+    for (const [from, to, side] of [[260, 900, -0.5], [520, 1500, 0.5]] as const) {
+      this.#hiss(at, length / 2, this.#to(0.34 * power, at, length, { wet: 0.5, pan: pan || side, attack: length * 0.45 }), 'bandpass', from, to, 2.4);
+      this.#hiss(at + length / 2, length / 2, this.#to(0.3 * power, at + length * 0.45, length * 0.55, { wet: 0.5, pan: pan || side, attack: length * 0.05 }), 'bandpass', to, from, 2.4);
+    }
+  }
+  /** 刃や筆が、空気を切る音 */
+  slash(power = 1, at = this.now, length = 0.5) {
+    this.#hiss(at, length, this.#to(0.9 * power, at, length, { wet: 0.6, attack: 0.02 }), 'bandpass', 9000, 900, 1.2);
+    if (power > 0.9) for (const [note, pan] of [[38, -0.4], [43.3, 0.4], [47.7, 0]] as const) this.#osc('sine', hertz(note), hertz(note), at, 1.5, this.#to(0.06 * power, at, 1.5, { wet: 0.8, pan }));
+  }
+  /** 遠くで大勢が歌う声。「ア」の口の形に、山を 2 つ作る */
+  voices(notes: readonly number[], length = 2, gain = 0.15, at = this.now) {
+    const loud = this.#to(gain * 2.4, at, length, { wet: 0.9, attack: length * 0.28 });
+    for (const [frequency, part] of [[760, 1], [1180, 0.6], [2700, 0.22]] as const) {
+      const mouth = new BiquadFilterNode(this.box, { type: 'bandpass', frequency, Q: 4 });
+      mouth.connect(new GainNode(this.box, { gain: part })).connect(loud);
+      for (const note of notes) for (const cents of [-11, 9]) this.#osc('sawtooth', hertz(note), hertz(note), at, length, mouth, length, cents);
+    }
+  }
+  /** 竜の声。低くうなってから、せり上がる */
+  roar(power = 1, up = 0, at = this.now) {
+    const tune = 2 ** (up / 12);
+    const throat = new BiquadFilterNode(this.box, { type: 'bandpass', frequency: 420 * tune, Q: 1.4 });
+    throat.frequency.setValueAtTime(420 * tune, at);
+    throat.frequency.exponentialRampToValueAtTime(1500 * tune, at + 0.5);
+    throat.frequency.exponentialRampToValueAtTime(350 * tune, at + 1.2);
+    throat.connect(this.#to(0.8 * power, at, 1.25, { wet: 0.6, attack: 0.14 }));
+    for (const cents of [-30, 0, 34]) this.#osc('sawtooth', 62 * tune, 118 * tune, at, 1.2, throat, 0.55, cents);
+    this.#hiss(at, 1.2, throat, 'lowpass', 900, 2200);
+  }
+  /** 箏。はじいた瞬間だけ明るい */
+  pluck(note: number, gain = 0.3, at = this.now, pan = 0) {
+    const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 7000, Q: 1 });
+    cut.frequency.setValueAtTime(7000, at);
+    cut.frequency.exponentialRampToValueAtTime(700, at + 0.5);
+    cut.connect(this.#to(gain, at, 1.1, { wet: 0.4, pan, attack: 0.002 }));
+    this.#osc('sawtooth', hertz(note) * 1.012, hertz(note), at, 1.1, cut, 0.05);
+    this.#osc('triangle', hertz(note + 12), hertz(note + 12), at, 0.5, cut);
+  }
+  /** 竹を打つ、乾いた音 */
+  knock(power = 1, note = 0, at = this.now, pan = 0) {
+    const f = 620 * 2 ** (note / 12);
+    this.#osc('sine', f * 1.15, f, at, 0.13, this.#to(0.5 * power, at, 0.13, { wet: 0.5, pan, attack: 0.001 }), 0.02);
+    this.#hiss(at, 0.05, this.#to(1.1 * power, at, 0.05, { wet: 0.4, pan, attack: 0.001 }), 'bandpass', f * 2.7, f * 2.7, 9);
+  }
+  /** 重い扉が、きしむ音 */
+  creak(length = 2, at = this.now) {
+    const wood = new BiquadFilterNode(this.box, { type: 'bandpass', frequency: 620, Q: 5 });
+    wood.frequency.setValueAtTime(620, at);
+    wood.frequency.linearRampToValueAtTime(980, at + length);
+    wood.connect(this.#to(0.5, at, length, { wet: 0.5, attack: 0.2 }));
+    this.#osc('sawtooth', 23, 41, at, length, wood);
+    this.#osc('sawtooth', 31, 27, at, length, wood);
+    this.rumble(length, 0.5, at);
+  }
+  /** 地鳴り */
+  rumble(length = 2, power = 1, at = this.now) {
+    this.#hiss(at, length, this.#to(1.3 * power, at, length, { wet: 0.2, attack: length * 0.3 }), 'lowpass', 90, 170, 1.5);
+    this.#osc('triangle', 38, 31, at, length, this.#to(0.5 * power, at, length, { wet: 0.1, attack: length * 0.3 }));
+  }
   /**
    * 確定。キュイーンをいちばん前に出して、伸びたところで全部が鳴りだす。level は 0（満貫）から 4（役満）。
    * 前から順に: キュイン、衝撃とシンバル、きらきら、走る低音と太鼓、上がっていく和音、ピロリロ、玉、灯。

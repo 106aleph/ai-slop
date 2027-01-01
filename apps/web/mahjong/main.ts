@@ -1,5 +1,5 @@
 import { respond, robot, think, visible } from './ai.ts';
-import { shiny, small } from './art.ts';
+import { shiny, small, thick } from './art.ts';
 import { drawFlows } from './flow.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
@@ -10,8 +10,9 @@ import { forget, keep, load, placeOf, summary } from './record.ts';
 import { waits } from './shanten.ts';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
-import { finals } from './score.ts';
+import { evaluate, finals, payments } from './score.ts';
 import { countKinds, doraOf, isRed, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
+import { sampleOf } from './yakuman.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -77,7 +78,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), table: $('table'), front: (seat) => table.front(seat), sprite: (tile) => small(table.art, tile),
+  host: $('stage'), table: $('table'), front: (seat) => table.front(seat), sprite: (tile) => small(table.art, tile), thick: (kind) => thick(table.art, kind), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: () => on('sound') ? speaker : null, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
@@ -423,8 +424,24 @@ function dice(): () => number {
   return () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 2 ** 32; };
 }
 
+/** #大三元 のように、役満の名前を付けて開くと、打つ前に、その演出を見せる。本物は、めったに見られないため */
+async function rehearse() {
+  let yaku = '';
+  try { yaku = decodeURIComponent(location.hash.slice(1)); } catch { /* 名前ではない */ }
+  const win = sampleOf(yaku);
+  const score = win && evaluate(win);
+  if (!win || !score) return;
+  const pay = payments(score.basic, win.seat === 0, win.tsumo);
+  const points = win.tsumo ? (win.seat ? pay.dealer + pay.others * 2 : pay.others * 3) : pay.ron;
+  const hand = win.hand.filter((tile) => tile !== win.tile);
+  fever.on = true;
+  await fever.win({ title: win.tsumo ? 'ツモ' : 'ロン', winners: [{ player: win.seat, tile: win.tile, hand, melds: win.melds, score, points }], from: win.tsumo ? null : 1, tenpai: [false, false, false, false], deltas: [0, 0, 0, 0], flows: [], again: false, aborted: false }, NAMES);
+  speaker?.song(null);
+}
+
 async function play() {
   const random = dice();
+  await rehearse();
   for (;;) {
     const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
     helped = on('auto');

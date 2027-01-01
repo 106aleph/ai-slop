@@ -495,6 +495,20 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   await expect(page.locator('#hand button:enabled').first()).toBeVisible({ timeout: 90_000 });
 });
 
+test('麻雀: 役満の名前を付けて開くと、その演出が見られて、飛ばせば打てる', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(`mahjong.html#${encodeURIComponent('国士無双')}`);
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  await page.getByRole('button', { name: '速く' }).click();
+  for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
+  await page.getByRole('button', { name: '打つ', exact: true }).click();
+  // 演出のあいだだけ、押すと飛ばせる
+  await expect(page.locator('#fever')).toHaveCSS('cursor', 'pointer');
+  await expect(page.locator('#hand button')).toHaveCount(0);
+  await page.locator('#fever').click();
+  await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
+});
+
 test('麻雀: AI に任せると、押さなくても局が終わる', async ({ page }) => {
   test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
