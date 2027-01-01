@@ -37,6 +37,18 @@ static size_t load(const char *path, uint8_t *rom, size_t room) {
     return size;
 }
 
+/* Mac には clock_nanosleep がないので、残りの時間を計って眠る */
+static void sleep_until(struct timespec next) {
+    for (;;) {
+        struct timespec now;
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        const long long left = (next.tv_sec - now.tv_sec) * 1000000000LL + next.tv_nsec - now.tv_nsec;
+        if (left <= 0) return;
+        const struct timespec rest = {(time_t)(left / 1000000000), (long)(left % 1000000000)};
+        if (nanosleep(&rest, NULL) == 0) return;
+    }
+}
+
 static int play(struct cpu *c, const char *title, int speed) {
     if (!tty_start()) {
         fprintf(stderr, "端末の中で動かしてください\n");
@@ -53,7 +65,7 @@ static int play(struct cpu *c, const char *title, int speed) {
         cpu_tick(c);
         next.tv_nsec += 1000000000 / 60;
         if (next.tv_nsec >= 1000000000) next.tv_nsec -= 1000000000, next.tv_sec++;
-        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL) == EINTR) {}
+        sleep_until(next);
     }
     tty_stop();
     if (c->trouble) fprintf(stderr, "0x%03x で止まりました: %s\n", c->pc - 2, c->trouble);
