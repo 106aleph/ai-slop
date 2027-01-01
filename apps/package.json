@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "node web/build.ts",
-    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --runExternalCode",
     "test": "node --test \"{web,mcp,graphql,lsp,yosegaki}/**/*.test.ts\""
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/node": "^26.6.12",
@@ -19,7 +20,7 @@
     "esbuild": "^0.28.2",
     "svelte": "^5.64.0",
     "svelte-check": "^4.8.2",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",
     "workbox-core": "^7.4.1",
