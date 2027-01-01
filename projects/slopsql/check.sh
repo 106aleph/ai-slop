@@ -14,6 +14,11 @@ sql "SELECT 中身, 使った回数 FROM 言い訳 WHERE 使った回数 > 10 OR
 # 閉じて開き直しても残っている
 test "$(sql "SELECT SUM(使った回数) FROM 言い訳" | sed -n 3p | tr -d ' ')" = 49
 
+# ビューと索引も、開き直して使える
+sql "CREATE VIEW 常習 AS SELECT * FROM 言い訳 WHERE 使った回数 > (SELECT AVG(使った回数) FROM 言い訳); CREATE INDEX 回数 ON 言い訳 (使った回数)"
+sql "SELECT 中身 FROM 常習" | grep -q 仕様です
+sql "EXPLAIN SELECT 中身 FROM 言い訳 WHERE 使った回数 > 10" | grep "索引 回数 の範囲で引く（2 行）"
+
 # CSV にして、別の表に戻すと、同じになる
 printf '%s\n' "CREATE TABLE 荷物 (名 TEXT, 数 INTEGER, 重さ REAL);" "INSERT INTO 荷物 VALUES ('a,\"b\"', 1, 2.5), ('', NULL, -1.0), (NULL, 3, NULL), ('改行
 あり', 4, 0.1);" "CREATE TABLE 控え (名 TEXT, 数 INTEGER, 重さ REAL);" ".export 荷物 $tmp/a.csv" ".import $tmp/a.csv 控え" ".export 控え $tmp/b.csv" | ./target/release/slopsql "$tmp/csv.db"

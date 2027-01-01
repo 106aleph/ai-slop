@@ -82,8 +82,15 @@ fn dot(db: &mut Database, command: &str) -> Result<(), Error> {
     match command {
         ".tables" => {
             for (name, table) in db.tables() {
+                if let Some(text) = &table.view {
+                    println!("{name}（ビュー）: {text}");
+                    continue;
+                }
                 let columns: Vec<String> = table.columns.iter().map(|c| format!("{} {}{}", c.name, c.kind, if c.primary { " PRIMARY KEY" } else if c.not_null { " NOT NULL" } else { "" })).collect();
                 println!("{name}（{} 行）: {}", table.rows.len(), columns.join(", "));
+                for index in &table.indexes {
+                    println!("  索引 {}: {}{}", index.name, table.columns[index.column].name, if index.unique { "（UNIQUE）" } else { "" });
+                }
             }
         }
         ".compact" => println!("{} バイト小さくなりました", db.compact()?),

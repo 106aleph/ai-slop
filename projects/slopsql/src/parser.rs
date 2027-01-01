@@ -2,6 +2,9 @@ use crate::ast::*;
 use crate::lexer::{lex, Token};
 use crate::value::{Type, Value};
 use crate::{fail, Result};
+use std::rc::Rc;
+
+const DEEP: usize = 100;
 
 struct Parser {
     tokens: Vec<Token>,
@@ -9,9 +12,9 @@ struct Parser {
     depth: usize,
 }
 
-const RESERVED: [&str; 33] = [
+const RESERVED: [&str; 36] = [
     "SELECT", "FROM", "WHERE", "GROUP", "BY", "HAVING", "ORDER", "LIMIT", "OFFSET", "JOIN", "LEFT", "INNER", "ON", "AS", "AND", "OR", "NOT", "IN", "IS", "NULL", "LIKE", "BETWEEN", "CASE", "WHEN", "THEN",
-    "ELSE", "END", "INSERT", "INTO", "VALUES", "SET", "DISTINCT", "OUTER",
+    "ELSE", "END", "INSERT", "INTO", "VALUES", "SET", "DISTINCT", "OUTER", "UNION", "INTERSECT", "EXCEPT",
 ];
 
 /// セミコロンで区切った文を、全部読む。
@@ -91,12 +94,33 @@ impl Parser {
         if self.is("SELECT") {
             return Ok(Statement::Select(Box::new(self.select()?)));
         }
+        if self.word("EXPLAIN") {
+            return Ok(Statement::Explain(Box::new(self.select()?)));
+        }
         if self.word("CREATE") {
-            self.words(&["TABLE"])?;
-            let if_missing = self.word("IF");
-            if if_missing {
-                self.words(&["NOT", "EXISTS"])?;
+            if self.word("VIEW") {
+                let if_missing = self.if_missing()?;
+                let name = self.name()?;
+                self.words(&["AS"])?;
+                let start = self.at;
+                let select = Box::new(self.select()?);
+                let text = self.tokens[start..self.at].iter().map(Token::to_string).collect::<Vec<_>>().join(" ");
+                return Ok(Statement::View { name, text, select, if_missing });
             }
+            let unique = self.word("UNIQUE");
+            if unique || self.is("INDEX") {
+                self.words(&["INDEX"])?;
+                let if_missing = self.if_missing()?;
+                let name = self.name()?;
+                self.words(&["ON"])?;
+                let table = self.name()?;
+                self.need("(")?;
+                let column = self.name()?;
+                self.need(")")?;
+                return Ok(Statement::Index { name, table, column, unique, if_missing });
+            }
+            self.words(&["TABLE"])?;
+            let if_missing = self.if_missing()?;
             let table = self.name()?;
             self.need("(")?;
             let columns = self.list(Self::column)?;
@@ -104,12 +128,21 @@ impl Parser {
             return Ok(Statement::Create { table, columns, if_missing });
         }
         if self.word("DROP") {
-            self.words(&["TABLE"])?;
+            let view = self.word("VIEW");
+            let index = !view && self.word("INDEX");
+            if !view && !index {
+                self.words(&["TABLE"])?;
+            }
             let if_exists = self.word("IF");
             if if_exists {
                 self.words(&["EXISTS"])?;
             }
-            return Ok(Statement::Drop { table: self.name()?, if_exists });
+            let name = self.name()?;
+            return Ok(match (view, index) {
+                (true, _) => Statement::DropView { name, if_exists },
+                (_, true) => Statement::DropIndex { name, if_exists },
+                _ => Statement::Drop { table: name, if_exists },
+            });
         }
         if self.word("INSERT") {
             self.words(&["INTO"])?;
@@ -119,6 +152,9 @@ impl Parser {
                 columns = self.list(Self::name)?;
                 self.need(")")?;
             }
+            if self.is("SELECT") {
+                return Ok(Statement::Insert { table, columns, rows: Rows::Select(Box::new(self.select()?)) });
+            }
             self.words(&["VALUES"])?;
             let rows = self.list(|p| {
                 p.need("(")?;
@@ -126,7 +162,7 @@ impl Parser {
                 p.need(")")?;
                 Ok(row)
             })?;
-            return Ok(Statement::Insert { table, columns, rows });
+            return Ok(Statement::Insert { table, columns, rows: Rows::Values(rows) });
         }
         if self.word("UPDATE") {
             let table = self.name()?;
@@ -148,6 +184,14 @@ impl Parser {
             }
         }
         fail!("{}で始まる文は読めません", self.here())
+    }
+
+    fn if_missing(&mut self) -> Result<bool> {
+        let hit = self.word("IF");
+        if hit {
+            self.words(&["NOT", "EXISTS"])?;
+        }
+        Ok(hit)
     }
 
     fn column(&mut self) -> Result<Column> {
@@ -183,12 +227,60 @@ impl Parser {
     }
 
     fn source(&mut self) -> Result<Source> {
+        if self.mark("(") {
+            let query = Some(Box::new(self.select()?));
+            self.need(")")?;
+            self.word("AS");
+            return Ok(Source { table: String::new(), query, alias: self.name()? });
+        }
         let table = self.name()?;
         let alias = if self.word("AS") || matches!(self.peek(), Some(Token::Quoted(_))) || matches!(self.peek(), Some(Token::Word(w)) if !RESERVED.iter().any(|r| r.eq_ignore_ascii_case(w))) { self.name()? } else { table.clone() };
-        Ok(Source { table, alias })
+        Ok(Source { table, query: None, alias })
     }
 
     fn select(&mut self) -> Result<Select> {
+        self.depth += 1;
+        if self.depth > DEEP {
+            fail!("かっこが深すぎます");
+        }
+        let mut select = self.core()?;
+        loop {
+            let joint = if self.word("UNION") {
+                if self.word("ALL") { Joint::UnionAll } else { Joint::Union }
+            } else if self.word("INTERSECT") {
+                Joint::Intersect
+            } else if self.word("EXCEPT") {
+                Joint::Except
+            } else {
+                break;
+            };
+            select.more.push((joint, self.core()?));
+        }
+        if self.word("ORDER") {
+            self.words(&["BY"])?;
+            select.order = self.list(|p| {
+                let expr = p.expr()?;
+                let down = p.word("DESC");
+                if !down {
+                    p.word("ASC");
+                }
+                Ok((expr, down))
+            })?;
+        }
+        select.limit = self.filter("LIMIT")?;
+        select.offset = self.filter("OFFSET")?;
+        self.depth -= 1;
+        Ok(select)
+    }
+
+    fn query(&mut self) -> Result<Query> {
+        let select = Box::new(self.select()?);
+        self.need(")")?;
+        Ok(Query { select, memo: Rc::default() })
+    }
+
+    /// UNION などでつなぐ前の、1 つ分。
+    fn core(&mut self) -> Result<Select> {
         self.words(&["SELECT"])?;
         let distinct = self.word("DISTINCT");
         let items = self.list(|p| {
@@ -199,7 +291,7 @@ impl Parser {
             let alias = if p.word("AS") { Some(p.name()?) } else { None };
             Ok(Some((expr, alias)))
         })?;
-        let mut select = Select { distinct, items, from: None, joins: vec![], filter: None, group: vec![], having: None, order: vec![], limit: None, offset: None };
+        let mut select = Select { distinct, items, from: None, joins: vec![], filter: None, group: vec![], having: None, more: vec![], order: vec![], limit: None, offset: None };
         if self.word("FROM") {
             select.from = Some(self.source()?);
             loop {
@@ -224,25 +316,12 @@ impl Parser {
             select.group = self.list(Self::expr)?;
         }
         select.having = self.filter("HAVING")?;
-        if self.word("ORDER") {
-            self.words(&["BY"])?;
-            select.order = self.list(|p| {
-                let expr = p.expr()?;
-                let down = p.word("DESC");
-                if !down {
-                    p.word("ASC");
-                }
-                Ok((expr, down))
-            })?;
-        }
-        select.limit = self.filter("LIMIT")?;
-        select.offset = self.filter("OFFSET")?;
         Ok(select)
     }
 
     fn expr(&mut self) -> Result<Expr> {
         self.depth += 1;
-        if self.depth > 100 {
+        if self.depth > DEEP {
             fail!("かっこが深すぎます");
         }
         let expr = self.or();
@@ -281,6 +360,9 @@ impl Parser {
         let not = self.word("NOT");
         if self.word("IN") {
             self.need("(")?;
+            if self.is("SELECT") {
+                return Ok(Expr::InQuery(Box::new(left), self.query()?, not));
+            }
             let list = self.list(Self::expr)?;
             self.need(")")?;
             return Ok(Expr::In(Box::new(left), list, not));
@@ -350,7 +432,14 @@ impl Parser {
         Ok(Expr::Value(value))
     }
     fn compound(&mut self) -> Result<Expr> {
+        if self.is("EXISTS") && matches!(self.tokens.get(self.at + 1), Some(Token::Mark("("))) {
+            self.at += 2;
+            return Ok(Expr::Exists(self.query()?));
+        }
         if self.mark("(") {
+            if self.is("SELECT") {
+                return Ok(Expr::Query(self.query()?));
+            }
             let expr = self.expr()?;
             self.need(")")?;
             return Ok(expr);

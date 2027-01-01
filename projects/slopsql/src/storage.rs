@@ -1,9 +1,9 @@
 //! 1 つのファイルに、変更を後ろへ書き足していく。
 //! 1 回の確定が 1 かたまりで、長さと CRC-32 が付く。途中で電源が落ちても、半端なかたまりは捨てられるだけで、前の分は残る。
 use crate::ast::Column;
-use crate::value::{take, Type, Value};
+use crate::value::{take, Key, Type, Value};
 use crate::{fail, Result};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -16,6 +16,36 @@ pub enum Change {
     Drop(String),
     Put(String, u64, Row),
     Delete(String, u64),
+    /// 名前と、SELECT の文
+    View(String, String),
+    /// 表、索引の名前、列の番号、重なってはいけないか
+    Index(String, String, u32, bool),
+    /// 表と、索引の名前
+    Unindex(String, String),
+}
+
+/// 主キー以外の列から、行を引くもの。中身はファイルに書かず、開くたびに作る。
+#[derive(Debug, Clone)]
+pub struct Index {
+    pub name: String,
+    pub column: usize,
+    pub unique: bool,
+    pub ids: BTreeMap<Key, BTreeSet<u64>>,
+}
+
+impl Index {
+    fn put(&mut self, id: u64, row: &Row) {
+        self.ids.entry(Key(row[self.column].clone())).or_default().insert(id);
+    }
+    fn remove(&mut self, id: u64, row: &Row) {
+        let key = Key(row[self.column].clone());
+        if let Some(ids) = self.ids.get_mut(&key) {
+            ids.remove(&id);
+            if ids.is_empty() {
+                self.ids.remove(&key);
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -25,26 +55,9 @@ pub struct Table {
     pub next: u64,
     /// 主キー → 行の番号
     pub keys: BTreeMap<Key, u64>,
-}
-
-/// Value を BTreeMap の鍵にするための包み。1 と 1.0 は同じ鍵になる。
-#[derive(Debug, Clone)]
-pub struct Key(pub Value);
-impl PartialEq for Key {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other).is_eq()
-    }
-}
-impl Eq for Key {}
-impl PartialOrd for Key {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-impl Ord for Key {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.0.order(&other.0)
-    }
+    pub indexes: Vec<Index>,
+    /// ビューなら、その SELECT の文。行は持たない
+    pub view: Option<String>,
 }
 
 impl Table {
@@ -63,9 +76,28 @@ pub fn apply(tables: &mut Tables, change: &Change) {
         Change::Drop(name) => {
             tables.remove(name);
         }
+        Change::View(name, text) => {
+            tables.insert(name.clone(), Table { view: Some(text.clone()), ..Table::default() });
+        }
+        Change::Index(name, index, column, unique) => {
+            let Some(table) = tables.get_mut(name) else { return };
+            let mut index = Index { name: index.clone(), column: *column as usize, unique: *unique, ids: BTreeMap::new() };
+            table.rows.iter().for_each(|(id, row)| index.put(*id, row));
+            table.indexes.push(index);
+        }
+        Change::Unindex(name, index) => {
+            let Some(table) = tables.get_mut(name) else { return };
+            table.indexes.retain(|one| one.name != *index);
+        }
         Change::Put(name, id, row) => {
             let Some(table) = tables.get_mut(name) else { return };
             let old = table.rows.insert(*id, row.clone());
+            for index in &mut table.indexes {
+                if let Some(old) = &old {
+                    index.remove(*id, old);
+                }
+                index.put(*id, row);
+            }
             if let Some(key) = table.primary() {
                 // 鍵を入れ替える途中では、ほかの行がもうその鍵を持っていることがある
                 if let Some(old) = old {
@@ -80,7 +112,11 @@ pub fn apply(tables: &mut Tables, change: &Change) {
         }
         Change::Delete(name, id) => {
             let Some(table) = tables.get_mut(name) else { return };
-            if let (Some(row), Some(key)) = (table.rows.remove(id), table.primary()) {
+            let old = table.rows.remove(id);
+            if let Some(row) = &old {
+                table.indexes.iter_mut().for_each(|index| index.remove(*id, row));
+            }
+            if let (Some(row), Some(key)) = (old, table.primary()) {
                 let old = Key(row[key].clone());
                 if table.keys.get(&old) == Some(id) {
                     table.keys.remove(&old);
@@ -154,6 +190,10 @@ impl Log {
         let mut size = MAGIC.len() as u64;
         for (name, table) in tables {
             let mut changes = vec![Change::Create(name.clone(), table.columns.clone())];
+            if let Some(text) = &table.view {
+                changes = vec![Change::View(name.clone(), text.clone())];
+            }
+            changes.extend(table.indexes.iter().map(|one| Change::Index(name.clone(), one.name.clone(), one.column as u32, one.unique)));
             changes.extend(table.rows.iter().map(|(id, row)| Change::Put(name.clone(), *id, row.clone())));
             for part in changes.chunks(1000) {
                 let block = write_block(part);
@@ -210,6 +250,23 @@ fn write_block(changes: &[Change]) -> Vec<u8> {
                 text(&mut body, name);
                 body.extend(id.to_le_bytes());
             }
+            Change::View(name, select) => {
+                body.push(5);
+                text(&mut body, name);
+                text(&mut body, select);
+            }
+            Change::Index(name, index, column, unique) => {
+                body.push(6);
+                text(&mut body, name);
+                text(&mut body, index);
+                body.extend(column.to_le_bytes());
+                body.push(u8::from(*unique));
+            }
+            Change::Unindex(name, index) => {
+                body.push(7);
+                text(&mut body, name);
+                text(&mut body, index);
+            }
         }
     }
     let mut block = (body.len() as u32).to_le_bytes().to_vec();
@@ -255,6 +312,18 @@ fn read_change(body: &mut &[u8]) -> Option<Change> {
             Change::Put(name, id, (0..count).map(|_| Value::decode(body)).collect::<Option<Row>>()?)
         }
         4 => Change::Delete(name, u64::from_le_bytes(take(body)?)),
+        5..=7 => {
+            let Value::Text(text) = Value::decode(body)? else { return None };
+            match kind {
+                5 => Change::View(name, text),
+                6 => {
+                    let column = u32::from_le_bytes(take(body)?);
+                    let [unique] = take(body)?;
+                    Change::Index(name, text, column, unique != 0)
+                }
+                _ => Change::Unindex(name, text),
+            }
+        }
         _ => return None,
     })
 }

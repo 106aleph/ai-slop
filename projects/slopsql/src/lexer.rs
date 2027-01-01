@@ -11,6 +11,21 @@ pub enum Token {
     Mark(&'static str),
 }
 
+/// もう一度 lex すると、同じものに戻る形。ビューを覚えておくのに使う
+impl std::fmt::Display for Token {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Token::Word(word) => f.write_str(word),
+            Token::Quoted(name) => write!(f, "\"{}\"", name.replace('"', "\"\"")),
+            Token::Text(text) => write!(f, "'{}'", text.replace('\'', "''")),
+            Token::Int(n) => write!(f, "{n}"),
+            Token::Real(n) if n.fract() == 0.0 => write!(f, "{n}.0"),
+            Token::Real(n) => write!(f, "{n}"),
+            Token::Mark(mark) => f.write_str(mark),
+        }
+    }
+}
+
 const MARKS: [&str; 18] = ["<>", "!=", "<=", ">=", "||", "(", ")", ",", ";", "*", "+", "-", "/", "%", "=", "<", ">", "."];
 
 pub fn lex(source: &str) -> Result<Vec<Token>> {
