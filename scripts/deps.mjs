@@ -108,7 +108,7 @@ for (const file of files) if (/^apps\/web\/[^/]+\/index\.html$/.test(file)) link
 /** ファイルの初めの注釈から、何をしているかを 1 文だけ取り出す */
 function about(file) {
   const lines = read(file).split('\n').slice(0, 5);
-  const line = lines.map((one) => one.match(/^\s*(?:\/\/[/!]?|#|--|\(\*+|\/?\*+|<!--|"""|;)\s*([^!].*)/)?.[1]?.replace(/\s*(\*\)|\*\/|-->|""")\s*$/, '').trim())
+  const line = lines.map((one) => one.match(/^\s*(?:\/\/[/!]?|#|--|\(\*+|\/?\*+|<!--|"""|;)\s*([^!].*)/)?.[1]?.replace(/\s*(\*\)|\*\/|--!?>|""")\s*$/, '').trim())
     .find((one) => one && /[ぁ-んァ-ヶ一-龠]/.test(one) && !/^使い方/.test(one));
   const title = /\.html$/.test(file) ? read(file).match(/<title>([^<]+)/)?.[1] : /^\.github/.test(file) ? undefined : undefined;
   const text = (line ?? title ?? '').split('。')[0].replace(/["\\]/g, '').replace(/`/g, '');
