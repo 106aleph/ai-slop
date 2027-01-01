@@ -1,0 +1,8 @@
+[package]
+name = "slopzip"
+version = "0.1.0"
+edition = "2021"
+description = "gzip と同じ形で縮める道具"
+license = "MIT"
+
+[dependencies]
