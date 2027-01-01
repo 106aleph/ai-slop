@@ -36,6 +36,14 @@ server.registerTool('fix_text', { title: 'スロップを消す', description: '
     return { content: [{ type: 'text', text: fixed.text }, { type: 'text', text: [`${fixed.count} か所を消しました。`, ...(left.length ? [`自分で考えて直すところが ${findings.length} か所あります。`, ...left] : [])].join('\n') }] };
   });
 
+server.registerTool('compare_texts', { title: '2 つの文章を比べる', description: '直す前と直した後の文章を渡すと、スロップ度と、項目ごとの変わり方を返す', inputSchema: { before: z.string().min(1).max(200_000), after: z.string().min(1).max(200_000) }, annotations: readOnly },
+  async ({ before, after }) => {
+    const [old, now] = [await examine(before), await examine(after)];
+    const change = now.score - old.score;
+    const moved = now.items.flatMap((item, i) => item.grade === old.items[i]!.grade ? [] : [`- ${item.name}: ${old.items[i]!.grade} → ${item.grade}（${old.items[i]!.value} → ${item.value}）`]);
+    return say([`スロップ度: ${old.score} → ${now.score}（${change < 0 ? `${-change} 下がりました` : change > 0 ? `${change} 上がりました` : '変わりません'}）`, `文字数: ${old.letters} → ${now.letters}`, ...(moved.length ? moved : ['判定の変わった項目はありません。'])].join('\n'));
+  });
+
 server.registerTool('to_kouki', { title: '皇紀に直す', description: '西暦の年を皇紀に直す。紀元前は負の数', inputSchema: { year: z.number().int() }, annotations: readOnly },
   ({ year }) => { try { return say(`皇紀 ${kouki(year)} 年`); } catch (error) { return fail((error as Error).message); } });
 

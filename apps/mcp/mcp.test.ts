@@ -10,9 +10,9 @@ test.before(() => client.connect(new StdioClientTransport({ command: process.exe
 test.after(() => client.close());
 const call = async (name: string, args = {}) => { const { content, isError } = await client.callTool({ name, arguments: args }) as Reply; return { text: content[0]!.text, isError: isError ?? false }; };
 
-test('道具が 6 つあり、どれも読むだけだと名乗る', async () => {
+test('道具が 7 つあり、どれも読むだけだと名乗る', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(({ name }) => name).sort(), ['examine_text', 'fix_text', 'list_slop', 'read_slop', 'search_slop', 'to_kouki']);
+  assert.deepEqual(tools.map(({ name }) => name).sort(), ['compare_texts', 'examine_text', 'fix_text', 'list_slop', 'read_slop', 'search_slop', 'to_kouki']);
   assert.ok(tools.every(({ annotations }) => annotations?.readOnlyHint));
 });
 
@@ -39,6 +39,13 @@ test('消せるスロップを消して、残りを教える', async () => {
   assert.equal(content[0]!.text, '# 題\n雨です。\n`たぶん` はコードです。\n革新的です。');
   assert.match(content[1]!.text, /^2 か所を消しました。\n自分で考えて直すところが 1 か所あります。\n- 4 行目: 中身のない言葉: 「革新的」/);
   assert.match(((await client.callTool({ name: 'fix_text', arguments: { text: '雨です。' } })) as Reply).content[1]!.text, /^0 か所を消しました。$/);
+});
+
+test('直す前と後を比べる', async () => {
+  const before = 'たぶん完璧です。申し訳ありません。';
+  const { text } = await call('compare_texts', { before, after: '雨です。' });
+  assert.match(text, /^スロップ度: \d+ → 0（\d+ 下がりました）\n文字数: 17 → 4\n- 逃げ.+: D → A/);
+  assert.match((await call('compare_texts', { before, after: before })).text, /変わりません[^]*判定の変わった項目はありません/);
 });
 
 test('リソースとプロンプトも使える', async () => {
