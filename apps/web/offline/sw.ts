@@ -31,7 +31,7 @@ registerRoute(({ url }) => url.origin === scope.origin && url.pathname.startsWit
   return pages.handle({ event, request: request.mode === 'navigate' || url.search ? new Request(plain) : request });
 });
 // 検索や街の中身。最後に読んだものを出す
-registerRoute(({ url }) => ['https://api.github.com', 'https://raw.githubusercontent.com'].includes(url.origin) && url.pathname.includes('/106aleph/ai-slop/'), contents);
+registerRoute(({ url }) => ['https://api.github.com', 'https://raw.githubusercontent.com'].includes(url.origin) && url.pathname.includes('/106aleph/ai-slop/') && !url.pathname.endsWith('.safetensors'), contents);
 
 setCatchHandler(async ({ request }) => (request instanceof Request ? request : new Request(request)).mode === 'navigate'
   ? new Response('<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>つながりません</title><p>つながっていないので、開けません。このページは、まだ持っていませんでした。</p>', { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } })
