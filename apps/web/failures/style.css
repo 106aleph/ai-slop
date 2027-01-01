@@ -12,7 +12,7 @@ button { min-height: 44px; padding: 0 14px; border: 2px solid #1b2230; backgroun
 button:hover { background: #ffe9a8; } button[aria-pressed=true], #run { background: #ffd23f; }
 #kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; } #kinds b { margin-left: 8px; }
 #said { font-weight: 700; }
-#list { display: grid; gap: 12px; margin: 10px 0 28px; padding: 0; list-style: none; }
+#list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 10px 0 28px; padding: 0; list-style: none; }
 #list li { position: relative; padding: 16px 18px; border-left: 12px solid #d9363e; background: #fffdf6; color: #1b2230; overflow-wrap: anywhere; }
 .kind { display: inline-block; margin-bottom: 6px; padding: 0 10px; background: #1b2230; color: #fffdf6; font-size: .88rem; font-weight: 700; }
 #list h2 { font-size: 1.15rem; line-height: 1.5; }
