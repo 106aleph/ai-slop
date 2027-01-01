@@ -9,6 +9,7 @@ on:
       - .github/workflows/package.yml
       - junk/Dockerfile
       - junk/slop.sh
+      - hall/**
   workflow_dispatch:
     inputs:
       tag:
@@ -76,3 +77,49 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "${IMAGE}:${TAG}"
           docker push "${IMAGE}:latest"
+
+  # 本館と別館のページを丸ごと入れた、館内のコンテナ。同じ置き場所に、hall という札で置く
+  hall-try:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 館内のコンテナを組み立てる
+        run: docker build -f hall/Dockerfile -t hall .
+
+      - name: 館内のページが全部届くか確かめる
+        run: bash hall/check.sh hall
+
+  hall-publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      # 634 より前のタグには、館内のコンテナの元がない。そのときは飛ばして、latest だけを配り直せるようにする
+      - name: 館内のコンテナを組み立てる
+        if: hashFiles('hall/Dockerfile') != ''
+        run: docker build -f hall/Dockerfile -t hall .
+
+      - name: 館内のページが全部届くか確かめる
+        if: hashFiles('hall/Dockerfile') != ''
+        run: bash hall/check.sh hall
+
+      # 中身はファイルを置くだけなので、Apple の Mac や Raspberry Pi の分も、ここで作れる
+      - name: 館内のコンテナを push
+        if: hashFiles('hall/Dockerfile') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use
+          docker buildx build --push --platform linux/amd64,linux/arm64 -f hall/Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${TAG}" \
+            -t "${IMAGE}:hall" -t "${IMAGE}:hall-${TAG}" .
