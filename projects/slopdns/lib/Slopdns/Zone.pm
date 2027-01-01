@@ -120,12 +120,49 @@ sub doubts ($self) {
     return @found;
 }
 
-# TXT の中の {皇紀} などを、いまの値にする
-sub _fill ($record, $now) {
+# 名札に書いた式を計算する。( ) は使えない。文字として読むだけで、Perl には渡さない
+sub _calculate ($text) {
+    my @words = $text =~ /\G(\d{1,15}|[-+*x\/])/gc;
+    return '読めない式です' if !@words || (pos($text) // 0) != length $text;
+    my $number = sub { my $minus = @words && $words[0] eq '-' ? shift @words : ''; return @words && $words[0] =~ /\d/ ? ($minus ? -1 : 1) * shift @words : undef };
+    my $product = sub {
+        my $left = $number->() // return;
+        while (@words && $words[0] =~ /[*x\/]/) {
+            my $divide = shift(@words) eq '/';
+            my $right = $number->() // return;
+            return '割れません' if $divide && !$right;
+            $left = $divide ? $left / $right : $left * $right;
+        }
+        return $left;
+    };
+    my $sum = $product->();
+    while (defined $sum && $sum ne '割れません' && @words) {
+        my $minus = shift(@words) eq '-';
+        my $right = $product->();
+        $sum = !defined $right || $right eq '割れません' ? $right : $minus ? $sum - $right : $sum + $right;
+    }
+    return $sum // '読めない式です';
+}
+
+my @luck = ('大吉。たぶん', '中吉。念のため、もう一度', '小吉。仕様です', '末吉。あとで直します', '凶。手元では大吉でした');
+
+# TXT の中の {皇紀} などを、いまの値にする。$label は、* に当たったところ
+sub _fill ($record, $now, $label) {
     return $record if $record->{type} ne 'TXT';
     my @t = gmtime($now + 9 * 3600);
-    my %word = ('皇紀' => $t[5] + 1900 + 660, '時刻' => sprintf('%02d:%02d:%02d', @t[2, 1, 0]), '日付' => sprintf('%d/%02d/%02d', $t[5] + 2560, $t[4] + 1, $t[3]));
-    return { %$record, value => [map { encode_utf8(s/\{(皇紀|時刻|日付)\}/$word{$1}/gr) } @{ $record->{value} }] };
+    my %word = (
+        '皇紀' => sub { $t[5] + 1900 + 660 }, '時刻' => sub { sprintf '%02d:%02d:%02d', @t[2, 1, 0] }, '日付' => sub { sprintf '%d/%02d/%02d', $t[5] + 2560, $t[4] + 1, $t[3] },
+        '名前' => sub { to_unicode($label) }, '計算' => sub { _calculate($label) }, 'さいころ' => sub { 1 + int rand 6 }, 'おみくじ' => sub { $luck[rand @luck] },
+    );
+    my $names = join '|', keys %word;
+    # 1 つは 255 バイトまで。入れたもので長くなったら、分ける
+    return { %$record, value => [map { my $text = encode_utf8(s/\{($names)\}/$word{$1}->()/ger); length $text ? $text =~ /.{1,255}/gs : '' } @{ $record->{value} }] };
+}
+
+# 中身を全部、書いてあるまま。最初と最後に SOA を置く
+sub everything ($self) {
+    my @all = grep { $_->{type} ne 'SOA' } map { my $here = $self->{names}{$_}; map { @{ $here->{$_} } } sort keys %$here } sort keys %{ $self->{names} };
+    return map { $_->{type} eq 'TXT' ? { %$_, value => [map { encode_utf8($_) } @{ $_->{value} }] } : $_ } $self->{soa}, @all, $self->{soa};
 }
 
 # 答え。[番号の名前, 答え, 権威, おまけ]
@@ -140,14 +177,16 @@ sub answer ($self, $name, $type, $now = time) {
     my %seen;
     while (1) {
         my $here = $self->{names}{$name};
+        my $label = '';
         if (!$self->{exists}{$name}) {
             # いちばん近い「ある」名前の、すぐ下の * を見る
             my $near = $name;
             $near =~ s/\A[^.]+\.// until $self->{exists}{$near};
             $here = $self->{names}{"*.$near"} // return $nothing->('NXDOMAIN');
+            $label = substr $name, 0, -length($near) - 1;
         }
         $here //= {};
-        my $own = sub ($r) { return { %{ _fill($r, $now) }, name => $name } };
+        my $own = sub ($r) { return { %{ _fill($r, $now, $label) }, name => $name } };
         if (my $alias = $type ne 'CNAME' && $type ne 'ANY' && $here->{CNAME}) {
             push @answer, $own->($alias->[0]);
             $seen{$name} = 1;

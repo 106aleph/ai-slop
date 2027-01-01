@@ -11,7 +11,7 @@ use Time::HiRes qw(time);
 
 sub new ($class, %options) {
     my $self = bless {
-        zones => [], block => {}, upstream => undef, timeout => 2, cache_size => 10_000, log => sub { },
+        zones => [], block => {}, upstream => undef, timeout => 2, cache_size => 10_000, log => sub { }, reload => undef, looked => 0, often => {},
         cache => {}, asking => {}, tcp => {}, count => { asked => 0, zone => 0, cache => 0, upstream => 0, blocked => 0 }, %options,
     }, $class;
     my %where = (LocalAddr => $self->{host}, LocalPort => $self->{port});
@@ -38,7 +38,7 @@ sub run ($self) {
 sub _udp ($self) {
     my $from = $self->{udp}->recv(my $data, 4096) // return;
     my $limit = 512;
-    $self->_question($data, sub ($m) {
+    $self->_question($data, 0, sub ($m) {
         my ($opt) = grep { $_->{type} eq 'OPT' } @{ $m->{asked}{additional} // [] };
         # 大きく受け取れると言われても、途中で割れない大きさまでにする
         $limit = max(512, min(1232, $opt->{class})) if $opt;
@@ -64,7 +64,8 @@ sub _tcp ($self, $client) {
     while (length $c->{in} >= 2 && length $c->{in} >= 2 + (my $size = unpack 'n', $c->{in})) {
         my $data = substr $c->{in}, 2, $size;
         substr $c->{in}, 0, 2 + $size, '';
-        $self->_question($data, sub ($m) {
+        # 中身を全部渡すのは、自分のマシンの中だけ
+        $self->_question($data, ($client->peerhost // '') =~ /\A127\./, sub ($m) {
             return if !$self->{tcp}{$client};
             my $out = encode($m);
             # 小さいので、1 回で書けるはず。書けない相手は切る
@@ -82,7 +83,7 @@ sub _hang_up ($self, $client) {
     return;
 }
 
-sub _question ($self, $data, $reply) {
+sub _question ($self, $data, $whole, $reply) {
     my $m = eval { decode($data) };
     if (!$m) {
         # 読めなくても、番号がわかれば「読めない」と返す。答えには返事をしない
@@ -100,7 +101,16 @@ sub _question ($self, $data, $reply) {
     my $q = $m->{question}[0];
     return $say->(rcode => 'REFUSED') if $q->{class} != 1;
     $self->{count}{asked}++;
+    $self->{often}{ $q->{name} }++ if $self->{often}{ $q->{name} } || keys %{ $self->{often} } < 10_000;
     my ($zone) = sort { length $b->{origin} <=> length $a->{origin} } grep { $_->covers($q->{name}) } @{ $self->{zones} };
+    if ($q->{type} eq 'AXFR') {
+        return $say->(rcode => 'REFUSED') if !$whole || !$zone || $zone->{origin} ne $q->{name};
+        $self->{count}{zone}++;
+        $self->{log}->($q, '全部渡した');
+        my @all = $zone->everything;
+        $say->(answer => [splice @all, 0, 50], authoritative => 1) while @all;
+        return;
+    }
     if ($zone) {
         $self->{count}{zone}++;
         $self->{log}->($q, '自分');
@@ -179,6 +189,11 @@ sub _heard ($self, $socket, $ask) {
 }
 
 sub _late ($self) {
+    if ($self->{reload} && time - $self->{looked} >= 1) {
+        $self->{looked} = time;
+        my $fresh = $self->{reload}->();
+        $self->{zones} = $fresh if $fresh;
+    }
     for my $ask (values %{ $self->{asking} }) {
         next if time < $ask->{until};
         $self->_forget($ask->{socket});

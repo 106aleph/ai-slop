@@ -97,6 +97,17 @@ for (1, 2) {
     is @{ decode($data)->{answer} }, 200, 'TCP なら全部';
 }
 
+is ask('slop', 'AXFR')->{rcode}, 5, '全部は、UDP では渡さない';
+$wire = encode({ id => 9, question => [{ name => 'slop.', type => 'AXFR' }] });
+syswrite $tcp, pack('n', length $wire) . $wire;
+my @all;
+while ((grep { $_->{type} eq 'SOA' } @all) < 2) {
+    read $tcp, my $size, 2;
+    read $tcp, my $data, unpack 'n', $size;
+    push @all, @{ decode($data)->{answer} };
+}
+is @all, 203, '全部渡す。最初と最後に SOA';
+
 my $s = socket_to();
 $s->send($_) for '', 'x', "\0" x 11;
 $s->send("\0\5\0\0\0\1\0\0\0\0\0\0\xC0\x0C\0\1\0\1");
