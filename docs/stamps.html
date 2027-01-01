@@ -92,43 +92,33 @@ async function update() {
 const WISHES = { 遊ぶ: 'mahjong game aquarium handwriting culture city vending', ゲーム: 'mahjong game handwriting', 調べる: 'search check marker handwriting', 探す: 'search city', 作る: 'language culture', 書く: 'language check', 聞く: 'radio', 音: 'radio', 話す: 'phone', 眺める: 'aquarium city culture ci', 見る: 'aquarium city ci admin', 買う: 'vending', 飲む: 'vending', 集める: 'stamps vending', 勝つ: 'mahjong game handwriting', 予約: 'reserve' };
 const word = document.getElementById('word');
 const rows = [...document.querySelectorAll('li')].map((row) => ({ row, text: row.textContent.toLowerCase(), page: row.querySelector('a').getAttribute('href').replace('.html', '') }));
-word.addEventListener('input', () => {
-  const words = word.value.normalize('NFKC').toLowerCase().split(/\\s+/).filter(Boolean);
-  let count = 0;
-  for (const { row, text, page } of rows) {
-    const hit = words.every((one) => text.includes(one) || Object.entries(WISHES).some(([wish, pages]) => (wish.startsWith(one) || one.startsWith(wish)) && pages.split(' ').includes(page)));
-    row.hidden = !hit;
-    count += Number(hit);
+// 0 なら絞る、1 なら行く、2 ならおまかせ。手と数は、そのたびに意味が変わる
+function 案内(行き先) {
+  let 手 = word.value.normalize('NFKC').toLowerCase().split(/\\s+/).filter(Boolean), 数 = 0, i = 0;
+  for (;;) switch (行き先) {
+    case 0: if (i === rows.length) { 行き先 = 9; break; }
+      rows[i].row.hidden = !手.every((一) => rows[i].text.includes(一) || Object.keys(WISHES).some((願) => (願.startsWith(一) || 一.startsWith(願)) && \` \${WISHES[願]} \`.includes(\` \${rows[i].page} \`)));
+      数 += rows[i++].row.hidden ? 0 : 1; break;
+    case 9: document.getElementById('found').textContent = 手.length ? (数 ? \`\${数} つの階があります。\` : 'その階は、まだありません。たぶん、そのうち増えます。') : ''; return;
+    case 1: 行き先 = 手.length ? 3 : 8; 手 = rows.filter(({ row }) => !row.hidden); 数 = 手.length; if (行き先 === 3 && 数 !== 1) 行き先 = 8; break;
+    case 2: 手 = rows.filter(({ page }) => !stamped.has(\`\${page}.html\`)); if (!手.length) 手 = rows; 数 = Math.floor(Math.random() * 手.length) + 1; 行き先 = 3; break;
+    case 3: location.href = 手[数 - 1].row.querySelector('a').href; return;
+    case 8: return;
   }
-  document.getElementById('found').textContent = !words.length ? '' : count ? \`\${count} つの階があります。\` : 'その階は、まだありません。たぶん、そのうち増えます。';
-});
+}
+word.addEventListener('input', () => 案内(0));
 // まだ印のない階があれば、そちらを先に
 let stamped = new Set();
-document.getElementById('any').addEventListener('click', () => {
-  const fresh = rows.filter(({ page }) => !stamped.has(\`\${page}.html\`));
-  const from = fresh.length ? fresh : rows;
-  location.href = from[Math.floor(Math.random() * from.length)].row.querySelector('a').href;
-});
-document.getElementById('find').addEventListener('submit', (event) => { event.preventDefault(); const shown = rows.filter(({ row }) => !row.hidden); if (word.value.trim() && shown.length === 1) location.href = shown[0].row.querySelector('a').href; });
+document.getElementById('any').addEventListener('click', () => 案内(2));
+document.getElementById('find').addEventListener('submit', (event) => 案内(event.preventDefault() ?? 1));
 // スタンプラリーで押した印を、ここにも出す
-function stamps() {
+function stamps(手, 行き先 = 手?.type === 'pageshow' || !手 ? 0 : 1) {
+  // 読めるたびに、自分をもう一度呼ぶ
   try {
-    const request = indexedDB.open('ai-slop-stamps', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('stamps', { keyPath: 'page' });
-    request.onerror = (event) => event.preventDefault();
-    request.onsuccess = () => {
-      const db = request.result;
-      const all = db.transaction('stamps').objectStore('stamps').getAll();
-      all.onsuccess = () => {
-        db.close();
-        stamped = new Set(all.result.map(({ page }) => page));
-        for (const { row, page } of rows) {
-          const mark = row.querySelector('em');
-          if (!stamped.has(\`\${page}.html\`)) mark?.remove();
-          else if (!mark) row.querySelector('small').append(Object.assign(document.createElement('em'), { textContent: '済' }));
-        }
-      };
-    };
+    if (行き先 === 0) { 手 = indexedDB.open('ai-slop-stamps', 1); 手.onupgradeneeded = () => 手.result.createObjectStore('stamps', { keyPath: 'page' }); 手.onerror = (event) => event.preventDefault(); 手.onsuccess = () => stamps(手.result, 1); return; }
+    if (行き先 === 1) { const 次 = 手.transaction('stamps').objectStore('stamps').getAll(); 次.onsuccess = () => { 手.close(); stamps(次.result, 2); }; return; }
+    stamped = new Set(手.map(({ page }) => page));
+    for (手 of rows) if (stamped.has(\`\${手.page}.html\`) !== !!手.row.querySelector('em')) 手.row.querySelector('em')?.remove() ?? (stamped.has(\`\${手.page}.html\`) && 手.row.querySelector('small').append(Object.assign(document.createElement('em'), { textContent: '済' })));
   } catch { /* 印を読めなくても、行ける */ }
 }
 // 戻るボタンで帰ってきたときも、読み直す
