@@ -36,6 +36,7 @@ test('行数のグラフは、増えた行と減った行とマージを正し�
     assert.match(svg, / 1,700 added, 500 removed\./);
     assert.match(svg, /docs 200, other 1,000</);
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+    assert.doesNotMatch(svg, /<(mask|clipPath|filter)|(mask|clip-path|filter)=/, 'iPad でたまに効かず、塗りつぶされる');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
