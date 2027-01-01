@@ -109,6 +109,11 @@ same('ぶつかっても、書いたものは残る', [$status, str_contains($ht
 same('元に戻す', [$post("$cat/revert", ['to' => (string) $one])[0], $store->page('猫')['body']], [303, "猫は[[動物]]です。\nたぶん液体です。"]);
 same('ほかのページの版には戻せない', $post(Markup::url('犬', '/revert'), ['to' => (string) $one])[0], 404);
 same('古い版と知らせる', str_contains($get($cat, ['id' => (string) $two])[2], '古い版です'), true);
+$feed = $get('/feed.xml', ['base' => 'http://x.test']);
+$xml = simplexml_load_string($feed[2]);
+same('更新情報', [$feed[0], count($xml->entry), (string) $xml->entry[0]->title, str_starts_with((string) $xml->entry[0]->link['href'], 'http://x.test/page/%')], [200, count($store->recent()), '猫', true]);
+same('どれかへ行く', in_array($get('/random')[1]['Location'], [$cat, Markup::url('犬')], true), true);
+same('何もなければ、入口へ', (new App(new Store(':memory:'), 'x'))->handle('GET', '/random', [], [])[1]['Location'], '/');
 same('変なもの', $get('/search', ['q' => ['a']])[0], 200);
 
 echo $failed === 0 ? "全部通りました\n" : "{$failed} 個だめでした\n";
