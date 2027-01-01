@@ -42,6 +42,9 @@ export interface Result {
 }
 export type Happening = { type: 'deal' | 'dora' | 'end' } | { type: 'draw' | 'riichi' | 'discard' | 'north'; player: number; tile: number } | { type: 'meld'; player: number; meld: Meld } | { type: 'say'; player: number; word: string } | { type: 'result'; result: Result };
 
+/** 局の始まり。ここからなら、ほかの画面でも続きを打てる */
+export interface Mark { round: number; honba: number; sticks: number; scores: number[]; over: boolean }
+
 const DEAD = 14;
 
 export class Game {
@@ -71,6 +74,8 @@ export class Game {
   readonly winds: 1 | 2;
   /** 起家の席。遠隔対戦では、起家を抽選するのと、画面ごとに自分を 0 番の席に回すのに使う */
   spin: number;
+  /** 続けるなら、どこからか。今の局の始まりで、結果が出たあとは、次の局の始まり */
+  mark: Mark | null = null;
 
   constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random, winds: 1 | 2 = 1, spin = 0) {
     this.winds = winds;
@@ -122,13 +127,26 @@ export class Game {
 
   async play() {
     while (!this.over) {
+      this.mark = this.#now();
       const result = await this.hand();
+      this.mark = this.#after(result);
       await this.#tell({ type: 'result', result });
       this.settle(result);
     }
     await this.#tell({ type: 'end' });
   }
 
+  #now(): Mark { const { round, honba, sticks, scores, over } = this; return { round, honba, sticks, scores: [...scores], over }; }
+  /** ほかの画面で始まった対局の、続きから始める */
+  resume(mark: Mark) { Object.assign(this, mark, { scores: [...mark.scores] }); }
+  /** この結果のあとの、局の始まり。卓は、まだ動かさない */
+  #after(result: Result): Mark {
+    const now = this.#now();
+    this.settle(result);
+    const next = this.#now();
+    this.resume(now);
+    return next;
+  }
   /** 点を動かして、次の局へ進める */
   settle(result: Result) {
     for (const [seat, change] of result.deltas.entries()) this.scores[seat]! += change;

@@ -138,7 +138,7 @@ test('同じ合言葉で集まって、落としながらでも、最後まで�
     if (whole) assert.equal(one.events.filter((type) => type === 'deal').length, one.events.filter((type) => type === 'result').length);
   }
   host.room.leave();
-  await until(() => a.has('closed') || b.has('closed'), '卓を持つ人が帰ると、終わる');
+  await until(() => a.room.role === 'host' || b.room.role === 'host', '卓を持つ人が帰っても、部屋は続く');
   for (const one of [a, b, stranger]) one.room.leave();
 });
 
@@ -198,7 +198,7 @@ test('3 人でも、北を抜いて、最後まで打てる', async () => {
 test('切れているあいだに終わっても、終局が届き、次の対局の席にもつける', async () => {
   const { connect } = relay(() => false);
   let cut = false;
-  const weak: Connect = (topics, hear) => { const net = connect(topics, (topic, data) => { if (!cut) hear(topic, data); }); return { up: true, close: net.close, send: (topic, data) => { if (!cut) net.send(topic, data); } }; };
+  const weak: Connect = (topics, hear) => { const net = connect(topics, (topic, data) => { if (!cut) hear(topic, data); }); return { get up() { return !cut; }, close: net.close, send: (topic, data) => { if (!cut) net.send(topic, data); } }; };
   const [first, second] = await pair();
   const host = await friend('みかんやかん', '主', connect, first);
   await until(() => host.has('host'), '卓を出す');
@@ -222,4 +222,72 @@ test('切れているあいだに終わっても、終局が届き、次の対�
   const next: Game = new Game([robot, host.room.brain(robot), robot, robot], (event) => host.room.tell(next, event), random, 1);
   await next.play();
   await until(() => guest.events.length > before + 1 && guest.events.at(-1) === 'end', '次の対局も、最後まで届く');
+});
+
+/** 人がつながったり、眠ったりする中継。asleep のあいだは、送れもしないし、届きもしない */
+function sleepy(connect: Connect) {
+  const line = { asleep: false, connect: ((topics, hear) => { const net = connect(topics, (topic, data) => { if (!line.asleep) hear(topic, data); }); return { get up() { return !line.asleep; }, close: net.close, send: (topic, data) => { if (!line.asleep) net.send(topic, data); } }; }) as Connect };
+  return line;
+}
+type Friend = Awaited<ReturnType<typeof friend>>;
+/** 卓を引き継いだら、続きを最後まで打つ */
+async function inherit(one: Friend) {
+  await until(() => one.has('heir'), '引き継ぐ');
+  assert.equal(one.room.role, 'host');
+  const { mark, seats, winds, spin } = one.mirror;
+  const game: Game = new Game([robot, ...Array.from({ length: seats - 1 }, () => one.room.brain(robot))], async (event) => { one.room.tell(game, event); if (event.type === 'draw') await new Promise((done) => setTimeout(done, 1)); }, random, winds, spin);
+  game.resume(mark!);
+  assert.equal([...mark!.scores, mark!.sticks * 1000].reduce((a, b) => a + b), 100_000, '点は、なくならない');
+  return { game, mark: mark!, over: game.play() };
+}
+
+for (const how of ['帰る', '黙って消える', '眠って、あとで起きる'] as const) test(`卓を持つ人が${how}と、残った人が引き継いで、最後まで打てる`, async () => {
+  const { connect } = relay(() => false);
+  const line = sleepy(connect);
+  const [owner] = await pair();
+  const host = await friend('しょうゆねこ', '主', line.connect, owner);
+  await until(() => host.has('host'), '卓を出す');
+  const a = await friend('しょうゆねこ', 'あ', connect);
+  await until(() => a.has('guest'), '席につく');
+  const b = await friend('しょうゆねこ', 'い', connect);
+  await until(() => b.has('guest'), '席につく');
+  host.room.start();
+  let hands = 0;
+  let left: typeof first.mark = null;
+  const gone = new Error('いなくなった');
+  const first: Game = new Game([robot, host.room.brain(robot), host.room.brain(robot), robot], async (event) => {
+    // 本物の画面なら、閉じたら何も進まない
+    if (host.has('ousted') || (left && how !== '眠って、あとで起きる')) throw gone;
+    host.room.tell(first, event);
+    if (event.type === 'deal') hands++;
+    if (!left && hands > 1 && event.type === 'discard' && event.player === 2) { left = first.mark; if (how === '帰る') host.room.leave(); else line.asleep = true; }
+    if (event.type === 'draw') await new Promise((done) => setTimeout(done, 1));
+  }, random, 2);
+  const broken = first.play().catch((error: unknown) => { if (error !== gone) throw error; });
+  const { game, mark, over } = await inherit(a);
+  assert.deepEqual([mark.round, mark.honba, mark.sticks, mark.scores], [left!.round, left!.honba, left!.sticks, [1, 2, 3, 0].map((seat) => left!.scores[seat]!)], '抜けた局の始まりから');
+  await until(() => b.state.asks > 0 && a.room.names[1] === 'い' && !a.news.findLast((one) => one.type === 'members')?.gone[1], 'ほかの人も、同じ席でついてくる');
+  if (how === '眠って、あとで起きる') {
+    line.asleep = false;
+    await until(() => host.has('ousted') && host.room.role === 'guest', '起きた人も、席に戻る');
+    assert.equal(a.room.names[3], '主');
+  }
+  await over;
+  await until(() => b.events.at(-1) === 'end', '最後まで届く');
+  assert.deepEqual(b.mirror.scores, [1, 2, 3, 0].map((seat) => game.scores[seat]!));
+  if (how === '眠って、あとで起きる') { await until(() => host.events.at(-1) === 'end', '起きた人にも届く'); assert.deepEqual(host.mirror.scores, [3, 0, 1, 2].map((seat) => game.scores[seat]!)); }
+  host.room.leave();
+  await broken;
+});
+
+test('対局の外で卓を持つ人が帰ったら、残った人で部屋を続ける', async () => {
+  const { connect } = relay(() => false);
+  const [owner, other] = await pair();
+  const host = await friend('なっとうとり', '主', connect, owner);
+  await until(() => host.has('host'), '卓を出す');
+  const guest = await friend('なっとうとり', 'あ', connect, other);
+  await until(() => guest.has('guest'), '席につく');
+  host.room.leave();
+  await until(() => guest.has('host'), '自分の卓になる');
+  assert.ok(!guest.has('heir'));
 });

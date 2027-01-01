@@ -28,7 +28,7 @@ class Relay {
 }
 
 test('麻雀: 同じ合言葉を入れた 2 人が、同じ卓で打てる', async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const relay = new Relay();
   const open = async (width: number, height: number): Promise<Page> => {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
@@ -70,12 +70,39 @@ test('麻雀: 同じ合言葉を入れた 2 人が、同じ卓で打てる', asy
     expect(Math.min(turns.host, turns.guest)).toBeGreaterThan(2);
   }).toPass({ timeout: 90_000, intervals: [60] });
 
+  // 作り物の中継には、画面が閉じる瞬間に送ったものが届かない。だから、どちらも黙って消えたときの道を通る
   // 相手がいなくなると、AI が代わりに打って、対局は続く。同じ窓で戻れば、同じ席に座れる
   await guest.reload();
   await expect(host.locator('#tags .gone')).toHaveText('たぬき', { timeout: 40_000 });
   await guest.getByRole('button', { name: '卓につく' }).click();
   await expect(host.locator('#tags .gone')).toHaveCount(0, { timeout: 20_000 });
   await expect(guest.locator('#hand button').first()).toBeVisible({ timeout: 20_000 });
+
+  // 卓を動かしている人が画面を閉じても、残った人が引き継いで、打ち続けられる
+  await host.close();
+  await expect(guest.locator('.again')).toBeVisible({ timeout: 60_000 });
+  expect(await guest.locator('.again').evaluate((one) => { const { left, right } = one.getBoundingClientRect(); return left >= 0 && right <= innerWidth; })).toBe(true);
+  await expect(guest.locator('#tags .gone')).toHaveText('<b>主</b>');
+  // 読み直したので、ボタンも元に戻っている
+  for (const name of ['速く', '鳴かない']) await guest.getByRole('button', { name }).click();
+  let more = 0;
+  await expect(async () => {
+    if (await guest.locator('#go').isVisible()) await guest.locator('#go').click();
+    if (await guest.locator('#hand button:enabled').count()) { await discard(guest); more++; }
+    expect(more).toBeGreaterThan(3);
+  }).toPass({ timeout: 60_000, intervals: [60] });
+
+  // 閉じた人も、同じ合言葉で戻ってこられる。そのあと画面を見なくなったら、その番は AI が打つ
+  const back = await host.context().newPage();
+  await back.goto(guest.url());
+  await back.getByLabel('名前').fill('もどり');
+  await back.getByRole('button', { name: '卓につく' }).click();
+  await expect(back.locator('#hand button').first()).toBeVisible({ timeout: 30_000 });
+  await expect(guest.locator('#tags b', { hasText: 'もどり' })).toBeVisible({ timeout: 20_000 });
+  await guest.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  // もどりの席は、AI がもう立直しているかもしれない。だから、画面を見ていない人の番を見る
+  await expect(guest.locator('#hand button:enabled').first()).toBeVisible({ timeout: 60_000 });
+  await expect(guest.locator('#hand button:enabled')).toHaveCount(0, { timeout: 15_000 });
   await host.context().close();
   await guest.context().close();
 });
