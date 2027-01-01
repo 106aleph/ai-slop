@@ -6,19 +6,20 @@ import { askOf, readCall, readTurn, tellOf, viewOf, type Ask, type View } from '
 
 /** 卓を持つ人から届くもの。番号の順に、1 つも抜かさず渡る */
 export type Item =
-  | { kind: 'members'; names: (string | null)[]; gone: boolean[]; you: number; playing: boolean }
+  | { kind: 'members'; names: (string | null)[]; /** 席ごとの、その人の番号 */ pubs: (string | null)[]; gone: boolean[]; you: number; playing: boolean }
   | { kind: 'sync'; view: View }
   | { kind: 'event'; event: Happening; view: View }
   | { kind: 'ask'; q: number; ask: Ask }
   | { kind: 'drop'; q: number };
 /** 部屋で起きたこと */
 export type News =
-  | { type: 'host' | 'guest' | 'full' | 'closed' | 'lost' | 'back' }
+  /** heir は、いなくなった人から卓を引き継いだ。ousted は、離れているあいだに、ほかの人が引き継いでいた。seek は、対局の外で、卓を持つ人がいなくなった */
+  | { type: 'host' | 'guest' | 'full' | 'closed' | 'lost' | 'back' | 'heir' | 'ousted' | 'seek' }
   | { type: 'members'; names: (string | null)[]; gone: boolean[] }
   | { type: 'item'; item: Item };
 
-type Loud = { type: 'who' } | { type: 'join'; pub: string; name: string; visit: string } | { type: 'host'; pub: string; playing: boolean; guests: number };
-type Quiet = { type: 'mail'; from: number; fresh: boolean; items: Item[] } | { type: 'beat'; last: number } | { type: 'full' } | { type: 'closed' } | { type: 'here'; have: number; answer?: { q: number; answer: unknown } } | { type: 'bye' };
+type Loud = { type: 'who' } | { type: 'join'; pub: string; name: string; visit: string } | { type: 'host'; pub: string; playing: boolean; /** 今つながっている人の数 */ guests: number; /** 何人目の卓を持つ人か */ term: number };
+type Quiet = { type: 'mail'; from: number; fresh: boolean; items: Item[] } | { type: 'beat'; last: number } | { type: 'full' } | { type: 'closed' } | { type: 'rest' } | { type: 'here'; have: number; answer?: { q: number; answer: unknown } } | { type: 'bye' };
 
 interface Guest { pub: string; /** 画面を開き直すと変わる */ visit: string; id: string; key: CryptoKey; name: string; seat: number; seen: number; gone: boolean; /** まだ受け取ったと聞いていないもの。先頭の番号が from */ log: Item[]; from: number; fresh: boolean; sent: number }
 interface Pending { q: number; guest: Guest; ask: Ask; done(answer: unknown): void; until: number }
@@ -26,12 +27,13 @@ interface Pending { q: number; guest: Guest; ask: Ask; done(answer: unknown): vo
 const LONG_NAME = 8;
 export const nameFor = (text: unknown) => [...String(text ?? '').normalize('NFKC').replace(/[\p{C}\p{Z}]/gu, '')].slice(0, LONG_NAME).join('') || '友だち';
 /** 時間。1 拍が 1 秒で、テストでは縮める */
-const TIMES = { seek: 4, beat: 4, call: 3, gone: 20, lost: 15, closed: 180, answer: 150 };
+const TIMES = { seek: 4, beat: 4, call: 3, gone: 20, lost: 15, closed: 180, answer: 150, /** 画面が隠れた人を待つ */ rest: 8, /** 引き継ぐ順番の間 */ rank: 5 };
 
 export class Room {
   role: 'seek' | 'host' | 'guest' = 'seek';
   playing = false;
-  readonly seats: number;
+  /** 卓につくと、その卓の人数になる */
+  seats: number;
   #me: Me;
   #name: string;
   #tell: (news: News) => void;
@@ -49,10 +51,12 @@ export class Room {
   // 卓を持つ人
   #guests: Guest[] = [];
   #pending: Pending[] = [];
-  #q = 0;
+  // 卓を持つ人が代わっても、前の人の番号と重ならない
+  #q = Date.now();
   #game: Game | null = null;
   #result: Result | null = null;
   #ended = false;
+  #term = 0;
   // 卓につく人
   #host: { pub: string; id: string; key: CryptoKey } | null = null;
   #have = -1;
@@ -62,6 +66,17 @@ export class Room {
   #asked = -99;
   #away = false;
   #seeking = 0;
+  #dark = 0;
+  #roll: Extract<Item, { kind: 'members' }> | null = null;
+  /** 卓を持つ人が、帰ると言った時刻 */
+  #orphan: number | null = null;
+  #rising = false;
+  /** 今の卓から離れる前に聞こえた、引き継いだ人の声 */
+  #heir: Extract<Loud, { type: 'host' }> | null = null;
+  #last = Date.now();
+  /** 画面が閉じるときは、暗号にする暇がない。先に作っておく */
+  #packed: { bye: [string, Uint8Array][]; rest: [string, Uint8Array][] } | null = null;
+  #packing = 0;
 
   private constructor(me: Me, name: string, seats: number, place: { topic: string; key: CryptoKey }, tell: (news: News) => void, connect: Connect, second: number) {
     this.#me = me;
@@ -107,25 +122,39 @@ export class Room {
     // ついていた卓の人が、ほかの卓についた。自分も、つき直す
     if (loud.type === 'join' && this.role === 'guest' && loud.pub === this.#host?.pub) { this.role = 'seek'; this.#host = null; this.#seeking = 0; }
     if (loud.type !== 'host' || typeof loud.pub !== 'string') return;
-    // 卓が 2 つできたら、人の多いほうを残す。同じなら、番号の小さいほう
-    const more = (Number(loud.guests) || 0) - this.#guests.length;
-    if (this.role === 'host' && !this.playing && (loud.playing || more > 0 || (more === 0 && loud.pub < this.#me.pub))) {
-      await Promise.all(this.#guests.map((guest) => this.#whisper(guest, { type: 'bye' })));
+    if (this.role === 'host' && loud.pub !== this.#me.pub && this.#yields(loud)) {
+      const left = this.#guests;
       this.#guests = [];
       this.role = 'seek';
+      if (this.playing) { this.playing = false; this.#tell({ type: 'ousted' }); }
+      for (const one of [...this.#pending]) this.#settle(one, null);
+      await Promise.all(left.map((guest) => this.#whisper(guest, { type: 'bye' })));
     }
-    // 切れているあいだに席がなくなっていても、声が聞こえたら、つき直す
-    const back = this.role === 'guest' && this.#away;
-    if (this.role !== 'seek' && !back) return;
-    if (this.#host?.pub !== loud.pub) { this.#host = { pub: loud.pub, id: await idOf(loud.pub), key: await between(this.#me, loud.pub) }; this.#have = -1; this.#early.clear(); }
+    // 切れているあいだに席がなくなっていても、ほかの人が卓を引き継いでいても、声が聞こえたら、つき直す
+    const back = this.role === 'guest' && !this.#rising && (this.#away || this.#orphan !== null || (loud.pub !== this.#host?.pub && this.#beats - this.#heard > TIMES.beat * 2));
+    if (this.role !== 'seek' && !back) { if (this.role === 'guest' && loud.playing && loud.term > this.#term && loud.pub !== this.#host?.pub) this.#heir = loud; return; }
+    this.#heir = this.#orphan = null;
+    this.#heard = this.#beats;
     this.#seeking = 0;
+    if (this.#host?.pub !== loud.pub) { this.#host = { pub: loud.pub, id: await idOf(loud.pub), key: await between(this.#me, loud.pub) }; this.#have = -1; this.#early.clear(); this.#answer = undefined; }
+    this.#term = Number(loud.term) || 0;
     await this.#shout({ type: 'join', pub: this.#me.pub, name: this.#name, visit: this.#visit });
   }
-  #call() { return this.#shout({ type: 'host', pub: this.#me.pub, playing: this.playing, guests: this.#guests.length }); }
+  get #live() { return this.#guests.filter(({ gone, seen }) => !gone && this.#beats - seen <= TIMES.beat * 2 + 1).length; }
+  /** 卓が 2 つできたら、対局中のほう、人の多いほう、あとから引き継いだほう、番号の小さいほうの順に残す */
+  #yields(loud: Extract<Loud, { type: 'host' }>) {
+    if (loud.playing !== this.playing) return loud.playing;
+    return ((Number(loud.guests) || 0) - this.#live || (Number(loud.term) || 0) - this.#term || (loud.pub < this.#me.pub ? 1 : -1)) > 0;
+  }
+  #call() { return this.#shout({ type: 'host', pub: this.#me.pub, playing: this.playing, guests: this.#live, term: this.#term }); }
 
   #tick() {
     if (this.#over) return;
     this.#beats++;
+    // この画面が眠っていたなら、そのあいだ返事がなかったのは、相手のせいではない。でも、まだいるとも限らない
+    const now = Date.now();
+    if (now - this.#last > this.#second * 8) for (const guest of this.#guests) guest.seen = Math.min(guest.seen, this.#beats - TIMES.gone / 2);
+    this.#last = now;
     if (this.role === 'seek') {
       if (!this.#net.up) return;
       // 誰もいなければ、自分が卓を出す
@@ -135,14 +164,16 @@ export class Room {
     }
     if (this.role === 'guest') {
       if (this.#beats % TIMES.beat === 0) this.#here();
+      // 自分の線が切れているあいだは、卓を持つ人がいなくなったことにしない
+      if (this.#net.up) this.#dark = 0; else { this.#dark++; this.#heard++; }
       const quiet = this.#beats - this.#heard;
-      if (quiet > TIMES.closed) this.#end('closed');
-      else if (quiet > TIMES.lost && !this.#away) { this.#away = true; this.#tell({ type: 'lost' }); }
+      if (this.#dark > TIMES.closed) { this.#end('closed'); return; }
+      if (Math.max(quiet, this.#dark) > TIMES.lost && !this.#away) { this.#away = true; this.#tell({ type: 'lost' }); }
+      if (this.#orphan !== null || quiet > TIMES.gone) this.#bereft(this.#orphan === null ? quiet - TIMES.gone : this.#beats - this.#orphan);
       return;
     }
-    if (this.#beats % (this.playing ? TIMES.call * 3 : TIMES.call) === 0) void this.#call();
-    // 自分の線が切れているあいだは、ほかの人がいなくなったことにしない
-    if (!this.#net.up) { for (const guest of this.#guests) guest.seen = Math.max(guest.seen, this.#beats - TIMES.gone / 2); if (!this.#away) { this.#away = true; this.#tell({ type: 'lost' }); } } else if (this.#away) { this.#away = false; this.#tell({ type: 'back' }); }
+    if (this.#beats % (this.playing && !this.#guests.some(({ gone }) => gone) ? TIMES.call * 3 : TIMES.call) === 0) void this.#call();
+    if (!this.#net.up) { if (!this.#away) { this.#away = true; this.#tell({ type: 'lost' }); } } else if (this.#away) { this.#away = false; this.#tell({ type: 'back' }); }
     for (const guest of this.#guests) {
       if (!guest.gone && this.#beats - guest.seen > TIMES.gone) this.#left(guest);
       if (this.#beats % TIMES.beat === 0 && !guest.gone) void this.#whisper(guest, { type: 'beat', last: guest.from + guest.log.length - 1 });
@@ -154,10 +185,12 @@ export class Room {
   /** 席ごとの名前。誰もいない席は null */
   get names(): (string | null)[] { return Array.from({ length: this.seats }, (_, seat) => seat ? this.#guests.find((guest) => guest.seat === seat)?.name ?? null : this.#name); }
   get #absent() { return this.names.map((_, seat) => Boolean(this.#guests.find((guest) => guest.seat === seat)?.gone)); }
-  #roster(you: number): Item { return { kind: 'members', names: this.names, gone: this.#absent, you, playing: this.playing }; }
+  get #pubs() { return this.names.map((_, seat) => seat ? this.#guests.find((guest) => guest.seat === seat)?.pub ?? null : this.#me.pub); }
+  #roster(you: number): Item { return { kind: 'members', names: this.names, pubs: this.#pubs, gone: this.#absent, you, playing: this.playing }; }
   #members() {
     for (const guest of this.#guests) if (!guest.gone) this.#post(guest, this.#roster(guest.seat));
     this.#tell({ type: 'members', names: this.names, gone: this.#absent });
+    void this.#pack();
   }
   async #welcome(pub: string, name: string, visit: string) {
     let guest = this.#guests.find((one) => one.pub === pub);
@@ -203,6 +236,7 @@ export class Room {
   }
   #fromGuest(guest: Guest, quiet: Quiet) {
     if (quiet.type === 'bye') { if (!guest.gone) this.#left(guest); return; }
+    if (quiet.type === 'rest') { guest.seen = Math.min(guest.seen, this.#beats - TIMES.gone + TIMES.rest); return; }
     if (quiet.type !== 'here' || !Number.isInteger(quiet.have)) return;
     guest.seen = this.#beats;
     if (guest.gone) { this.#restart(guest); this.#members(); return; }
@@ -255,25 +289,72 @@ export class Room {
     this.#heard = this.#beats;
     if (this.#away) { this.#away = false; this.#tell({ type: 'back' }); }
     if (quiet.type === 'full') this.#end('full');
-    else if (quiet.type === 'closed') this.#end('closed');
+    else if (quiet.type === 'closed') { this.#orphan ??= this.#beats; if (this.#heir) void this.#loud(this.#heir); }
+    else if (quiet.type === 'rest') this.#heard = this.#beats - TIMES.gone + TIMES.rest;
     else if (quiet.type === 'bye') { this.role = 'seek'; this.#host = null; this.#seeking = 0; } else if (quiet.type === 'beat') { if (quiet.last > this.#have && this.#beats > this.#asked) this.#here(); } else if (quiet.type === 'mail') {
-      if (this.role === 'seek') { this.role = 'guest'; this.#tell({ type: 'guest' }); }
+      if (this.role === 'seek') { this.role = 'guest'; this.#tell({ type: 'guest' }); void this.#pack(); }
       if (quiet.fresh && quiet.from > this.#have) { this.#have = quiet.from - 1; this.#early.clear(); }
       for (const [i, item] of quiet.items.entries()) if (quiet.from + i > this.#have) this.#early.set(quiet.from + i, item);
-      for (let item = this.#early.get(this.#have + 1); item && !this.#over; item = this.#early.get(this.#have + 1)) { this.#early.delete(++this.#have); this.#tell({ type: 'item', item }); }
+      for (let item = this.#early.get(this.#have + 1); item && !this.#over; item = this.#early.get(this.#have + 1)) { this.#early.delete(++this.#have); this.#note(item); this.#tell({ type: 'item', item }); }
       // 抜けているところがあれば、すぐに頼む
       if (this.#early.size && this.#beats > this.#asked) this.#here();
     }
   }
 
+  #note(item: Item) {
+    if (item.kind === 'members') { this.#roll = item; this.playing = item.playing; this.seats = item.names.length; }
+    if (item.kind === 'event') this.#ended = item.event.type === 'end';
+    if (item.kind === 'sync') this.#ended = false;
+  }
+  /** 卓を持つ人がいなくなった。対局中なら、席の順に、残った人が引き継ぐ。late は、いなくなってからの長さ */
+  #bereft(late: number) {
+    const roll = this.#roll;
+    if (this.#rising) return;
+    if (!roll || !this.playing || this.#ended) {
+      Object.assign(this, { role: 'seek', playing: false });
+      this.#host = this.#orphan = null;
+      this.#seeking = 0;
+      if (this.#away) { this.#away = false; this.#tell({ type: 'back' }); }
+      this.#tell({ type: 'seek' });
+      return;
+    }
+    const rank = roll.pubs.filter((pub, seat) => seat > 0 && seat < roll.you && pub && !roll.gone[seat]).length;
+    if (late >= rank * TIMES.rank) { this.#rising = true; void this.#rise(roll).finally(() => { this.#rising = false; if (this.#heir) void this.#loud(this.#heir); }); }
+  }
+  /** 卓を引き継ぐ。自分が 0 番の席になるように回して、ほかの人の席は、戻ってくるまで空けておく */
+  async #rise({ pubs, names, you }: Extract<Item, { kind: 'members' }>) {
+    const guests = await Promise.all(pubs.flatMap((pub, seat) => !pub || seat === you ? [] : [(async (): Promise<Guest> => ({ pub, visit: '', id: await idOf(pub), key: await between(this.#me, pub), name: nameFor(names[seat]), seat: (seat - you + this.seats) % this.seats, seen: this.#beats, gone: true, log: [], from: Date.now(), fresh: true, sent: -99 }))()]));
+    // 先に引き継いだ人の声が聞こえたら、その人に任せる
+    if (this.#over || this.#heir || (this.#orphan === null && this.#beats - this.#heard <= TIMES.gone)) return;
+    this.role = 'host';
+    this.#term++;
+    this.#host = this.#orphan = this.#game = this.#result = null;
+    this.#guests = guests;
+    if (this.#away) { this.#away = false; this.#tell({ type: 'back' }); }
+    this.#tell({ type: 'heir' });
+    this.#members();
+    void this.#call();
+  }
+  /** 帰るときと、画面が隠れたときに送るものを、先に作っておく */
+  async #pack() {
+    const turn = ++this.#packing;
+    const all = this.role === 'host' ? this.#guests.filter(({ gone }) => !gone) : this.#host ? [this.#host] : [];
+    const make = (type: 'bye' | 'closed' | 'rest') => Promise.all(all.map(async ({ id, key }): Promise<[string, Uint8Array]> => { const topic = `${this.#topic}/${id}/${this.#me.id}`; return [topic, await seal(key, topic, { type })]; }));
+    const [bye, rest] = await Promise.all([make(this.role === 'host' ? 'closed' : 'bye'), make('rest')]);
+    if (turn === this.#packing) this.#packed = { bye, rest };
+  }
+  /** 画面が隠れた。このまま眠ることが多いので、早めに代わってもらう。眠らなければ、いつもの返事で取り消される */
+  rest() { for (const [topic, data] of this.#packed?.rest.splice(0) ?? []) this.#net.send(topic, data); }
+  /** 画面が戻った */
+  wake() { void this.#pack(); if (this.role === 'guest') this.#here(); else if (this.role === 'host') void this.#call(); }
+
   #end(type: 'full' | 'closed') { this.#stop(); this.#tell({ type }); }
   #stop() { this.#over = true; clearInterval(this.#clock); const net = this.#net; setTimeout(() => net.close(), this.#second); }
-  /** 席を立つ。卓を持つ人が立つと、部屋もなくなる */
+  /** 席を立つ。卓を持つ人が立つと、残った人が引き継ぐ */
   leave() {
     if (this.#over) return;
-    const last = this.role === 'host' ? this.#guests.map((guest) => this.#whisper(guest, { type: 'closed' })) : this.#host ? [this.#whisper(this.#host, { type: 'bye' })] : [];
+    for (const [topic, data] of this.#packed?.bye ?? []) this.#net.send(topic, data);
     for (const one of [...this.#pending]) this.#settle(one, null);
-    void Promise.allSettled(last);
     this.#stop();
   }
 }

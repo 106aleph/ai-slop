@@ -5,7 +5,7 @@ import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
 import type { Bot } from './miai/engine.ts';
 import { Player } from './miai/mjai.ts';
-import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
+import { Game, type Brain, type Call, type CallOptions, type Happening, type Mark, type Result, type Turn, type TurnOptions } from './game.ts';
 import { forget, keep, load, only, summary } from './record.ts';
 import { waits } from './shanten.ts';
 import { Sound } from './sound.ts';
@@ -465,12 +465,24 @@ async function match(random: () => number) {
     miai = new Player(engine.feed, (seat) => seat > 0 ? who[seat] !== 'robot' : on('auto') || on('advice'));
   } else miai = null;
   const others = who.slice(1).map((one) => one === 'robot' ? robot : brain());
-  const friends = room;
   // 友だちと打つときは、起家を抽選する
-  game = new Game([friends ? patient : human, ...others.map((one) => friends ? friends.brain(one) : one)], (event) => { friends?.tell(game!, event); return tell(event); }, random, winds, friends ? Math.floor(random() * seats()) : 0);
+  await run(others, random, winds, room ? Math.floor(random() * seats()) : 0);
+}
+/** 離れているあいだに、ほかの人が卓を引き継いだ。この画面の対局は、そこでやめる */
+const OUSTED = new Error('卓を引き継がれた');
+let stint = 0;
+async function run(others: Brain[], random: () => number, winds: 1 | 2, spin: number, mark: Mark | null = null) {
+  const [friends, mine] = [room, stint];
+  const now = game = new Game([friends ? patient : human, ...others.map((one) => friends ? friends.brain(one) : one)], async (event) => {
+    if (mine !== stint) throw OUSTED;
+    friends?.tell(now, event);
+    await tell(event);
+    if (mine !== stint) throw OUSTED;
+  }, random, winds, spin);
+  if (mark) now.resume(mark);
   party();
-  await game.play();
-  await finale(game, winds);
+  await now.play();
+  await finale(now, winds);
 }
 /** 終局 */
 async function finale(game: Game, winds: 1 | 2) {
@@ -535,13 +547,19 @@ if (canDraw) $('begin').onclick = async () => {
 /** 1 人の人を待つのは、ここまで。過ぎたら、全自動に切り替わる。押せば、いつでも戻れる */
 const PATIENCE = 60_000;
 const HURRY = 15_000;
+const NAP = 5_000;
 async function limit<T>(work: T | Promise<T>): Promise<T> {
   const clock = $('clock');
   const timers = [
     setTimeout(() => { clock.style.setProperty('--time', `${HURRY}ms`); clock.hidden = false; }, PATIENCE - HURRY),
     setTimeout(() => { if (!on('auto')) $('auto').click(); }, PATIENCE),
   ];
-  try { return await work; } finally { timers.forEach(clearTimeout); clock.hidden = true; }
+  // 画面を見ていないなら、その番だけ AI が打つ
+  let nap = 0;
+  const look = () => { clearTimeout(nap); if (document.hidden) nap = window.setTimeout(() => skip(), NAP); };
+  look();
+  document.addEventListener('visibilitychange', look);
+  try { return await work; } finally { [...timers, nap].forEach((one) => clearTimeout(one)); document.removeEventListener('visibilitychange', look); clock.hidden = true; }
 }
 const patient: Brain = { turn: (...all) => limit(human.turn(...all)), call: (...all) => limit(human.call(...all)) };
 
@@ -590,6 +608,14 @@ function over(why: string) {
 }
 $('again').onclick = () => location.reload();
 
+/** 抜けた人の代わりに、ほかの人が卓を動かし始めた */
+function again() {
+  const one = text('p', 'again', '抜けた人がいるので、この局を配り直します');
+  one.setAttribute('role', 'status');
+  $('stage').append(one);
+  setTimeout(() => one.remove(), 5000);
+}
+
 /** 届いた順に、1 つずつ見せる */
 let shown: Promise<void> = Promise.resolve();
 let asking: Promise<void> | null = null;
@@ -599,6 +625,7 @@ async function follow(item: Item) {
   if (item.kind === 'members') {
     you = item.you;
     seat(item.names, item.gone, you);
+    document.querySelector<HTMLInputElement>(`input[name=seats][value='${item.names.length}']`)!.checked = true;
     if (item.playing) return;
     // 切れているあいだに、対局が終わっていた
     if (far) { if (asking) { skip(); await asking; asking = null; } far = null; lounge(); }
@@ -617,11 +644,32 @@ async function follow(item: Item) {
     asking = Promise.resolve(ask.kind === 'turn' ? patient.turn(mine, 0, ask.options) : patient.call(mine, 0, ask.options)).then((answer) => from.reply(item.q, mine.reply(answer)));
     return;
   }
+  const before = far.mark;
   far.take(item.view, you);
+  // 卓を動かす人が代わると、同じ局が、もう 1 度配られる
+  if (item.kind === 'event' && item.event.type === 'deal' && before && before.round === far.mark?.round && before.honba === far.mark.honba) again();
   if (!$('start').hidden) { $('start').hidden = true; party(); }
   if (item.kind === 'sync') { table.show(far, null, true); doras(far); status(); return; }
   await tell(far.hear(item.event));
   if (item.event.type === 'end') { await finale(far, far.winds); far = null; lounge(); state('始まるのを、待っています'); }
+}
+/** この画面が進めている対局。終わるか、ほかの人に引き継がれるまで */
+let running: Promise<void> = Promise.resolve();
+function lead(work: () => Promise<void>) {
+  const mine = stint;
+  return running = work().then(() => { if (mine !== stint) return; room!.finish(); lounge(); }, (error: unknown) => { if (error !== OUSTED) throw error; });
+}
+/** いなくなった人から、卓を引き継ぐ。見えない牌は誰も知らないので、その局は配り直す */
+async function inherit() {
+  if (asking) { skip(); await asking; asking = null; }
+  const last = far;
+  far = null;
+  miai = null;
+  $('open').hidden = false;
+  if (room!.role !== 'host') return;
+  // 引き継いだ対局は待たない。待つと、もう 1 度引き継がれたときに、届いたものを見せられない
+  if (last?.mark && !last.mark.over) again();
+  void lead(async () => { if (last?.mark) await run(Array.from({ length: last.seats - 1 }, () => robot), dice(), last.winds, last.spin, last.mark); }).catch((error: unknown) => { console.warn(error); over('卓を読めませんでした'); });
 }
 /** 対局と対局のあいだの、待ち合わせ */
 function lounge() { speaker?.groove(0); speaker?.song(null); fever.on = false; view('lobby'); }
@@ -633,7 +681,15 @@ function news(one: News) {
   } else if (one.type === 'members') seat(one.names, one.gone, 0);
   else if (one.type === 'host') { $('open').hidden = false; state(''); }
   else if (one.type === 'guest') { $('open').hidden = true; miai = null; }
-  else if (one.type === 'lost') $('line').hidden = false;
+  else if (one.type === 'seek') { $('open').hidden = true; state('部屋をさがしています'); }
+  else if (one.type === 'heir') shown = shown.then(inherit);
+  else if (one.type === 'ousted') {
+    stint++;
+    $('open').hidden = true;
+    skip();
+    if (!$('result').hidden) $('go').click();
+    shown = shown.then(() => running).catch(() => {});
+  } else if (one.type === 'lost') $('line').hidden = false;
   else if (one.type === 'back') $('line').hidden = true;
   else over(one.type === 'full' ? 'この卓は、もういっぱいです' : '部屋が閉じました');
 }
@@ -666,7 +722,7 @@ async function enter() {
   // 画面が消えると、卓も止まってしまう
   const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
   awake();
-  document.addEventListener('visibilitychange', awake);
+  document.addEventListener('visibilitychange', () => { awake(); if (document.hidden) mine.rest(); else mine.wake(); });
 }
 if (canDraw) {
   $('friends').onclick = () => knock();
@@ -687,11 +743,11 @@ if (canDraw) {
   $('open').onclick = async () => {
     warm();
     await invite();
+    // 読み込んでいるあいだに、ほかの人の卓についたなら、始めない
+    if (room!.role !== 'host') return;
     $('start').hidden = true;
     room!.start();
-    await match(dice());
-    room!.finish();
-    lounge();
+    await lead(() => match(dice()));
   };
   window.addEventListener('pagehide', () => room?.leave());
   window.addEventListener('pageshow', ({ persisted }) => { if (persisted && room) location.reload(); });

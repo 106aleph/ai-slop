@@ -137,7 +137,7 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
 #tags b { position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 4px; max-width: 9.5em; padding: 1px 10px; border-radius: 12px; background: rgb(10 22 31 / .88); font-size: .88rem; white-space: nowrap; pointer-events: none; translate: -50% -50%; } #tags .gone { color: #c3cad3; } #tags i { line-height: 0; } #tags svg { width: 18px; height: 18px; }
 body:has(#start:not([hidden])) #tags { visibility: hidden; }
 @media (max-width: 700px) { #tags [data-seat='1'], #tags [data-seat='3'] { padding: 8px 1px; line-height: 1.35; writing-mode: vertical-rl; } }
-#line { position: absolute; z-index: 3; top: 12px; left: 50%; padding: 6px 18px; border-radius: 18px; background: #ffe9a8; color: #1b2230; font-weight: 700; white-space: nowrap; translate: -50%; }
+#line, .again { position: absolute; z-index: 3; top: 12px; left: 50%; padding: 6px 18px; border-radius: 18px; background: #ffe9a8; color: #1b2230; font-weight: 700; white-space: nowrap; translate: -50%; }
 /* 残り 15 秒 */
 #clock { position: absolute; z-index: 3; left: 14px; right: 14px; height: 8px; margin-bottom: -11px; border-radius: 4px; background: #c9201a; transform-origin: 0 50%; animation: drain var(--time) linear forwards; }
 @keyframes drain { to { transform: scaleX(0); } }

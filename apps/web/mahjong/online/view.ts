@@ -1,12 +1,12 @@
 // 遠くの人に見せる卓。見えていない牌は、山の何番目かだけを送って、何の牌かは送らない。
-import { Game, type Call, type CallOptions, type Happening, type Player, type Result, type Turn, type TurnOptions } from '../game.ts';
+import { Game, type Call, type CallOptions, type Happening, type Mark, type Player, type Result, type Turn, type TurnOptions } from '../game.ts';
 import { robot } from '../ai.ts';
 import { inUse, kindOf, type Meld } from '../tiles.ts';
 
 /** 牌は全部、山の何番目かで書く。open が、見えている牌の中身（何番目、何の牌） */
 export interface View {
   round: number; honba: number; sticks: number; spin: number; winds: 1 | 2; next: number; kans: number; shown: number; current: number;
-  dice: [number, number]; scores: number[]; players: Player[]; open: [number, number][];
+  dice: [number, number]; scores: number[]; players: Player[]; open: [number, number][]; mark: Mark | null;
 }
 type Swap = (n: number) => number;
 
@@ -51,6 +51,7 @@ export function viewOf(game: Game, seat: number, result: Result | null = null): 
       // 並び順から手が読めないように、引いた順にする。見送ったことも、教えない
       return i === seat ? out : { ...out, hand: out.hand.sort((a, b) => a - b), missed: false };
     }),
+    mark: game.mark,
     open: [...seen].map((tile) => [slot(tile), tile]),
   };
 }
@@ -107,6 +108,7 @@ export class Mirror extends Game {
     }
     const { round, honba, sticks, winds, next, kans, shown, current, dice, scores, spin } = view;
     this.scores = this.#turn(scores);
+    this.mark = view.mark && { ...view.mark, scores: this.#turn(view.mark.scores) };
     Object.assign(this, { round, honba, sticks, winds, next, kans, shown, dice, spin: this.#seat(spin), current: this.#seat(current) });
     this.players = this.#turn(view.players).map((one) => playerOf(one, this.#tile, this.#seat));
   }
