@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { drawChart, readChart, span, ticks } from './chart.ts';
 import { readCsv, writeCsv } from './csv.ts';
 import { cellName, parse, print, shift } from './formula.ts';
 import { readInput, Sheet } from './sheet.ts';
@@ -112,5 +113,62 @@ test('でたらめに変えても、全部を初めから計算したのと同�
     const fresh = new Sheet();
     fresh.change(sheet.entries().map(([n, input]): [number, number, string] => [...at(n), input]));
     for (const [n] of sheet.entries()) assert.equal(text(sheet, n), text(fresh, n), `${turn} 回目の ${n}（${sheet.input(...at(n))}）`);
+  }
+});
+
+test('色とグラフも、戻せて、行といっしょに動く', () => {
+  const sheet = sheetOf({ A1: '1', A2: '2', A3: '3' });
+  const chart = { kind: 'bar', brag: false, box: { left: 0, top: 0, right: 0, bottom: 2 }, x: 0, y: 0 } as const;
+  sheet.change([], [[0, 1, 'red'], [0, 2, 'bold']]);
+  sheet.change([], [], [chart]);
+  sheet.insert('row', 1, 1);
+  assert.deepEqual([sheet.look(0, 1), sheet.look(0, 2), sheet.look(0, 3), sheet.charts[0]!.box.bottom], ['', 'red', 'bold', 3]);
+  sheet.insert('row', 0, -4);
+  assert.deepEqual([sheet.charts.length, sheet.lookEntries().length], [0, 0], '元がなくなれば、グラフもなくなる');
+  sheet.undo();
+  sheet.undo();
+  assert.deepEqual([sheet.lookEntries(), sheet.charts], [[['A2', 'red'], ['A3', 'bold']], [chart]]);
+  assert.equal(sheet.undo(), null);
+  assert.equal(sheet.charts.length, 0);
+  sheet.undo();
+  assert.equal(sheet.look(0, 1), '');
+  sheet.redo();
+  sheet.change([], [[0, 1, 'red']]);
+  sheet.redo();
+  assert.equal(sheet.charts.length, 1, '何も変わらなければ、やり直せるまま');
+});
+
+const boxed = (name: string): { left: number; top: number; right: number; bottom: number } => {
+  const [[left, top], [right, bottom]] = name.split(':').map(at) as [[number, number], [number, number]];
+  return { left, top, right, bottom };
+};
+
+test('グラフは、名前と見出しを見分ける', () => {
+  const sheet = sheetOf({ A1: '月', B1: '卵', C1: '牛乳', A2: '睦月', B2: '3', C2: '=B2*2', A3: '如月', B3: 'なし', C3: '=1/0', A4: '弥生', B4: '5', C4: '1', A6: '合計', B6: '8' });
+  assert.deepEqual(readChart(sheet, boxed('A1:C6')), { labels: ['睦月', '弥生', '合計'], series: [{ name: '卵', values: [3, 5, 8] }, { name: '牛乳', values: [6, 1, null] }], left: 0 });
+  assert.deepEqual(readChart(sheet, boxed('B2:B4')).labels, ['2', '4']);
+  assert.deepEqual(readChart(sheet, boxed('A2:C2')), { labels: ['1', '2'], series: [{ name: '睦月', values: [3, 6] }], left: 0 }, '1 行なら、左から右へ');
+  assert.equal(readChart(sheet, boxed('A1:A4')).series.length, 0);
+  assert.equal(readChart(sheetOf({ A1: '1' }), boxed('A1:ZZ9999')).series.length, 1, '何もない所まで選んでもよい');
+  const many = sheetOf(Object.fromEntries(Array.from({ length: 20 }, (_, i) => [1, 2].map((r) => [cellName(i, r), String(i * r)])).flat()));
+  assert.deepEqual([readChart(many, boxed('A1:T9')).series.length, readChart(many, boxed('A1:T9')).left], [8, 12]);
+});
+
+test('目盛りは、0 から。盛ると、0 からではない', () => {
+  assert.deepEqual(ticks(0, 100), [0, 20, 40, 60, 80, 100]);
+  assert.deepEqual(ticks(-0.3, 0.3), [-0.2, 0, 0.2]);
+  const data = { labels: ['a', 'b'], series: [{ name: '', values: [98, 99] }], left: 0 };
+  assert.deepEqual(span(data, false), [0, 100]);
+  const [low, high] = span(data, true);
+  assert.ok(low > 97 && low < 98 && high > 99 && high < 100);
+  assert.deepEqual(span({ ...data, series: [{ name: '', values: [5, 5] }] }, true)[0], 0, '差がなければ、盛れない');
+});
+
+test('どんな数でも、絵が壊れない', () => {
+  for (const values of [[0, 0], [-5, -1], [1e-9, 2e-9], [1e300, -1e300], [5], [null, 3, null], [], [0.1, 0.2, 0.3]]) {
+    for (const kind of ['bar', 'side', 'line'] as const) for (const brag of [false, true]) {
+      const svg = drawChart({ labels: values.map(() => '<b>"たぶん"&'), series: [{ name: '', values }], left: 0 }, kind, brag, 300, 200);
+      assert.doesNotMatch(svg, /NaN|Infinity|undefined|<b>/, `${kind} ${values}`);
+    }
   }
 });

@@ -1,8 +1,9 @@
+import { drawChart, pretty, readChart } from './chart.ts';
 import { readCsv, writeCsv } from './csv.ts';
 import { names } from './functions.ts';
 import { CellError } from './functions.ts';
 import { cellName, columnName, COLUMNS, ROWS } from './formula.ts';
-import { Sheet, type Point } from './sheet.ts';
+import { Sheet, type Chart, type Point } from './sheet.ts';
 
 const $ = <T extends HTMLElement = HTMLButtonElement>(id: string): T => document.getElementById(id) as T;
 const view = $<HTMLDivElement>('view');
@@ -12,6 +13,8 @@ const formula = $<HTMLInputElement>('formula');
 const note = $<HTMLParagraphElement>('note');
 const [WIDTH, HEIGHT, LEFT, TOP] = [104, 28, 52, 28];
 const KEY = 'slopsheet';
+const COLORS = { red: '赤', orange: '橙', yellow: '黄', green: '緑', blue: '青', purple: '紫' };
+const KINDS: Record<Chart['kind'], string> = { bar: '棒', side: '横棒', line: '線' };
 
 let sheet = new Sheet();
 let at: Point = { column: 0, row: 0 };
@@ -61,7 +64,8 @@ function draw(): void {
       const kind = value instanceof CellError ? 'e b' : typeof value === 'number' ? 'n' : typeof value === 'boolean' ? 'b' : '';
       const picked = c >= box.left && c <= box.right && r >= box.top && r <= box.bottom;
       const active = c === at.column && r === at.row;
-      const part = put(sheet.text(c, r), `${kind}${picked ? ' s' : ''}${active ? ' a' : ''}`, x(c), y(r), WIDTH, 'gridcell');
+      const look = sheet.look(c, r);
+      const part = put(sheet.text(c, r), `${kind}${look && ` p ${look}`}${picked ? ' s' : ''}${active ? ' a' : ''}`, x(c), y(r), WIDTH, 'gridcell');
       part.dataset.at = `${c},${r}`;
       part.setAttribute('aria-selected', String(picked));
       if (active) part.id = 'active';
@@ -69,9 +73,134 @@ function draw(): void {
     row();
   }
   cells.replaceChildren(...lines);
+  drawCharts();
   if (document.getElementById('active')) view.setAttribute('aria-activedescendant', 'active');
   else view.removeAttribute('aria-activedescendant');
 }
+
+// ---- グラフ ----
+
+const graphs = $<HTMLDivElement>('charts');
+let drawn: { sheet: string; parts: HTMLElement[] } = { sheet: '', parts: [] };
+
+const chartSize = (): [number, number] => {
+  const width = Math.max(200, Math.min(380, view.clientWidth - LEFT - 12));
+  return [width, Math.round(Math.min(230, width * 0.64))];
+};
+
+function drawCharts(): void {
+  graphs.style.width = `${view.clientWidth - LEFT}px`;
+  graphs.style.height = `${view.clientHeight - TOP}px`;
+  const [width, height] = chartSize();
+  const wanted = sheet.charts.map((chart) => ({ chart, data: readChart(sheet, chart.box, chart.kind) }));
+  // 中身が変わったときだけ作り直す。スクロールでは、動かすだけ
+  const now = JSON.stringify([width, wanted]);
+  if (now !== drawn.sheet) {
+    const held = graphs.contains(document.activeElement) ? document.activeElement!.getAttribute('data-do') : null;
+    drawn = { sheet: now, parts: wanted.map(({ chart, data }, i) => {
+      const part = document.createElement('figure');
+      const names = data.series.map((one) => one.name);
+      part.innerHTML = `<div class="grip"><span class="said"></span></div><div class="plot" role="img">${drawChart(data, chart.kind, chart.brag, width - 2, height)}</div><figcaption></figcaption>`;
+      const said = part.querySelector<HTMLElement>('.said')!;
+      const title = `${cellName(chart.box.left, chart.box.top)}:${cellName(chart.box.right, chart.box.bottom)}${chart.brag ? '（盛っています）' : ''}${data.left ? `　ほか ${data.left} 個は省きました` : ''}`;
+      said.textContent = title;
+      part.querySelector('.plot')!.setAttribute('aria-label', `${KINDS[chart.kind]}グラフ ${title}`);
+      const button = (text: string, label: string, run: () => void, on?: boolean): void => {
+        const made = Object.assign(document.createElement('button'), { textContent: text, ariaLabel: label });
+        made.dataset.do = `${i} ${label}`;
+        if (on !== undefined) made.ariaPressed = String(on);
+        made.addEventListener('click', run);
+        part.querySelector('.grip')!.append(made);
+      };
+      const swap = (next: Partial<Chart> | null): void => {
+        sheet.change([], [], sheet.charts.flatMap((one, j) => (j !== i ? [one] : next ? [{ ...one, ...next }] : [])));
+        edited();
+      };
+      for (const kind of Object.keys(KINDS) as Chart['kind'][]) button(KINDS[kind], `${KINDS[kind]}グラフ`, () => swap({ kind }), chart.kind === kind);
+      button('盛る', '盛る', () => swap({ brag: !chart.brag }), chart.brag);
+      button('×', 'グラフを消す', () => {
+        swap(null);
+        view.focus();
+      });
+      if (names.length > 1) part.querySelector('figcaption')!.append(...names.map((name, s) => {
+        const key = document.createElement('span');
+        key.className = `k s${s + 1}`;
+        key.textContent = name || `${s + 1} 列目`;
+        return key;
+      }));
+      const point = (event: PointerEvent): void => {
+        const hit = (event.target as Element).closest<SVGElement>('[data-i]')?.dataset.i;
+        for (const one of part.querySelectorAll('.hit')) one.classList.toggle('on', one.getAttribute('data-i') === hit);
+        said.textContent = hit === undefined ? title : `${data.labels[Number(hit)]}: ${data.series.map((one) => `${names.length > 1 && one.name ? `${one.name} ` : ''}${one.values[Number(hit)] === null ? 'なし' : pretty(one.values[Number(hit)]!)}`).join('、')}`;
+      };
+      part.addEventListener('pointermove', point);
+      part.addEventListener('pointerdown', point);
+      part.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && ((said.textContent = title), part.querySelector('.hit.on')?.classList.remove('on')));
+      // 上の帯をつかむと、動く
+      const grip = part.querySelector<HTMLElement>('.grip')!;
+      grip.addEventListener('pointerdown', (event) => {
+        if ((event.target as Element).closest('button')) return;
+        event.preventDefault();
+        grip.setPointerCapture(event.pointerId);
+        const [dx, dy] = [chart.x - event.clientX, chart.y - event.clientY];
+        let to = { x: chart.x, y: chart.y };
+        const drag = (next: PointerEvent): void => {
+          to = { x: Math.max(0, next.clientX + dx), y: Math.max(0, next.clientY + dy) };
+          place(part, to);
+        };
+        const stop = (): void => {
+          grip.removeEventListener('pointermove', drag);
+          if (to.x !== chart.x || to.y !== chart.y) swap(to);
+        };
+        grip.addEventListener('pointermove', drag);
+        grip.addEventListener('lostpointercapture', stop, { once: true });
+      });
+      return part;
+    }) };
+    graphs.replaceChildren(...drawn.parts);
+    if (held) graphs.querySelector<HTMLElement>(`[data-do="${held}"]`)?.focus({ preventScroll: true });
+  }
+  drawn.parts.forEach((part, i) => place(part, sheet.charts[i]!));
+}
+const place = (part: HTMLElement, { x, y }: { x: number; y: number }): void => void (part.style.translate = `${x - view.scrollLeft}px ${y - view.scrollTop}px`);
+graphs.addEventListener('keydown', (event) => event.stopPropagation());
+graphs.addEventListener('dblclick', (event) => event.stopPropagation());
+
+$('chart').addEventListener('click', () => {
+  const box = area();
+  const { series } = readChart(sheet, box);
+  if (!series.length) return show('グラフにする数を、選んでください');
+  // 右に空きがあれば右に、なければ下に置く
+  const [width, height] = chartSize();
+  const beside = (box.right + 1) * WIDTH + 12;
+  const fits = beside + width <= view.scrollLeft + view.clientWidth - LEFT;
+  const last = Math.min(box.bottom, sheet.size().rows - 1);
+  let [x, y] = fits ? [beside, Math.max(box.top * HEIGHT, view.scrollTop) + 4] : [box.left * WIDTH + 4, (last + 1) * HEIGHT + 8];
+  // 前のグラフに重なるなら、その下へ
+  for (const one of [...sheet.charts].sort((a, b) => a.y - b.y)) if (Math.abs(one.x - x) < width && one.y < y + height + 80 && y < one.y + height + 80) y = one.y + height + 88;
+  sheet.change([], [], [...sheet.charts, { kind: 'bar', brag: false, box, x, y }]);
+  view.scrollTop = Math.max(view.scrollTop, y + height + 80 + TOP - view.clientHeight);
+  edited();
+});
+
+// ---- 色 ----
+
+/** 選んだところの見た目を変える。how は、今の見た目から、次の見た目を作る */
+function dress(how: (look: string[]) => string[]): void {
+  sheet.change([], each((c, r) => how(sheet.look(c, r).split(' ').filter(Boolean)).join(' ')));
+  edited();
+}
+for (const [color, name] of Object.entries(COLORS)) {
+  const button = Object.assign(document.createElement('button'), { title: name, className: `p ${color}` });
+  button.ariaLabel = `${name}でぬる`;
+  button.addEventListener('click', () => dress((look) => [color, ...look.filter((one) => one === 'bold')]));
+  $('bold').before(button);
+}
+$('bold').addEventListener('click', () => {
+  const all = [...each((c, r) => sheet.look(c, r))].every(([, , look]) => look.includes('bold'));
+  dress((look) => [...look.filter((one) => one !== 'bold'), ...(all ? [] : ['bold'])]);
+});
+$('plain').addEventListener('click', () => dress(() => []));
 
 function show(message?: string): void {
   const value = sheet.value(at.column, at.row);
@@ -107,7 +236,7 @@ function move(column: number, row: number, extend = false): void {
 
 function keep(): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(sheet.entries()));
+    localStorage.setItem(KEY, JSON.stringify({ cells: sheet.entries(), looks: sheet.lookEntries(), charts: sheet.charts }));
   } catch {
     show('このブラウザーには、しまえませんでした。CSV にして残してください');
   }
@@ -240,6 +369,7 @@ for (const kind of ['copy', 'cut'] as const) {
     event.clipboardData?.setData('text/plain', text);
     copied = { text, from: { column: area().left, row: area().top } };
     inputs = rows((c, r) => sheet.input(c, r));
+    dresses = rows((c, r) => sheet.look(c, r));
     if (kind === 'cut') {
       sheet.change(each(() => ''));
       copied = null;
@@ -248,6 +378,7 @@ for (const kind of ['copy', 'cut'] as const) {
   });
 }
 let inputs: string[][] = [];
+let dresses: string[][] = [];
 view.addEventListener('paste', (event) => {
   if (event.target === editor) return;
   event.preventDefault();
@@ -261,12 +392,14 @@ view.addEventListener('paste', (event) => {
   const high = (box.bottom - box.top + 1) % source.length ? source.length : box.bottom - box.top + 1;
   const across = (box.right - box.left + 1) % wide ? wide : box.right - box.left + 1;
   const list: [number, number, string][] = [];
+  const looks: [number, number, string][] = [];
   for (let r = 0; r < high; r++) for (let c = 0; c < across; c++) {
     const [y, x] = [r % source.length, c % wide];
     const input = source[y]![x] ?? '';
+    if (own) looks.push([box.left + c, box.top + r, dresses[y]![x] ?? '']);
     list.push([box.left + c, box.top + r, own ? sheet.moved(input, box.left + c - own.from.column - x, box.top + r - own.from.row - y) : input]);
   }
-  sheet.change(list);
+  sheet.change(list, looks);
   from = { column: box.left, row: box.top };
   at = { column: clamp(box.left + across - 1, COLUMNS), row: clamp(box.top + high - 1, ROWS) };
   edited();
@@ -275,7 +408,7 @@ view.addEventListener('paste', (event) => {
 /** いちばん上の行を、選んだ下まで写す */
 function fillDown(): void {
   const { top } = area();
-  sheet.change(each((c, r) => sheet.moved(sheet.input(c, top), 0, r - top)));
+  sheet.change(each((c, r) => sheet.moved(sheet.input(c, top), 0, r - top)), each((c) => sheet.look(c, top)));
   edited();
 }
 
@@ -284,7 +417,7 @@ function fillDown(): void {
 function travel(how: 'undo' | 'redo'): void {
   const point = sheet[how]();
   if (point) move(point.column, point.row);
-  edited(point ? undefined : 'これ以上ありません');
+  edited(point === undefined ? 'これ以上ありません' : undefined);
 }
 $('undo').addEventListener('click', () => travel('undo'));
 $('redo').addEventListener('click', () => travel('redo'));
@@ -307,7 +440,8 @@ $<HTMLInputElement>('file').addEventListener('change', async (event) => {
   const next = new Map<string, [number, number, string]>();
   for (let r = 0; r < old; r++) for (let c = 0; c < columns; c++) next.set(`${c},${r}`, [c, r, '']);
   list.forEach((row, r) => row.forEach((text, c) => next.set(`${c},${r}`, [c, r, text])));
-  sheet.change(next.values());
+  // 別の表になるので、色とグラフは持ちこさない
+  sheet.change(next.values(), sheet.lookEntries().map(([name]) => [...pointNamed(name)!, '']), []);
   move(0, 0);
   edited(`${file.name} を開きました（${list.length} 行）。前の表には「戻す」で戻れます`);
 });
@@ -321,6 +455,10 @@ $('save').addEventListener('click', () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 });
+function pointNamed(name: string): [number, number] | undefined {
+  const m = /^([A-Z]+)(\d+)$/.exec(name);
+  return m ? [[...m[1]!].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1, Number(m[2]) - 1] : undefined;
+}
 const SAMPLE = [
   ['文章', 'スロップ', '文字数', '濃さ', ''],
   ['念のため、確認します。', '=スロップ(A2)', '=LEN(A2)', '=ROUND(B2/C2*100,1)', '=REPT("■",B2)'],
@@ -329,20 +467,27 @@ const SAMPLE = [
   ['合計', '=合計(B2:B4)', '=合計(C2:C4)', '=ROUND(B5/C5*100,1)', '=もし(B5>2,"スロップです","ふつうです")'],
   ['今年は皇紀', '=皇紀()', '', '', ''],
 ];
-const sample = (): void => sheet.change(SAMPLE.flatMap((row, r) => row.map((text, c): [number, number, string] => [c, r, text])));
+const SAMPLE_CHART: Chart = { kind: 'side', brag: false, box: { left: 0, top: 0, right: 1, bottom: 3 }, x: 4, y: 7 * HEIGHT };
+const sample = (): void => sheet.change(
+  SAMPLE.flatMap((row, r) => row.map((text, c): [number, number, string] => [c, r, text])),
+  SAMPLE[0]!.flatMap((_, c): [number, number, string][] => [[c, 0, 'green bold'], [c, 4, 'yellow']]),
+  [...sheet.charts.filter((one) => one.x !== SAMPLE_CHART.x || one.y !== SAMPLE_CHART.y), SAMPLE_CHART],
+);
 $('sample').addEventListener('click', () => {
   sample();
   edited('見本を、左上に書きました。前の中身には「戻す」で戻れます');
 });
 
 try {
-  const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-  if (Array.isArray(saved)) {
-    sheet.change(saved.flatMap(([name, input]: [string, string]) => {
-      const m = /^([A-Z]+)(\d+)$/.exec(name);
-      return m ? [[[...m[1]!].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1, Number(m[2]) - 1, String(input)] as [number, number, string]] : [];
-    }));
-  } else sample();
+  const found: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+  // 色とグラフがなかったころは、セルの並びだけをしまっていた
+  const saved = Array.isArray(found) ? { cells: found, looks: [], charts: [] } : (found as { cells: [string, string][]; looks: [string, string][]; charts: Chart[] } | null);
+  const read = (list: [string, string][]): [number, number, string][] => list.flatMap(([name, text]) => {
+    const point = pointNamed(name);
+    return point ? [[...point, String(text)]] : [];
+  });
+  if (saved) sheet.change(read(saved.cells), read(saved.looks), saved.charts.filter((one) => one.kind in KINDS));
+  else sample();
 } catch {
   sheet = new Sheet();
   sample();
