@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
-import { Game } from './game.ts';
-import { evaluate, payments, type Win } from './score.ts';
+import { Game, type Brain, type Result } from './game.ts';
+import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
-import { countKinds, doraOf, kindOf, nameOf, parse, type Meld, type MeldType } from './tiles.ts';
+import { countKinds, doraOf, kindOf, lay, nameOf, parse, type Meld, type MeldType } from './tiles.ts';
 
 let n = 2687;
 const random = () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 2 ** 32; };
@@ -129,6 +129,68 @@ test('AI どうしで東風戦を打っても、牌も点もなくならない',
   // 上手すぎず、下手すぎない範囲
   assert.ok(wins / hands > 0.55 && wins / hands < 0.98, `${wins / hands}`);
   for (const word of ['ポン', 'チー', '立直', '断幺九', '流局']) assert.ok(count(word) > 1, word);
+});
+
+/** 決めたとおりの山になる乱数。あとの分は、余りを番号順に置く */
+function stacked(front: number[]): () => number {
+  const want = [...front, ...Array.from({ length: 136 }, (_, tile) => tile).filter((tile) => !front.includes(tile))];
+  const now = Array.from({ length: 136 }, (_, tile) => tile);
+  const rolls: number[] = [];
+  for (let i = 135; i > 0; i--) { const j = now.indexOf(want[i]!); [now[i], now[j]] = [now[j]!, now[i]!]; rolls.push((j + 0.5) / (i + 1)); }
+  return () => rolls.shift() ?? 0;
+}
+/** 下家（1 番）が白、發、中を順に鳴く。中を鳴かせるのは上家でも対面でもない 3 番 */
+async function dragons(ron: boolean): Promise<Result> {
+  const all = parse('5566777z234m9s135p');
+  const mine = all.filter((tile) => kindOf(tile) !== 33 || tile % 4 < 2);
+  const pool = Array.from({ length: 136 }, (_, tile) => tile).filter((tile) => !mine.includes(tile));
+  const pull = (kind: number) => pool.splice(pool.findIndex((tile) => kindOf(tile) === kind), 1)[0]!;
+  const first: Record<number, number[]> = { 0: [pull(31)], 1: mine, 2: [pull(32)], 3: [pull(33)] };
+  const nine = pull(26);
+  const junk = [...pool].filter((tile) => ![26, 31, 32, 33].includes(kindOf(tile)));
+  for (const seat of [0, 2, 3]) while (first[seat]!.length < 13) first[seat]!.push(junk.splice((first[seat]!.length * 7) % junk.length, 1)[0]!);
+  const front: number[] = [];
+  for (let lap = 0; lap < 4; lap++) for (const seat of [0, 1, 2, 3]) front.push(...first[seat]!.slice(lap * 4, lap * 4 + (lap < 3 ? 4 : 1)));
+  // 0 が白を切って鳴かれ、2 が發、2 が何か、3 が中。そのあと 2 が引く
+  front.push(junk.pop()!, junk.pop()!, junk.pop()!, junk.pop()!, ...(ron ? [nine] : [junk.pop()!, junk.pop()!, junk.pop()!, nine]));
+  const out = (kinds: number[]): Brain => ({
+    turn: (game, me, options) => {
+      if (options.tsumo) return { type: 'tsumo' };
+      const held = game.held(me);
+      const tile = kinds.map((kind) => held.find((one) => kindOf(one) === kind)).find((one) => one !== undefined);
+      return { type: 'discard', tile: tile ?? game.players[me]!.drawn! };
+    },
+    call: (_game, me, options) => me !== 1 ? { type: 'pass' } : options.ron ? { type: 'ron' } : options.pon.length ? { type: 'pon', use: options.pon[0]! } : { type: 'pass' },
+  });
+  const game = new Game([out([31]), out([9, 11, 13]), out([32]), out([33])], () => {}, stacked(front));
+  game.honba = 1;
+  return game.hand();
+}
+
+test('包: 大三元を最後に鳴かせた人が、ツモなら全部、ロンなら半分払う', async () => {
+  const tsumo = await dragons(false);
+  assert.equal(tsumo.title, 'ツモ');
+  assert.deepEqual(tsumo.deltas, [0, 32300, 0, -32300]);
+  const ron = await dragons(true);
+  assert.equal(ron.title, 'ロン');
+  assert.deepEqual(ron.deltas, [0, 32300, -16300, -16000]);
+  assert.equal(ron.winners[0]!.liable, 3);
+});
+
+test('最後の成績は、五捨六入して、合わせて 0 になる', () => {
+  assert.deepEqual(finals([42500, 30500, 20600, 6400]), [33, 0, -9, -24]);
+  assert.deepEqual(finals([25000, 25000, 25000, 25000]), [15, -5, -5, -5]);
+});
+
+test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {
+  const [a, b, c] = parse('555p') as [number, number, number];
+  for (const [from, place] of [[1, 2], [2, 1], [3, 0]] as const) assert.equal(lay({ type: 'pon', tiles: [a, b, c], called: a, from }, 0).row.indexOf(a), place);
+  const [x, y, z] = parse('345s') as [number, number, number];
+  assert.deepEqual(lay({ type: 'chi', tiles: [x, y, z], called: y, from: 0 }, 1), { row: [y, x, z], added: -1 });
+});
+
+test('同じ点なら、数え役満より本物の役満', () => {
+  is(score('111222333s99s555z', '9s', { tsumo: true, riichi: 1, ippatsu: true, indicators: parse('99s8s'), under: parse('8s8s8s') }), '四暗刻', '役満1');
 });
 
 test('半荘戦は、南 4 局まで続いて、西場で必ず終わる', async () => {
