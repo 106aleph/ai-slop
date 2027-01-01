@@ -26,7 +26,7 @@ async function main() {
   const repo = env.GITHUB_REPOSITORY ?? '';
   const api = github({ token: input('token'), api: env.GITHUB_API_URL ?? 'https://api.github.com' });
   const wanted = matcher(input('paths') || '**/*.md');
-  const list = rules({ words: input('words'), allow: input('allow') });
+  const list = rules({ words: `${input('words')}\n${input('fail-on')}`, allow: input('allow') });
 
   /** @type {import('./report.mjs').Found[]} */
   const files = [];
@@ -65,6 +65,11 @@ async function main() {
       if (!(error instanceof GitHubError) || (error.status !== 403 && error.status !== 404)) throw error;
       console.log('::warning::コメントを書く権限がありません。結果は、実行のまとめを見てください');
     }
+  }
+  const banned = new Set(input('fail-on').split('\n').map((line) => line.trim()).filter(Boolean));
+  for (const { path, hits: own } of files) for (const { line, word } of own) if (banned.has(word)) {
+    console.log(`::error file=${path.replaceAll('%', '%25').replaceAll(':', '%3A').replaceAll(',', '%2C')},line=${line}::「${word.replaceAll('%', '%25')}」は、足せないことになっています`);
+    process.exitCode = 1;
   }
   if (limit && points > Number(limit)) {
     console.log(`::error::${points} 点です。${limit} 点までにしてください`);

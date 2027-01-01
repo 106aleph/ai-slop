@@ -121,6 +121,9 @@ test('失敗のしかた', async () => {
   assert.equal(over.writes.length, 1, '失敗でも、理由は書く');
   assert.equal((await run({ files, inputs: { 'fail-above': '100' } })).code, 0);
   assert.match((await run({ files, inputs: { 'fail-above': 'たくさん' } })).printed, /::error::fail-above は/);
+  const banned = await run({ files, inputs: { 'fail-on': 'ないはずの言葉\nたぶん' } });
+  assert.ok(banned.code === 1 && banned.printed.includes('::error file=a.md,line=1::「たぶん」'), banned.printed);
+  assert.equal((await run({ files, inputs: { 'fail-on': 'ないはずの言葉' } })).code, 0);
   const denied = await run({ files, deny: true });
   assert.ok(denied.code === 0 && denied.printed.includes('権限がありません'));
   assert.equal((await run({ files, broken: 1 })).code, 0, '向こうの調子が悪ければ、やり直す');
