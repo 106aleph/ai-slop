@@ -1,0 +1,37 @@
+#!/usr/bin/env perl
+# 使い方: slopdns [--port 5353] [--upstream 1.1.1.1] [--block 一覧] [--quiet] ゾーンファイル...
+use v5.36;
+use utf8;
+use open qw(:std :encoding(UTF-8));
+use FindBin;
+use lib "$FindBin::Bin/lib";
+use Getopt::Long;
+use Slopdns::Name qw(to_ascii to_unicode);
+use Slopdns::Server;
+use Slopdns::Zone;
+
+my %o = (host => '127.0.0.1', port => 5353);
+GetOptions(\%o, 'host=s', 'port=i', 'upstream=s', 'block=s', 'quiet') && (@ARGV || $o{upstream})
+    or die "使い方: slopdns [--host 127.0.0.1] [--port 5353] [--upstream 番地] [--block 一覧] [--quiet] ゾーンファイル...\n";
+
+my %block;
+if ($o{block}) {
+    open my $file, '<', $o{block} or die "$o{block} を開けません: $!\n";
+    while (<$file>) {
+        s/#.*//;
+        my @words = split;
+        # hosts ファイルの形（0.0.0.0 名前）でも、名前だけでもよい
+        shift @words if @words > 1;
+        $block{ to_ascii($_) } = 1 for grep { $_ ne 'localhost' } @words;
+    }
+}
+my $server = Slopdns::Server->new(
+    host => $o{host}, port => $o{port}, upstream => $o{upstream}, block => \%block, zones => [map { Slopdns::Zone->load($_) } @ARGV],
+    log => $o{quiet} ? sub { } : sub ($q, $how) { say to_unicode($q->{name}), " $q->{type} … $how" },
+);
+$SIG{INT} = $SIG{TERM} = sub { $server->{stop} = 1 };
+STDOUT->autoflush;
+say "$o{host}:$o{port} で待っています";
+$server->run;
+my $c = $server->{count};
+say "聞かれた $c->{asked} 回（自分 $c->{zone}、覚えていた $c->{cache}、上に聞いた $c->{upstream}、止めた $c->{blocked}）";
