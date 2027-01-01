@@ -92,14 +92,18 @@ function start() {
     // だれも触らないうちは、見えない指が、ゆっくりかき混ぜる
     if (scene === 'ink' && !touched && !calm && age > 1) { const turn = (t) => [0.5 + 0.36 * Math.sin(t * 0.9), 0.5 + 0.3 * Math.sin(t * 1.37 + 1)]; draw(turn(age - dt), turn(age), dt, Math.floor(age / 4) % 4); }
   };
+  // 絵を描くのが遅い機械では、細かさを 2 回まで半分にする。それでも遅ければ、1 コマごとに休んで、ボタンが押せるようにする
+  let slow = 0, lighter = 0, rest = 0;
   const tick = (now) => {
-    frame = requestAnimationFrame(tick);
-    const dt = Math.min(1 / 30, (now - last) / 1000 || 1 / 60);
+    const gap = now - last, dt = Math.min(1 / 30, gap / 1000 || 1 / 60);
     last = now;
+    slow = gap > 60 ? slow + 1 : 0;
+    if (slow > 5 && lighter < 2) { slow = 0; lighter++; water.lighten(); water.rounds = [14, 7, 4][lighter]; }
+    if (slow > 5) rest = setTimeout(() => { frame = requestAnimationFrame(tick); }, Math.min(300, gap / 2)); else frame = requestAnimationFrame(tick);
     if (!paused) { feed(dt); water.step(dt); }
     water.show(Number($('kind').value));
   };
-  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); });
+  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); clearTimeout(rest); });
   canvas.addEventListener('webglcontextrestored', () => { enter(scene); frame = requestAnimationFrame(tick); });
   enter('ink');
   frame = requestAnimationFrame(tick);

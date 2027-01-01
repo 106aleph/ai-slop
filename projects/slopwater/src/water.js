@@ -17,7 +17,8 @@ export function pour(canvas, sources, height = 176) {
   };
   let programs, fields, levels;
   const aspect = canvas.width / canvas.height;
-  const small = [Math.round(height * aspect / 8) * 8, height], big = [canvas.width, canvas.height];
+  const small = [Math.round(height * aspect / 8) * 8, height];
+  let big = [canvas.width, canvas.height];
   const cell = [1 / small[0], 1 / small[1]];
 
   const field = ([width, high], inside = gl.RGBA16F, type = gl.HALF_FLOAT, smooth = gl.LINEAR) => {
@@ -95,6 +96,17 @@ export function pour(canvas, sources, height = 176) {
       }
       run('project', flow, { flow, push, wall, cell, river });
       run('advect', ink, { flow, what: ink, wall, cell, dt, keep: water.fade });
+    },
+    /** インクと絵の細かさを半分にする。中身は残す。遅い機械のため */
+    lighten() {
+      big = big.map((one) => one >> 1);
+      [canvas.width, canvas.height] = big;
+      for (const [name, ...kind] of [['ink'], ['wall', gl.RGBA8, gl.UNSIGNED_BYTE]]) {
+        const old = fields[name];
+        fields[name] = field(big, ...kind);
+        run('resize', fields[name], { what: old, times: 1 });
+        for (const { texture, frame } of [old.now, old.next]) { gl.deleteTexture(texture); gl.deleteFramebuffer(frame); }
+      }
     },
     /** 流れを足す。速さは、1 秒に何マス進むか */
     stir(a, b, speed, radius = FINGER) { run('splat', fields.flow, { what: fields.flow, wall: fields.wall, a, b, aspect, radius, add: [...speed, 0, 0], limit: 900 }); },

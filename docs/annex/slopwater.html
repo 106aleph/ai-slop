@@ -68,7 +68,8 @@ function pour(canvas, sources, height = 176) {
   };
   let programs, fields, levels;
   const aspect = canvas.width / canvas.height;
-  const small = [Math.round(height * aspect / 8) * 8, height], big = [canvas.width, canvas.height];
+  const small = [Math.round(height * aspect / 8) * 8, height];
+  let big = [canvas.width, canvas.height];
   const cell = [1 / small[0], 1 / small[1]];
 
   const field = ([width, high], inside = gl.RGBA16F, type = gl.HALF_FLOAT, smooth = gl.LINEAR) => {
@@ -146,6 +147,17 @@ function pour(canvas, sources, height = 176) {
       }
       run('project', flow, { flow, push, wall, cell, river });
       run('advect', ink, { flow, what: ink, wall, cell, dt, keep: water.fade });
+    },
+    /** インクと絵の細かさを半分にする。中身は残す。遅い機械のため */
+    lighten() {
+      big = big.map((one) => one >> 1);
+      [canvas.width, canvas.height] = big;
+      for (const [name, ...kind] of [['ink'], ['wall', gl.RGBA8, gl.UNSIGNED_BYTE]]) {
+        const old = fields[name];
+        fields[name] = field(big, ...kind);
+        run('resize', fields[name], { what: old, times: 1 });
+        for (const { texture, frame } of [old.now, old.next]) { gl.deleteTexture(texture); gl.deleteFramebuffer(frame); }
+      }
     },
     /** 流れを足す。速さは、1 秒に何マス進むか */
     stir(a, b, speed, radius = FINGER) { run('splat', fields.flow, { what: fields.flow, wall: fields.wall, a, b, aspect, radius, add: [...speed, 0, 0], limit: 900 }); },
@@ -269,14 +281,18 @@ function start() {
     // だれも触らないうちは、見えない指が、ゆっくりかき混ぜる
     if (scene === 'ink' && !touched && !calm && age > 1) { const turn = (t) => [0.5 + 0.36 * Math.sin(t * 0.9), 0.5 + 0.3 * Math.sin(t * 1.37 + 1)]; draw(turn(age - dt), turn(age), dt, Math.floor(age / 4) % 4); }
   };
+  // 絵を描くのが遅い機械では、細かさを 2 回まで半分にする。それでも遅ければ、1 コマごとに休んで、ボタンが押せるようにする
+  let slow = 0, lighter = 0, rest = 0;
   const tick = (now) => {
-    frame = requestAnimationFrame(tick);
-    const dt = Math.min(1 / 30, (now - last) / 1000 || 1 / 60);
+    const gap = now - last, dt = Math.min(1 / 30, gap / 1000 || 1 / 60);
     last = now;
+    slow = gap > 60 ? slow + 1 : 0;
+    if (slow > 5 && lighter < 2) { slow = 0; lighter++; water.lighten(); water.rounds = [14, 7, 4][lighter]; }
+    if (slow > 5) rest = setTimeout(() => { frame = requestAnimationFrame(tick); }, Math.min(300, gap / 2)); else frame = requestAnimationFrame(tick);
     if (!paused) { feed(dt); water.step(dt); }
     water.show(Number($('kind').value));
   };
-  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); });
+  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); clearTimeout(rest); });
   canvas.addEventListener('webglcontextrestored', () => { enter(scene); frame = requestAnimationFrame(tick); });
   enter('ink');
   frame = requestAnimationFrame(tick);
