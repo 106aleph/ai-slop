@@ -53,7 +53,7 @@ export function mark(hits: Hit[]): number {
   clear();
   if (!canMark()) return 0;
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(COLORS.map((_, kind) => style(kind)).join('\n'));
+  sheet.replaceSync([...COLORS.map((_, kind) => style(kind)), '::highlight(slop-now) { background-color: #111; color: #fff; }'].join('\n'));
   document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((old) => old !== paint), sheet];
   paint = sheet;
   let count = 0;
@@ -68,13 +68,36 @@ export function mark(hits: Hit[]): number {
       ranges.push(range);
     }
     count += ranges.length;
+    marked.push(...ranges);
     if (ranges.length) CSS.highlights.set(`slop-${kind}`, new Highlight(...ranges));
   }
+  marked.sort((a, b) => a.compareBoundaryPoints(Range.START_TO_START, b));
   return count;
 }
 let paint: CSSStyleSheet | null = null;
+/** 引いたところ。ページの上から順 */
+let marked: Range[] = [];
+let standing = -1;
 
-export function clear() { if (canMark()) for (const kind of COLORS.keys()) CSS.highlights.delete(`slop-${kind}`); }
+/** 引いたところへ、順に飛ぶ。way が 1 なら次、-1 なら前 */
+export function jump(way: 1 | -1): { at: number; count: number } {
+  const live = marked.filter((range) => range.startContainer.isConnected && !range.collapsed);
+  if (!live.length) return { at: 0, count: 0 };
+  standing = standing < 0 ? (way === 1 ? 0 : live.length - 1) : (standing + way + live.length) % live.length;
+  const range = live[standing]!;
+  const now = new Highlight(range);
+  now.priority = 1;
+  CSS.highlights.set('slop-now', now);
+  range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  return { at: standing + 1, count: live.length };
+}
+
+export function clear() {
+  marked = [];
+  standing = -1;
+  if (canMark()) CSS.highlights.delete('slop-now');
+  if (canMark()) for (const kind of COLORS.keys()) CSS.highlights.delete(`slop-${kind}`);
+}
 
 /** 消しても文が壊れない言葉だけを消す。後ろから消すので、位置がずれない */
 export function erase(hits: Hit[]): number {

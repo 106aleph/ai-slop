@@ -1,6 +1,6 @@
 import { binary, instantiate } from 'virtual:engine';
 import { judge, KINDS, toHits } from '../check/judge.ts';
-import { canMark, clear, COLORS, erase, mark, read, restore } from './paint.ts';
+import { canMark, clear, COLORS, erase, jump, mark, read, restore } from './paint.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -25,6 +25,7 @@ $('mark').onclick = async () => {
   const count = mark(hits);
   status(canMark() ? `${count} か所に引きました。スロップ度は ${score} です。` : `このブラウザーでは線を引けません。スロップ度は ${score} です。`);
 };
+$('next').onclick = () => { const { at, count } = jump(1); status(count ? `${count} か所のうちの ${at} か所目です。` : '先に、線を引いてください。'); };
 $('erase').onclick = async () => {
   const count = erase((await look()).hits);
   const { score, hits } = await look();
