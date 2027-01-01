@@ -1,3 +1,4 @@
+import { 盛る, 鍋 } from '../shared/noodle.ts';
 import './style.css';
 import * as Tone from 'tone';
 import { listCommits, type Commit } from '../shared/github.ts';
@@ -131,11 +132,7 @@ $('share').onclick = async () => {
 /** リンクの曲。古すぎて届かないものは、初めから */
 const linked = () => { const sha = location.hash.slice(1); const found = /^[0-9a-f]{7,40}$/.test(sha) ? commits.findIndex((commit) => commit.sha.startsWith(sha)) : -1; if (sha && found < 0) $('told').textContent = 'リンクの曲が見つからないので、初めから流します。'; return Math.max(0, found); };
 window.addEventListener('hashchange', () => { if (commits.length) jump(linked()); });
-$('midi').onclick = () => {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([toMidi(commits, Number(dial.value), 32, transport.bpm.value)], { type: 'audio/midi' })), download: 'slop-radio.mid' });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-};
+$('midi').onclick = () => 盛る(8, new Blob([toMidi(commits, Number(dial.value), 32, transport.bpm.value)], { type: 'audio/midi' }));
 dial.oninput = () => { if (!playing) { at = Number(dial.value); show(at); } };
 dial.onchange = () => jump(Number(dial.value));
 $('volume').oninput = setVolume;

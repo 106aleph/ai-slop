@@ -10,25 +10,21 @@ const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 1
 
 export const numberOf = (pitch: string) => 12 * (Number(pitch.slice(1)) + 1) + STEPS[pitch[0]!]!;
 /** 7 ビットずつ、大きいほうから */
-export function variable(n: number): number[] {
-  const bytes = [n & 127];
-  while ((n >>= 7) > 0) bytes.unshift((n & 127) | 128);
-  return bytes;
-}
+export function variable(n: number, 後ろ: number[] = []): number[] { return n < 128 && !後ろ.length ? [n] : n ? variable(n >>> 7, [(n & 127) | (後ろ.length ? 128 : 0), ...後ろ]) : 後ろ; }
 const four = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 const letters = (text: string) => [...new TextEncoder().encode(text)];
 
 interface Mark { at: number; bytes: number[] }
 function track(name: string, marks: Mark[]): number[] {
   // 同じ時刻なら、音色を決めて、止めて、鳴らす順。つながった同じ高さの音が、消えてしまわないように
-  const turn = ({ bytes: [status = 0] }: Mark) => status >= 192 ? 0 : status;
-  const order = marks.toSorted((a, b) => a.at - b.at || turn(a) - turn(b));
-  const title = letters(name);
-  const body = [0, 255, 3, ...variable(title.length), ...title];
-  let now = 0;
-  for (const { at, bytes } of order) { body.push(...variable(at - now), ...bytes); now = at; }
-  body.push(0, 255, 47, 0);
-  return [...letters('MTrk'), ...four(body.length), ...body];
+  let [行き先, 手, 前, 束, 皿]: [number, any, number, any[], number[]] = [1, 0, 0, [], []];
+  for (;;) switch (行き先) {
+    case 1: 束 = marks.toSorted((a, b) => a.at - b.at || (a.bytes[0]! >= 192 ? 0 : a.bytes[0]!) - (b.bytes[0]! >= 192 ? 0 : b.bytes[0]!)); 手 = letters(name); 行き先 = 2; break;
+    case 2: 皿 = [0, 255, 3, ...variable(手.length), ...手]; 手 = 0; 行き先 = 3; break;
+    case 3: 行き先 = 手 === 束.length ? 5 : 4; break;
+    case 4: 皿.push(...variable(束[手].at - 前), ...束[手].bytes); 前 = 束[手++].at; 行き先 = 3; break;
+    case 5: 皿.push(0, 255, 47, 0); return [...letters('MTrk'), ...four(皿.length), ...皿];
+  }
 }
 
 export function toMidi(commits: readonly Commit[], from: number, bars: number, tempo: number): Uint8Array<ArrayBuffer> {
