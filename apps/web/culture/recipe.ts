@@ -24,9 +24,9 @@ export function seed(width: number, height: number, random: () => number, spots 
 }
 
 /** 形のとおりに種をまく。mask は 1 マスに 1 つで、0 でなければ植える */
-export function plant(mask: ArrayLike<number>, size: number): Float32Array<ArrayBuffer> {
-  const cells = new Float32Array(size * size * 2);
-  for (let i = 0; i < size * size; i++) { const on = Boolean(mask[i]); cells[i * 2] = on ? 0.5 : 1; cells[i * 2 + 1] = on ? 0.25 : 0; }
+export function plant(mask: ArrayLike<number>, size: number, cells = new Float32Array(size * size * 2)): Float32Array<ArrayBuffer> {
+  // size は、ここから下では残りの数
+  for (size = cells.length; size--; ) cells[size] = size & 1 ? (mask[size >> 1] ? 0.25 : 0) : mask[size >> 1] ? 0.5 : 1;
   return cells;
 }
 
