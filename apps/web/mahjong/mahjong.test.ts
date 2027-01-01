@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
-import { climb, planOf, tierOf } from './fever.ts';
+import { climb, jackpotOf, planOf, tierOf } from './fever.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
@@ -228,6 +228,13 @@ test('和了の演出は、点が高いほど、長くて派手', () => {
   const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.shout + plan.lay * 13 + 3 * (plan.yaku + 180) + plan.acts.length * 1500 + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
   for (let i = 1; i < length.length; i++) assert.ok(length[i]! > length[i - 1]! + 1000, String(length));
   assert.ok(length[0]! < 6000 && length[6]! > 25_000, String(length));
+});
+
+test('満貫からは、あがった瞬間に確定が出て、高いほど長い', () => {
+  const long = [0, 1, 2, 3, 4, 5, 6].map((tier) => { const { freeze, shout } = jackpotOf(tier); return freeze + shout; });
+  assert.deepEqual(long.slice(0, 2), [0, 0]);
+  for (let i = 2; i < long.length; i++) assert.ok(long[i]! > long[i - 1]! + 500, String(long));
+  for (let i = 3; i < long.length; i++) assert.ok(jackpotOf(i).balls > jackpotOf(i - 1).balls);
 });
 
 test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {

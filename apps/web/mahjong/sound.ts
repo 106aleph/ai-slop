@@ -169,6 +169,44 @@ export class Sound {
     }
     this.impact(0.5, at + 0.9);
   }
+  // ---- 満貫からの、確定の音 ----
+  /** 電気が落ちる音。length 秒のあいだ、何も聞こえなくなる */
+  cut(length = 1, at = this.now) {
+    const { gain } = this.#out;
+    for (const type of ['square', 'sawtooth'] as const) this.#osc(type, 2400, 45, at, 0.12, this.#to(0.5, at, 0.12, { wet: 0, attack: 0.001 }), 0.1);
+    this.#hiss(at, 0.06, this.#to(0.8, at, 0.06, { wet: 0, attack: 0.001 }), 'highpass', 3000);
+    gain.setValueAtTime(1.35, at + 0.13);
+    gain.linearRampToValueAtTime(0, at + 0.15);
+    gain.setValueAtTime(0, at + length);
+    gain.linearRampToValueAtTime(1.35, at + length + 0.01);
+  }
+  /** 鉄の玉が、じゃらじゃら出てくる */
+  balls(length = 1, rate = 30, at = this.now) {
+    for (let t = 0; t < length; t += (0.4 + Math.random() * 1.2) / rate) {
+      const f = 3600 + Math.random() * 5200;
+      this.#hiss(at + t, 0.035, this.#to(0.9 + Math.random() * 0.8, at + t, 0.035, { wet: 0.06, pan: Math.random() * 1.6 - 0.8, attack: 0.0008 }), 'bandpass', f, f, 22);
+    }
+  }
+  /** 回る灯の、うなる音 */
+  siren(length = 1, gain = 0.1, at = this.now) {
+    const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 2600, Q: 2 });
+    cut.connect(this.#to(gain, at, length, { wet: 0.3, attack: 0.05 }));
+    const voice = new OscillatorNode(this.box, { type: 'sawtooth', frequency: 880 });
+    const sway = new OscillatorNode(this.box, { type: 'triangle', frequency: 2.4 });
+    sway.connect(new GainNode(this.box, { gain: 330 })).connect(voice.frequency);
+    voice.connect(cut);
+    for (const one of [voice, sway]) { one.start(at); one.stop(at + length + 0.03); }
+  }
+  /** 確定。衝撃と、続けざまのキュインと、鳴りやまないベル。level は 0（満貫）から 4（役満） */
+  jackpot(level: number, length: number, at = this.now) {
+    this.impact(0.9 + level * 0.12, at);
+    for (let i = 0; i < 2 + level; i++) this.kyuin(1.2 - i * 0.08, at + i * 0.19, i * 2);
+    // 2 つの高さを行ったり来たりするベルが、半音ずつ上がっていく
+    for (let t = 0.1, i = 0; t < length - 0.15; t += 0.062, i++) this.bell((i % 2 ? 31 : 24) + Math.min(7, Math.floor(t / 0.75)), 0.1, 0.13, at + t, i % 2 ? 0.5 : -0.5);
+    for (let t = 0, i = 0; t < length - 0.2; t += 60 / 176, i++) { this.kick(0.85, at + t); if (i % 2) this.clap(0.6, at + t); if (i % 4 === 0) this.stab([0, 4, 7, 12].map((note) => note - 5 + (i / 4) * 2), 0.5, 0.11, at + t); }
+    this.balls(length, 14 + level * 9, at + 0.15);
+    if (level) this.siren(length, 0.06 + level * 0.015, at);
+  }
   boom(at = this.now, pan = 0) {
     this.#osc('sine', 110, 30, at, 0.6, this.#to(0.6, at, 0.6, { wet: 0.5, pan }), 0.25);
     this.#hiss(at, 0.5, this.#to(0.3, at, 0.5, { wet: 0.8, pan }), 'lowpass', 3000, 240);
