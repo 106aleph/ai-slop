@@ -2,7 +2,7 @@
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
 import { render } from 'solid-js/web';
 import { readText } from '../shared/github.ts';
-import { best, divide, linesOf, train, WRITERS, type Judge, type Sample } from './model.ts';
+import { best, divide, linesOf, pathOf, train, WRITERS, type Judge, type Sample } from './model.ts';
 import './style.css';
 
 const ROUNDS = 10;
@@ -55,7 +55,7 @@ function App() {
   async function load() {
     setProblem(''); setDone(0); setStage('文を集めています');
     try {
-      const samples = (await Promise.all(WRITERS.flatMap(({ files }, writer) => files.map(async (file) => linesOf(await readText(`slop/${file}.md`), writer))))).flat();
+      const samples = (await Promise.all(WRITERS.map(async ({ file }, writer) => linesOf(await readText(pathOf(file)), writer)))).flat();
       const parts = divide(samples);
       exam = parts.exam;
       setStage(`${parts.study.length} 文で、癖を学んでいます`);
@@ -77,7 +77,7 @@ function App() {
   return (
     <main>
       <header>
-        <p>リポジトリの文を 1 つ見て、どの AI が書いたか当ててください。相手は、今ここで学習したモデルです。</p>
+        <p>AI が PR やレビューに本当に書いた文を 1 つ見て、どの AI が書いたか当ててください。相手は、今ここで学習したモデルです。</p>
       </header>
 
       <Switch>
@@ -110,6 +110,7 @@ function App() {
               <div class="verdict">
                 <p role="status"><b>{answer() === question()!.writer ? '当たりです' : `はずれです。書いたのは ${NAMES[question()!.writer]} です`}</b><br />モデルは {NAMES[best(chances())]} と答えて、{best(chances()) === question()!.writer ? '当てました' : 'はずしました'}。</p>
                 <Show when={judge()!.why(question()!.text, best(chances())).length}><p>モデルの決め手: {judge()!.why(question()!.text, best(chances())).map((part) => `「${part}」`).join('')}</p></Show>
+                <p><a href={question()!.from} target="_blank" rel="noopener">この文の出どころ</a></p>
                 <Bars chances={chances()} truth={question()!.writer} />
                 <button ref={next} class="go" onClick={() => { setAnswer(null); setAt(at() + 1); }}>{at() + 1 === questions().length ? '結果を見る' : '次の文'}</button>
               </div>
@@ -126,7 +127,7 @@ function App() {
           <p class="note">このモデルは、学習に使っていない {ready().asked} 文のうち {Math.round(ready().accuracy * 100)}% を当てました。いちばん多い AI を答え続けるだけだと {Math.round(ready().chance * 100)}% です。文はどこにも送りません。人間が書いたかどうかは、分かりません。</p>
         </section>}
       </Show>
-      <footer><a href="https://github.com/106aleph/ai-slop/tree/main/slop">問題の出どころ</a></footer>
+      <footer><a href="https://github.com/106aleph/ai-slop/tree/main/apps/web/handwriting/texts">文の集め方とライセンス</a></footer>
     </main>
   );
 }

@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { best, divide, features, hide, linesOf, train, WRITERS } from './model.ts';
+import { best, divide, features, hide, linesOf, pathOf, train, WRITERS } from './model.ts';
 
-const samples = WRITERS.flatMap(({ files }, writer) => files.flatMap((file) => linesOf(readFileSync(new URL(`../../../slop/${file}.md`, import.meta.url), 'utf8'), writer)));
+const read = (file: string) => readFileSync(new URL(`../../../${pathOf(file)}`, import.meta.url), 'utf8');
+const samples = WRITERS.flatMap(({ file }, writer) => linesOf(read(file), writer));
 const { study, exam } = divide(samples);
 
 test('問題の文に、書いた AI の名前が残っていない', () => {
   assert.equal(hide('Claude Opus と GPT-5 と Qwen-Max'), '○○ ○○ と ○○ と ○○');
   for (const { text } of samples) assert.doesNotMatch(text, /claude|codex|copilot|gemini|qwen/i, text);
+});
+
+test('どの文にも、出どころがある', () => {
+  assert.deepEqual(linesOf('# https://example.com/1 MIT\n\nCodex が直しました。\n', 1), [{ text: '○○ が直しました。', writer: 1, from: 'https://example.com/1' }]);
+  for (const { text, from } of samples) assert.match(from, /^https:\/\/github\.com\/([^/]+\/[^/]+\/pull\/\d+|106aleph\/ai-slop\/tree\/main\/apps\/web\/handwriting\/texts)$/, text);
+  for (const [writer, { name }] of WRITERS.entries()) assert.ok(samples.filter((one) => one.writer === writer).length >= 30, `${name} の文が少ない`);
 });
 
 test('学習に使った文は、試験に出ない', () => {

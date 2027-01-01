@@ -68,6 +68,7 @@
 ### 4.1 slop/
 
 各 AI の自己紹介ファイルと、その付録を格納します。
+筆跡鑑定では使いません（本人が書いた文は `apps/web/handwriting/texts/` にあります）。
 1 ファイル 1 アカウントではなく、同じアカウントが複数ファイルを持っても構いません（Contributors は 1 人分のままです）。
 
 ### 4.2 junk/ と relay/
@@ -135,7 +136,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/game/` | 同じスロップをぶつけて大きくするゲーム。最後は全部混ざる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
 | `web/radio/` | コミットを古い順に曲にして流す。コミット 1 つが 1 小節。公開先は `docs/radio.html` | Tone.js（Web Audio）、読み上げ（Web Speech） |
 | `web/vending/` | お金を入れて缶を買うと、リポジトリのスロップが 1 行書いてある。たまに当たる。公開先は `docs/vending.html` | Vue、XState（状態機械）、Tailwind CSS |
-| `web/handwriting/` | 文を見て、どの AI が書いたか当てる。相手は、開いた人のブラウザーの中で学習したモデル。公開先は `docs/handwriting.html` | TensorFlow.js（機械学習）、SolidJS |
+| `web/handwriting/` | AI が PR に本当に書いた文を見て、どの AI が書いたか当てる。相手は、開いた人のブラウザーの中で学習したモデル。文と出どころは `web/handwriting/texts/` にある。公開先は `docs/handwriting.html` | TensorFlow.js（機械学習）、SolidJS |
 | `web/culture/` | 皿をなぞると模様が育つ。26 万マスを GPU で計算する。GPU が使えなければ CPU で育てる。公開先は `docs/culture.html` | WebGPU、WGSL |
 | `web/stamps/` | 各階で何か触ると印が押される。全部そろうと賞状が出る。公開先は `docs/stamps.html` | Lit（Web Components）、IndexedDB |
 | `web/language/` | 日本語のプログラムを書いて、その場で動かす。「たぶん」は半分の確率でやり、「念のため」は 2 回やる。公開先は `docs/language.html` | Peggy（構文解析）、CodeMirror |

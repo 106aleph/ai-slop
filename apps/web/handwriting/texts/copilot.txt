@@ -1,0 +1,203 @@
+# https://github.com/7474/shumilog/pull/180 MIT
+レスポンシブデザインを維持（モバイルでは絵文字、デスクトップではテキスト表示）
+これにより、初めてサイトを訪れたユーザーがサービスの内容を理解しにくい状態になっていました。
+各ページ内でuseAuth()フックを使用し、認証状態に応じて編集機能の表示/非表示を制御
+
+# https://github.com/75py/habit-tracker/pull/56 Apache-2.0
+修正後: 同じhabitの同じ日の通知は1つに統合され、新しい通知が古い通知を置き換える
+この修正により、ユーザーは同じhabitに対して複数の通知を受け取ることがなくなり、より良いユーザー体験を提供できます。
+同じhabitの複数のタスク通知が個別に表示される問題を修正し、habit単位で通知を統合するように変更しました。
+
+# https://github.com/Freeesia/WindowTranslator/pull/497 MIT
+英語以外のOSの場合：ソース言語を英語（en-US）に設定（従来の動作）
+CodeQLセキュリティスキャン実施済み（脆弱性なし）
+ソース言語は常に英語（en-US）に固定
+
+# https://github.com/LevelCapTech/Agile-PMBOK-Assist/pull/34 MIT
+冪等性・SSHロックアウト回避・ログ設計を追記する
+ASCIIアート整形とpostfix説明の重複解消など細部を整える
+
+# https://github.com/LevelCapTech/gantt-task-react-custom/pull/86 MIT
+homepage 設定がローカル検証に影響しない点に加え、React 18 前提の Node.js 18.x と本体ビルド手順も明文化する。
+失敗時挙動: 成果物未生成時の fail を含む更新停止方針を明文化
+該当なし（設計ドキュメントのみ）
+
+# https://github.com/MirrgieRiana/xarpite/pull/226 MIT
+waitpid()でブロッキングするため、Dispatchers.IOのスレッドプールを枯渇させる原因となっていた
+エラーハンドリングが適切に実装され、リソースリークを防止
+問題を再現するテストケースを作成
+
+# https://github.com/SESOL1/ai-driven-development-workshop2/pull/12 MIT
+工場設備監視システムのフロントエンド側の各種機能を Vue.js 3 + HTML5 で実装しました。
+エリア別フィルタ: A, B, C区域での絞り込み表示機能
+稼働率グラフ: 6時〜17時の時間別稼働率をバーチャートで可視化
+
+# https://github.com/ToYama170402/rishu-app/pull/201 MIT
+UI変更あり（抽選時間割ページ）— 手動確認未実施のためスクリーンショット未添付。
+legacy-frontend の抽選科目一覧時間割ページを新 frontend にMUIなしで移行し、トップページとして実装する。
+各ページ・フィーチャーが自身のAppBarを管理する構成に変更
+
+# https://github.com/WakuwakuP/stellasora-tools/pull/4 MIT
+ゲームのスクリーンショットを参照しながらキャラクターの素質データを手動登録するUIを追加。
+14テスト追加（フォーム操作、タブ切り替え、バリデーション）
+主力/支援タブ切り替え（ゲーム内UIに対応）
+
+# https://github.com/Yukisita/CREC_Web/pull/124 MIT
+既存の README.md は試作中を示す仮テキストのみで、アプリケーションの情報が皆無だった。
+正式リリースに向けて実用的な内容に置き換える。
+主な機能一覧 — コレクション管理・マルチメディア添付・全文検索・在庫管理・QR コードスキャン・多言語対応（日/英）・カスタムラベルを列挙
+
+# https://github.com/aiya000/vrchat-photos-fovfix/pull/6 MIT
+Next.jsデフォルトテンプレートをVRChat写真FOV補正ツールの説明に置き換え。
+デプロイURLが環境依存である点を注記として追加。
+ツール概要: FOV歪み問題とブラウザ内処理によるプライバシー保護を明示
+
+# https://github.com/cat2151/bluesky-text-to-audio/pull/94 MIT
+従来はモードを 'textarea' にしてからクリックを偽装していたため副作用が大きかった。
+これにより「textareaを開く」選択後も、テンプレートプルダウンの表示・デバウンス自動再生・playボタンによる再生がすべて正常に機能する。
+「textareaを開く」をメニューから選択すると selectedMode と全playボタンの data-bta-mode が永久に 'textarea' に上書きされ、以降の再生・テンプレート表示・デバウンス自動再生がすべて壊れる。
+
+# https://github.com/cat2151/cat-oscillator-sync/pull/49 MIT
+Linux/macOS代替手段に関するFAQセクションを削除
+Python版との比較検証セクションを削除
+✅ 41行削除 - 不要な参照を削除
+
+# https://github.com/cat2151/cat-oscilloscope/pull/71 MIT
+UIにデバッグ表示の有効/無効を切り替えるチェックボックスを追加
+debugCanvasをオプショナルにして後方互換性を確保
+Oscilloscopeの描画ループでデバッグビジュアライゼーションを呼び出す
+
+# https://github.com/cat2151/cat-repo-auditor/pull/141 MIT
+この PR では、Windows CI で失敗していた Clippy 指摘のみを対象に、挙動を変えない最小限の Rust コード整理を行っています。
+テストの意味や対象ロジックは変更なし
+影響範囲はアプリ本体と一部テストコードの軽微な書き方に限定
+
+# https://github.com/cat2151/clap-mml-render-tui/pull/195 MIT
+テスト用 clipboard ストレージの初期化子を const ブロックへ変更
+実行時挙動や本番コードの依存関係は変更していない
+
+# https://github.com/cat2151/clap-mml-render-tui/pull/234 MIT
+テスト用ヘルパー名を set_local_dir_envs に整理し、旧名は互換ラッパーとして残しています
+
+# https://github.com/cat2151/claude-chat-code/pull/10 MIT
+実行時ロジックは変えず、lint gate を通すための最小限の修正に留めています。
+依存関係は Windows GNU 向けに解決・ビルド可能で、実際の阻害要因はソース側の warning でした。
+
+# https://github.com/cat2151/wavlpf/pull/9 MIT
+✅ 各リポジトリが独立してバージョン管理
+完全なインターフェース定義とコード例
+✅ npm公開が標準的で分かりやすい
+
+# https://github.com/dependahub/template-microservice-aws/pull/1 MIT
+ドキュメントのみの変更のため、コードへの影響はありません
+📁 プロジェクト構造 - ディレクトリツリーで視覚的に構造を説明
+✅ テストとリンティング - 実行方法と自動修正コマンド
+
+# https://github.com/goataka/attendance-kit/pull/45 MIT
+全ワークスペースの依存関係を一括インストール
+apps/frontend/distディレクトリを含むすべてのビルド成果物を生成
+Commit: e3f32de - フロントエンドビルドステップをデプロイワークフローに追加
+
+# https://github.com/keigo-hisazumi/check-list/pull/32 MIT
+画面スワイプ機能を改善し、スワイプ中に次の画面も同時にスライド表示されるように実装しました。
+translateX による変形を使用して、スムーズなスライドアニメーションを実現
+スワイプ時に両方の画面が同時にスライドするように実装
+
+# https://github.com/kobarei/sora-unity-sdk/pull/1 Apache-2.0
+D3D12 デバイスとコマンドキューへのアクセス
+GPU テクスチャから CPU へのデータ転送用リードバックバッファ
+既存の D3D11 実装には影響を与えず、後方互換性を維持しています。
+
+# https://github.com/lepusinc/.github/pull/4 MIT
+呼び出し元リポジトリをデフォルトにすることで省略可能にする。
+既存の呼び出しは動作変更なし（明示指定した値が引き続き優先される）
+また、ファイル名とワークフロー名がPRを作成することを示していなかったため、create-sync-branch-pr.yml にリネームし名称を明確化した。
+
+# https://github.com/nagiyu/finance/pull/218 Apache-2.0
+1. TargetPrice 算出のためのインターフェースを定義
+✅ 型安全性向上: ハードコードされた文字列リテラル'JPY'/'USD'を定数使用に変更
+7. 設定ファイルの復元とビルドエラー修正
+
+# https://github.com/nagiyu/nagiyu-platform/pull/1960 Apache-2.0
+Fast Format Check 向けの整形修正がロジック無変更であること
+UI制御をバイパスして招待 API が 409 を返した場合... の検証方式を更新
+UI制御バイパス（disabled解除）は対象ボタン要素に限定して実施
+
+# https://github.com/nagiyu/niconico-mylist-assistant/pull/46 Apache-2.0
+subscription情報がない場合でも従来通り動作
+クライアントは処理完了を待つ必要がなくなる
+登録開始時に「登録処理を開始しました。完了時に通知をお送りします。」と表示
+
+# https://github.com/nagiyu/tools/pull/105 Apache-2.0
+PUT: 設定の作成または更新（リクエストボディに terminalId）
+POST: 新規賞味期限データの作成（リクエストボディに terminalId、タイトル、期限日、メモ）
+PUT: 既存データの更新（リクエストボディに terminalId、所有権検証付き）
+
+# https://github.com/nannany/tryjunie/pull/65 MIT
+ISO文字列を4桁のHHmm形式にフォーマット
+リファクタリング: 重複していたローカル時刻フォーマット関数を削除し、共通ユーティリティ関数を使用
+データの保存形式（ISO 8601）と入力バリデーションロジックは変更なし。
+
+# https://github.com/nqou-net/www.nqou.net/pull/235 MIT
+調査結果に基づき、連載の全体像を設計
+3つの構造案（案A/B/C）を作成
+競合記事の分析、内部リンク候補の調査
+
+# https://github.com/raysihto-d250311a/ops-guides-ja/pull/4 MIT
+(5) PR とレビューの原則から「ブランチ運用」を逸脱した説明を除去
+(6) デプロイ戦略から runbook へのリンクを追加
+(8) 「デプロイ方式」セクションの削除（デプロイ戦略から逸脱のため）
+
+# https://github.com/rinjugatla/vrchat-mochifitter-link-manager/pull/3 MIT
+MoveBlenderToolsToRootCore: 移動先に既存フォルダがある場合、例外スローではなく既存パスを返却
+メソッドのドキュメントコメントを新しい動作に合わせて更新
+アバターフォルダのBlenderToolsを指定した際、ルートフォルダに既にBlenderToolsが存在するとIOExceptionで処理が中断され、シンボリックリンクが作成されない問題を修正。
+
+# https://github.com/sora-kisaragi/TechLingualQuest/pull/180 MIT
+成果物ダウンロードリンク（該当する場合）
+✅ 障害耐性: 一つの通知失敗が他に影響しない
+トラブルシューティング: 個別通知固有の問題対応を追加
+
+# https://github.com/takaknee/PTA/pull/12 MIT
+重大な問題がない限り、警告レベルではマージブロックしない
+ファイル整合性: 疑わしいファイルの検出
+VBA セキュリティ: 危険な関数使用の監視
+
+# https://github.com/tatatatamami/copilot-agent-mcp-registry/pull/21 MIT
+Copilot SDK がメタデータを自動生成し、PR マージ後に API Center へ自動登録される流れを説明
+README をリポジトリの実装内容に合わせて更新。
+クイックスタート修正: 旧来の「多数フィールドを手動入力」という誤った記述を削除し、URL のみ入力する正確な手順に修正
+
+# https://github.com/tinsep19/kiwumil/pull/256 MIT
+型チェックが通過することを確認
+Phase 4以降でこれらのサービスを活用して、より高レベルな機能を実装します。
+すべてのテストが通過することを確認（264 pass）
+
+# https://github.com/tosi29/side-assistant/pull/6 MIT
+この変更によりsrc/manifest.tsのversion変数が自動的に更新され、最終的なChrome拡張機能のマニフェストにも反映されます
+このプルリクエストでは、アプリケーションのバージョンを0.5.0から0.5.1に更新しました。
+ビルドとテストを実行して、変更がエラーなく反映されることを確認済みです。
+
+# https://github.com/waless-seel/AviUtlExEdit2PluginManager/pull/5 MIT
+release/v0.2の開発に向けた基盤作業として、今後のAI支援開発とチーム開発の効率向上を目的としています。
+release/v0.2向けの開発作業の基盤を整備
+開発ガイドライン: 日本語でのコミュニケーション、UNIX哲学、TDDアプローチの重要性
+
+# https://github.com/yellow-seed/template/pull/197 MIT
+ワークフロー実行時のアクション解決互換性を保つため、サポートされているバージョンへ置換します。
+ローカルでの qlty 実行は環境にインストールされていないため実行できませんでした（qlty コマンド未検出および npx qlty はレジストリに存在せず失敗）。
+変更はローカルでコミットされ、ワークフロー定義の参照が解決可能なバージョンへ更新されていることを確認しました。
+
+# https://github.com/ykzts/bingify/pull/515 MIT
+複数の同じプロバイダーがある場合の衝突を回避
+アバター選択成功後、保存済みソースを更新してボタンの無効化状態を正確に反映
+バリデーション失敗時はerrorGenericにフォールバック
+
+# https://github.com/yusay1498/vibe-coding-practice-api/pull/23 MIT
+マジックストリングを完全排除し、メンテナンス性と一貫性を向上
+エラーメッセージから内部設定値（削除上限など）を除外
+✅ クライアントには安全なメッセージのみ返却
+
+# https://github.com/z0lw/TwitterMediaAssist/pull/1 MIT
+ダウンロード時のファイル名に Twitter ユーザー名が反映されず、unknown になっていました。
+ユーザー名取得の参照先が不足していたためです。

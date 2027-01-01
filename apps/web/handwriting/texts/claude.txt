@@ -1,0 +1,235 @@
+# https://github.com/0h-n0/0h-n0.github.io/pull/149 MIT
+Zenn記事「ロングコンテキストLLM活用の最適解」の関連1次情報記事
+LLMがロングコンテキストの中間部分を見落とすU字型性能曲線を実証した基盤論文の詳細解説
+
+# https://github.com/0maru/dotfiles/pull/44 MIT
+フォーカス位置に依存せず、横3分割＋右端のみ上下分割のレイアウトが確実に得られるようになった
+WezTerm で 4pane を実行し、横3分割＋右端のみ上下分割のレイアウトになることを確認
+
+# https://github.com/0si43/shetommy.com/pull/139 MIT
+as NotionPage のキャストを共通関数内に集約し、呼び出し側をシンプルに
+tsc で型エラーがないことを確認済み
+
+# https://github.com/BlueEventHorizon/Swift-Selena/pull/9 MIT
+コンパイル時にツール名の誤りを検出
+GitHubリポジトリ名とアプリ名が一致
+
+# https://github.com/CAPHTECH/kiri/pull/14 MIT
+修正: 全てのDuckDB関連ファイルを削除
+修正: 安全なエラーハンドリングとフォールバック
+
+# https://github.com/DIO0550/figma-mcp/pull/38 MIT
+よりシンプルで理解しやすい構造に
+✅ fileフォルダのテスト：10個すべて成功
+
+# https://github.com/GiganticMinecraft/seichi_infra/pull/4621 MIT
+バックアップワークフローから argocd app sync を実行するための ArgoCD アカウントを追加する。
+上記完了後、後続の PR（ワークフロー変更 + Terraform Secret 定義）をマージ可能になる
+
+# https://github.com/Hari-Nezu/AISupportSuggest/pull/1 MIT
+両 OS で「今すぐ分析する」が動作する
+requirements.txt: プラットフォーム条件付きで依存ライブラリを整理
+
+# https://github.com/KakizakiHayate/goal-timer/pull/108 MIT
+学習記録画面（統計詳細画面）実装の前提となるDB変更と論理削除対応を行いました。
+データベース構造の変更のため、UIの変更はありません。
+
+# https://github.com/Kewton/CommandMate/pull/58 MIT
+モバイルUIでスラッシュコマンドが表示される
+自由入力で任意のコマンドが送信可能
+
+# https://github.com/Kilimanjaro-a2/chibi-worker-mcp/pull/48 MIT
+ファイルエラーのテスト（権限エラー、存在しないファイル）
+非同期エラーハンドリング: Promise rejectionや未捕捉例外の処理
+
+# https://github.com/Mega-Gorilla/pdf-translator/pull/58 Apache-2.0
+Markdown出力との一貫性: 両方の出力で段落構造が反映される
+構造の保持: 元々別々の段落であった情報が保持される
+
+# https://github.com/SAS-Sasao/cc-sier-organization/pull/67 MIT
+2026-03-25 の日次活動レポートを生成
+レポート内のリンクが相対パスで正しく記述されていることを確認
+
+# https://github.com/Saqoosha/Sessylph/pull/39 MIT
+リモートセッションでの動作確認
+マウスオーバーリンク時のイベント応答を変更し、処理フローを調整
+
+# https://github.com/TrainLCD/BFF/pull/8 MIT
+開発者向けドキュメントを更新し、コード品質とパフォーマンスに関する実装原則を追加しました。
+実装速度よりコード品質とパフォーマンスを優先する方針を明記
+
+# https://github.com/WebXR-JP/avatar-optimizer/pull/12 MIT
+既に公開済みのバージョンはスキップ
+未公開バージョンのパッケージのみ publish するように修正
+
+# https://github.com/WebXR-JP/xrift-cli/pull/9 MIT
+既存ワールドの場合、まずメタデータを更新
+エラーは警告として表示されます
+
+# https://github.com/airas-org/airas/pull/743 MIT
+Vercel でホストされるフロントエンドからの API 通信を許可するため、CORS の allow_origins に本番ドメインを追加
+ローカル開発環境での localhost:5173 からの API 通信が引き続き動作すること
+
+# https://github.com/akiojin/unity-mcp-server/pull/50 MIT
+これにより、semantic-releaseが作成したリリースを正しく検出し、PR作成ジョブが実行される
+semantic-releaseの出力を正しく解析してリリース検出を改善しました。
+
+# https://github.com/azu/postem/pull/31 MIT
+アプリケーションが正常に起動確認
+統合テストファイルもESM形式に変換
+
+# https://github.com/azuki774/mawinter/pull/6 MIT
+✅ ID 降順でレコードを取得できることを確認
+✅ 自動採番された ID でレコードが作成されることを確認
+
+# https://github.com/canpok1/claude-code-plugins/pull/34 MIT
+ローカル設定ファイルをバージョン管理から除外しました
+プラグイン設定機能のサポートが追加されました
+
+# https://github.com/chaspy/renovate-safety/pull/57 MIT
+エラー内容を適切に記録するよう改善
+SonarQubeで検出された品質問題を修正し、同様の問題を未然に防ぐためのESLintルール強化を実施しました。
+
+# https://github.com/douhashi/osoba/pull/303 MIT
+.devcontainer/ ディレクトリとその関連ファイルを追加
+今後のosoba用カスタマイズの基盤を構築
+
+# https://github.com/g-kari/tools/pull/129 MIT
+ナビゲーションに「コード圧縮」が追加され、ファイルアップロード機能により、より便利にコードを圧縮できるようになりました。
+minify機能の使いやすさを向上させ、サイト全体のデザイン統一を実現しました。
+
+# https://github.com/gozuk16/migrate_jira-cloud/pull/111 MIT
+行ベースのアプローチで画像行の前後に空行を挿入
+連続画像の場合、二重空行を防ぐため「次行が画像なら後ろへの空行挿入をスキップ」
+
+# https://github.com/h-o-soft/hobbs/pull/239 MIT
+運用ガイドにWeb UI設定セクションを追加
+Web UI有効時にJWT秘密鍵未設定の場合は起動時エラー
+
+# https://github.com/hexcuit/discord-bot/pull/42 MIT
+投票ボタンが正常に動作することを確認
+ランク戦募集が10人で自動チーム分けされることを確認
+
+# https://github.com/hidefumiagata/wms/pull/137 MIT
+認可テスト: 既存の401/403テストが引き続きパス
+全既存テスト通過確認（回帰なし）
+
+# https://github.com/hirokisakabe/pom/pull/10 MIT
+3ページ構成の充実したプレゼンテーションサンプルを作成
+ページ3: 効果と課題、まとめ（約600文字）
+
+# https://github.com/hirorocky/BlitzTypingOperator/pull/27 MIT
+チェイン効果の有効期間を「リキャスト中のみ」から「次のスキル使用まで」に変更
+デバッグ用 -save CLIフラグを追加（テスト用セーブファイル読み込み）
+
+# https://github.com/ikuwow/dotfiles/pull/71 MIT
+Ghosttyで非アクティブpaneのdimが無効化されていることを確認
+Neovimを起動して :PlugInstall でプラグインがインストールされることを確認
+
+# https://github.com/isizono/cc-memory/pull/215 MIT
+topic_id指定あり/なしでDBに正しく保存されることを確認するテスト追加
+サービス層でconn closeした後にcheck_inを呼び出すことで、別connのトランザクション分離を確保
+
+# https://github.com/ka2kama/ringiflow/pull/523 CC0-1.0
+「分離して実行しないこと」の明示的指示を追加
+サブセクション分離を排除し、フラットな判定テーブルに変更
+
+# https://github.com/kumagallium/Crucible-Agent/pull/14 MIT
+どのモデルが実行したかが来歴に残るようになった
+エージェント実行後に prov_usage / prov_agents テーブルにレコードが記録されることを DB で確認
+
+# https://github.com/kumagoro1202/nablarch-mcp-server/pull/48 Apache-2.0
+専門用語が適切に説明されていること
+非技術者に読んでもらいフィードバックを得る
+
+# https://github.com/lihs-ie/lambars/pull/267 MIT
+ソート処理の最小化: 既存順序の再利用を優先
+バルク更新の transient 化: バルク更新時に transient 構造を経由することで COW コストを削減
+
+# https://github.com/mh-mobile/ManagaLauncher/pull/44 MIT
+iPadでスクロール領域が縦半分になる問題の対策
+iPhoneでの表示に影響がないことを確認
+
+# https://github.com/ngc-shj/ai-discussion-app/pull/123 MIT
+新規議論を開始し、AI生成中に中断して「新規議論」ボタンを押下
+中断→新規議論開始時にセッションが正しく作成されない問題を修正
+
+# https://github.com/no-problem-dev/markdown-live-viewer/pull/9 MIT
+ディレクトリ一覧表示と検索APIの両方で隠しファイルが含まれるよう対応
+検索APIで隠しファイルが検索結果に含まれることを確認
+
+# https://github.com/no-problem-dev/swift-api-contract/pull/14 MIT
+resolvePathがプロトコル拡張でのみ定義されていたため、ジェネリック制約経由（E: APIContract）で呼び出すと、具体型のカスタム実装ではなくデフォルト実装が使用されていた。
+Swift のプロトコルディスパッチにより、ジェネリック呼び出しでも具体型の実装が使用される。
+
+# https://github.com/otolab/modular-prompt/pull/149 MIT
+insertAt順序修正: clampingとoffsetカウンタによる正しいタスク挿入順序の保証
+タスクベース・tool calling方式への再設計 (v2): 固定フェーズ構成からタスクシーケンス方式に移行。
+
+# https://github.com/outductor/stream-system-backend/pull/9 MIT
+GitHub Actionsを使用したCI/CDパイプラインを構築し、Dockerイメージの自動ビルド・プッシュを実現します。
+条件付き実行: 関連ファイル変更時のみ実行
+
+# https://github.com/rebuildup/pomodoroom/pull/195 MIT
+タイムラインで並列レーン数の上限を設定可能にしました（既定で最大3レーン）。
+Rust 側の統合テストを追加しました。
+
+# https://github.com/ryugou/vibepod/pull/8 MIT
+PR の CI が通ることを確認
+タグの再プッシュ等で同じバージョンが既に crates.io に存在する場合、エラーではなくスキップするように変更
+
+# https://github.com/sakashita44/kancolle-scrap-manager/pull/2 MIT
+次フェーズでデータ管理層（フェッチ、LocalStorage）を実装予定
+サポート対象外の任務とAboutページの仕様を追加
+
+# https://github.com/sanasuke/tiny-tools/pull/20 MIT
+モバイル幅でチップが折り返しレイアウトになることを確認
+各ジャンルチップをクリックして正しいカードだけ表示されることを確認
+
+# https://github.com/sk8metalme/memguard/pull/1 MIT
+インストール手順、アンインストール手順、PATH設定の案内を追加
+使用例、コマンド一覧、トラブルシューティング、バージョン履歴、他製品との比較を拡充
+
+# https://github.com/sk8metalme/michi-old/pull/91 MIT
+deepMerge 関数のジェネリック型エラーを修正
+型安全性の向上: 実行時エラーのリスクを低減
+
+# https://github.com/takemi-ohama/ai-plugins/pull/8 MIT
+TDDワークフロースキルが自動起動することを確認
+コード編集時にauto-formatが自動実行されることを確認
+
+# https://github.com/takkota/my-agents/pull/28 MIT
+メイン画面でタスク選択中に Shift+P を押すと、そのタスクのtmuxセッションにPR作成の指示メッセージを送信する機能を追加
+ステータスバーに P PR ヒントを追加
+
+# https://github.com/takumibv/memo_extension/pull/20 MIT
+Escape キーの動作を「保存」から「キャンセル」に変更（標準的な UX 慣習に合わせる）
+コードレビューで発見されたバグ・コード品質の問題を修正
+
+# https://github.com/takutakahashi/agentapi-proxy/pull/89 MIT
+認証ミドルウェアでは既にOPTIONSリクエストの認証をスキップしているが、セッションアクセス制御ではスキップしていなかった。
+認証ミドルウェアと一貫した動作に修正
+
+# https://github.com/terisuke/claude-code-skills/pull/18 MIT
+システムの状態ファイル保護対象を拡張し、より厳密な検証を行うようにしました
+Gitリベース操作の追跡機能を実装し、許可された操作の制御を強化しました
+
+# https://github.com/tomohiroJin/claym/pull/13 MIT
+エラーメッセージの統一: 日本語エラーメッセージに統一
+各種README: 合計3ファイル、使い方を丁寧に説明
+
+# https://github.com/tsubonoue-r/nicepronpt/pull/3 MIT
+YAML形式出力: 構造化されたタスク定義を生成
+Agent自動割当: 6種類のAgentから最適なものを選択
+
+# https://github.com/umruumum/domain-tab-grouper/pull/6 MIT
+Chrome拡張機能向けのカスタムインストラクションを追加
+アクションのバージョンをbetaからv1に変更
+
+# https://github.com/yn1323/online-draft/pull/89 MIT
+Phase 1-3の超大規模リファクタリングを完了
+Constants統一によるマジックナンバー撲滅
+
+# https://github.com/you-sk/web-storage-service/pull/12 MIT
+タグ管理は特定の権限を持つユーザーのみ実行可能
+ダッシュボードに管理者メニューと権限ボタンを追加

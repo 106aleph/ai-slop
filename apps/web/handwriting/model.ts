@@ -2,30 +2,31 @@
 import * as tf from '@tensorflow/tfjs-core';
 import '@tensorflow/tfjs-backend-cpu';
 
+/** 文は、texts/ に、本人が書いたまま置いてある。出どころは、その文の上の行 */
 export const WRITERS = [
-  { name: 'Claude', files: ['claude', 'claude-opus', 'claude-sonnet', 'claude-haiku'] },
-  { name: 'Codex', files: ['codex', 'codex-gpt5', 'codex-refactor', 'codex-review'] },
-  { name: 'Copilot', files: ['copilot', 'copilot-agent'] },
-  { name: 'Gemini', files: ['gemini', 'gemini-autocomplete', 'gemini-review'] },
-  { name: 'Qwen', files: ['qwen', 'qwen-max', 'qwen-turbo'] },
+  { name: 'Claude', file: 'claude' },
+  { name: 'Codex', file: 'codex' },
+  { name: 'Copilot', file: 'copilot' },
+  { name: 'Gemini', file: 'gemini' },
+  { name: 'Qwen', file: 'qwen' },
 ] as const;
+export const pathOf = (file: string) => `apps/web/handwriting/texts/${file}.txt`;
 
-export interface Sample { text: string; writer: number }
+export interface Sample { text: string; writer: number; from: string }
 
-/** 1 行ずつの文にする。名前が書いてあると当たってしまうので、隠す。 */
-export function linesOf(markdown: string, writer: number): Sample[] {
-  let code = false;
+/** 1 行が 1 文。「# 」の行は、その下の文の出どころ。名前が書いてあると当たってしまうので、隠す。 */
+export function linesOf(texts: string, writer: number): Sample[] {
+  let from = '';
   const seen = new Set<string>();
-  return markdown.split('\n').flatMap((line) => {
-    if (/^\s*(```|~~~)/.test(line)) { code = !code; return []; }
-    if (code || /^\s*(#|>|\||$)/.test(line)) return [];
-    const text = hide(line.replace(/^\s*([-*]|\d+\.)\s+(\[[ x]\]\s*)?/, '').replace(/[`*]/g, '').trim());
-    if ([...text].length < 10 || [...text].length > 90 || seen.has(text)) return [];
+  return texts.split('\n').flatMap((line) => {
+    if (line.startsWith('# ')) { from = line.split(' ')[1]!; return []; }
+    const text = hide(line.trim());
+    if (!text || seen.has(text)) return [];
     seen.add(text);
-    return [{ text, writer }];
+    return [{ text, writer, from }];
   });
 }
-export const hide = (text: string) => text.replace(/claude|opus|sonnet|haiku|codex|gpt-?[\d.]*|openai|copilot|github|gemini|google|qwen(-?(max|turbo|coder))?|\bmax\b|\bturbo\b|anthropic/gi, '○○');
+export const hide = (text: string) => text.replace(/claude|opus|sonnet|haiku|codex|gpt-?[\d.]*|openai|chatgpt|copilot|github|gemini|google|qwen(-?(max|turbo|coder))?|\bmax\b|\bturbo\b|anthropic/gi, '○○');
 
 /** 同じ文は、いつも同じ組に入る。学習に使った文を、試験に出さないため。 */
 export function divide(samples: Sample[]): { study: Sample[]; exam: Sample[] } {
