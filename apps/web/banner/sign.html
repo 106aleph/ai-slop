@@ -5,22 +5,17 @@
 <title>看板</title>
 <style>
 * { box-sizing: border-box; margin: 0; }
-body { position: relative; width: 1200px; height: 680px; overflow: hidden; background: #a9c4d0; color: #fff6e3; font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
-#city { position: absolute; top: 0; left: 400px; width: 1040px; height: 680px; }
-.board { position: absolute; inset: 0 auto 0 0; width: 640px; padding: 24px 44px 0; background: #3a2a20; border-right: 12px solid #f3c969; }
-h1 { font-size: 112px; line-height: 1.05; letter-spacing: -.03em; white-space: nowrap; }
-/* スマホでは 3 分の 1 くらいに縮む。階が増えても字は小さくせず、5 階ずつめくる */
-ul { height: 443px; margin-top: 14px; padding: 0; list-style: none; border-top: 3px solid #f3c969; }
-li { display: flex; align-items: center; height: 88px; border-bottom: 3px solid #f3c969; font-size: 51px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
-li b { width: 130px; font-size: 54px; color: #f3c969; }
-.all { margin-top: 8px; color: #f3c969; font-size: 38px; font-weight: 700; line-height: 1.3; text-align: right; }
-.enter { position: absolute; right: 28px; bottom: 34px; padding: 20px 36px; background: #d8281c; color: #fff; font-size: 52px; font-weight: 800; line-height: 1.2; }
+/* スマホでは 3 分の 1 くらいに縮むので、字は 46px より小さくしない。階が増えたら、字を縮めずに縦へ伸ばす */
+body { width: 1200px; padding: 36px 40px 0; background: #2b1d15; color: #fff; font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+h1 { font-size: 108px; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; }
+.enter { padding: 22px 34px; background: #d8281c; font-size: 54px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+ul { display: grid; grid-auto-flow: column; grid-template: repeat(var(--rows), 76px) / 1fr 1fr; column-gap: 44px; padding: 0; list-style: none; }
+li { display: flex; align-items: center; font-size: 48px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+li b { width: 124px; color: #ffd166; }
+#city { display: block; width: 1200px; height: 300px; object-fit: cover; object-position: 50% 62%; margin: 28px 0 0 -40px; }
 </style>
+<div class="head"><h1>館内案内</h1><div class="enter">ここから入れます</div></div>
+<ul></ul>
 <img id="city" alt="">
-<div class="board">
-  <h1>館内案内</h1>
-  <ul></ul>
-  <p class="all"></p>
-</div>
-<div class="enter">ここから入れます</div>
 </html>
