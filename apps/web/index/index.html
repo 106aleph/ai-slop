@@ -97,12 +97,8 @@ function 案内(行き先) {
 word.addEventListener('input', () => 案内(0));
 // まだ印のない階があれば、そちらを先に
 let stamped = new Set();
-document.getElementById('any').addEventListener('click', () => {
-  const fresh = rows.filter(({ page }) => !stamped.has(`${page}.html`));
-  const from = fresh.length ? fresh : rows;
-  location.href = from[Math.floor(Math.random() * from.length)].row.querySelector('a').href;
-});
-document.getElementById('find').addEventListener('submit', (event) => { event.preventDefault(); const shown = rows.filter(({ row }) => !row.hidden); if (word.value.trim() && shown.length === 1) location.href = shown[0].row.querySelector('a').href; });
+document.getElementById('any').addEventListener('click', () => 案内(2));
+document.getElementById('find').addEventListener('submit', (event) => 案内(event.preventDefault() ?? 1));
 // スタンプラリーで押した印を、ここにも出す
 function stamps() {
   try {
