@@ -99,3 +99,8 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
 @media (max-height: 480px) { #actions button { min-height: 44px; } }
 @media (max-width: 420px) { .yaku.two { column-gap: 16px; font-size: .92rem; } }
 @media (prefers-reduced-motion: reduce) { #says b, .sheet > div { animation: none; } }
+/* 満貫以上が確定すると、上の帯も虹に光る */
+@keyframes flow { to { background-position: 200% 0; } }
+.jackpot header { background: linear-gradient(90deg, #ff3b5c, #ff9d1f, #ffe93b, #2fdc7a, #2fb4ff, #b45cff, #ff3b5c) 0 0 / 200% 100%; animation: flow 1.5s linear infinite; }
+.jackpot header .sill { background: none; } .jackpot header h1 { color: #1b2230; }
+@media (prefers-reduced-motion: reduce) { .jackpot header { animation: none; } }
