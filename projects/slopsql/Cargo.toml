@@ -1,0 +1,8 @@
+[package]
+name = "slopsql"
+version = "0.1.0"
+edition = "2021"
+description = "ファイル 1 つに入る、小さな SQL データベース"
+license = "MIT"
+
+[dependencies]
