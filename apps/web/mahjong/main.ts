@@ -1,5 +1,6 @@
 import { respond, robot, think, visible } from './ai.ts';
 import { small } from './art.ts';
+import { drawFlows } from './flow.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
 import { Player } from './miai/mjai.ts';
@@ -293,33 +294,26 @@ function showResult(game: Game, result: Result): Promise<void> {
   if (!first && !result.aborted) { const ready = NAMES.filter((_, i) => result.tenpai[i]); $('detail').append(text('p', 'rank', ready.length ? `テンパイ　${ready.join('、')}` : '全員ノーテン')); }
   const now = game.scores.map((score, i) => score + result.deltas[i]!);
   rank(now, result.deltas, game);
+  drawFlows(document.querySelector<SVGSVGElement>('#flow')!, result.flows, NAMES, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // リーチ棒は、場からもらう
+  const sticks = result.deltas.reduce((sum, change) => sum + change, 0);
+  if (first && sticks) $('points').children[first.player]!.append(text('td', 'sticks', `供託 ${sticks.toLocaleString()}`));
   if (on('sound')) speaker?.song(result.winners.length ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
   return ask('次へ');
 }
-/** 4 人の点。局の終わりは席の順に横へ並べ、対局の終わりは順位の順に縦へ並べる */
+/** 4 人の点。局の終わりは卓と同じ席に置き、対局の終わりは順位の順に縦へ並べる */
 function rank(scores: number[], deltas: number[] | null, game: Game) {
   const order = [0, 1, 2, 3].sort((a, b) => deltas ? a - b : scores[b]! - scores[a]! || a - b);
   const last = finals(scores);
+  document.querySelector('.board')!.classList.toggle('seated', deltas !== null);
   $('points').className = deltas ? 'seats' : 'places';
   if (!deltas) $('result').className = 'sheet';
-  // 棒の長さは、4 人で同じものさしを使う
-  const most = Math.max(40000, ...scores, ...scores.map((score, i) => score - (deltas?.[i] ?? 0)));
-  const part = (score: number) => `${(Math.max(0, score) / most) * 100}%`;
   $('points').replaceChildren(...order.map((seat, place) => {
     const row = document.createElement('tr');
-    if (!seat) row.className = 'me';
     const change = deltas ? deltas[seat]! : last[seat]!;
+    row.className = [seat ? '' : 'me', deltas && change > 0 ? 'gain' : deltas && change < 0 ? 'loss' : ''].join(' ');
     const cells = [deltas ? `${WINDS[game.windOf(seat)]}　${NAMES[seat]}` : `${place + 1} 位　${NAMES[seat]}`, scores[seat]!.toLocaleString(), change || !deltas ? signed(change) : '±0'];
     row.append(...cells.map((body, i) => text('td', i === 2 ? (change > 0 ? 'plus' : change < 0 ? 'minus' : 'same') : '', body)));
-    if (deltas) {
-      // 濃いところが残った点、色の付いたところが動いた点
-      const bar = text('td', change > 0 ? 'bar up' : change < 0 ? 'bar down' : 'bar', '');
-      const before = scores[seat]! - change;
-      bar.setAttribute('aria-hidden', 'true');
-      bar.style.setProperty('--keep', part(Math.min(before, scores[seat]!)));
-      bar.style.setProperty('--edge', part(Math.max(before, scores[seat]!)));
-      row.append(bar);
-    }
     return row;
   }));
 }
