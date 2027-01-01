@@ -127,7 +127,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/vending/` | お金を入れて缶を買うと、リポジトリのスロップが 1 行書いてある。たまに当たる。公開先は `docs/vending.html` | Vue、XState（状態機械）、Tailwind CSS |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
-README の看板 `docs/banner.webp` の下絵は `web/banner/` にあります。階を増やしたら、撮り直してください。
+README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。
 つながらないときのための `docs/sw.js` は、`web/offline/` から作ります。つながっているときは、必ず最新を見に行きます。
 
 ### 4.9 .github/
