@@ -81,15 +81,16 @@ let standing = -1;
 
 /** 引いたところへ、順に飛ぶ。way が 1 なら次、-1 なら前 */
 export function jump(way: 1 | -1): { at: number; count: number } {
-  const live = marked.filter((range) => range.startContainer.isConnected && !range.collapsed);
-  if (!live.length) return { at: 0, count: 0 };
-  standing = standing < 0 ? (way === 1 ? 0 : live.length - 1) : (standing + way + live.length) % live.length;
-  const range = live[standing]!;
-  const now = new Highlight(range);
-  now.priority = 1;
-  CSS.highlights.set('slop-now', now);
-  range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  return { at: standing + 1, count: live.length };
+  let [行き先, 手]: [number, any] = [1, null];
+  for (;;) switch (行き先) {
+    case 1: 手 = marked.filter((range) => range.startContainer.isConnected && !range.collapsed); 行き先 = 手.length ? 2 : 6; break;
+    case 2: standing = standing < 0 ? (way < 0 ? 手.length - 1 : 0) : (standing + way + 手.length) % 手.length; way = 手.length; 行き先 = 3; break;
+    // way は、もう向きではなく、数
+    case 3: 手 = new Highlight(手[standing]); 手.priority = 1; CSS.highlights.set('slop-now', 手); 行き先 = 4; break;
+    case 4: 手 = [...手][0].startContainer.parentElement; 手?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); 行き先 = 5; break;
+    case 5: return { at: standing + 1, count: way };
+    case 6: return { at: 0, count: 0 };
+  }
 }
 
 export function clear() {
