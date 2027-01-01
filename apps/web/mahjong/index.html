@@ -12,7 +12,7 @@
   <a class="home" href="./">館内案内へ戻る</a>
   <h1>3D麻雀</h1>
   <div id="doras" aria-live="off"></div>
-  <div class="tools"><button id="auto" type="button" aria-pressed="false">全自動</button><button id="advice" type="button" aria-pressed="false">助言</button><button id="quiet" type="button" aria-pressed="false">鳴かない</button><button id="fast" type="button" aria-pressed="false">速く</button><button id="sound" type="button" aria-pressed="true">音</button></div>
+  <div class="tools"><button id="auto" type="button" aria-pressed="false">全自動</button><button id="show" type="button" aria-pressed="true" hidden>演出</button><button id="advice" type="button" aria-pressed="false">助言</button><button id="quiet" type="button" aria-pressed="false">鳴かない</button><button id="fast" type="button" aria-pressed="false">速く</button><button id="sound" type="button" aria-pressed="true">音</button></div>
 </header>
 <main id="stage">
   <div id="table" aria-hidden="true"></div>
@@ -27,7 +27,7 @@
     <h2>麻雀を打ちましょう</h2>
     <p>25,000 点から始めて、AI 3 人と打ちます。誰も 30,000 点に届かなければ、次の場に入ります。</p>
     <p>喰いタンと後付けはあり。赤は 3 枚。一発と裏ドラがあります。</p>
-    <p>全自動にすると、あなたの席も AI が打ちます。いつでも交代できます。</p>
+    <p>全自動にすると、あなたの席も AI が打ちます。いつでも交代できます。演出と音が派手なので、静かに見るなら「演出」と「音」を切ってください。</p>
     <p>牌を押すと切ります。指で触るときは、1 回目で選んで、2 回目で切ります。</p>
     <fieldset><legend>長さ</legend><label><input type="radio" name="winds" value="1" checked>東風戦</label><label><input type="radio" name="winds" value="2">半荘戦</label></fieldset>
     <p id="record" hidden><span></span> <button id="forget" type="button">成績を消す</button></p>

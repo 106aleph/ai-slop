@@ -1,8 +1,9 @@
 import { respond, robot, think, visible } from './ai.ts';
 import { small } from './art.ts';
+import { Fever } from './fever.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
 import { forget, keep, load, placeOf, summary } from './record.ts';
-import { waits } from './shanten.ts';
+import { shanten, waits } from './shanten.ts';
 import { Table } from './table.ts';
 import { finals } from './score.ts';
 import { countKinds, doraOf, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
@@ -39,6 +40,7 @@ let skip: () => void = () => {};
 let helped = false;
 $('auto').onclick = () => {
   $('auto').setAttribute('aria-pressed', String(!on('auto')));
+  party();
   if (!on('auto')) return;
   helped = true;
   skip();
@@ -59,6 +61,19 @@ function clack(strength = 1) {
   source.connect(new BiquadFilterNode(speaker, { type: 'bandpass', frequency: 2300, Q: 1.2 })).connect(new GainNode(speaker, { gain: 0.5 * strength })).connect(speaker.destination);
   source.start();
 }
+
+// 全自動のあいだだけ、派手にする
+const fever = canDraw ? new Fever({
+  host: $('stage'), table: $('table'), front: (seat) => table.front(seat), sprite: (tile) => small(table.art, tile),
+  still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: () => on('sound') ? speaker : null, wait: (ms) => wait(ms), live: () => on('auto') && on('show'),
+}) : null!;
+/** 全自動と演出のボタンに合わせる。全自動では使わないボタンは、しまっておく */
+function party() {
+  fever.on = Boolean(game) && on('auto') && on('show');
+  $('show').hidden = !on('auto');
+  for (const id of ['advice', 'quiet']) $(id).hidden = on('auto');
+}
+$('show').onclick = () => { $('show').setAttribute('aria-pressed', String(!on('show'))); party(); };
 
 const note = (text: string) => { $('note').textContent = text; };
 /** 待ちと、残りの枚数を言葉にする */
@@ -274,13 +289,14 @@ function ask(label: string): Promise<void> {
     let timer = 0;
     $('go').onclick = () => { clearTimeout(timer); go(); };
     // 全自動なら、読めるくらい待って進む。途中で切ったら、進まない
-    skip = () => { clearTimeout(timer); timer = window.setTimeout(() => { if (on('auto')) go(); }, on('fast') ? 1500 : 5000); };
+    skip = () => { clearTimeout(timer); timer = window.setTimeout(() => { if (on('auto')) go(); }, on('fast') ? 1500 : fever.on ? 3000 : 5000); };
     if (on('auto')) skip();
   });
 }
 
 async function tell(event: Happening) {
   const now = game!;
+  if (fever.on && await cheer(now, event)) return;
   if (event.type === 'deal') { $('doras').replaceChildren(); clack(1.4); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
     table.show(now);
     setTimeout(() => clack(), on('fast') ? 40 : 130);
@@ -293,6 +309,38 @@ async function tell(event: Happening) {
     await wait(1200);
     await showResult(now, event.result);
   }
+}
+
+/** 派手にするときの進め方。ふつうの進め方でよければ、false を返す */
+async function cheer(now: Game, event: Happening): Promise<boolean> {
+  if (event.type === 'deal') {
+    $('doras').replaceChildren();
+    await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.round % 4 + 1}局`, now.honba)]);
+    doras(now);
+    table.show(now);
+    await wait(700);
+  } else if (event.type === 'draw') {
+    table.show(now);
+    if (now.players[event.player]!.riichi) await fever.tense(event.player);
+    if (!event.player) fever.hope(shanten(countKinds(now.held(0)), now.players[0]!.melds.length));
+    await wait(130);
+  } else if (event.type === 'discard') {
+    table.show(now);
+    clack(1.5);
+    fever.discard(event.player, event.tile);
+    status();
+    await wait(210);
+  } else if (event.type === 'say') {
+    // あがりの掛け声は、役といっしょに出す
+    if (event.word === 'ツモ' || event.word === 'ロン') return true;
+    if (event.word === '立直') await fever.riichi(event.player, NAMES[event.player]!); else await fever.call(event.player, event.word);
+  } else if (event.type === 'result') {
+    note('');
+    table.show(now, event.result);
+    if (event.result.winners.length) await fever.win(event.result, NAMES); else await fever.nothing(event.result.title);
+    await showResult(now, event.result);
+  } else return false;
+  return true;
 }
 
 /** #番号 を付けて開くと、いつも同じ山になる */
@@ -309,7 +357,9 @@ async function play() {
     const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
     helped = on('auto');
     game = new Game([human, robot, robot, robot], tell, random, winds);
+    party();
     await game.play();
+    if (fever.on) await fever.end(NAMES[game.scores.indexOf(Math.max(...game.scores))]!);
     $('title').textContent = '終わりました';
     const past = document.createElement('p');
     past.textContent = helped ? '全自動で打ったので、成績には入れません。' : summary(keep({ place: placeOf(game.scores), score: game.scores[0]!, winds }));
