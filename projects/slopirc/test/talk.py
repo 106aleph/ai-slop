@@ -1,8 +1,11 @@
 """本当につないで、何人かで話してみる。使い方: talk.py サーバーの起動コマンド..."""
+import os
 import re
 import socket
+import ssl
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
@@ -211,9 +214,126 @@ class TalkTest(unittest.TestCase):
         self.people.append(c)
 
 
+    def test_orders(self):
+        a, b = self.join("太郎", "花子")
+        a.say("PRIVMSG #slop !さいころ", "PRIVMSG #slop :!さいころ 3d6", "PRIVMSG #slop :!さいころ 99d1")
+        self.assertRegex(b.hear("NOTICE"), "太郎さん: [1-6]$")
+        self.assertRegex(b.hear("NOTICE"), r"太郎さん: \d+（\d、\d、\d）$")
+        a.hear("20 個まで")
+        a.say("PRIVMSG #slop !おみくじ")
+        b.hear("太郎さんは、.*吉")
+        # しりとり
+        a.say("PRIVMSG #slop !しりとり", "PRIVMSG #slop ごりら")
+        b.hear("「り」から始めてください")
+        a.say("PRIVMSG #slop リンゴジュース", "PRIVMSG #slop :今日は ひま")
+        b.hear("1 個目「リンゴジュース」。次は「す」")
+        b.say("PRIVMSG #slop すし", "PRIVMSG #slop しゃっちょ")
+        b.hear("次は「よ」")
+        b.say("PRIVMSG #slop よる", "PRIVMSG #slop るす", "PRIVMSG #slop すし", "PRIVMSG #slop すいとん")
+        b.hear("もう出ました")
+        b.hear("花子さんの負けです。5 個続きました")
+        # 投票。1 人 1 票で、入れ直せる
+        a.say("PRIVMSG #slop :!投票 昼 / そば / うどん", "PRIVMSG #slop !1", "PRIVMSG #slop !2", "PRIVMSG #slop !9")
+        a.hear("1 から 2 で")
+        b.say("PRIVMSG #slop !2", "PRIVMSG #slop !締切")
+        b.hear("!1 そば +0$")
+        b.hear("!2 うどん ■■ 2$")
+        b.hear("「うどん」に、たぶん決まり")
+        # 伝言は、来たときに 1 回だけ
+        a.say("PRIVMSG #slop :!伝言 花子 いる？", "PRIVMSG #slop :!伝言 次郎 あとで 直して", "PRIVMSG #slop :!あとで 1秒 お茶")
+        a.hear("いまいます")
+        a.hear("預かりました")
+        b.hear("太郎さん、1秒たちました: お茶")
+        late = Person(self.port)
+        self.people.append(late)
+        late.say("NICK 次郎", "USER j 0 * :j")
+        late.hear("NOTICE 次郎 :伝言です。太郎さんから: あとで 直して")
+        late.say("NICK x", "NICK 次郎")
+        self.assertFalse([line for line in late.silent() if "伝言" in line])
+
+    def test_extras(self):
+        a, b = self.join("a", "bob")
+        b.say("CAP LS 302", "CAP REQ :server-time echo-message away-notify")
+        b.hear("LS :server-time echo-message away-notify")
+        b.hear("ACK :server-time")
+        a.say("AWAY :お昼", "PRIVMSG #slop こんにちは", "AWAY")
+        stamp = r"^@time=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z "
+        b.hear(stamp + r":a!a@127.0.0.1 AWAY お昼$")
+        said = b.hear(stamp + r":a!a@127.0.0.1 PRIVMSG #slop こんにちは$")
+        b.hear(stamp + r":a!a@127.0.0.1 AWAY$")
+        b.say("PRIVMSG #slop !さっき")
+        b.hear(":bob!bob@127.0.0.1 PRIVMSG #slop !さっき")
+        again = b.hear("こんにちは")
+        self.assertEqual(again.split(" :a!")[1], said.split(" :a!")[1])
+        b.say("CAP REQ -echo-message", "PRIVMSG a x")
+        b.hear("ACK -echo-message")
+        self.assertFalse([line for line in b.silent() if "PRIVMSG" in line])
+        b.say("QUIT")
+        a.hear("QUIT")
+        a.say("WHOWAS BOB", "WHOWAS だれか")
+        a.hear(r" 314 a bob bob 127.0.0.1 \* :bob さん")
+        a.hear(" 406 ")
+
+
+class MemoryTest(TalkTest):
+    """止めて、また始める。TLS でつなぐ。"""
+    test_talking = test_before = test_registration = test_channel_rules = test_looking = test_rough_handling = test_orders = test_extras = None
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.options = ["--data", f"{self.folder.name}/data"]
+        super().setUp()
+
+    def tearDown(self):
+        super().tearDown()
+        self.folder.cleanup()
+
+    def restart(self, *options):
+        TalkTest.tearDown(self)
+        self.options = ["--data", f"{self.folder.name}/data", *options]
+        TalkTest.setUp(self)
+
+    def test_memory(self):
+        (a,) = self.join("太郎")
+        a.say("TOPIC #slop :今日の 話題=\\n", "PRIVMSG #slop たぶん", "PRIVMSG #slop :!伝言 花子 また明日")
+        a.hear("預かりました")
+        a.say("JOIN #秘密", "TOPIC #秘密 :ないしょ", "MODE #秘密 +s")
+        a.hear("MODE #秘密 \\+s")
+        self.restart()
+        b = Person(self.port)
+        self.people.append(b)
+        b.say("NICK 花子", "USER h 0 * :h", "JOIN #slop")
+        b.hear("伝言です。太郎さんから: また明日")
+        self.assertTrue(b.hear(" 332 ").endswith("#slop :今日の 話題=\\n"))
+        b.say("PRIVMSG #slop !slop", "JOIN #秘密")
+        b.hear("1 位 太郎（1 回）")
+        self.assertFalse([line for line in b.silent() if "ないしょ" in line])
+
+    def test_tls(self):
+        store = f"{self.folder.name}/cert.p12"
+        subprocess.run(["keytool", "-genkeypair", "-keyalg", "EC", "-alias", "slop", "-dname", "CN=localhost", "-validity", "2", "-storetype", "PKCS12", "-keystore", store, "-storepass", "tamago"], check=True, capture_output=True)
+        os.environ["SLOPIRC_TLS_PASSWORD"] = "tamago"
+        self.restart("--tls", store)
+        # 暗号を知らない人がいても、ほかの人は待たない
+        plain = socket.create_connection(("127.0.0.1", self.port), 5)
+        silent = socket.create_connection(("127.0.0.1", self.port), 5)
+        plain.sendall(b"NICK a\r\n\r\n")
+        context = ssl._create_unverified_context()
+        raw = socket.create_connection
+        socket.create_connection = lambda *args: context.wrap_socket(raw(*args))
+        try:
+            a, b = self.join("a", "b")
+        finally:
+            socket.create_connection = raw
+        a.say("PRIVMSG #slop ないしょ")
+        b.hear("PRIVMSG #slop ないしょ")
+        plain.close()
+        silent.close()
+
+
 class PasswordTest(TalkTest):
     options = ["--password", "卵", "--patience", "1"]
-    test_talking = test_before = test_registration = test_channel_rules = test_looking = test_rough_handling = None
+    test_talking = test_before = test_registration = test_channel_rules = test_looking = test_rough_handling = test_orders = test_extras = None
 
     def test_password_and_ping(self):
         a = Person(self.port)
