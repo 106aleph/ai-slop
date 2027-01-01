@@ -222,4 +222,106 @@ defmodule Slopqueue.QueueTest do
     assert [%{id: ^id, every: 20}] = Queue.jobs(again)
     until(fn -> Queue.counts(again).done > done end)
   end
+
+  test "大事なものから。休んでいる間にたまった分も", %{path: path} do
+    me = self()
+    queue = start(path, fn _, n -> send(me, {:ran, n}) end, limit: 1)
+    Queue.pause(queue, true)
+    for {n, priority} <- [{3, 0}, {4, -1}, {1, 9}, {2, 1}], do: Queue.add(queue, "x", n, priority: priority)
+    refute_receive {:ran, _}, 50
+    assert %{paused: true, waiting: 4} = Queue.counts(queue)
+    Queue.pause(queue, false)
+    for n <- 1..4, do: assert_receive({:ran, ^n})
+    until(fn -> length(Queue.recent(queue)) == 4 end)
+  end
+
+  test "同じ合言葉の仕事は、終わるまでふやさない", %{path: path} do
+    queue = start(path, fn _, _ -> :ok end)
+    {:ok, id} = Queue.add(queue, "x", nil, in: 100, key: "掃除")
+    assert Queue.add(queue, "x", nil, key: "掃除") == {:same, id}
+    until(fn -> Queue.counts(queue).done == 1 end)
+    assert {:ok, _} = Queue.add(queue, "x", nil, key: "掃除")
+  end
+
+  test "前の仕事が終わってから。電源が落ちても、順番は残る", %{path: path} do
+    me = self()
+    work = fn name, n -> send(me, {name, n}) end
+    first = start_raw(path, work, [])
+    Queue.pause(first, true)
+    {:ok, a} = Queue.add(first, "前", 1)
+    {:ok, b} = Queue.add(first, "前", 2, in: 60)
+    {:ok, c} = Queue.add(first, "後", 3, after: [a, b, a])
+    {:ok, _} = Queue.add(first, "最後", 4, after: [c])
+    assert Queue.add(first, "x", nil, after: [99]) == {:error, :missing}
+    ref = Process.monitor(first)
+    Process.exit(first, :kill)
+    assert_receive {:DOWN, ^ref, _, _, _}
+    queue = start(path, work, [])
+    assert %{paused: true, blocked: 2, waiting: 2} = Queue.counts(queue)
+    Queue.pause(queue, false)
+    assert_receive {"前", 1}
+    refute_received {"後", 3}
+    assert_receive {"前", 2}
+    assert_receive {"後", 3}
+    assert_receive {"最後", 4}
+    # もう終わった仕事のあとなら、すぐ
+    Queue.add(queue, "済", 5, after: [a])
+    assert_receive {"済", 5}
+  end
+
+  test "前の仕事がやめになれば、あとの仕事はあきらめる", %{path: path} do
+    queue = start(path, fn _, _ -> :ok end)
+    {:ok, a} = Queue.add(queue, "x", nil, in: 100_000)
+    {:ok, b} = Queue.add(queue, "y", nil, after: [a])
+    :ok = Queue.cancel(queue, a)
+    assert [%{id: ^b, state: :dead, error: "先にやるはずの" <> _}] = Queue.jobs(queue)
+    :ok = Queue.retry(queue, b)
+    until(fn -> Queue.counts(queue).done == 1 end)
+  end
+
+  test "前の版が書いた記録も読める", %{path: path} do
+    {log, [], 0} = Log.open(path)
+    old = %Job{id: 7, name: "昔", at: 0} |> Map.drop([:cron, :priority, :key, :after])
+    Log.write(log, [{:add, old}])
+    Log.close(log)
+    me = self()
+    start(path, fn name, _ -> send(me, name) end)
+    assert_receive "昔"
+  end
+
+  test "cron" do
+    at = fn text ->
+      {:ok, t, _} = DateTime.from_iso8601(text <> ":00+09:00")
+      DateTime.to_unix(t, :millisecond)
+    end
+
+    now = at.("2027-01-01T08:59")
+
+    for {cron, want} <- [
+          {"0 9 * * *", "2027-01-01T09:00"},
+          {"59 8 * * *", "2027-01-02T08:59"},
+          {"*/15 * * * *", "2027-01-01T09:00"},
+          {"5,50-52 8 * * *", "2027-01-02T08:05"},
+          {"0 0 29 2 *", "2028-02-29T00:00"},
+          {"0 9 * * 1-5", "2027-01-01T09:00"},
+          {"0 9 * * 7", "2027-01-03T09:00"},
+          {"0 0 13 * 5", "2027-01-08T00:00"},
+          {"0 0 31 12 *", "2027-12-31T00:00"}
+        ] do
+      assert Job.cron(cron, now) == at.(want), cron
+    end
+
+    for bad <- [
+          "",
+          "* * * *",
+          "60 * * * *",
+          "* * 0 * *",
+          "*/0 * * * *",
+          "5-1 * * * *",
+          "a * * * *",
+          "0 0 31 2 *",
+          "1, * * * *"
+        ],
+        do: assert(Job.cron(bad, now) == nil, bad)
+  end
 end
