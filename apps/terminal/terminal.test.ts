@@ -25,6 +25,18 @@ test('選んで、読んで、探して、戻れる', async () => {
   const first = screen();
   await press(' ');
   assert.notEqual(screen(), first);
+  await press('/');
+  await press('AWS');
+  assert.match(screen(), /探す: AWS▏/);
+  const found = Number(screen().match(/　(\d+) 行/)![1]);
+  assert.ok(found > 1);
+  await press('\r');
+  const here = screen();
+  assert.match(here.split('\n')[3]!, /AWS/i);
+  await press('n');
+  assert.notEqual(screen(), here);
+  await press('N');
+  assert.equal(screen(), here);
   await press('q');
   assert.match(screen(), /端末版/);
   await until(() => !/診断中/.test(screen()), '全部の診断が終わらない');

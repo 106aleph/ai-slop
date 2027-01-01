@@ -53,11 +53,26 @@ export function App() {
   }, [all, query, byScore, reports]);
   const lines = useMemo(() => open ? wrap(open.text, columns - 4) : [], [open, columns]);
   const last = Math.max(0, lines.length - rows);
+  // 読みながら探す。typing の間は、打った字がそのまま言葉になる
+  const [word, setWord] = useState('');
+  const [typing, setTyping] = useState(false);
+  const places = useMemo(() => word ? lines.flatMap((line, i) => line.toLowerCase().includes(word.toLowerCase()) ? [i] : []) : [], [lines, word]);
+  const go = (way: 1 | -1) => { const to = way === 1 ? places.find((i) => i > top) ?? places[0] : places.findLast((i) => i < top) ?? places.at(-1); if (to !== undefined) setTop(to); };
   const picked = Math.min(at, Math.max(0, shown.length - 1));
 
   useInput((input, key) => {
+    if (open && typing) {
+      if (key.escape) { setTyping(false); setWord(''); }
+      else if (key.return) { setTyping(false); const first = places.find((i) => i >= top) ?? places[0]; if (first !== undefined) setTop(first); }
+      else if (key.backspace || key.delete) setWord([...word].slice(0, -1).join(''));
+      else if (input && !key.ctrl && !key.meta) setWord(word + input);
+      return;
+    }
     if (open) {
-      if (key.escape || key.leftArrow || input === 'q') { setOpen(null); setTop(0); }
+      if (input === '/') { setTyping(true); setWord(''); }
+      else if (input === 'n') go(1);
+      else if (input === 'N') go(-1);
+      else if (key.escape || key.leftArrow || input === 'q') { setOpen(null); setTop(0); setWord(''); }
       else if (key.downArrow || input === 'j') setTop(Math.min(last, top + 1));
       else if (key.upArrow || input === 'k') setTop(Math.max(0, top - 1));
       else if (key.pageDown || input === ' ') setTop(Math.min(last, top + rows));
@@ -84,8 +99,9 @@ export function App() {
     return h(Box, { flexDirection: 'column' },
       head(open.title, report ? `スロップ度 ${report.score}` : '診断中'),
       h(Box, { flexDirection: 'column', paddingX: 2, height: Math.min(rows, lines.length) }, ...lines.slice(top, top + rows).map((line, i) =>
-        h(Text, { key: top + i, wrap: 'truncate', bold: line.startsWith('#'), ...(line.startsWith('#') ? { color: 'magenta' } : {}) }, line || ' '))),
-      h(Text, { dimColor: true }, ` ${last ? Math.round(top / last * 100) : 100}%　上下で動く　スペースで次のページ　Esc で一覧へ`));
+        h(Text, { key: top + i, wrap: 'truncate', bold: line.startsWith('#'), ...(line.startsWith('#') ? { color: 'magenta' } : {}), ...(places.includes(top + i) ? { backgroundColor: 'yellow', color: 'black' } : {}) }, line || ' '))),
+      typing || word ? h(Text, null, ' 探す: ', h(Text, { color: 'yellow' }, `${word}${typing ? '▏' : ''}`), word ? `　${places.length} 行` : '') : null,
+      h(Text, { dimColor: true }, ` ${last ? Math.round(top / last * 100) : 100}%　上下で動く　スペースで次のページ　/ で探す　n と N で次と前　Esc で一覧へ`));
   }
   const start = Math.max(0, Math.min(picked - Math.floor(rows / 2), shown.length - rows));
   return h(Box, { flexDirection: 'column' },
