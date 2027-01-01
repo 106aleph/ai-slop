@@ -469,6 +469,12 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
 
   const next = page.getByRole('button', { name: '次へ' });
   await deal(13, next, true);
+  // iPad の縦と横で、結果も上の帯も、画面からはみ出さない
+  for (const [width, height] of [[1180, 746], [1024, 690], [820, 1106], [744, 1059]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => { const sheet = document.querySelector('#result')!; return [sheet.scrollHeight - sheet.clientHeight, Math.max(0, document.querySelector('#sound')!.getBoundingClientRect().right - innerWidth)]; }), { message: `${width}×${height}` }).toEqual([0, 0]);
+  }
+  await page.setViewportSize({ width: 420, height: 560 });
   await expect(page.locator('.yaku li').first()).toContainText('翻');
   const points = await page.locator('#points td:nth-child(2)').allTextContents();
   expect(points.reduce((sum, text) => sum + Number(text.replace(/,/g, '')), 0) % 1000).toBe(0);
