@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; worker-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopsuiri</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row head"><p class="crime"><b>台所のプリンが、なくなった。</b><span id="number"></span></p><button type="button" id="new">次の事件</button></div>
+  <ol id="clues" aria-label="手がかり"></ol>
+  <div id="tables"></div>
+  <p id="said" role="status"></p>
+  <div class="row"><button type="button" id="hint">ヒント</button><button type="button" id="auto">機械に考えさせる</button><button type="button" id="clean">表を消す</button></div>
+  <div class="row accuse"><b id="who">食べたのは</b><div class="row" id="suspects" role="group" aria-labelledby="who"></div></div>
+  <details><summary>機械に、じかに聞く（Prolog）</summary>
+    <form id="ask" class="row"><input id="query" value="known(who-'犬', What, yes, Why)" autocapitalize="off" spellcheck="false" aria-label="聞くこと"><button>聞く</button></form>
+    <pre id="answers" role="status"></pre>
+    <pre class="code">/*shown*/</pre>
+  </details>
+</main>
+<script type="application/json" id="first">/*first*/</script>
+<script type="text/plain" id="rules">/*rules*/</script>
+<script type="text/plain" id="worker">/*worker*/</script>
+<script type="module">
+/*main*/
+</script>
+</body>
+</html>

@@ -40,6 +40,7 @@
 | [slopqr](slopqr/README.md) | ReScript | 汚しても読める QR コード。どこを直したかまで見える |
 | [slopchizu](slopchizu/README.md) | Haxe | どこにもない土地の地図。雨を降らせて川を作り、町をつないで、紙に刷る |
 | [slopkame](slopkame/README.md) | WebAssembly | 日本語でカメに絵をかかせる言葉。中身は、手で書いた WebAssembly |
+| [slopsuiri](slopsuiri/README.md) | Prolog | プリンを食べた犯人を、手がかりから当てる。機械の考え方も見える |
 
 どれも、次の 3 つがそろっています。
 

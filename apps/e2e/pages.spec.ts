@@ -789,6 +789,14 @@ test('別館の部屋: カメに絵をかかせる', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: プリンを食べたのはだれ', async ({ page }) => {
+  const room = await enter(page, 'slopsuiri');
+  await expect(room.locator('#clues li').nth(3)).toBeVisible({ timeout: 30_000 });
+  await room.getByRole('button', { name: 'ヒント' }).click();
+  await expect(room.locator('#said')).not.toBeEmpty({ timeout: 30_000 });
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

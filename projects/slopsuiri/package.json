@@ -1,0 +1,1 @@
+{ "name": "slopsuiri", "private": true, "type": "module", "devDependencies": { "coffeescript": "2.7.0", "esbuild": "0.28.2" } }
