@@ -13,6 +13,21 @@
   let missed = $state<string[]>([]);
   let sections = $state.raw<Section[]>([]);
   let ready = $state(false);
+  let list = $state<HTMLOListElement>();
+  let field = $state<HTMLInputElement>();
+
+  /** 上下の矢印で、探す欄と結果のあいだを動く */
+  function step(event: KeyboardEvent) {
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === '/' && document.activeElement !== field) { event.preventDefault(); field?.focus(); field?.select(); return; }
+    const way = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    const links = [...list?.querySelectorAll<HTMLAnchorElement>('a') ?? []];
+    const at = links.indexOf(document.activeElement as HTMLAnchorElement);
+    if (!way || !links.length || (at < 0 && document.activeElement !== field)) return;
+    event.preventDefault();
+    const to = at + way;
+    if (to < 0) field?.focus(); else links[Math.min(to, links.length - 1)]!.focus();
+  }
 
   const search = $derived(createIndex(folder ? sections.filter(({ path }) => folderOf(path) === folder) : sections));
   const results = $derived(ready ? search(query, LIMIT + 1) : []);
@@ -46,7 +61,7 @@
   });
 </script>
 
-<svelte:window onpopstate={() => { query = new URLSearchParams(location.search).get('q') ?? ''; }} />
+<svelte:window onkeydown={step} onpopstate={() => { query = new URLSearchParams(location.search).get('q') ?? ''; }} />
 
 <header>
   <div class="wrap">
@@ -55,9 +70,9 @@
     <form role="search" onsubmit={(event) => { event.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
       <label for="q">探したい言葉</label>
       <!-- svelte-ignore a11y_autofocus -->
-      <input id="q" type="search" bind:value={query} autocomplete="off" autofocus maxlength="60">
+      <input id="q" type="search" bind:value={query} bind:this={field} autocomplete="off" autofocus maxlength="60">
     </form>
-    <p class="tip">「スロップ -謝罪」のように、頭に - を付けた言葉は避けます。</p>
+    <p class="tip">「スロップ -謝罪」のように、頭に - を付けた言葉は避けます。上下の矢印で結果を選び、/ で戻ります。</p>
     {#if ready && folders.length > 1}
       <div class="folders" role="group" aria-label="探す場所">
         {#each ['', ...folders] as name (name)}
@@ -91,7 +106,7 @@
     </ul>
   {/if}
 
-  <ol class="listing">
+  <ol class="listing" bind:this={list}>
     {#each shown as section (section.id)}
       <li>
         <a href={linkTo(section.path, section.line)}>

@@ -37,6 +37,12 @@ test('検索: 言葉を探して、その行へのリンクが出る', async ({ 
   await expect(page).toHaveURL(/q=/);
   await page.reload();
   await expect(page.getByLabel('探したい言葉')).toHaveValue('縦読み');
+  // 矢印だけで、結果まで行って戻ってこられる
+  await page.getByLabel('探したい言葉').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.listing a').first()).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByLabel('探したい言葉')).toBeFocused();
   await page.getByLabel('探したい言葉').fill('存在しない言葉です');
   await expect(page.getByText('見つかりませんでした')).toBeVisible();
 });
