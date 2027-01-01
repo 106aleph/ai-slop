@@ -1,0 +1,56 @@
+name: Failures
+
+# 落ちた CI の理由を集めて、SQLite のまま ci-failures ブランチに置く。docs/failures.html が、それを読んで探せるようにする。
+on:
+  workflow_run:
+    workflows: [CI, CodeQL, Compose, Images, Infra, Lines, Lint, MicroVM, Package, Panel, Policy, Projects, Relay, Slop Report, Screens, Web]
+    types: [completed]
+  schedule:
+    - cron: "17 0 * * *" # 直ったかどうかを、1 日 1 回見直す
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: failures
+
+jobs:
+  collect:
+    # 通ったときは、やることがない
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: 今までの記録を持ってくる
+        run: |
+          if git fetch -q --depth 1 origin ci-failures; then
+            git show FETCH_HEAD:failures.sqlite > "$RUNNER_TEMP/failures.sqlite"
+          fi
+
+      - name: 落ちた理由を集める
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FAILURES_DB: ${{ runner.temp }}/failures.sqlite
+        run: node scripts/failures.mjs collect
+
+      # 履歴を持たない 1 コミットだけのブランチに上書きする
+      - name: ci-failures ブランチに置く
+        run: |
+          git checkout -q --orphan ci-failures
+          git rm -rfq .
+          mv "$RUNNER_TEMP/failures.sqlite" failures.sqlite
+          printf '# CI が落ちた理由\n\n`failures.sqlite` は SQLite のデータベースです。<https://106aleph.github.io/ai-slop/failures.html> で探せます。\n' > README.md
+          git add failures.sqlite README.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m '落ちた理由を更新'
+          git push -q --force origin ci-failures
