@@ -1,10 +1,9 @@
 import './style.css';
 import { css, html, LitElement, nothing } from 'lit';
 import { openDB } from 'idb';
-import entrance from '../index/index.html?raw';
 import { collected, floorsOf, next, rank, tilt, when, type Floor, type Stamp } from './card.ts';
 
-const floors = floorsOf(entrance, 'stamps.html');
+const floors = floorsOf('stamps.html');
 const book = () => openDB('ai-slop-stamps', 1, { upgrade: (db) => { db.createObjectStore('stamps', { keyPath: 'page' }); } });
 
 /** 1 つ分の印 */

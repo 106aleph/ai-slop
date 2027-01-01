@@ -1,11 +1,9 @@
-// 台紙の中身。押す場所は入口のページから取るので、階が増えると枠も増える。
+// 台紙の中身。押す場所は本館の部屋から取るので、階が増えると枠も増える。
+import { ROOMS } from '../shared/rooms.ts';
 export interface Floor { floor: number; page: string; name: string }
 export interface Stamp { page: string; at: number }
 
-export function floorsOf(html: string, self: string): Floor[] {
-  return [...html.matchAll(/<a href="([\w-]+\.html)"><b>(\d+)F<\/b><span>(.+?)<\/span>/g)]
-    .map(([, page, floor, name]) => ({ page: page!, floor: Number(floor), name: name! })).filter(({ page }) => page !== self).sort((a, b) => a.floor - b.floor);
-}
+export const floorsOf = (self: string): Floor[] => ROOMS.map(({ page, floor, name }) => ({ page, floor, name })).filter(({ page }) => page !== self).sort((a, b) => a.floor - b.floor);
 
 /** まだ押していない階から、次に行くところを 1 つ選ぶ。全部押していたら null */
 export function next(floors: Floor[], stamps: Stamp[], random: () => number = Math.random): Floor | null {
