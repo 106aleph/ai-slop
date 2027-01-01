@@ -19,6 +19,25 @@ export async function inspect(text: string): Promise<{ findings: Finding[]; scor
   return { findings, score, verdict };
 }
 
+export interface Chapter { title: string; level: number; from: number; to: number; titleTo: number; score: number; children: Chapter[] }
+
+/** 見出しごとに、次の同じ強さの見出しまでを 1 つと見て、スロップ度を付ける。 */
+export async function outline(text: string): Promise<Chapter[]> {
+  const code = codeRanges(text);
+  const heads = [...text.matchAll(/^(#{1,6})[ \t]+(.+?)[ \t]*$/gm)].filter(({ index }) => !code.some(([start, end]) => index >= start && index < end));
+  const top: Chapter[] = [];
+  const open: Chapter[] = [];
+  for (const [i, { index, 0: whole, 1: marks, 2: title }] of heads.entries()) {
+    const level = marks!.length;
+    const to = heads.slice(i + 1).find(({ 1: next }) => next!.length <= level)?.index ?? text.length;
+    const chapter = { title: title!.replace(/[`*]/g, ''), level, from: index, to, titleTo: index + whole.length, score: (await examine(text.slice(index, to))).score, children: [] };
+    while (open.length && open.at(-1)!.level >= level) open.pop();
+    (open.at(-1)?.children ?? top).push(chapter);
+    open.push(chapter);
+  }
+  return top;
+}
+
 /** そのまま消しても壊れないところを、全部直す。直した文に、新しく見つかることもあるので、なくなるまで。 */
 export async function repair(text: string): Promise<{ text: string; count: number }> {
   let count = 0;
