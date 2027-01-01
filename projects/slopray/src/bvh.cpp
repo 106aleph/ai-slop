@@ -30,7 +30,14 @@ bool Shape::meet(const Ray& ray, double near, Hit& hit) const {
     const Vec r = cross(s, a);
     const double v = dot(ray.to, r) / det, t = dot(b, r) / det;
     if (v < 0 || u + v > 1 || t <= near || t >= hit.t) return false;
-    hit = {t, unit(cross(a, b)), material};
+    Vec normal = unit(cross(a, b));
+    if (soft) {
+        const Vec round = unit(n[0] * (1 - u - v) + n[1] * u + n[2] * v);
+        // ふちでは、つないだ向きが裏を向くことがある。そのときは、もとの向きを使う
+        const Vec flat = dot(normal, round) < 0 ? -normal : normal;
+        normal = dot(round, ray.to) * dot(flat, ray.to) > 0 ? round : flat;
+    }
+    hit = {t, normal, material};
     return true;
 }
 

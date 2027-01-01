@@ -6,10 +6,11 @@
 #include <iostream>
 #include <mutex>
 #include <sys/ioctl.h>
+#include <thread>
 #include <unistd.h>
 
 namespace {
-constexpr const char* USAGE = "使い方: slopray 場面.slop [絵.png | --show] [-w 幅] [-h 高さ] [-s 1 点あたりの光の本数] [-d はね返る回数] [-j 人数] [--seed 種]\n";
+constexpr const char* USAGE = "使い方: slopray 場面.slop [絵.png | --show] [-w 幅] [-h 高さ] [-s 1 点あたりの光の本数] [-d はね返る回数] [-j 人数] [--seed 種] [--smooth] [--spin コマ数]\n        slopray --slop 種   てきとうな場面を書く\n";
 
 long whole(const char* text, long low, long high) {
     char* end = nullptr;
@@ -39,11 +40,13 @@ std::string blocks(const std::vector<std::uint8_t>& rgb, int width, int height) 
 int main(int argc, char** argv) try {
     std::vector<std::string> files;
     Options o;
-    bool show = false, sized = false;
+    bool show = false, sized = false, clean = false;
+    int spin = 1;
     for (int i = 1; i < argc; i++) {
         const std::string arg = argv[i];
         if (arg[0] != '-') { files.push_back(arg); continue; }
         if (arg == "--show") { show = true; continue; }
+        if (arg == "--smooth") { clean = true; continue; }
         if (i + 1 >= argc) { std::cerr << USAGE; return 2; }
         const char* value = argv[++i];
         sized = sized || arg == "-w" || arg == "-h";
@@ -52,6 +55,8 @@ int main(int argc, char** argv) try {
         else if (arg == "-s") o.samples = static_cast<int>(whole(value, 1, 1000000));
         else if (arg == "-d") o.depth = static_cast<int>(whole(value, 1, 1000));
         else if (arg == "-j") o.threads = static_cast<unsigned>(whole(value, 1, 1024));
+        else if (arg == "--spin") spin = static_cast<int>(whole(value, 2, 1000));
+        else if (arg == "--slop" && argc == 3) { std::cout << any_scene(static_cast<std::uint64_t>(whole(value, 0, std::numeric_limits<long>::max()))); return 0; }
         else if (arg == "--seed") o.seed = static_cast<std::uint64_t>(whole(value, 0, std::numeric_limits<long>::max()));
         else { std::cerr << USAGE; return 2; }
     }
@@ -73,18 +78,33 @@ int main(int argc, char** argv) try {
     std::mutex mouth;
     int shown = -1;
     const bool watched = isatty(STDERR_FILENO);
-    const auto light = render(scene, o, [&](int rows) {
-        const std::lock_guard quiet(mouth);
-        const int percent = rows * 100 / o.height;
-        if (watched && percent > shown) std::cerr << "\r" << (shown = percent) << "%" << std::flush;
-    });
+    // 1 周を 4 秒で
+    const int wait = std::max(20, 4000 / spin);
+    std::vector<std::vector<std::uint8_t>> frames;
+    for (int i = 0; i < spin; i++) {
+        std::vector<Sight> sights;
+        auto light = render(spin > 1 ? turned(scene, static_cast<double>(i) / spin) : scene, o, [&](int rows) {
+            const std::lock_guard quiet(mouth);
+            const int percent = static_cast<int>((static_cast<long>(i) * o.height + rows) * 100 / (static_cast<long>(spin) * o.height));
+            if (watched && percent > shown) std::cerr << "\r" << (shown = percent) << "%" << std::flush;
+        }, clean ? &sights : nullptr);
+        if (clean) light = smooth(light, std::move(sights), o.width, o.height);
+        frames.push_back(develop(light));
+    }
     const std::chrono::duration<double> took = std::chrono::steady_clock::now() - start;
     if (show) {
         if (watched) std::cerr << "\r    \r";
-        std::cout << blocks(develop(light), o.width, o.height) << std::flush;
+        // 回るときは、同じところに描き直して 3 周する
+        for (int i = 0; i < (spin > 1 ? spin * 3 : 1); i++) {
+            if (i) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(wait));
+                std::cout << "\x1b[" << (o.height + 1) / 2 << "A";
+            }
+            std::cout << blocks(frames[i % spin], o.width, o.height) << std::flush;
+        }
         return 0;
     }
-    const auto png = encode_png(develop(light), o.width, o.height);
+    const auto png = encode_png(frames, o.width, o.height, wait);
     out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
     if (!out.flush()) throw SceneError(files[1] + " に最後まで書けませんでした");
     std::cerr << (watched ? "\r" : "") << files[1] << "（" << o.width << "×" << o.height << "、形 " << scene.tree.shapes().size() << " 個、" << took.count() << " 秒）\n";
