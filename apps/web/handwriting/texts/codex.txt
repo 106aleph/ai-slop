@@ -1,0 +1,201 @@
+# https://github.com/2Duo/kintai-system/pull/21 MIT
+自動化エージェント向けのガイドライン AGENTS.md を追加しました。
+pytest -q を実行し、16 件すべて成功することを確認しました。
+
+# https://github.com/Akihiko-Fuji/DocDD/pull/2 Apache-2.0
+追加の状態確認: リポジトリ状態を確認し、該当ファイル群が作成・更新されていることを確認しました。
+DocDD 解説として「上流から下流まで縦に辿れる」見本が不足していたため、トレーサビリティと変更波及例を明確化する意図です。
+リポジトリの入口（README）が弱く、DocDD の見本としての導線・読み順・到達点が分かりにくかったため改善する目的です。
+実行した自動チェック: git diff --check を実行してインデントや空白の問題を検査し問題なしと判定しました。
+
+# https://github.com/BiaHoi-BaChien/scan-businesscard-for-notion/pull/121 Apache-2.0
+OpenAIからのHTTP 429（レート制限）応答時に画一的な解析に失敗しました: 429ではなく、ユーザーに再試行の目安やAPIの詳細を案内したい。
+非429は従来どおり解析に失敗しました: を返す。
+
+# https://github.com/CAPHTECH/kiri/pull/4 MIT
+リポジトリに対して Lint・型チェック・ビルド・テストを自動で実行する CI を整備する。
+レジストリアクセス制限の無い環境で pnpm run lint を実行し、CI ワークフローの手元検証を完了する。
+
+# https://github.com/CryptorGit/VRMMotionStudio/pull/319 MIT
+ボーン名ラベル用のテクスチャ設定を調整し、トーンマッピングの影響を排除
+設定サイドバーからボーン表示・ボーン名表示を切り替えるハンドラを整理
+
+# https://github.com/CryptorGit/VRMMotionStudio/pull/417 MIT
+トラッカー再配置のユーティリティを追加
+npm test（テストファイルが存在せず終了コード1）
+
+# https://github.com/LinkLynx-AI/LinkLynx-AI/pull/1167 MIT
+ADR-001 チェック結果: イベント契約変更なし
+ユーザー環境で make dev の起動確認
+
+# https://github.com/LinkLynx-AI/LinkLynx-AI/pull/1249 MIT
+同一 Origin の別ユーザーが同じ bucket に巻き込まれない回帰テストと、Origin なしでも shared bucket に潰れない回帰テストを追加
+現状の origin ベース key では、同一ブラウザ origin 上の別 principal が auth.identify のレート制限を共有してしまい、1 ユーザーのスパムが別ユーザーの接続確立を妨げる
+
+# https://github.com/LuNaClock/StarWard-Cost-Calculator/pull/111 MIT
+モード属性に自動判定用の値を追加し、CSSのブレークポイントでモバイル表示を切り替えるようにしました
+ビュートグルのスクリプトを更新し、自動モード時に表示状態とARIA属性が画面幅に追従するようにしました
+
+# https://github.com/MasakazuTobeta/sick_sls_editor/pull/2 Apache-2.0
+Flask や Plotly がインストールされていない環境向けにフォールバック実装を追加し、アプリが読み込めるようにしました
+Playwright 未導入時はテストをスキップし、conftest でアプリ本体を import できるようにしました
+
+# https://github.com/MasanoriSuda/virtual_voicebot/pull/278 MIT
+バックエンド向けのコードカバレッジ自動収集ワークフローを追加しました。
+CIでのカバレッジ監視を強化し、品質レポートの継続的な出力を実現します。
+プッシュやプルリクエスト時にカバレッジを生成して集計し、外部カバレッジサービスへ条件付きでアップロードします。
+
+# https://github.com/RNA4219/memx-core/pull/45 MIT
+ドキュメント編集のみのためユニット/統合テストはありません。
+v1 互換性禁止事項（必須フィールド削除・既存意味変更・成功レスポンスのトップレベル構造変更）を箇条書きで固定し、RUNBOOK.md の --json 運用節に BLUEPRINT.md を契約の正本として参照追加しました。
+上記各エンドポイントについて最小の JSON 例（リクエスト/レスポンス）を掲載しました。
+v1 API の最小契約を明確化して CLI と API の出力整合性を運用ルールとして固定するため。
+
+# https://github.com/Secua-san/vba/pull/20 MIT
+定義解決を流用した token 化で過不足がないか
+member access や既定プロパティの完全再現までは行っていないため、semantic token は既存の定義解決精度に依存します
+セマンティックトークンのサポートが追加されました。
+セマンティックトークン機能を検証するための新しいテストフィクスチャとテストケースが追加されました。
+
+# https://github.com/SumPositive/Packlin/pull/216 MIT
+PackListViewのヘッダーに初心者モードでのみ表示される説明文を追加し、表示高さを調整
+DisplayModeの永続化キーやローカライズ文言を整備し、未翻訳のEnglish欄を補完
+設定画面へ表示モード（初心者／上級者）を切り替えるセグメントを追加
+
+# https://github.com/SunagimoOisii/UIOverlapDetector/pull/18 MIT
+奥行き判定のオン/オフを切り替えるオプションを追加
+スクリーン投影時にZ値を保持し奥行きを取得
+非UIが手前にある場合のみ重なりを検出
+
+# https://github.com/TrainLCD/MobileApp/pull/5578 MIT
+ランドスケープ対応や新しいメトリック表示、状態バッジを追加。
+開発者向けオーバレイ周辺の UI と入力挙動に影響します
+長押しメニューからオーバーレイの表示/非表示を切替え、設定を永続化。
+開発者オーバーレイをドラッグ可能なインタラクティブパネルに刷新。
+
+# https://github.com/YSRKEN/AerialCombatSimulator/pull/71 MIT
+Bootstrap 5 の互換対応としてテンプレート属性・ユーティリティクラスを更新
+セキュリティ対応ログへ Batch 4 を追記
+
+# https://github.com/aegisfleet/amazon-product-article/pull/3461 MIT
+価格やコンテンツの鮮度を考慮した再ランキング機能を追加しました。
+検索結果のランキング機構を改善しました。
+検索クエリから価格条件を自動抽出し、より関連性の高い結果を表示するようになりました。
+検索結果表示の動的な高さ調整に対応しました。
+
+# https://github.com/chunisupport/chunisupport-api/pull/1 MIT
+_report/refactor.md の SEC-02 にある「ボディサイズ制限がなく巨大入力によるDoSが可能」という指摘に対応するため。
+go test ./... を実行し、全パッケージの自動テストは成功しました。
+実装は既存の設定管理に倣いシンプルに行い、必要に応じて定数を変更できるようにしました。
+サーバーのメモリ/CPU浪費やリクエスト処理枯渇を防ぐため、受信ボディの上限を明示的に設定する必要がある。
+
+# https://github.com/googlefan256/chrome-website-time-tracker/pull/11 Apache-2.0
+位置変更は MutationObserver、最小化はトグルイベントからの通知で状態変更をデバウンスして chrome.storage.local に書き込み、重複更新は直前のシリアライズ内容でデデュープするようにした。
+同一ドメインの複数タブでウィジェットの位置と最小化状態を一貫して共有し、タブの再アクティベーション時に差分が生じないようにするため。
+
+# https://github.com/goroyattemiyo/mipurin-adventure/pull/5 MIT
+解像度の低い描画状態やキャンバスの ctx.filter がダイアログに残像を残す不具合を修正して見た目を安定化させるため。
+壁に接触した際の逆押し戻し（カクつき）を取り除き、当たり判定を自然にするため。
+js/battle.js: タイル境界でのスナップ処理を削除して、壁衝突時は「現在位置を維持」する動作に変更し逆押し戻しのカクつきを解消した。
+HUD表示変更はヘッドレス実行でスクリーンショットを取得して目視確認済み。
+
+# https://github.com/harayoki/MMSXX_MSX1PaletteQuantizer/pull/430 MIT
+SCROLL_MOVE_DIR を実際に画面がスクロールしたタイミングでのみ更新する方針に統一することを目的とする。
+実際に行が移動する箇所（手動の上下スクロール、SHIFTによるジャンプ、及び自動スクロールで行をインクリ／デクリする箇所）でのみ SCROLL_MOVE_DIR を更新するように変更した。
+手動スクロールや画像初期化時の方向情報は正しく保持する必要がある。
+不要な自動スクロール方向の直接設定をやめ、初期自動方向は SCROLL_MOVE_DIR から設定するように調整した。
+
+# https://github.com/harayoki/msx_pyutils/pull/10 MIT
+L_EXTRA の論理ビット名はそのままに、どの実際のキーマトリクス要素を L_EXTRA として扱うかを選べるようにするため。
+ローカルでの型チェックやリンタは実行しておらず、変更は静的なAPI追加のみで既存の挙動を保持するように実装している。
+変更は動的ではなくビルド時に指定する静的設定として扱うため、APIで選択できるようにする。
+自動テストは実行しておらず、ユニットテスト／CIテストは未実行である。
+
+# https://github.com/hiroakissh/StateObservationKit/pull/5 MIT
+ドキュメント上の概念として Intent という語を使っていますが、現行 API では Action がその役割を担っています。
+英語を既定の公開 README に変更
+日本語版 README を新規追加しました。
+英語版 README と同じ構成・メッセージを日本語で提供
+
+# https://github.com/iwacchi/AppUtilityKit/pull/4 MIT
+READMEに各モジュールの概要とサンプルコードを追記
+Apple専用フレームワーク依存の注意書きを追加
+SwiftPM導入手順に実リポジトリURLを記載
+
+# https://github.com/kazoga/tc2025/pull/310 MIT
+変更はリポジトリへ反映済み（ファイル変更および設計書更新）。
+画像描画はロボット幅ライン（左右）を黒で描画し、進行方向に viewer_grid_interval_m（デフォルト 5m）ごとの補助線を描画する。
+自動化テストは実行していません（ROS2 実行環境が利用できないため）。
+デバッグや監視用途で画像化されたビューアがあると運用が容易になるため、既存 obstacle_monitor の表示要素の一部（ロボット幅ライン等）を再現する。
+
+# https://github.com/kazurego7/cosense_exporter/pull/35 MIT
+開発サーバーで Next の静的ファイルを返すよう server.ts を更新
+フロントビルド手順を README に追記
+deno task check が不要ファイルを検査しないよう修正
+
+# https://github.com/kobitworks/simpleBBS/pull/2 MIT
+アプリケーションコードを src/ ディレクトリに移動し、SimpleBBS 名前空間へ整理
+README やドキュメントの手順を更新し、書き込み用ストレージ構成を整理
+
+# https://github.com/kyo563/youtube-timestamp-csv/pull/34 MIT
+ショートCSV出力（ショート取得タブ）でもC列を明示的に ショート として出力するようにしました。
+単体タイムスタンプCSV生成処理（generate_rows）で、タイムスタンプ行のC列に 歌枠 を入れるように変更しました。
+タイムスタンプ付き行は明確に「歌枠」としたい。
+プレビュー後に出力するCSVのC列が空欄になっていたため、各行が「歌枠」「ショート」「歌ってみた」のいずれかで識別できるようにしたい。
+
+# https://github.com/madebyjun/Vlog/pull/1 MIT
+ドキュメント追加のみ（コード動作変更なし）
+マルチデバイス対応、日付ベースでのフッテージ整理、プロジェクト管理、重複防止機能の使用方法をカバーしています。
+README.md を新規作成し、newvlog.sh の実装に基づく日本語ドキュメントを追加
+SSD_UUID 設定優先順位が実装と一致
+
+# https://github.com/maruyamamasaya/JIMUSURU_OfficialSite/pull/184 MIT
+料金プランや事例紹介など各セクションを追加
+LINE運用代行サービスのランディングページをLP仕様で作成
+
+# https://github.com/maruyamamasaya/JIMUSURU_OfficialSite/pull/228 MIT
+業務フロー改善LPのHEROを共通フォーマットに調整
+LPフォーム作成ページのHEROを全幅画像+オーバーレイに変更
+
+# https://github.com/masakiaota/Layered-Span-Studio/pull/36 Apache-2.0
+主要ロジック側では API transport と UI ローカル型の責務分離が明確になる
+既存挙動は変えない refactor のみ
+今後の API 追加・変更時に、frontend 側の保守コストを下げる
+
+# https://github.com/mrmtsu/mcms-cli/pull/10 MIT
+ドキュメント変更のため、追加のテスト実行は未実施
+Anti-patterns を追加し、危険な実行パターンを明文化
+
+# https://github.com/ninbyo02/lami-android/pull/1581 Apache-2.0
+SpriteEditorScreen の landscape レイアウトで左キャンバスの正方形サイズ計算に kotlin.math.min を使っており Dp 同士の比較でコンパイルエラーが発生するため、最小差分で修正してビルドを通す。
+
+# https://github.com/ninbyo02/lami-android/pull/802 Apache-2.0
+保存表現とプレビュー/再生の実効周期の取り扱いを分離し、JSON は省略可能な intervalMs を出力する仕様に統一するため。
+既存テストが intervalMs に直接依存している箇所を実効値ベースへ段階的に移行して破壊を最小化するため。
+UI で「デフォルト周期（ms）（任意）」を空欄で保存しても DataStore の JSON にキーが残る問題を修正するため。
+
+# https://github.com/ogatetsu-0501/kintai_helper/pull/38 MIT
+入力状態を名前付きテンプレートとして保存・復元できるようにした
+シフトテンプレートの上に現在の入力を保存するボタンを追加
+
+# https://github.com/p00037/SharePerks/pull/13 MIT
+手動動作確認は行っていません（ローカル実行環境がないため）。
+DBスキーマ変更はありません（既存の Remove を使用した物理削除です）。
+削除成功時はクライアント側で一覧から該当アイテムを除去し、ISnackbar で通知を表示するようにしました。
+優待商品一覧画面に削除ボタンを追加し、確認ダイアログ表示後に削除できるようにしました。
+
+# https://github.com/tfandkusu/NoZanLane/pull/59 Apache-2.0
+読み込み処理・永続化処理は別PRで対応します。
+本PRではシードファイルの追加と参照設定のみ実施しています。
+
+# https://github.com/tqer39/edu-quest/pull/216 MIT
+各セクションの見出しを SectionHeading コンポーネントを使用して統一しました。
+新しい Header と Footer コンポーネントが追加されたため、これらのコンポーネントのスタイルや動作が他のページに影響を与える可能性があります。
+FeatureList コンポーネントを使用して、機能のリストを整理しました。
+Header コンポーネントをインポートし、ページの上部に配置しました。
+
+# https://github.com/yieldspace/imago/pull/183 Apache-2.0
+imago.toml の初期作成を手作業コピーに依存させると、設定ミスやドキュメントとのドリフトが起きやすいため、CLIで初期化を標準化する必要がある。
+imago.toml の作成は create_new を使う原子的生成にし、並行実行時でも上書きしない。
+--lang 未指定時は対話セッションでのみテンプレート選択を表示し、非対話（--json / CI / 非TTY）では --lang 必須にした。
+CI/JSON出力の非対話環境でも再現可能に初期化できるようにし、上書き事故を防ぎつつ安全に導入したい。
