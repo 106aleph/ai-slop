@@ -131,8 +131,19 @@ const bar = parts.map(({ name, color, size }, index) => {
 <text x="${left + 17}" y="${top}">${name} <tspan class="strong">${Math.round((size / Math.max(lines, 1)) * 100)}%</tspan></text>`;
 });
 
-// 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。虹は外枠だけで、中は紫の濃淡だけを使う
-// 文字は 1 書体、2 色、3 サイズ。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
+// 見出しは、バッジの「100% ARTISANAL TOKENS」と同じ色の移り変わり。
+// グラデーションで塗るとぼやけて見えることがあるので、1 文字ずつ 1 色で塗る
+const GOLD = [[253, 230, 138], [249, 168, 212], [147, 197, 253]];
+const gold = (text) =>
+  [...text].map((letter, index, all) => {
+    const at = (index / Math.max(all.length - 1, 1)) * (GOLD.length - 1);
+    const left = Math.min(Math.floor(at), GOLD.length - 2);
+    const color = GOLD[left].map((value, channel) => Math.round(value + (GOLD[left + 1][channel] - value) * (at - left)));
+    return `<tspan fill="rgb(${color.join(' ')})">${letter}</tspan>`;
+  }).join('');
+
+// 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。線と帯は紫の濃淡だけを使う
+// 文字は 1 書体、3 サイズ。色もバッジから取り、見出しは金から青、合計は真珠色、数字はクリーム色、説明は薄紫。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
 // 大きさは 2 倍で書き出して、README の側で幅を決める。小さい絵を引き伸ばされないようにするため
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2}" height="${HEIGHT * 2}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
 <title id="title">リポジトリ全体の行数の推移（横軸はコミット数、両軸とも対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行。足した行は ${number(plus)}、消した行は ${number(minus)}。内訳は ${parts.map(({ name, size }) => `${name} ${number(size)} 行`).join('、')}</title>
@@ -148,7 +159,9 @@ process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2
 text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; fill: #cfc6ea; }
 .total { font-size: 34px; }
 .tick, .mark { font-size: 13px; }
-.total, .strong, .mark { fill: #fff; font-weight: 700; }
+.total, .strong, .mark, .title { font-weight: 700; }
+.total { fill: #f5f3ff; }
+.strong, .mark { fill: #fef3c7; }
 .grid { stroke: #fff; stroke-opacity: .2; }
 .minor { stroke: #fff; stroke-opacity: .06; }
 .axis { stroke: #fff; stroke-opacity: .24; }
@@ -171,8 +184,8 @@ text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Got
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text x="30" y="44">リポジトリ全体の行数（両対数目盛）</text>
-<text class="total" x="29" y="90"${lines >= 1e6 ? ' style="font-size:27px"' : ''}><tspan>${number(lines)} 行</tspan><tspan font-size="15" dx="12">${number(total)} コミット</tspan></text>
+<text class="title" x="30" y="44">${gold('リポジトリ全体の行数（両対数目盛）')}</text>
+<text class="total" x="29" y="90"${lines >= 1e6 ? ' style="font-size:27px"' : ''}><tspan>${number(lines)} 行</tspan><tspan class="strong" font-size="15" dx="12">${number(total)} コミット</tspan></text>
 ${[['足した行', plus], ['消した行', minus], ['必要な行', 0]].map(([name, value], index) => `<text class="tick" x="${column(index)}" y="120">${name}</text>
 <text class="strong" x="${column(index)}" y="140">${number(value)}</text>`).join('\n')}
 ${bar.join('\n')}
