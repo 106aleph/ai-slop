@@ -38,6 +38,7 @@
 | [slopvoice](slopvoice/README.md) | Nim | しゃべる機械。録音は使わず、のどと口の形から声を作る |
 | [slopyuki](slopyuki/README.md) | D | 雪の結晶を 1 粒ずつ育てる。水気が広がって、凍るところを計算する |
 | [slopqr](slopqr/README.md) | ReScript | 汚しても読める QR コード。どこを直したかまで見える |
+| [slopchizu](slopchizu/README.md) | Haxe | どこにもない土地の地図。雨を降らせて川を作り、町をつないで、紙に刷る |
 
 どれも、次の 3 つがそろっています。
 

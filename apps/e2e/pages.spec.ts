@@ -771,6 +771,17 @@ test('別館の部屋: 汚しても読める QR', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: どこにもない土地の地図', async ({ page }) => {
+  const room = await enter(page, 'slopchizu');
+  await room.getByRole('button', { name: 'けずる' }).click();
+  await expect(room.getByRole('button', { name: 'けずる' })).toHaveAttribute('aria-pressed', 'true');
+  await room.getByRole('button', { name: '断面' }).click();
+  await room.locator('#over').focus();
+  for (const key of ['Space', 'Space', 'ArrowRight', 'ArrowRight', 'Space']) await page.keyboard.press(key);
+  await expect(room.getByRole('img', { name: '断面。', exact: false })).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
