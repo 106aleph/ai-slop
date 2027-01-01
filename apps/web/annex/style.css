@@ -1,0 +1,53 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: linear-gradient(#a9dcf2, #fdf3dc 620px) #fdf3dc; color: #1b2230; font: 17px/1.65 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+body > header, main, footer { width: min(1120px, 100% - 32px); margin-inline: auto; }
+body > header { padding-top: 24px; }
+h1, h2, h3, p { margin: 0; }
+.home { display: inline-block; }
+h1 { display: table; margin: 18px 0 12px; padding: 4px 22px 8px; background: #d9363e; color: #fffdf6; font-size: clamp(2.6rem, 8vw, 4.4rem); line-height: 1.15; box-shadow: 0 7px 0 #8f1c22; }
+a { color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
+button { min-height: 46px; padding: 0 16px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 3px; }
+
+/* 建物。窓が部屋 */
+#doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 26px; padding: 14px; border-radius: 10px 10px 0 0; background: #1b2230; }
+#doors a { position: relative; display: grid; justify-items: center; align-content: end; min-height: 168px; padding: 12px 8px 14px; background: var(--wall); color: var(--on); text-align: center; text-decoration: none; box-shadow: inset 0 -8px 0 rgb(0 0 0 / .2); }
+#doors svg { width: 88px; margin-bottom: 6px; transition: transform .2s; }
+#doors a:hover svg { transform: translateY(-5px); }
+#doors b { font-size: 1.05rem; line-height: 1.3; } #doors small { font-size: .88rem; line-height: 1.3; }
+#doors i { position: absolute; top: 0; left: 0; padding: 1px 8px; background: #fffdf6; color: #a01721; font-size: .82rem; font-style: normal; font-weight: 700; }
+#doors a[aria-current] { box-shadow: inset 0 0 0 6px #fffdf6, inset 0 -14px 0 rgb(0 0 0 / .2); }
+main { padding-bottom: 8px; }
+
+/* 開けた部屋 */
+#room { margin-top: 22px; border: 12px solid #1b2230; background: #fffdf6; scroll-margin-top: 12px; }
+#room:focus { outline: none; }
+#room > header { padding: 18px clamp(14px, 3vw, 28px) 22px; background: var(--wall); color: var(--on); }
+h2 { font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.25; }
+.made { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 4px; font-weight: 700; }
+.inside, .take { padding: 20px clamp(14px, 3vw, 28px); }
+.take { border-top: 2px solid #1b2230; } .take h3 { font-size: 1.15rem; }
+.take div { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
+.take code { flex: 1 1 320px; padding: 10px 12px; background: #e9eef2; font: 14px/1.6 ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; overflow-wrap: anywhere; }
+pre { margin: 0; padding: 16px; overflow-x: auto; font: 14.5px/1.6 ui-monospace, Menlo, Consolas, "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace; }
+.terminal, .out { background: #10152a; color: #dfe6f5; } .typed { color: #ffd23f; } .note { color: #9fd6a8; }
+.code { margin-top: 14px; max-height: 420px; background: #e9eef2; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; } .row:first-child { margin-top: 0; }
+.ask { display: flex; gap: 8px; align-items: center; } .ask[hidden] { display: none; }
+.ask input { width: 5em; min-height: 46px; padding: 0 10px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; }
+.editor { display: block; font-weight: 700; }
+textarea { display: block; width: 100%; margin-top: 4px; padding: 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; font: 14.5px/1.55 ui-monospace, Menlo, Consolas, "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace; resize: vertical; }
+.said { min-height: 1.65em; margin-bottom: 12px; }
+canvas { display: block; width: 100%; }
+.pixels { max-width: 832px; margin-inline: auto; border: 14px solid #1b2230; border-radius: 8px; image-rendering: pixelated; }
+.picture { max-width: 832px; margin-inline: auto; } .wave { height: 130px; }
+.pads { display: flex; justify-content: space-between; max-width: 832px; margin: 10px auto 0; gap: 12px; }
+.pad { flex: 1; min-height: 64px; font-size: 1.6rem; touch-action: none; user-select: none; }
+iframe { display: block; width: 100%; height: 620px; border: 2px solid #1b2230; background: #fff; }
+footer { padding: 20px 0 48px; }
+@media (max-width: 860px) { #doors { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 640px) { #doors { grid-template-columns: repeat(2, 1fr); gap: 7px; padding: 9px; } #doors a { min-height: 146px; } #doors svg { width: 72px; } #room { border-width: 7px; } }
+@media (prefers-reduced-motion: reduce) { #doors svg { transition: none; } }

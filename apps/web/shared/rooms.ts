@@ -2,20 +2,20 @@
 // 絵は 160 × 90。ink は線の色、paper は明るい色で、壁の色は部屋ごとに違う。
 export interface Room { floor: number; page: string; name: string; about: string; wall: string; art: string; /** 探すときに当たる言葉 */ words: string }
 
-const ink = '#1b2230';
-const paper = '#fffdf6';
-const box = (x: number, y: number, w: number, h: number, fill = paper, r = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
-const dot = (x: number, y: number, r: number, fill = paper) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
-const line = (d: string, width = 5, color = ink) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const shape = (d: string, fill = paper) => `<path d="${d}" fill="${fill}"/>`;
+export const ink = '#1b2230';
+export const paper = '#fffdf6';
+export const box = (x: number, y: number, w: number, h: number, fill = paper, r = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+export const dot = (x: number, y: number, r: number, fill = paper) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+export const line = (d: string, width = 5, color = ink) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const shape = (d: string, fill = paper) => `<path d="${d}" fill="${fill}"/>`;
 const tile = (x: number, y: number, mark: string) => `<g transform="translate(${x} ${y})">${box(0, 5, 30, 42, '#e59a1b', 5)}${box(0, 0, 30, 41, paper, 5)}${mark}</g>`;
 
 export const ROOMS: Room[] = [
-  { floor: 17, page: 'mahjong.html', name: '3D麻雀', about: '強い AI と打つ。見ているだけでもいい', wall: '#1e8a6a', words: '遊ぶ ゲーム 勝つ 眺める 麻雀 全自動',
+  { floor: 17, page: 'mahjong.html', name: '3D麻雀', about: '強い AI と打つ。見ているだけでもいい', wall: '#17745a', words: '遊ぶ ゲーム 勝つ 眺める 麻雀 全自動',
     art: tile(26, 34, dot(15, 20, 9, '#c9261f') + dot(15, 20, 4)) + tile(62, 34, line('M15 9v24M8 15h14v11H8z', 4, '#c9261f')) + tile(98, 34, line('M15 9v11M8 22v11M22 22v11', 5, '#157a45')) },
   { floor: 16, page: 'marker.html', name: 'スロップ蛍光ペン', about: 'よそのページにも線を引ける', wall: '#f2b705', words: '調べる 書く 直す 拡張機能',
     art: box(28, 14, 76, 70) + line('M38 28h54M38 56h54M38 70h32', 4) + box(36, 36, 58, 11, '#ff6fa3', 2) + `<g transform="rotate(38 118 46)">${box(110, 8, 18, 50, '#ff6fa3')}${shape('M110 58h18l-5 12h-8z', ink)}</g>` },
-  { floor: 15, page: 'aquarium.html', name: 'スロップ水族館', about: 'コミットが 1 匹ずつ泳いでいる', wall: '#1f7fd1', words: '眺める 見る 魚 コミット',
+  { floor: 15, page: 'aquarium.html', name: 'スロップ水族館', about: 'コミットが 1 匹ずつ泳いでいる', wall: '#1a6cb8', words: '眺める 見る 魚 コミット',
     art: shape('M30 50c14-20 40-20 54 0c-14 20-40 20-54 0zM80 50l20-14v28z', '#ff8a3c') + dot(46, 46, 4, ink) + shape('M106 26c8-10 20-10 28 0c-8 10-20 10-28 0zM132 26l10-7v14z') + dot(113, 24, 2.4, ink) + dot(96, 72, 4) + dot(106, 62, 3) + dot(112, 76, 2.4) },
   { floor: 14, page: 'phone.html', name: 'スロップ糸電話', about: '2 台を、糸でじかにつなぐ', wall: '#e8643c', words: '話す 友だち 絵 送る',
     art: shape('M22 30h30l-5 34H27zM108 30h30l-5 34h-20z') + line('M50 48c18 18 42 18 60 0', 3) + line('M22 30h30M108 30h30', 5) },
