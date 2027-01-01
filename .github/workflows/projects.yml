@@ -1,0 +1,66 @@
+name: Projects
+
+# projects/ の中で、変わったものだけを調べる
+on:
+  push:
+    branches: [main]
+    paths:
+      - projects/**
+      - .github/workflows/projects.yml
+  pull_request:
+    paths:
+      - projects/**
+      - .github/workflows/projects.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.pick.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 変わったものを選ぶ
+        id: pick
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          all=$(find projects -mindepth 2 -maxdepth 2 -name check.sh | cut -d/ -f2 | sort)
+          changed=$(git diff --name-only "$BASE...HEAD" 2>/dev/null || echo .github/workflows/projects.yml)
+          # 調べ方が変わったときと、手で動かしたときは、全部調べる
+          if ! grep -qx .github/workflows/projects.yml <<<"$changed"; then
+            all=$(comm -12 <(echo "$all") <(grep '^projects/.*/' <<<"$changed" | cut -d/ -f2 | sort -u))
+          fi
+          echo "list=$(jq -Rnc '[inputs | select(. != "")]' <<<"$all")" | tee -a "$GITHUB_OUTPUT"
+
+  check:
+    needs: pick
+    if: needs.pick.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.pick.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 道具をそろえる
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          if [ -f "projects/$PROJECT/apt.txt" ]; then
+            sudo apt-get update -qq
+            xargs -a "projects/$PROJECT/apt.txt" sudo apt-get install -y -qq --no-install-recommends
+          fi
+
+      - name: 組み立てて、テストして、動かす
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: bash "projects/$PROJECT/check.sh"
