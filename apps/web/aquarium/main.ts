@@ -171,8 +171,12 @@ function draw(dt: number) {
 }
 let noticed = 0;
 function turn(seconds: number) {
-  // 裏に回っていた間の分は、進めない
-  const dt = Math.min(0.05, seconds);
+  // 絵を描くのが遅い機械でも、魚は同じ速さで泳ぐ。裏に回っていた間の分は、進めない
+  const total = Math.min(1, seconds);
+  for (let left = total; left > 0; left -= 0.05) step(Math.min(0.05, left));
+  draw(total);
+}
+function step(dt: number) {
   const { height } = tank();
   for (const one of food) one.y += one.speed * dt;
   const before = food.length;
@@ -181,7 +185,6 @@ function turn(seconds: number) {
   const now = swim(fish, food, tank(), dt);
   ate += now;
   if (now && performance.now() - noticed > 400) { noticed = performance.now(); status(`エサを ${ate} 粒食べました。`); }
-  draw(dt);
 }
 
 async function load() {
@@ -200,4 +203,4 @@ app.renderer.on('resize', () => { scenery(); if (Math.abs(app.screen.width - wid
 draw(0);
 await load();
 // 動きを減らす設定なら、ゆっくり泳ぐ
-app.ticker.add(({ deltaMS }) => turn((deltaMS / 1000) * (CALM ? 0.25 : 1)));
+app.ticker.add(({ elapsedMS }) => turn((elapsedMS / 1000) * (CALM ? 0.25 : 1)));
