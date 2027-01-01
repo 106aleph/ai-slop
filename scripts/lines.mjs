@@ -50,7 +50,7 @@ const SIDE = 226;
 const plot = { left: 448, right: 448 + SIDE, top: 28, bottom: 28 + SIDE };
 const WIDTH = plot.right + 34;
 const HEIGHT = plot.bottom + 48;
-const number = (value) => value.toLocaleString('ja-JP');
+const number = (value) => value.toLocaleString('en-US');
 
 // 縦軸は対数。0 行は対数では描けないので、1 行として扱う
 const decades = Math.max(1, Math.ceil(Math.log10(Math.max(...points.map((point) => point.lines), 1))));
@@ -72,7 +72,7 @@ const rule = (value, name) =>
 for (let power = 0; power <= decades; power++) {
   const value = 10 ** power;
   grid.push(rule(value, power === 0 ? 'axis' : 'grid'));
-  grid.push(`<text class="tick" x="${plot.left - 10}" y="${y(value) + 4}" text-anchor="end">${number(value)}${power === 0 ? ' 行' : ''}</text>`);
+  grid.push(`<text class="tick" x="${plot.left - 10}" y="${y(value) + 4}" text-anchor="end">${number(value)}${power === 0 ? ' line' : ''}</text>`);
   // 片対数グラフ用紙の、だんだん詰まっていく細い線
   if (power < decades) for (let n = 2; n <= 9; n++) grid.push(rule(n * value, 'minor'));
 }
@@ -87,13 +87,15 @@ for (let unit = 1; unit <= total; unit *= 10) {
     }
   }
 }
-grid.push(`<text class="tick" x="${(plot.left + plot.right) / 2}" y="${plot.bottom + 35}" text-anchor="middle">コミット</text>`);
+grid.push(`<text class="tick" x="${(plot.left + plot.right) / 2}" y="${plot.bottom + 35}" text-anchor="middle">commits</text>`);
 const end = { x: x(total), y: y(lines) };
 
 // 日付は日本時間で、年は皇紀
 const day = (time) => new Date(time + 9 * 3600_000);
-const monthDay = (time) => `${day(time).getUTCMonth() + 1}/${day(time).getUTCDate()}`;
-const kouki = (time) => `${day(time).getUTCFullYear() + 660}/${monthDay(time)}`;
+const monthDay = (time) => `${day(time).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${day(time).getUTCDate()}`;
+const kouki = (time) => `${monthDay(time)}, ${day(time).getUTCFullYear() + 660}`;
+const ordinal = (value) => `${number(value)}${{ one: 'st', two: 'nd', few: 'rd', other: 'th' }[new Intl.PluralRules('en-US', { type: 'ordinal' }).select(value)]}`;
+const plural = (value, unit) => (value === 1 ? unit : `${unit}s`);
 const dayNumber = (time) => Math.floor(day(time) / 86400_000);
 const days = dayNumber(points.at(-1).time) - dayNumber(points[0].time) + 1;
 
@@ -116,6 +118,7 @@ const rainbow = (text, left, size, [from, to]) => {
 };
 const totalSize = lines >= 1e6 ? 27 : 34;
 const PANEL = [30, 340];
+const unitAt = 37 + number(lines).length * 0.57 * totalSize;
 
 // 桁が上がったところに点を打つ。左に書く場所がないときは、点だけにする
 const milestones = [];
@@ -123,7 +126,7 @@ for (let power = 3; 10 ** power <= lines; power++) {
   const point = points.find((each) => each.lines >= 10 ** power);
   const at = { x: x(point.commits), y: y(10 ** power) };
   milestones.push(`<circle cx="${at.x}" cy="${at.y}" r="4" fill="#fff" stroke="#150b2e" stroke-width="2"/>`);
-  const label = `${monthDay(point.time)}、${number(point.commits)} 番目`;
+  const label = `${monthDay(point.time)}, ${ordinal(point.commits)}`;
   if (at.x - 9 - widest(label, 13) > plot.left) {
     milestones.push(`<text class="mark" x="${at.x - 9}" y="${at.y - 5}" text-anchor="end">${rainbow(label, at.x - 9 - widest(label, 11), 13, [plot.left, plot.right - 30])}</text>`);
   }
@@ -132,7 +135,7 @@ for (let power = 3; 10 ** power <= lines; power++) {
 // 何でできているか。色は紫 1 色の濃淡で、フォルダーに付けるので、順位が変わっても変わらない
 const COLORS = { bulk: '#f1e7ff', relay: '#d6b6fe', projects: '#bb86fb', apps: '#9f5cf2', docs: '#8040cf' };
 const parts = Object.entries(COLORS).map(([name, color]) => ({ name, color, size: Math.max(folders.get(name) ?? 0, 0) }));
-parts.push({ name: 'ほか', color: '#6035a0', size: lines - parts.reduce((sum, part) => sum + part.size, 0) });
+parts.push({ name: 'other', color: '#6035a0', size: lines - parts.reduce((sum, part) => sum + part.size, 0) });
 const BAR = { left: 30, width: 340, top: 157 };
 // 左側は 3 列にそろえる。幅の広いフォントでも、となりの列に届かない
 const column = (index) => BAR.left + index * 108;
@@ -149,10 +152,10 @@ const bar = parts.map(({ name, color, size }, index) => {
 });
 
 // 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。線と帯は紫の濃淡だけを使う
-// 文字は 1 書体、3 サイズ。色もバッジから取り、見出しと数字は虹、説明と目盛は薄紫。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
+// 文字は英語で、バッジと同じ 1 書体、3 サイズ。色もバッジから取り、見出しと数字は虹、説明と目盛は薄紫。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
 // 大きさは 2 倍で書き出して、README の側で幅を決める。小さい絵を引き伸ばされないようにするため
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2}" height="${HEIGHT * 2}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
-<title id="title">リポジトリ全体の行数の推移（横軸はコミット数、両軸とも対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行。足した行は ${number(plus)}、消した行は ${number(minus)}。内訳は ${parts.map(({ name, size }) => `${name} ${number(size)} 行`).join('、')}</title>
+<title id="title">Lines in this repository over time (x: commits, both axes logarithmic). ${number(lines)} ${plural(lines, 'line')} in ${number(total)} ${plural(total, 'commit')}, 0 of them needed. ${number(plus)} added, ${number(minus)} removed. Made of ${parts.map(({ name, size }) => `${name} ${number(size)}`).join(', ')}</title>
 <defs>
 <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#12092a"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
@@ -162,7 +165,7 @@ process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2
 <clipPath id="card"><rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20"/></clipPath>
 </defs>
 <style>
-text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; fill: #cfc6ea; }
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 15px; fill: #cfc6ea; }
 .tick, .mark { font-size: 13px; }
 .total, .strong, .mark, .title { font-weight: 700; }
 .grid { stroke: #fff; stroke-opacity: .2; }
@@ -187,12 +190,12 @@ text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Got
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="title" x="30" y="44">${rainbow('リポジトリ全体の行数（両対数目盛）', 30, 15, [30, 285])}</text>
-<text class="total" x="29" y="90" style="font-size:${totalSize}px"><tspan>${rainbow(`${number(lines)} 行`, 30, totalSize, PANEL)}</tspan><tspan class="strong" font-size="15" dx="12">${rainbow(`${number(total)} コミット`, 42 + (number(lines).length * 0.6 + 1.3) * totalSize, 15, PANEL)}</tspan></text>
-${[['足した行', plus], ['消した行', minus], ['必要な行', 0]].map(([name, value], index) => `<text class="tick" x="${column(index)}" y="120">${name}</text>
+<text class="title" x="30" y="44">${rainbow('Lines in this repository (log-log scale)', 30, 14, [30, 310])}</text>
+<text class="total" x="29" y="90" style="font-size:${totalSize}px">${rainbow(number(lines), 30, totalSize, PANEL)}<tspan font-size="15" dx="7">${rainbow(plural(lines, 'line'), unitAt, 14, PANEL)}</tspan><tspan font-size="15" dx="14">${rainbow(`${number(total)} ${plural(total, 'commit')}`, unitAt + 50, 14, PANEL)}</tspan></text>
+${[['Added', plus], ['Removed', minus], ['Needed', 0]].map(([name, value], index) => `<text class="tick" x="${column(index)}" y="120">${name}</text>
 <text class="strong" x="${column(index)}" y="140">${rainbow(number(value), column(index), 15, PANEL)}</text>`).join('\n')}
 ${bar.join('\n')}
-<text x="30" y="258">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${rainbow(number(days), 205, 15, PANEL)}</tspan> 日）</text>
+<text x="30" y="258">${kouki(points[0].time)} – ${kouki(points.at(-1).time)} (<tspan class="strong">${rainbow(number(days), 228, 15, PANEL)}</tspan> ${plural(days, 'day')})</text>
 ${grid.join('\n')}
 <path d="${area}" fill="#bb86fb" mask="url(#fading)"/>
 <path class="line" d="${line}" style="stroke-width:6;opacity:.2"/>
