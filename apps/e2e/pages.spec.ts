@@ -1,0 +1,84 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from './github.ts';
+
+// GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
+test.use({ serviceWorkers: 'block' });
+
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html'];
+
+for (const name of PAGES) {
+  test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
+    await page.goto(name);
+    await expect(page.locator('h1').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
+  });
+}
+
+test('入口から、全部の階へ行ける', async ({ page }) => {
+  await page.goto('');
+  const links = await page.locator('li a').evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
+  expect(links).toHaveLength(6);
+  for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
+});
+
+test('検索: 言葉を探して、その行へのリンクが出る', async ({ page }) => {
+  await page.goto('search.html');
+  await expect(page.getByText('件から探せます')).toBeVisible();
+  await page.getByLabel('探したい言葉').fill('縦読み');
+  const hit = page.getByRole('listitem').filter({ hasText: 'slop/akeome.md' }).first();
+  await expect(hit.getByRole('link')).toHaveAttribute('href', /blob\/main\/slop\/akeome\.md\?plain=1#L\d+$/);
+  await expect(hit.locator('mark').first()).toHaveText('縦読み');
+  await expect(page).toHaveURL(/q=/);
+  await page.reload();
+  await expect(page.getByLabel('探したい言葉')).toHaveValue('縦読み');
+  await page.getByLabel('探したい言葉').fill('存在しない言葉です');
+  await expect(page.getByText('見つかりませんでした')).toBeVisible();
+});
+
+test('検索: GitHub に断られたら、そう言う', async ({ page }) => {
+  await page.route('https://api.github.com/**', (route) => route.fulfill({ status: 403, headers: { 'access-control-allow-origin': '*' } }));
+  await page.goto('search.html');
+  await expect(page.getByText('GitHub に聞きすぎました')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'もう一度読む' })).toBeVisible();
+});
+
+test('診断: 健康な文章と、スロップを見分ける', async ({ page }) => {
+  await page.goto('check.html');
+  await page.getByLabel('検体').fill('今日は雨でした。傘を持って出かけました。');
+  await expect(page.getByText('異常なし')).toBeVisible();
+  await page.getByRole('button', { name: 'Muse' }).click();
+  await expect(page.getByText('スロップです', { exact: true })).toBeVisible();
+  await expect(page.locator('.text mark').first()).toBeVisible();
+  await page.getByRole('button', { name: '捨てる' }).click();
+  await expect(page.getByText('検体をお待ちしています')).toBeVisible();
+});
+
+test('街: 建物を選ぶと、名前と大きさが出る', async ({ page }) => {
+  await page.goto('city.html');
+  await expect(page.locator('canvas').or(page.getByText('3D を描けません')).first()).toBeVisible();
+  await page.locator('.tallest button').first().click();
+  await expect(page.locator('.card h2')).toHaveText(/\S/);
+  await expect(page.locator('.card').getByRole('link')).toHaveAttribute('href', /blob\/main\/./);
+  await page.getByRole('button', { name: /^Rust/ }).click();
+  await expect(page.getByRole('button', { name: /^Rust/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
+  await page.goto('reserve.html');
+  await page.getByLabel('場所').selectOption({ index: 1 });
+  await page.locator('#after').click();
+  await page.locator('.day:enabled').first().click();
+  await page.locator('#times label').first().click();
+  await page.getByLabel('お名前').fill('テスト');
+  await page.locator('label', { hasText: 'わからない' }).click();
+  await page.getByRole('button', { name: '予約する' }).click();
+  await expect(page.getByRole('alert')).toContainText('人間の方だけ');
+  await page.locator('label', { hasText: 'はい' }).click();
+  await page.getByRole('button', { name: '予約する' }).click();
+  await expect(page.locator('#slips .slip')).toHaveCount(1);
+  await expect(page.locator('#slips')).toContainText('皇紀');
+  await page.reload();
+  await expect(page.locator('#slips .slip')).toHaveCount(1);
+});

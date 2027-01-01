@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// 手元で Chrome だけを使うときは CHROME=/usr/bin/google-chrome npm run e2e -- --project=chromium
+const executablePath = process.env.CHROME;
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: { baseURL: 'http://localhost:4173/ai-slop/', trace: 'retain-on-failure', locale: 'ja-JP', timezoneId: 'Asia/Tokyo' },
+  webServer: { command: 'node e2e/server.ts', url: 'http://localhost:4173/ai-slop/', reuseExistingServer: !process.env.CI },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { ...(executablePath ? { executablePath } : {}), args: ['--no-sandbox', '--enable-unsafe-swiftshader'] } } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['iPhone 15'] } },
+  ],
+});
