@@ -83,4 +83,6 @@ export const DOORS: Door[] = [
     art: shape('M26 84V66Q12 56 14 38Q18 12 50 12Q84 12 84 44L92 58H84V72H66V84z', '#f3d3ad') + line('M34 34L50 26L66 38L52 52L34 46z', 3) + ([[34, 34], [50, 26], [66, 38], [52, 52], [34, 46]] as const).map(([x, y], i) => dot(x, y, 5, i === 2 ? '#d9363e' : paper)).join('') },
   { name: 'slopniwa', lang: 'SQL', title: '表で育てる温室', about: '花と花をかけ合わせて、注文の花を作る。JOIN で', wall: '#6f9f6a', live: true, words: '育てる 作る データベース 考える',
     art: line('M50 62V34M50 54q-14 0-16-12M50 58q14 0 16-12', 5, '#2f6b3c') + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="50" cy="14" rx="8" ry="10" transform="rotate(${a} 50 26)" fill="#a86bd8" stroke="${ink}" stroke-width="2"/>`).join('') + dot(50, 26, 6, '#ffd23f') + shape('M32 66h36l-5 24H37z', '#c96f43') + box(28, 60, 44, 9, '#dd8456') },
+  { name: 'slopseki', lang: 'PureScript', title: '席替えを考える機械', about: '「となりがいい」「離して」を全部聞いて、並びを考える', wall: '#e6c27a', live: true, words: '考える 直す 作る 保存',
+    art: [[18, 20], [58, 20], [18, 56], [58, 56]].map(([x, y], i) => box(x!, y! + 12, 26, 14, '#c99a63', 2) + dot(x! + 13, y! + 4, 9, ['#f3d3ad', '#8dc48d', '#7fa7d9', '#f3d3ad'][i]!)).join('') + line('M34 50q16-10 32 0M60 44l7 6l-8 4', 4, '#d9363e') },
 ];

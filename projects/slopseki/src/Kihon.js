@@ -1,0 +1,18 @@
+export const plus = (a) => (b) => a + b;
+export const minus = (a) => (b) => a - b;
+export const times = (a) => (b) => a * b;
+export const divide = (a) => (b) => Math.floor(a / b);
+export const modulo = (a) => (b) => ((a % b) + b) % b;
+export const and = (a) => (b) => a && b;
+export const or = (a) => (b) => a || b;
+export const not = (a) => !a;
+export const same = (a) => (b) => a === b;
+export const below = (a) => (b) => a < b;
+export const at = (list) => (k) => list[k];
+export const size = (list) => list.length;
+export const join = (a) => (b) => a.concat(b);
+export const map = (f) => (list) => list.map((x) => f(x));
+export const each = (n) => (f) => Array.from({ length: n }, (_, k) => f(k));
+export const fold = (f) => (start) => (list) => list.reduce((a, b) => f(a)(b), start);
+export const filter = (f) => (list) => list.filter((x) => f(x));
+export const change = (k) => (x) => (list) => list.with(k, x);
