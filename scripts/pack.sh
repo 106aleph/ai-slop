@@ -34,7 +34,8 @@ build() {
       cargo build --quiet --release --locked
       cp "target/release/$name$exe" "$box/"
       # Rust の置き場所の書き方は、Windows では \ になる
-      rust=$(rustc --print sysroot | tr '\\' /)
+      rust=$(rustc --print sysroot)
+      rust=${rust//\\//}
       terms "$rust"/share/doc/rust/COPYRIGHT* "$rust/share/doc/rust/licenses"
       if [ "$name" = slopedit ]; then
         libc=$(cargo metadata --format-version 1 --locked | python3 -c 'import json, os, sys; print(next(os.path.dirname(p["manifest_path"]) for p in json.load(sys.stdin)["packages"] if p["name"] == "libc"))')
