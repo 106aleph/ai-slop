@@ -72,8 +72,6 @@
 
 <main>
   <header>
-    <a class="home" href="./">館内案内へ戻る</a>
-    <h1>スロップ診断</h1>
     <p>文章を貼り付けると、その場で結果が出ます。文章はどこにも送りません。</p>
   </header>
 
@@ -135,27 +133,25 @@
 
 <style>
   :global(*) { box-sizing: border-box; }
-  :global(body) { margin: 0; background: #d5ebdf; color: #0a2e23; font: 16px/1.7 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
-  :global(:focus-visible) { outline: 3px solid #0a2e23; outline-offset: 2px; }
+  :global(body) { margin: 0; background: #e9eef2; color: #1b2230; font: 16px/1.7 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
+  :global(:focus-visible) { outline: 3px solid #1b2230; outline-offset: 2px; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; max-width: 1180px; margin: 0 auto; padding: clamp(18px, 4vw, 44px) clamp(12px, 3vw, 32px) 48px; align-items: start; }
   header, .film, footer { grid-column: 1 / -1; }
-  .over { outline: 4px dashed #0b5c43; outline-offset: 6px; }
-  .file { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin: 0; border: 1px solid #0b5c43; background: #fff; color: #0b5c43; cursor: pointer; font-weight: 400; }
+  .over { outline: 4px dashed #1b2230; outline-offset: 6px; }
+  .file { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin: 0; border: 1px solid #1b2230; background: #fff; color: #1b2230; cursor: pointer; font-weight: 400; }
   .paper { margin: 16px 18px 0; }
   .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-  .file:focus-within { outline: 3px solid #0a2e23; outline-offset: 2px; }
-  .home { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 6px; color: inherit; font-weight: 700; }
-  h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.2; }
+  .file:focus-within { outline: 3px solid #1b2230; outline-offset: 2px; }
   h2 { margin: 0; font-size: 1.05rem; }
-  p { margin: 0; }
+  p { margin: 0; } footer a { color: inherit; }
   label { display: block; margin-bottom: 6px; font-weight: 700; }
-  textarea { display: block; width: 100%; min-height: clamp(180px, 46vh, 480px); padding: 14px; border: 2px solid #0b5c43; border-radius: 0; background: #fff; color: inherit; font: inherit; resize: vertical; }
+  textarea { display: block; width: 100%; min-height: clamp(180px, 46vh, 480px); padding: 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: inherit; font: inherit; resize: vertical; }
   .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-  button { min-height: 44px; padding: 0 14px; border: 1px solid #0b5c43; border-radius: 0; background: #fff; color: #0b5c43; font: inherit; cursor: pointer; }
-  button:hover:enabled { background: #0b5c43; color: #fff; }
+  button { min-height: 44px; padding: 0 14px; border: 1px solid #1b2230; border-radius: 4px; background: #fff; color: #1b2230; font: inherit; cursor: pointer; }
+  button:hover:enabled { background: #1b2230; color: #fff; }
   button:disabled { opacity: .6; cursor: default; }
   .problem { margin-top: 10px; font-weight: 700; color: #a11d10; }
-  .result { background: #fff; border-top: 10px solid #0b5c43; }
+  .result { background: #fff; border-top: 10px solid #1b2230; }
   .overall { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; align-items: end; padding: 18px 18px 14px; }
   .overall h2 { grid-column: 1 / -1; }
   .verdict { font-size: clamp(1.4rem, 3.4vw, 2rem); font-weight: 700; line-height: 1.3; }
@@ -163,10 +159,10 @@
   .score b { display: block; font-size: 3.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
   .score span { font-size: .82rem; }
   table { width: 100%; border-collapse: collapse; }
-  thead th { background: #0b5c43; color: #fff; font-size: .85rem; text-align: left; }
+  thead th { background: #1b2230; color: #fff; font-size: .85rem; text-align: left; }
   th, td { padding: 8px 10px; }
   tbody th { text-align: left; font-weight: 400; }
-  tbody tr { border-bottom: 1px solid #9ccab6; }
+  tbody tr { border-bottom: 1px solid #c3ccd6; }
   td { white-space: nowrap; font-size: .92rem; font-variant-numeric: tabular-nums; }
   td:last-child { text-align: center; }
   td b { display: inline-grid; place-content: center; width: 32px; height: 32px; }
@@ -177,7 +173,7 @@
   .note { padding: 12px 18px 18px; font-size: .88rem; }
   .film ul { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; padding: 0; list-style: none; }
   .text { max-height: 520px; overflow: auto; padding: 18px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
-  mark, .film li span { padding: 1px 3px; color: #0a2e23; }
+  mark, .film li span { padding: 1px 3px; color: #1b2230; }
   .k0 { background: #ffe08a; }
   .k1 { background: #ffc3b5; }
   .k2 { background: #cfd8ff; }
