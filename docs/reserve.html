@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-floor="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,20 +9,21 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>動作確認 予約申込書</title>
 <style>
-:root { color-scheme: light; --ink: #22357f; --pen: #14171f; --tint: #e3e9fb; --desk: #aebbd6; --copy: #fbdce6; --stamp: #cf1f3a; --mincho: "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+:root { color-scheme: light; --ink: #1b2230; --pen: #14171f; --tint: #eef1f5; --desk: #f6c9a0; --copy: #fbdce6; --stamp: #cf1f3a; --mincho: "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; padding: clamp(12px, 4vw, 48px) clamp(10px, 3vw, 40px) 64px; background: var(--desk); color: var(--ink); font: 16px/1.7 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 16px/1.7 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+main, footer { width: calc(100% - 2 * clamp(10px, 3vw, 40px)); }
+main { margin-top: clamp(12px, 3vw, 36px) !important; }
 main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); gap: 32px; align-items: start; max-width: 1140px; margin: 0 auto; }
 h1, h2 { margin: 0; font-family: var(--mincho); font-weight: 700; line-height: 1.3; }
-h1 { font-size: clamp(1.7rem, 4.6vw, 2.6rem); letter-spacing: .08em; }
+.head h2 { font-size: clamp(1.7rem, 4.6vw, 2.6rem); letter-spacing: .08em; }
 p { margin: 0; }
 button, input, select { font: inherit; color: var(--pen); }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
 a { color: inherit; }
 
-.home { display: flex; align-items: center; width: fit-content; min-height: 44px; max-width: 1140px; margin: 0 0 12px max(0px, calc((100% - 1140px) / 2)); font-weight: 700; }
 
 /* 1 枚目。白い用紙に、紺 1 色で罫線を刷ったもの */
 .sheet { padding: clamp(16px, 3vw, 36px); background: #fff; }
@@ -42,7 +43,7 @@ a { color: inherit; }
 .turn:disabled { opacity: .35; cursor: default; }
 table { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed; }
 th { padding: 4px 0; font-size: .85rem; }
-td { padding: 0; border: 1px solid #9fb0e0; }
+td { padding: 0; border: 1px solid #aab2bf; }
 .day { display: grid; width: 100%; min-height: 54px; padding: 4px 0; place-items: center; background: none; border: 0; line-height: 1.2; }
 .day span { color: var(--ink); font-size: .95rem; }
 .day:hover:enabled:not([aria-pressed="true"]) { background: var(--tint); }
@@ -58,7 +59,7 @@ td { padding: 0; border: 1px solid #9fb0e0; }
 .choices label:has(:disabled) { color: #757c91; border-style: dashed; cursor: default; }
 .choices label:has(:focus-visible) { outline: 3px solid var(--stamp); outline-offset: 2px; }
 .submit { width: 100%; min-height: 58px; margin-top: 20px; background: var(--ink); border: 0; color: #fff; font: 700 1.2rem var(--mincho); letter-spacing: .2em; }
-.submit:hover { background: #172663; }
+.submit:hover { background: #39435c; }
 .problem { margin-top: 12px; padding: 10px 14px; border: 2px solid var(--stamp); color: #a5142c; font-weight: 700; }
 
 /* 2 枚目。桃色の控え。書いたことがそのまま写る */
@@ -87,13 +88,29 @@ footer { max-width: 1140px; margin: 28px auto 0; font-size: .92rem; }
   .row > :first-child { padding: 6px 12px; border-right: 0; border-bottom: 1px solid var(--ink); }
 }
 </style>
+<style id="room">:root { --ink: #1b2230; --paper: #fffdf6; --sun: #ffe9a8; --sill: 64px; }
+html[data-floor] body { background: var(--wall); color: var(--on); }
+.sill { position: relative; z-index: 40; flex: none; display: flex; align-items: stretch; box-sizing: border-box; height: var(--sill); border-bottom: 7px solid var(--ink); background: var(--wall); color: var(--on); font: 700 16px/1.3 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+.sill b { display: grid; place-items: center; min-width: 78px; background: var(--paper); color: var(--ink); font-size: 1.6rem; }
+.sill h1 { align-self: center; margin: 0; padding: 0 16px; font: inherit; font-size: 1.55rem; white-space: nowrap; }
+.sill svg { align-self: center; width: 88px; height: 50px; }
+.sill nav { position: static; display: flex; align-items: stretch; margin-left: auto; background: var(--ink); color: var(--paper); }
+.sill a { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 0 14px; color: inherit; font-size: .95rem; text-decoration: none; }
+.sill a:hover { background: #39435c; }
+.sill a + a { border-left: 2px solid #39435c; }
+.sill :focus-visible { outline: 4px solid #8fd3ff; outline-offset: -5px; }
+:where(html[data-floor] button:not([class*='rounded'])) { border-radius: 4px; }
+@media (max-width: 760px) { .sill svg { display: none; } }
+@media (max-width: 520px) { :root { --sill: 56px; } .sill b { min-width: 54px; font-size: 1.2rem; } .sill h1 { min-width: 0; padding: 0 10px; font-size: 1.06rem; white-space: normal; } .sill a { min-width: 40px; padding: 0 8px; } .sill .home { width: 5.9em; font-size: .78rem; text-align: center; } }
+@media print { .sill { display: none; } }
+:root { --wall: #f6c9a0; --on: #1b2230; }</style>
 </head>
 <body>
-<a class="home" href="./">館内案内へ戻る</a>
+<!-- 部屋の帯 --><div class="sill"><b>1F</b><h1>動作確認の予約</h1><svg viewBox="0 0 160 90" aria-hidden="true"><rect x="40" y="16" width="80" height="66" rx="3" fill="#fffdf6"/><rect x="40" y="16" width="80" height="16" rx="3" fill="#d9363e"/><rect x="49" y="39" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="49" y="53" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="49" y="67" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="66" y="39" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="66" y="53" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="66" y="67" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="83" y="39" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="83" y="53" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="83" y="67" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="100" y="39" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="100" y="53" width="10" height="8" rx="1" fill="#d8d3c6"/><rect x="100" y="67" width="10" height="8" rx="1" fill="#d8d3c6"/><path d="M58 10v12M102 10v12" fill="none" stroke="#1b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><nav aria-label="館内"><a class="home" href="./">館内案内へ戻る</a><a href="admin.html" aria-label="上の階、2F 監視盤" title="2F 監視盤">▲</a></nav></div><!-- 帯ここまで -->
 <main>
   <form id="form" class="sheet" novalidate>
     <div class="head">
-      <h1>動作確認 予約申込書</h1>
+      <h2>動作確認 予約申込書</h2>
       <span class="count">人間が確認した場所 <b id="done"></b></span>
       <p>人間による動作確認を受け付けています。全日程、空きがあります。</p>
     </div>
