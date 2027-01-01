@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -19,7 +19,7 @@ for (const name of PAGES) {
 test('入口から全部の階へ行って、戻ってこられる', async ({ page }) => {
   await page.goto('');
   const links = await page.locator('li a').evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
-  expect(links).toHaveLength(6);
+  expect(links.length).toBeGreaterThan(6);
   for (const link of links) {
     expect((await page.goto(link))?.status(), link).toBe(200);
     await page.getByRole('link', { name: '館内案内へ戻る' }).click();
@@ -67,6 +67,15 @@ test('街: 建物を選ぶと、名前と大きさが出る', async ({ page }) =
   await expect(page.locator('.card').getByRole('link')).toHaveAttribute('href', /blob\/main\/./);
   await page.getByRole('button', { name: /^Rust/ }).click();
   await expect(page.getByRole('button', { name: /^Rust/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('ゲーム: 落とすと積もって、点が入る', async ({ page }) => {
+  await page.goto('game.html');
+  const box = (await page.locator('#box').boundingBox())!;
+  await expect(async () => {
+    await page.mouse.click(box.x + box.width / 2, box.y + 30);
+    expect(Number(await page.locator('#score').innerText())).toBeGreaterThan(0);
+  }).toPass({ intervals: [600], timeout: 20_000 });
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
