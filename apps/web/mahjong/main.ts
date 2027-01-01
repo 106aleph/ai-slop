@@ -272,11 +272,13 @@ function showResult(game: Game, result: Result): Promise<void> {
     row.setAttribute('role', 'img');
     row.setAttribute('aria-label', `${hand.map(tileName).join(' ')}、あがり牌 ${tileName(tile)}`);
     const last = small(table.art, tile);
-    last.classList.add('last');
+    // あがり牌は、離して大きくして、下に「ツモ」か「ロン」と書く
+    const proof = text('span', 'last', '');
+    proof.append(last, text('b', '', result.from === null ? 'ツモ' : 'ロン'));
     const called = melds.flatMap((meld) => meldTiles(meld, player));
-    row.append(...hand.map((t) => small(table.art, t)), last, ...called);
+    row.append(...hand.map((t) => small(table.art, t)), proof, ...called);
     // 全部が 1 段に入る大きさにする。鳴いた牌の横向きと、すき間の分も数える
-    row.style.setProperty('--wide', String(hand.length + 1.5 + called.reduce((sum, one) => sum + (one.className === 'gap' ? 0.5 : one.classList.contains('side') ? 1.4 : 1), 0)));
+    row.style.setProperty('--wide', String(hand.length + 2.3 + called.reduce((sum, one) => sum + (one.className === 'gap' ? 0.5 : one.classList.contains('side') ? 1.4 : 1), 0)));
     const list = document.createElement('ul');
     list.className = score.yaku.length > 4 ? 'yaku two' : 'yaku';
     list.append(...score.yaku.map(({ name, han }) => yakuRow(name, score.yakuman ? '役満' : `${han} 翻`)));
