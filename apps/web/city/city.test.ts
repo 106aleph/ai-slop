@@ -17,6 +17,11 @@ test('ファイルの数だけ建物が建ち、街からはみ出さず、重�
   }
 });
 
+test('大きいフォルダの隣の小さなファイルも、幅のある建物になる', () => {
+  const crowd = ['README.md', 'LICENSE', '空', ...Array.from({ length: 700 }, (_, i) => `bulk/${i % 7}/${i}.txt`)].map((path, i) => ({ path, size: i < 3 ? i * 40 : 90_000 }));
+  for (const { path, width, depth } of plan(crowd).buildings) assert.ok(width > 0.01 && depth > 0.01, `${path} ${width}×${depth}`);
+});
+
 test('大きいファイルほど高い', () => {
   assert.ok(heightOf(0) > 0);
   assert.ok(heightOf(100) < heightOf(10_000) && heightOf(10_000) < heightOf(1_000_000));
