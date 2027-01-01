@@ -5,7 +5,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html', 'mahjong.html', 'annex.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html', 'mahjong.html', 'annex.html', 'failures.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -585,4 +585,23 @@ test('部屋の帯: 下の階へ、上の階へ、歩いて行ける', async ({ 
   }
   await page.getByRole('link', { name: /^下の階/ }).click();
   await expect(page.locator('.sill h1')).toHaveText('スロップ検索');
+});
+
+test('落下記録: 言葉と種類で探せて、SQL でも調べられる', async ({ page }) => {
+  await page.goto('failures.html');
+  await expect(page.locator('#said')).toHaveText('2 件');
+  await page.getByLabel('落ちた理由を探す').fill('水そう');
+  await expect(page.locator('#said')).toHaveText('2 件のうち 1 件');
+  await expect(page.locator('#list li')).toContainText('20 分後に直りました');
+  await expect(page).toHaveURL(/q=/);
+  await page.getByLabel('落ちた理由を探す').fill('');
+  await page.getByRole('button', { name: 'シェルの書き方' }).click();
+  await expect(page.locator('#list h2')).toHaveText(['SC2086 (info): Double quote']);
+  await page.getByText('SQL で調べる').click();
+  await page.locator('#sql').fill('SELECT count(*) AS 数 FROM failures');
+  await page.getByRole('button', { name: '調べる', exact: true }).click();
+  await expect(page.locator('#table td')).toHaveText('2');
+  await page.locator('#sql').fill('DELETE FROM failures');
+  await page.getByRole('button', { name: '調べる', exact: true }).click();
+  await expect(page.locator('#told')).toContainText(/readonly|read-only/i);
 });
