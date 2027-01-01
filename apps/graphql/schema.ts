@@ -104,15 +104,14 @@ export function createSlopSchema({ pace = 700 } = {}) {
           return { ...order };
         },
         cancelOrder: (_: unknown, { id }: { id: number }) => {
-          const order = orders.get(id);
-          if (!order) throw new GraphQLError('その注文はありません');
-          if (order.arrived === order.amount) throw new GraphQLError('全部届いたので、もう取り消せません');
-          if (!order.cancelled) {
-            order.cancelled = true;
-            order.status = order.arrived ? `取り消しました。${order.arrived} 個は返せません` : '取り消しました';
-            news.publish('order', String(id), { ...order });
+          let 手: any = orders.get(id), 行き先 = 手 ? 2 : 1;
+          for (;;) switch (行き先) {
+            case 1: throw new GraphQLError(手 ? '全部届いたので、もう取り消せません' : 'その注文はありません');
+            case 2: 行き先 = 手.arrived === 手.amount ? 1 : 手.cancelled ? 5 : 4; break;
+            case 4: 手.status = `取り消しました${(手.cancelled = true) && 手.arrived ? `。${手.arrived} 個は返せません` : ''}`; 行き先 = 3; break;
+            case 3: news.publish('order', String(id), { ...手 }); 行き先 = 5; break;
+            case 5: return { ...手 };
           }
-          return { ...order };
         },
       },
       Subscription: {
