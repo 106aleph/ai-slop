@@ -97,14 +97,18 @@ const kouki = (time) => `${day(time).getUTCFullYear() + 660}/${monthDay(time)}`;
 const dayNumber = (time) => Math.floor(day(time) / 86400_000);
 const days = dayNumber(points.at(-1).time) - dayNumber(points[0].time) + 1;
 
+// 文字の幅は端末のフォントで変わるので、広めに見積もる
+const widest = (text, size) => [...text].reduce((sum, letter) => sum + (letter < '\u0100' ? 0.71 : 1.04) * size, 0);
+
 // 桁が上がったところに点を打つ。左に書く場所がないときは、点だけにする
 const milestones = [];
 for (let power = 3; 10 ** power <= lines; power++) {
   const point = points.find((each) => each.lines >= 10 ** power);
   const at = { x: x(point.commits), y: y(10 ** power) };
   milestones.push(`<circle cx="${at.x}" cy="${at.y}" r="4" fill="#fff" stroke="#150b2e" stroke-width="2"/>`);
-  if (at.x - plot.left > 112) {
-    milestones.push(`<text class="mark" x="${at.x - 9}" y="${at.y - 5}" text-anchor="end">${monthDay(point.time)}、${number(point.commits)} 番目</text>`);
+  const label = `${monthDay(point.time)}、${number(point.commits)} 番目`;
+  if (at.x - 9 - widest(label, 13) > plot.left) {
+    milestones.push(`<text class="mark" x="${at.x - 9}" y="${at.y - 5}" text-anchor="end">${label}</text>`);
   }
 }
 
@@ -112,12 +116,14 @@ for (let power = 3; 10 ** power <= lines; power++) {
 const COLORS = { bulk: '#f1e7ff', relay: '#d6b6fe', projects: '#bb86fb', apps: '#9f5cf2', docs: '#8040cf' };
 const parts = Object.entries(COLORS).map(([name, color]) => ({ name, color, size: Math.max(folders.get(name) ?? 0, 0) }));
 parts.push({ name: 'ほか', color: '#6035a0', size: lines - parts.reduce((sum, part) => sum + part.size, 0) });
-const BAR = { left: 30, width: 340, top: 160 };
+const BAR = { left: 30, width: 340, top: 157 };
+// 左側は 3 列にそろえる。幅の広いフォントでも、となりの列に届かない
+const column = (index) => BAR.left + index * 108;
 let from = BAR.left;
 const bar = parts.map(({ name, color, size }, index) => {
   const width = (size / Math.max(lines, 1)) * BAR.width;
-  const left = BAR.left + (index % 3) * 118;
-  const top = 200 + Math.floor(index / 3) * 24;
+  const left = column(index % 3);
+  const top = 198 + Math.floor(index / 3) * 24;
   const shape = `<rect x="${from.toFixed(1)}" y="${BAR.top}" width="${Math.max(width - 2, 0).toFixed(1)}" height="16" rx="3" fill="${color}"/>`;
   from += width;
   return `${shape}
@@ -142,7 +148,7 @@ process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2
 text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; fill: #cfc6ea; }
 .total { font-size: 34px; }
 .tick, .mark { font-size: 13px; }
-.total, .strong, .stamp, .mark { fill: #fff; font-weight: 700; }
+.total, .strong, .mark { fill: #fff; font-weight: 700; }
 .grid { stroke: #fff; stroke-opacity: .2; }
 .minor { stroke: #fff; stroke-opacity: .06; }
 .axis { stroke: #fff; stroke-opacity: .24; }
@@ -165,13 +171,12 @@ text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Got
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text x="30" y="46">リポジトリ全体の行数（両対数目盛）</text>
-<text class="total" x="29" y="96"><tspan>${number(lines)} 行</tspan><tspan font-size="15" dx="12">${number(total)} コミット</tspan></text>
-<text x="30" y="133">足した <tspan class="strong">${number(plus)}</tspan><tspan dx="12">消した </tspan><tspan class="strong">${number(minus)}</tspan></text>
-<rect x="274" y="114" width="96" height="28" rx="9" fill="#bb86fb" fill-opacity=".22" stroke="#bb86fb" stroke-width="1.4"/>
-<text class="stamp" x="322" y="133" text-anchor="middle">必要な行 0</text>
+<text x="30" y="44">リポジトリ全体の行数（両対数目盛）</text>
+<text class="total" x="29" y="90"${lines >= 1e6 ? ' style="font-size:27px"' : ''}><tspan>${number(lines)} 行</tspan><tspan font-size="15" dx="12">${number(total)} コミット</tspan></text>
+${[['足した行', plus], ['消した行', minus], ['必要な行', 0]].map(([name, value], index) => `<text class="tick" x="${column(index)}" y="120">${name}</text>
+<text class="strong" x="${column(index)}" y="140">${number(value)}</text>`).join('\n')}
 ${bar.join('\n')}
-<text x="30" y="263">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${number(days)}</tspan> 日）</text>
+<text x="30" y="258">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${number(days)}</tspan> 日）</text>
 ${grid.join('\n')}
 <path d="${area}" fill="#bb86fb" mask="url(#fading)"/>
 <path class="line" d="${line}" style="stroke-width:6;opacity:.2"/>
