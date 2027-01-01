@@ -208,6 +208,8 @@ const PLACES = [
   ]],
   ['コンテナ', [
     ['k4', '配布しているコンテナ', 'docker run --rm --pull always ghcr.io/106aleph/ai-slop を動かし、「スロップ」を 3 回聞く。', `${REPO}/pkgs/container/ai-slop`],
+    ['k8', '館内のコンテナ', 'docker run --rm -p 127.0.0.1:8080:80 ghcr.io/106aleph/ai-slop:hall を動かし、http://localhost:8080/ で、家の中に館を建てる。', `${REPO}/pkgs/container/ai-slop`],
+    ['bd5', '組み立て済みの道具', 'リリースから 1 つ選び、手元で動かして、使い道を考える。', `${REPO}/releases`],
   ]],
   ['API', [
     ['a1', 'health', '開いて、ok と書いてあるか見る。', `${API}health`],

@@ -93,6 +93,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
 - `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます。人が自分で止めた実行も、止めた名義と一緒に入れます。止めた理由は GitHub に残らないので、確かめられたものだけを `WHY` に書きます。新しい push で自動で取り消された分は、入れません。理由の取り出し方を変えたら `READING` を 1 つ増やします。今までの記録も読み直します
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
+- `pack.sh`: 別館の道具と本館の部屋を組み立てて、許諾文といっしょに 1 つずつ包みます。`pack-check.sh` は、包んだものを開いて、本当に動くか試します
 - `wiki.mjs`: `wiki/` の文書に部屋の一覧を入れて、GitHub の wiki に置く形にします
 
 ### 4.5 api/ と auth/
@@ -100,8 +101,9 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 `api/v1/` の JSON は、GitHub がそのまま返します。サーバーもクライアントもアプリもありません。
 `auth/` は認証の練習用です。確認コードと署名は本物ですが、守っているものはありません。
 
-### 4.6 k8s/ と microvm/ と infra/
+### 4.6 hall/ と k8s/ と microvm/ と infra/
 
+- `hall/`: 本館と別館のページを丸ごと nginx に入れたコンテナ。リリースのときに `hall` という札で配ります
 - `k8s/`: Docker コンテナの中で k3s を動かし、スクリプトごとに Job を分けます
 - `microvm/`: Firecracker で VM を立て、`slop.sh` を 1 回動かしたら電源を切ります
 - `infra/`: PostgreSQL、Kubernetes、MicroVM を OpenTofu でまとめて建てます
@@ -165,7 +167,8 @@ README の看板は、階を増やしたら `npm run banner` で撮り直しま�
 | Panel | 監視盤のスイッチが、本当に効くか確認する |
 | Infra | OpenTofu で全部建てて、全部消す |
 | MicroVM | VM を立てて、スロップを出して、電源を切る |
-| Package | リリースを公開したら、コンテナを ghcr.io に配布する |
+| Package | リリースを公開したら、スロップを 3 回出すコンテナと、館内を丸ごと入れたコンテナを ghcr.io に配布する |
+| Build | リリースを公開したら、別館の道具と本館の部屋を組み立てて、リリースに付ける |
 | Lines | 行数のグラフを描き直して `stats` ブランチに置く |
 | Failures | CI が落ちるか、止められるたびに、理由を `ci-failures` ブランチの SQLite に書き足す。1 日 1 回、直ったかどうかも見直す |
 | Wiki | `wiki/` を GitHub の wiki に写す |

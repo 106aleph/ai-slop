@@ -28,6 +28,8 @@
 | [slop-action](slop-action/README.md) | JavaScript | PR のスロップを知らせる GitHub Action |
 | [slop-vscode](slop-vscode/README.md) | TypeScript | スロップに波線を引く VS Code 拡張機能 |
 
+組み立て済みのものは、[リリース](https://github.com/106aleph/ai-slop/releases)に付いています。付くのは v2687.1.1.1 より後のリリースからです。Mac と Windows の分は、動くものだけです。
+
 どれも、次の 3 つがそろっています。
 
 - `README.md`: 何ができて、どう使うか

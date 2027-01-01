@@ -15,7 +15,7 @@
 | デプロイ先 | やること | 詳細 |
 |---|---|---|
 | API | `main` に push する | 5 章 |
-| コンテナ（ghcr.io） | リリースを公開する | 6 章 |
+| コンテナ（ghcr.io）、組み立て済みの道具と部屋 | リリースを公開する | 6 章 |
 | GitHub の wiki | `wiki/` を直して `main` に入れる | 12 章 |
 | Kubernetes | `bash k8s/run.sh` | 7 章 |
 | PostgreSQL、Kubernetes、MicroVM | `tofu -chdir=infra apply` | 8 章 |
@@ -56,6 +56,8 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | `slop/` | ありません | ファイルは GitHub にあります |
 | `api/v1/` | `raw.githubusercontent.com` | push すると反映されます |
 | `junk/slop.sh` | `ghcr.io/106aleph/ai-slop` | 不要なのに配布しています |
+| `hall/` と `docs/` | `ghcr.io/106aleph/ai-slop:hall` | 館内を丸ごと配っています |
+| `projects/` の道具と、本館の部屋 | リリースに付くファイル | 組み立て済みです |
 | `junk/` のほぼ全部 | Docker の中の Kubernetes | 終わると何も残りません |
 | `docs/` | GitHub Pages | 読まれないのに公開しています。開けるのは、[入口](https://106aleph.github.io/ai-slop/)から行ける階と別館です |
 | `wiki/` | GitHub の wiki | `main` に入ると写ります |
@@ -82,6 +84,8 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | ステージング環境 | Docker の中の Kubernetes | 動かしたときだけあります | CI のたびに建てて壊しています |
 | 本番環境（API） | `https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/index` | あります | サーバーは GitHub のものです |
 | 本番環境（コンテナ） | `ghcr.io/106aleph/ai-slop` | あります | スロップを 3 回出力します |
+| 本番環境（館内のコンテナ） | `ghcr.io/106aleph/ai-slop:hall` | v2687.1.1.1 より後のリリースから | 館内が丸ごと、手元で開きます |
+| 本番環境（リリースのファイル） | `https://github.com/106aleph/ai-slop/releases` | v2687.1.1.1 より後のリリースから | 道具と部屋を、1 つずつ持って帰れます |
 | 本番環境（画面） | `https://106aleph.github.io/ai-slop/admin.html` | あります | 監視盤の公開版です。スイッチは偽物です |
 | 本番環境（公開ページ） | `https://106aleph.github.io/ai-slop/` | あります | 入口です。ほかの階と別館へ行けます |
 | 本番環境（wiki） | `https://github.com/106aleph/ai-slop/wiki` | あります | `wiki/` の写しです |
@@ -111,6 +115,8 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | `projects/` | Projects |
 | `relay/` | Relay |
 | `junk/` | Infra（`slop.sh` は Package と MicroVM、`Dockerfile` は Package と Images、`iikanji/` と `excuses/` は Panel も） |
+| `hall/` | Package（`Dockerfile` は Images も） |
+| `scripts/pack.sh`、`scripts/pack-check.sh`、`apps/web/takeout.ts` | Build |
 | `compose.yaml` | Images、Infra、Panel、Screens |
 | `Dockerfile` | Images、Infra、Panel |
 | `admin/`、`grafana/`、`ledger/` | Panel、Screens |
@@ -140,13 +146,19 @@ GitHub のキャッシュがあるので、反映まで 5 分ほどかかるこ�
 
 ## 6. デプロイ手順（コンテナ）
 
-GitHub でリリースを公開すると、`package.yml` が `junk/Dockerfile` をビルドして ghcr.io に push します。
+GitHub でリリースを公開すると、次の 3 つが自動で配られます。
+
+| 配るもの | 配るワークフロー | 中身 |
+|---|---|---|
+| `ghcr.io/106aleph/ai-slop`（`latest` とタグ名） | `package.yml` | `junk/slop.sh` |
+| `ghcr.io/106aleph/ai-slop:hall`（`hall` と `hall-タグ名`） | `package.yml` | 本館と別館のページ全部（`hall/Dockerfile`） |
+| リリースに付くファイル | `build.yml` | 別館の道具と、本館の部屋（`scripts/pack.sh`） |
 
 1. `main` の CI が緑色であることを確認する
 2. [新しいリリース](https://github.com/106aleph/ai-slop/releases/new)を開き、タグとタイトルと本文を書く
 3. これまででいちばん大きい版（2687.1.2.1）より数字が小さい場合は「Set as the latest release」にチェックを入れる
 4. 「Publish release」を押す
-5. Actions の「Package」が成功するのを待つ
+5. Actions の「Package」と「Build」が成功するのを待つ
 6. 動作を確認する
 
 ```sh
@@ -160,10 +172,31 @@ push が `denied` で失敗した場合は、Actions の画面で「Re-run faile
 
 ```sh
 gh workflow run package.yml -f tag="$(gh release view --json tagName -q .tagName)"
+gh workflow run build.yml -f tag="$(gh release view --json tagName -q .tagName)"
 ```
 
 どのタグを指定しても、`latest` はその版に付け替わります。前の版のタグを指定すると、前の版が `latest` になります。
 ここの例は、17.0 に改訂するまで `v0.0.0.09` でした。そのとおりに動かすと、いちばん小さい数字に戻ります。
+`build.yml` は、v2687.1.1.1 以前のタグでは動きません。組み立てる元が、そのタグに入っていないためです。館内のコンテナも、そのタグでは作らずに飛ばします。
+
+### 館内のコンテナ
+
+```sh
+docker run --rm --pull always -p 127.0.0.1:8080:80 ghcr.io/106aleph/ai-slop:hall
+```
+
+<http://localhost:8080/> に館内案内が出れば成功です。ふつうのマシン（amd64）と、Apple の Mac や Raspberry Pi（arm64）で動きます。
+街や水族館のように GitHub を読みに行く部屋と、麻雀の強い相手は、手元で開いてもネットにつながっていないと動きません。
+手元で組み立てるなら、`docker build -f hall/Dockerfile -t hall .` です。`bash hall/check.sh hall` で、全部のページが届くか確かめられます。
+
+### リリースに付くファイル
+
+- 別館の道具: `slopzip-linux-x64.tar.gz` のような名前です。`linux-x64`、`linux-arm64`、`macos-arm64`、`windows-x64` のうち、動くものだけを付けます
+- どのマシンでも動くもの: `slopirc.tar.gz`、`slopreversi.tar.gz`（どちらも Java がいります）、`slopsheet.tar.gz`、`slop-vscode.vsix`
+- 本館の部屋: `room-game.tar.gz` のような名前です。開き方は、中の `README.md` にあります
+- `SHA256SUMS`: 壊れずに届いたか確かめるためのものです。`sha256sum -c --ignore-missing SHA256SUMS` で確かめます
+
+Mac で「開発元を確認できない」と止められたら、`xattr -d com.apple.quarantine ファイル` で外せます。署名はしていません。する理由がないためです。
 
 ## 7. デプロイ手順（Kubernetes）
 
@@ -425,7 +458,8 @@ gh workflow run failures.yml
 gh workflow run package.yml -f tag=v0.0.10
 ```
 
-v0.0.0.09 から v0.0.10 に戻す場合、数字は上がります。混乱しますが、正常です。使うだけなら、戻さなくても `ghcr.io/106aleph/ai-slop:v0.0.10` のように版を指定できます。
+v0.0.0.09 から v0.0.10 に戻す場合、数字は上がります。混乱しますが、正常です。使うだけなら、戻さなくても `ghcr.io/106aleph/ai-slop:v0.0.10` のように版を指定できます。館内のコンテナも、`hall-タグ名` で版を指定できます。
+リリースに付いたファイルは、リリースごとに別々なので、戻すものはありません。前のリリースから取ってください。
 
 ### Kubernetes
 
@@ -474,6 +508,7 @@ tofu -chdir=infra destroy
 | 公開ページが古いまま | 「pages build and deployment」を見る。成功していたら 10 分待って、開き直す |
 | `docs/deps.dot が古いです` と言われた | 足したファイルを `git add` してから `node scripts/deps.mjs` を動かし、`docs/deps.svg` も作り直す（11 章） |
 | `wiki がまだありません` と言われた | フォークした先に wiki がない。画面で最初の 1 ページを作って、「Wiki」をやり直す |
+| リリースにファイルが付いていない | Actions の「Build」を見る。落ちていたら「Re-run failed jobs」を押す。だめなら、タグを指定してやり直す（6 章） |
 | 古い版が `latest` になった | 最新リリースのタグを指定して、配布し直す（6 章） |
 | `port is already allocated` と言われた | 同じポートを使っているものを止める。ポートの一覧は 13 章 |
 | `shallow clone では集計できません` と言われた | `git fetch --unshallow` してから、もう一度 `apply` する |
@@ -564,6 +599,7 @@ A. AI SLOP だからです。
 | 15.0 | 2687-01-01 | 人間が初めて動作確認したため、元日に改訂 |
 | 16.0 | 2687-01-01 | 人間が、GitHub で見えるところは前から確認していたと分かったため、元日にもう一度改訂 |
 | 17.0 | 2687-01-01 | いちばん多いデプロイ先の手順が 1 行しかなかったため、4 章分を追加。元日に 3 回目の改訂 |
+| 18.0 | 2687-01-01 | 組み立て済みのものも配ることになったため、6 章に追加。元日に 4 回目の改訂 |
 
 ## 24. まとめ
 

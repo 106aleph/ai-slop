@@ -1,0 +1,100 @@
+name: Build
+
+# 組み立て済みのものを、リリースに付ける。PR では、組み立てて動かすだけ
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - scripts/pack.sh
+      - scripts/pack-check.sh
+      - apps/web/takeout.ts
+      - apps/web/takeout.check.ts
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 組み立て済みのものを付けるリリースのタグ（例 v2.6.87）
+        required: true
+
+permissions:
+  contents: read
+
+# 同じ PR に続けて push したら、古いほうは止める。リリースは止めない
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pack:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {on: ubuntu-latest, names: slopgit slopproxy slopsql slopzip slopedit slop8 slopsynth slopray slopregex slopwasm}
+          - {on: ubuntu-24.04-arm, names: slopgit slopproxy slopsql slopzip slopedit slop8 slopsynth slopray slopregex slopwasm}
+          - {on: macos-latest, names: slopproxy slopsql slopzip slopedit slop8 slopsynth slopray}
+          - {on: windows-latest, names: slopproxy slopsql slopzip}
+          # どのマシンでも動くもの
+          - {on: ubuntu-latest, names: slopirc slopreversi slopsheet slop-vscode rooms}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: 道具をそろえる
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ghc ocaml-nox
+
+      - name: 組み立てて、包む
+        env:
+          NAMES: ${{ matrix.names }}
+        run: |
+          # GitHub のマシンには、いくつもの Java が入っている
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH; fi
+          read -ra names <<< "$NAMES"
+          bash scripts/pack.sh out "${names[@]}"
+
+      - name: 包んだものを開いて、動かす
+        run: bash scripts/pack-check.sh out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pack-${{ matrix.on }}-${{ strategy.job-index }}
+          path: out
+          if-no-files-found: error
+          retention-days: 7
+
+  # リリースに書き込む権限は、組み立てたものを動かさないところにだけ渡す
+  attach:
+    if: github.event_name != 'pull_request'
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pack-*
+          path: out
+          merge-multiple: true
+
+      - name: リリースに付ける
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          cd out
+          sha256sum -- * > SHA256SUMS
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber -- *
