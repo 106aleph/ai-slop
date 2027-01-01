@@ -84,8 +84,8 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | ステージング環境 | Docker の中の Kubernetes | 動かしたときだけあります | CI のたびに建てて壊しています |
 | 本番環境（API） | `https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/index` | あります | サーバーは GitHub のものです |
 | 本番環境（コンテナ） | `ghcr.io/106aleph/ai-slop` | あります | スロップを 3 回出力します |
-| 本番環境（館内のコンテナ） | `ghcr.io/106aleph/ai-slop:hall` | v2687.1.1.1 より後のリリースから | 館内が丸ごと、手元で開きます |
-| 本番環境（リリースのファイル） | `https://github.com/106aleph/ai-slop/releases` | v2687.1.1.1 より後のリリースから | 道具と部屋を、1 つずつ持って帰れます |
+| 本番環境（館内のコンテナ） | `ghcr.io/106aleph/ai-slop:hall` | v2687.1.2.1 の次のリリースから | 館内が丸ごと、手元で開きます |
+| 本番環境（リリースのファイル） | `https://github.com/106aleph/ai-slop/releases` | v2687.1.2.1 の次のリリースから | 道具と部屋を、1 つずつ持って帰れます |
 | 本番環境（画面） | `https://106aleph.github.io/ai-slop/admin.html` | あります | 監視盤の公開版です。スイッチは偽物です |
 | 本番環境（公開ページ） | `https://106aleph.github.io/ai-slop/` | あります | 入口です。ほかの階と別館へ行けます |
 | 本番環境（wiki） | `https://github.com/106aleph/ai-slop/wiki` | あります | `wiki/` の写しです |
@@ -177,7 +177,7 @@ gh workflow run build.yml -f tag="$(gh release view --json tagName -q .tagName)"
 
 どのタグを指定しても、`latest` はその版に付け替わります。前の版のタグを指定すると、前の版が `latest` になります。
 ここの例は、17.0 に改訂するまで `v0.0.0.09` でした。そのとおりに動かすと、いちばん小さい数字に戻ります。
-`build.yml` は、v2687.1.1.1 以前のタグでは動きません。組み立てる元が、そのタグに入っていないためです。館内のコンテナも、そのタグでは作らずに飛ばします。
+`build.yml` は、v2687.1.2.1 までのタグでは動きません。組み立てる元が、そのタグに入っていないためです。館内のコンテナも、そのタグでは作らずに飛ばします。
 
 ### 館内のコンテナ
 
