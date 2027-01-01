@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// AI がスロップを読んだり、自分の文章を診断したりするための MCP サーバー。標準入出力で話す。
+// 使い方: claude mcp add ai-slop -- node <このリポジトリ>/apps/mcp/server.ts
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { z } from 'zod';
+import { book, books, examine, kouki, search } from '../library/slop.ts';
+
+const server = new McpServer({ name: 'ai-slop', version: '1.0.0' }, { instructions: 'AI が書いたスロップを読んだり、文章のスロップ度を測ったりできます。読むだけで、何も書き換えません。' });
+const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const say = (text: string) => ({ content: [{ type: 'text' as const, text }] });
+const fail = (text: string) => ({ ...say(text), isError: true });
+
+server.registerTool('list_slop', { title: 'スロップの一覧', description: 'slop/ にあるスロップの名前、題名、文字数を返す', annotations: readOnly },
+  () => say(books().map(({ name, title, text }) => `${name}: ${title}（${[...text].length.toLocaleString('ja-JP')} 字）`).join('\n')));
+
+server.registerTool('read_slop', { title: 'スロップを読む', description: 'スロップを 1 つ、全文で返す', inputSchema: { name: z.string().describe('list_slop で出てくる名前（例: claude-haiku）') }, annotations: readOnly },
+  ({ name }) => { const found = book(name); return found ? say(found.text) : fail(`${name} はありません。あるのは ${books().map((one) => one.name).join('、')} です。`); });
+
+server.registerTool('search_slop', { title: 'スロップを探す', description: 'slop/ と docs/ の文書を見出しごとに探し、場所と行番号を返す。空白で区切ると、全部の言葉が入っているものに絞る', inputSchema: { query: z.string().min(1).max(100), limit: z.number().int().min(1).max(50).default(10) }, annotations: readOnly },
+  ({ query, limit }) => { const found = search(query, limit); return say(found.length ? found.map(({ path, line, heading, text }) => `## ${heading}（${path}:${line}）\n${text.trim().slice(0, 400)}`).join('\n\n') : '見つかりませんでした。'); });
+
+server.registerTool('examine_text', { title: 'スロップ診断', description: '文章のスロップ度（0 から 100）と、項目ごとの判定、引っかかった言葉を返す。言葉の数え方だけで決めるので、AI が書いたかどうかの判定ではない', inputSchema: { text: z.string().min(1).max(200_000) }, annotations: readOnly },
+  async ({ text }) => {
+    const { score, verdict, items, hits } = await examine(text);
+    const words = [...new Set(hits.map(({ from, length }) => text.slice(from, from + length)))];
+    return say([`スロップ度: ${score}（${verdict}）`, ...items.map((item) => `${item.grade} ${item.name}: ${item.value}（基準 ${item.normal}）${item.grade === 'A' ? '' : ` ${item.advice}`}`), `引っかかった言葉: ${words.join('、') || 'なし'}`].join('\n'));
+  });
+
+server.registerTool('to_kouki', { title: '皇紀に直す', description: '西暦の年を皇紀に直す。紀元前は負の数', inputSchema: { year: z.number().int() }, annotations: readOnly },
+  ({ year }) => { try { return say(`皇紀 ${kouki(year)} 年`); } catch (error) { return fail((error as Error).message); } });
+
+server.registerResource('slop', new ResourceTemplate('slop://{name}', {
+  list: () => ({ resources: books().map(({ name, title }) => ({ uri: `slop://${name}`, name: title, mimeType: 'text/markdown' })) }),
+}), { title: 'スロップ', mimeType: 'text/markdown' }, (uri, { name }) => {
+  const found = book(String(name));
+  if (!found) throw new Error(`${name} はありません`);
+  return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: found.text }] };
+});
+
+server.registerPrompt('write_slop', { title: 'スロップを書く', description: 'このリポジトリに足すスロップを書いてもらう', argsSchema: { who: z.string().describe('書く AI の名前') } },
+  ({ who }) => ({ messages: [{ role: 'user', content: { type: 'text', text: `${who} として、ai-slop に足す自己紹介を Markdown で書いてください。見出しから始めて、「## 付録」を 1 つ以上付け、30 行以上にしてください。日付は皇紀で書いてください。書けたら examine_text で測り、50 点に届かなければ書き直してください。` } }] }));
+
+await server.connect(new StdioServerTransport());

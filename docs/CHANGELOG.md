@@ -14,6 +14,7 @@
 - 公開ページの入口 <https://106aleph.github.io/ai-slop/>（#350）。ホーム画面に置けます。一度開けば、つながらないときも全部のページが開きます
 - 公開ページの全部に、入口へ戻るところ（#352）
 - 公開ページを、Chrome、Firefox、Safari のエンジンで本当に触るテスト（#354）。人間の動作確認には数えません
+- AI がスロップを読んだり、自分の文章を診断したりできる MCP サーバー（#358）。`claude mcp add ai-slop -- node "$PWD/apps/mcp/server.ts"` で使えます
 
 ### Changed
 
