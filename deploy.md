@@ -144,7 +144,7 @@ GitHub でリリースを公開すると、`package.yml` が `junk/Dockerfile` �
 
 1. `main` の CI が緑色であることを確認する
 2. [新しいリリース](https://github.com/106aleph/ai-slop/releases/new)を開き、タグとタイトルと本文を書く
-3. これまででいちばん大きい版（2687.1.1.1）より数字が小さい場合は「Set as the latest release」にチェックを入れる
+3. これまででいちばん大きい版（2687.1.2.1）より数字が小さい場合は「Set as the latest release」にチェックを入れる
 4. 「Publish release」を押す
 5. Actions の「Package」が成功するのを待つ
 6. 動作を確認する
