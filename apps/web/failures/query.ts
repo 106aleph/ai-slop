@@ -10,7 +10,7 @@ export function query(text: string, kind = ''): { sql: string; values: string[] 
   if (long.length) { where.push('job IN (SELECT rowid FROM words WHERE words MATCH ?)'); values.push(long.map((word) => `"${word.replaceAll('"', '""')}"`).join(' AND ')); }
   for (const word of words.filter((one) => [...one].length < 3)) { where.push("instr(lower(reason || char(10) || title || char(10) || step || char(10) || workflow || char(10) || log), lower(?))"); values.push(word); }
   if (kind) { where.push('kind = ?'); values.push(kind); }
-  return { sql: `SELECT * FROM failures${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY at DESC LIMIT 200`, values };
+  return { sql: `SELECT * FROM failures${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY at DESC`, values };
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
