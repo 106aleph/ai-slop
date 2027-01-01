@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,8 +31,18 @@ func (d *Duration) UnmarshalJSON(data []byte) error {
 // Config は設定ファイル全体。
 type Config struct {
 	Listen string  `json:"listen"`
+	Secure *Secure `json:"secure"`
 	Admin  string  `json:"admin"`
 	Routes []Route `json:"routes"`
+}
+
+// Secure は、暗号にして待つところ。
+type Secure struct {
+	Listen string `json:"listen"`
+	Cert   string `json:"cert"`
+	Key    string `json:"key"`
+	Only   bool   `json:"only"` // 暗号でない頼みは、こちらへ回す
+	pair   *tls.Certificate
 }
 
 // Route は、どの頼みを、どのサーバーに回すか。上から順に見て、最初に合ったものを使う。
@@ -46,6 +58,20 @@ type Route struct {
 	Limit   Limit    `json:"limit"`
 	Sorry   string   `json:"sorry"` // 行き先が全部だめなときに見せる HTML のファイル
 	sorry   []byte
+
+	Files    string            `json:"files"`    // servers の代わりに、このフォルダーの中身を見せる
+	Redirect string            `json:"redirect"` // servers の代わりに、ここへ行ってもらう
+	Cache    Duration          `json:"cache"`    // 返事を覚えておく時間
+	Gzip     bool              `json:"gzip"`     // 文字の返事を縮める
+	Headers  map[string]string `json:"headers"`  // 返事に付けるヘッダー。"" なら消す
+	Slop     Slop              `json:"slop"`
+}
+
+// Slop は、本番でだけ起きることを、手元で起こす。
+type Slop struct {
+	Slow float64  `json:"slow"` // 遅くする割合（0 から 1）
+	By   Duration `json:"by"`   // どれだけ遅くするか
+	Fail float64  `json:"fail"` // だめにする割合（0 から 1）
 }
 
 // Server は回す先の 1 台。
@@ -69,12 +95,11 @@ type Limit struct {
 
 // LoadConfig は読んで、足りないところを埋めて、おかしなところを全部まとめて言う。
 func LoadConfig(path string) (*Config, error) {
-	file, err := os.Open(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
-	decoder := json.NewDecoder(file)
+	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	var c Config
 	if err := decoder.Decode(&c); err != nil {
@@ -88,6 +113,16 @@ func (c *Config) check() error {
 	say := func(format string, args ...any) { wrong = append(wrong, fmt.Errorf(format, args...)) }
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:8098"
+	}
+	if s := c.Secure; s != nil {
+		if s.Listen == "" {
+			s.Listen = "127.0.0.1:8443"
+		}
+		if pair, err := tls.LoadX509KeyPair(s.Cert, s.Key); err != nil {
+			say("secure: 証明書を読めません: %v", err)
+		} else {
+			s.pair = &pair
+		}
 	}
 	if len(c.Routes) == 0 {
 		say("routes が 1 つもありません")
@@ -108,8 +143,30 @@ func (c *Config) check() error {
 		default:
 			say("%s: %q という回し方はありません（round、least、sticky、tabun）", name, r.Policy)
 		}
-		if len(r.Servers) == 0 {
+		ways := 0
+		for _, used := range []bool{len(r.Servers) > 0, r.Files != "", r.Redirect != ""} {
+			if used {
+				ways++
+			}
+		}
+		if ways == 0 {
 			say("%s: servers がありません", name)
+		} else if ways > 1 {
+			say("%s: servers、files、redirect は、どれか 1 つだけ書いてください", name)
+		}
+		if r.Files != "" {
+			if info, err := os.Stat(r.Files); err != nil || !info.IsDir() {
+				say("%s: files の %q は、フォルダーではありません", name, r.Files)
+			}
+		}
+		if u, err := url.Parse(r.Redirect); r.Redirect != "" && (err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "") {
+			say("%s: redirect の %q は http:// か https:// で始まる URL ではありません", name, r.Redirect)
+		}
+		if r.Slop.Slow < 0 || r.Slop.Slow > 1 || r.Slop.Fail < 0 || r.Slop.Fail > 1 {
+			say("%s: slop の割合は 0 から 1 です", name)
+		}
+		if r.Slop.By == 0 {
+			r.Slop.By = Duration(2 * time.Second)
 		}
 		for j := range r.Servers {
 			s := &r.Servers[j]

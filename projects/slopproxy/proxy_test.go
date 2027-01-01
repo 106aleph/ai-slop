@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"compress/gzip"
 	"fmt"
 	"io"
 	"log/slog"
@@ -314,7 +315,12 @@ func TestConfig(t *testing.T) {
 		`{}`:                          "routes が 1 つもありません",
 		`{"rotues":[]}`:               "rotues",
 		`{"routes":[{"servers":[]}]}`: "servers がありません",
-		`{"routes":[{"policy":"運"}]}`: "回し方はありません",
+		`{"routes":[{"servers":[{"url":"http://a"}],"redirect":"http://b"}]}`:    "どれか 1 つだけ",
+		`{"routes":[{"files":"/ない"}]}`:                                           "フォルダーではありません",
+		`{"routes":[{"redirect":"javascript:x"}]}`:                               "URL ではありません",
+		`{"routes":[{"redirect":"http://b","slop":{"fail":2}}]}`:                 "0 から 1",
+		`{"secure":{"cert":"x"},"routes":[{"redirect":"http://b"}]}`:             "証明書を読めません",
+		`{"routes":[{"policy":"運"}]}`:                                            "回し方はありません",
 		`{"routes":[{"servers":[{"url":"a:80"}]}]}`:                              "URL ではありません",
 		`{"routes":[{"timeout":"3"}]}`:                                           "時間として読めません",
 		`{"routes":[{"path":"api","servers":[{"url":"http://a","weight":-1}]}]}`: "/ で始めて",
@@ -351,5 +357,213 @@ func TestSorry(t *testing.T) {
 	c := &Config{Routes: []Route{{Servers: to(dead.URL), Sorry: page + "x"}}}
 	if err := c.check(); err == nil || !strings.Contains(err.Error(), "sorry") {
 		t.Fatalf("ないファイルを通した: %v", err)
+	}
+}
+
+// get は、縮んだものも、移動も、そのまま見る。
+func get(t *testing.T, url string, headers ...string) (*http.Response, string) {
+	t.Helper()
+	r, _ := http.NewRequest("GET", url, nil)
+	for i := 0; i < len(headers); i += 2 {
+		r.Header.Set(headers[i], headers[i+1])
+	}
+	response, err := (&http.Transport{DisableCompression: true}).RoundTrip(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return response, string(body)
+}
+
+func TestCache(t *testing.T) {
+	var count atomic.Int64
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := count.Add(1)
+		switch r.URL.Path {
+		case "/private":
+			w.Header().Set("Cache-Control", "private")
+		case "/cookie":
+			w.Header().Set("Set-Cookie", "a=b")
+		case "/bad":
+			w.WriteHeader(500)
+		case "/vary":
+			w.Header().Set("Vary", "Accept-Language")
+		case "/cut":
+			w.Header().Set("Content-Length", "99")
+		}
+		w.Header().Set("ETag", `"たぶん"`)
+		fmt.Fprint(w, n)
+	}))
+	defer s.Close()
+	p, url := start(t, Route{Servers: to(s.URL), Cache: Duration(200 * time.Millisecond)})
+	first, a := get(t, url+"/x")
+	again, b := get(t, url+"/x")
+	if a != b || first.Header.Get("X-Slop-Cache") != "" || again.Header.Get("X-Slop-Cache") != "hit" {
+		t.Fatal(a, b, again.Header)
+	}
+	if r, body := get(t, url+"/x", "If-None-Match", `"たぶん"`); r.StatusCode != 304 || body != "" {
+		t.Fatal(r.StatusCode, body)
+	}
+	if _, c := get(t, url+"/x?y"); c == a {
+		t.Fatal("ちがう場所なのに、同じ答え")
+	}
+	for _, path := range []string{"/private", "/cookie", "/bad", "/vary"} {
+		_, a := get(t, url+path)
+		if _, b := get(t, url+path); a == b {
+			t.Error(path, "は、覚えてはいけない")
+		}
+	}
+	for _, header := range []string{"Cookie", "Authorization"} {
+		if _, b := get(t, url+"/x", header, "x=y"); a == b {
+			t.Error(header, "の付いた頼みに、覚えていた答えを返した")
+		}
+	}
+	if r, err := http.Get(url + "/cut"); err == nil {
+		r.Body.Close()
+	}
+	if p.state.Load().lanes[0].shelf.get(strings.TrimPrefix(url, "http://")+"/cut") != nil {
+		t.Error("途中で切れた答えを覚えた")
+	}
+	// 止まっても、さっきの答えなら言える
+	time.Sleep(250 * time.Millisecond)
+	s.Close()
+	if r, c := get(t, url+"/x"); r.StatusCode != 200 || c != a || r.Header.Get("X-Slop-Cache") != "stale" {
+		t.Fatal(r.StatusCode, c)
+	}
+	if r, _ := get(t, url+"/new"); r.StatusCode != 502 {
+		t.Fatal(r.StatusCode)
+	}
+}
+
+func TestShelfDoesNotOverflow(t *testing.T) {
+	var s shelf
+	for i := range 200 {
+		s.put(fmt.Sprint(i), &answer{body: make([]byte, answerSize)})
+	}
+	if s.bytes > shelfSize || len(s.all) < 50 || s.get("199") == nil {
+		t.Fatal(s.bytes, len(s.all))
+	}
+}
+
+func TestGzipAndHeaders(t *testing.T) {
+	long := strings.Repeat("念のため、もう一度。", 200)
+	step := make(chan bool)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Server", "ひみつ 1.0")
+		switch r.URL.Path {
+		case "/png":
+			w.Header().Set("Content-Type", "image/png")
+		case "/slow":
+			w.Header().Set("Content-Type", "text/plain")
+			fmt.Fprint(w, "先に")
+			w.(http.Flusher).Flush()
+			<-step
+		}
+		fmt.Fprint(w, long)
+	}))
+	defer s.Close()
+	_, url := start(t, Route{Servers: to(s.URL), Gzip: true, Cache: Duration(time.Minute), Headers: map[string]string{"server": "", "X-Frame-Options": "DENY"}})
+	for range 2 { // 2 回目は、覚えていた答え
+		r, body := get(t, url, "Accept-Encoding", "gzip")
+		z, err := gzip.NewReader(strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if text, _ := io.ReadAll(z); string(text) != long || len(body) > len(long)/5 || r.Header.Get("Vary") != "Accept-Encoding" || r.Header.Get("Server") != "" || r.Header.Get("X-Frame-Options") != "DENY" {
+			t.Fatal(len(text), len(body), r.Header)
+		}
+		if r, body := get(t, url); body != long || r.Header.Get("Content-Encoding") != "" {
+			t.Fatal("頼んでいないのに縮んだ", r.Header)
+		}
+	}
+	if r, _ := get(t, url+"/png", "Accept-Encoding", "gzip"); r.Header.Get("Content-Encoding") != "" {
+		t.Fatal("絵まで縮めた")
+	}
+	// 縮めながらでも、先に来たものは先に届く
+	r, err := http.Get(url + "/slow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Body.Close()
+	head := make([]byte, len("先に"))
+	if _, err := io.ReadFull(r.Body, head); err != nil || string(head) != "先に" {
+		t.Fatal(string(head), err)
+	}
+	close(step)
+}
+
+func TestFilesAndRedirect(t *testing.T) {
+	dir := t.TempDir()
+	for name, text := range map[string]string{"index.html": "入口", "a/b.txt": "中", ".env": "ひみつ", "a/.git/x": "ひみつ"} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("/etc/passwd", filepath.Join(dir, "out")); err != nil {
+		t.Skip(err)
+	}
+	_, url := start(t, Route{Path: "/docs", Strip: true, Files: dir}, Route{Path: "/old", Strip: true, Redirect: "https://example.com/new/"}, Route{Files: dir})
+	for path, want := range map[string]int{"/": 200, "/a/b.txt": 200, "/docs/": 200, "/docs/a/b.txt": 200, "/docs": 301, "/a/": 404, "/.env": 404, "/a/.git/x": 404, "/out": 404, "/%2e%2e/%2e%2e/etc/passwd": 404, "/docs/%2e%2e%2f.env": 404} {
+		if r, body := get(t, url+path); r.StatusCode != want || strings.Contains(body, "ひみつ") || strings.Contains(body, "root:") {
+			t.Errorf("%s: %d %s", path, r.StatusCode, body)
+		}
+	}
+	if status, _ := ask(t, "POST", url+"/", "x"); status != 405 {
+		t.Error(status)
+	}
+	for path, want := range map[string]string{"/old/a%20b?c=d": "https://example.com/new/a%20b?c=d", "/old": "https://example.com/new/", "/old//evil.test": "https://example.com/new/evil.test"} {
+		if r, _ := get(t, url+path); r.StatusCode != 307 || r.Header.Get("Location") != want {
+			t.Errorf("%s: %d %s", path, r.StatusCode, r.Header.Get("Location"))
+		}
+	}
+}
+
+func TestSlop(t *testing.T) {
+	s := named(t, "a")
+	_, url := start(t, Route{Path: "/fail", Servers: to(s.URL), Slop: Slop{Fail: 1}}, Route{Path: "/slow", Servers: to(s.URL), Slop: Slop{Slow: 1, By: Duration(100 * time.Millisecond)}}, Route{Path: "/half", Servers: to(s.URL), Slop: Slop{Fail: .5}})
+	if r, body := get(t, url+"/fail"); r.StatusCode != 503 || !strings.Contains(body, "たぶん") {
+		t.Fatal(r.StatusCode, body)
+	}
+	begin := time.Now()
+	if r, _ := get(t, url+"/slow"); r.StatusCode != 200 || time.Since(begin) < 100*time.Millisecond {
+		t.Fatal(r.StatusCode, time.Since(begin))
+	}
+	bad := 0
+	for range 200 {
+		if r, _ := get(t, url+"/half"); r.StatusCode == 503 {
+			bad++
+		}
+	}
+	if bad < 50 || bad > 150 {
+		t.Fatal(bad)
+	}
+}
+
+func TestPageAndMinute(t *testing.T) {
+	s := named(t, "a")
+	p, url := start(t, Route{Path: "/<b>", Servers: to(s.URL)}, Route{Servers: to(s.URL)})
+	get(t, url)
+	admin := httptest.NewServer(p.Admin())
+	defer admin.Close()
+	if r, body := get(t, admin.URL, "Accept", "text/html"); !strings.HasPrefix(r.Header.Get("Content-Type"), "text/html") || strings.Contains(body, "<h2>/<b>") || strings.Count(body, "<rect") != 120 || !strings.Contains(body, "この 1 分に 1 回") {
+		t.Fatal(body)
+	}
+	var m minute
+	m.add(1000, true)
+	m.add(1030, false)
+	m.turn(1061)
+	sum := 0
+	for _, n := range m.asked {
+		sum += n
+	}
+	if sum != 1 {
+		t.Fatal("1 分より前のものは、数えない: ", sum)
 	}
 }

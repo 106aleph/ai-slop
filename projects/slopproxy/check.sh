@@ -37,6 +37,20 @@ echo '{' > "$tmp/config.json"
 kill -HUP "$proxy"
 sleep 0.3
 test "$(ask http://127.0.0.1:8098/)" = 9002
+# 暗号で待つ。動かしたまま、証明書も替えられる
+paper() { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj "/CN=$1" -addext subjectAltName=IP:127.0.0.1 -keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2> /dev/null; }
+paper first
+sed "s#\"admin\": \"[^\"]*\"#\"secure\": { \"listen\": \"127.0.0.1:8443\", \"cert\": \"$tmp/cert.pem\", \"key\": \"$tmp/key.pem\", \"only\": true }#; s/8098/8097/" slopproxy.json > "$tmp/secure.json"
+"$tmp/slopproxy" -config "$tmp/secure.json" -quiet &
+secure=$!
+for _ in $(seq 50); do ask -o "$tmp/x" -k https://127.0.0.1:8443/ && break; sleep 0.1; done
+test "$(ask --cacert "$tmp/cert.pem" --http2 -w ' %{http_version}' https://127.0.0.1:8443/api/ | tr -d '\n')" = '9002 2'
+test "$(ask -o /dev/null -w '%{http_code} %{redirect_url}' 'http://127.0.0.1:8097/a?b')" = '308 https://127.0.0.1:8443/a?b'
+paper second
+kill -HUP "$secure"
+for _ in $(seq 50); do ask -kv https://127.0.0.1:8443/ 2>&1 | grep -q CN=second && break; sleep 0.1; done
+ask --cacert "$tmp/cert.pem" https://127.0.0.1:8443/ > /dev/null
+kill "$secure"
 kill -TERM "$proxy"
 wait "$proxy"
 echo "止まるところまで、うまくいきました"
