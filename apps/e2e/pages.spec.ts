@@ -445,9 +445,10 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
     await page.goto(`mahjong.html#${seed}`);
     await page.getByRole('button', { name: '速く' }).click();
     if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
-    await page.getByRole('button', { name: '始める' }).click();
+    await page.getByRole('button', { name: '始める', exact: true }).click();
     await expect(async () => {
-      if (!(await want.isVisible())) await page.locator('#hand button:enabled').last().press('Enter', { timeout: 300 }).catch(() => {});
+      // できることが出ていないのを確かめてから切るまでを、1 度にする。あいだに出ると、押しのがす
+      await page.evaluate(() => { if (!document.querySelector('#actions button')) [...document.querySelectorAll<HTMLButtonElement>('#hand button:enabled')].at(-1)?.click(); });
       await expect(want).toBeVisible({ timeout: 100 });
     }).toPass({ timeout: 90_000, intervals: [30] });
   };
@@ -474,6 +475,26 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   expect(points.reduce((sum, text) => sum + Number(text.replace(/,/g, '')), 0) % 1000).toBe(0);
   await next.click();
   await expect(hand.first()).toBeVisible({ timeout: 20_000 });
+
+  // 途中から全自動にすると、自分の番でも止まらず、結果も勝手に進む
+  const auto = page.getByRole('button', { name: '全自動' });
+  await auto.click();
+  await expect(next).toBeVisible({ timeout: 90_000 });
+  await expect(next).toBeHidden({ timeout: 10_000 });
+  await auto.click();
+  await expect(page.locator('#hand button:enabled').first()).toBeVisible({ timeout: 90_000 });
+});
+
+test('麻雀: AI に任せると、押さなくても局が終わる', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 420, height: 560 });
+  await page.goto('mahjong.html#5');
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  await page.getByRole('button', { name: '速く' }).click();
+  await page.getByRole('button', { name: 'AI に任せて見る' }).click();
+  await expect(page.getByRole('button', { name: '全自動' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#points tr')).toHaveCount(4, { timeout: 150_000 });
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
