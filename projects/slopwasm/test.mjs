@@ -90,6 +90,82 @@ test('メモリの外は、止まる。切り捨てて別の所を読んだり�
   for (const bad of [131072n, -1n, 2n ** 29n, 2n ** 32n, 2n ** 61n]) assert.throws(() => f(bad), WebAssembly.RuntimeError);
 });
 
+/** 表示したものを見る */
+const said = async (code, more = '') => {
+  const out = await exportsOf(`${more} 公開 関数 f() { ${code} }`);
+  out.f();
+  return out.printed();
+};
+
+test('伝言ゲームの見本', async () => {
+  const game = await exportsOf(readFileSync('examples/dengon.slop', 'utf8'));
+  game.はじめ();
+  assert.deepEqual(game.printed().split('\n'), ['1人目: 動きました', '2人目: 「念のため、動きました」とのことです', '3人目: 「おそらく、「念のため、動きました」とのことです」とのことです', '4人目: 「たぶん、「おそらく、「念のため、動きました」とのことです」とのことです」とのことです', '最初の人「言っていません」', '']);
+});
+
+test('文字列', async () => {
+  assert.equal(await said('表示(「卵🎉、全角ＡＢＣ１２３ // 消えない」);'), '卵🎉、全角ＡＢＣ１２３ // 消えない\n');
+  assert.equal(await said('表示(「」); 表示(「一\\n二\\\\\\」」); 表示(「外「中「奥」」」); // 「閉じない'.concat('\n')), '\n一\n二\\」\n外「中「奥」」\n');
+  assert.equal(await said('表示(長さ(「卵🎉」)); 表示(「卵🎉」[0]); 表示(切り出す(「念のため、確認」, 5, 7));'), `2\n${'卵'.codePointAt(0)}\n確認\n`);
+  assert.equal(await said('表示(「あ」 + 「い」 == 「あい」); 表示(「あ」 == 「い」); 表示(「あ」 != 「ああ」); 表示(1 < 2); 表示(もし 偽 { 「甲」 } でなければ { 「乙」 });'), '真\n偽\n真\n真\n乙\n');
+  assert.equal(await said('変数 番号 = [12363, 12365]; 変数 言葉 = 文字列(番号); 番号[0] = 33; 表示(言葉); 表示(文字列(番号));'), 'かき\n!き\n');
+  for (const n of [0n, 7n, -7n, 10n, -10n, 2687n, 2n ** 63n - 1n, -(2n ** 63n) + 1n, 1000000000000000000n]) assert.equal(await said(`表示(文字列(${n}) + 「」);`), `${n}\n`);
+  assert.equal(await said('表示(文字列(9223372036854775807 + 1));'), '-9223372036854775808\n');
+});
+
+test('列', async () => {
+  assert.equal(await answer('変数 a = [3, 1, 2]; a[1] = a[0] * 10; 返す a[1] + 長さ(a + [4]);'), 34n);
+  assert.equal(await answer('変数 a = 列(3, 0.5); a[2] = 1.25; 返す a[0] + a[1] + a[2];', '小数'), 2.25);
+  assert.equal(await answer('変数 a = [真, 偽] + 列(2, 真); 返す a[0] && !a[1] && a[3];', '真偽'), 1);
+  assert.equal(await answer('変数 表 = [[1, 2], [3]]; 表[1] = 表[1] + [4, 5]; 表[0][1] = 9; 返す 表[1][2] * 10 + 表[0][1];'), 59n);
+  assert.equal(await answer('変数 a = [1, 2]; 変数 b = a; b[0] = 7; 変数 c = 切り出す(a, 0, 2); c[0] = 8; 返す a[0];'), 7n, '同じ列を指す。切り出すと、別の列になる');
+  assert.equal(await said('表示(名前([「い」, 「ろ」], 1));', '関数 名前(全部: [文字列], 番: 整数) -> 文字列 { 返す 全部[番]; }'), 'ろ\n');
+  assert.equal(await answer('返す 長さ(1);', '整数').catch((e) => /列か文字列のはずが、整数です/.test(e.message)), true);
+  // 自分で書いた関数が先。部品と同じ名前でも、ぶつからない
+  const own = await exportsOf('関数 長さ(x: 整数) -> 整数 { 返す x; } 関数 つなぐ() -> 整数 { 返す 1; } 公開 関数 f() -> 整数 { 変数 列 = [5] + [6]; 返す 長さ(40) + つなぐ() + 列[1]; }');
+  assert.equal(own.f(), 47n);
+});
+
+test('列の外と、大きすぎる列は、止まる', async () => {
+  const { f, g, h } = await exportsOf('公開 関数 f(i: 整数) -> 整数 { 変数 a = [1, 2]; 変数 b = [3]; a[i] = 7; 返す b[0]; } 公開 関数 g(n: 整数) -> 整数 { 変数 a = 列(n, 1); 返す a[n - 1]; } 公開 関数 h(a: 整数, b: 整数) -> 整数 { 返す 長さ(切り出す([1, 2, 3], a, b)); }');
+  assert.equal(f(1n), 3n);
+  for (const bad of [2n, -1n, 2n ** 29n, 2n ** 32n, 2n ** 61n]) assert.throws(() => f(bad), WebAssembly.RuntimeError);
+  assert.equal(g(1_000_000n), 1n, '足りなければ、メモリが増える');
+  for (const bad of [0n, -1n, 2n ** 27n, 2n ** 32n, 2n ** 61n]) assert.throws(() => g(bad), WebAssembly.RuntimeError);
+  assert.equal(h(3n, 3n), 0n);
+  for (const bad of [[-1n, 2n], [2n, 1n], [0n, 4n], [-(2n ** 63n), 2n ** 63n - 1n]]) assert.throws(() => h(...bad), WebAssembly.RuntimeError);
+});
+
+test('数える', async () => {
+  assert.equal(await answer('変数 s = 0; 数える i = 1 から 10 まで { もし i % 2 == 0 { 次へ; } もし i > 7 { 抜ける; } s = s * 10 + i; } 返す s;'), 1357n);
+  assert.equal(await answer('変数 s = 0; 数える i = 5 から 4 まで { s = 1; } 数える i = 1 から 3 まで { i = 100; 数える j = 1 から i まで { もし j == 3 { 抜ける; } くり返す 真 { s = s + 1; 抜ける; } } 次へ; } 返す s;'), 6n, '中で書きかえても、回る回数は同じ');
+  assert.equal(await answer('変数 s = 0; 数える i = 9223372036854775806 から 9223372036854775807 まで { s = s + 1; } 返す s;'), 2n, 'あふれて、止まらなくなったりしない');
+});
+
+test('使わなければ、部品は入らない', () => {
+  assert.ok(build('公開 関数 f() -> 整数 { 返す 1; }').bytes.length < 250);
+});
+
+test('でたらめな列の操作が、JavaScript の配列と同じになる', async () => {
+  let seed = 2687;
+  const roll = (n) => (seed = (seed * 1103515245 + 12345) % 2 ** 31, Math.floor(seed / 65536) % n);
+  for (let round = 0; round < 30; round++) {
+    let code = '変数 a = [0]; 変数 b = [1, 2];';
+    const have = { a: [0], b: [1, 2] };
+    for (let i = 0; i < 40; i++) {
+      const [x, y] = roll(2) ? ['a', 'b'] : ['b', 'a'];
+      const [at, n] = [roll(have[x].length || 1), roll(100)];
+      const what = roll(4);
+      if (what === 0 && have[x].length) { code += `${x}[${at}] = ${n};`; have[x][at] = n; }
+      else if (what === 1 && have[x].length + have[y].length < 300) { code += `${x} = ${x} + ${y};`; have[x] = [...have[x], ...have[y]]; }
+      else if (what === 2) { const end = at + roll(have[x].length - at + 1); code += `${x} = 切り出す(${y} + ${x}, ${at}, ${end});`; have[x] = [...have[y], ...have[x]].slice(at, end); }
+      else { code += `${x} = ${x} + [${n}, ${at}];`; have[x] = [...have[x], n, at]; }
+    }
+    const show = (name) => `数える i = 0 から 長さ(${name}) - 1 まで { 表示(${name}[i]); } 表示(「」);`;
+    assert.equal(await said(code + show('a') + show('b')), [have.a, have.b].map((all) => `${all.map((n) => `${n}\n`).join('')}\n`).join(''));
+  }
+});
+
 test('まちがいは、場所と理由を言う', () => {
   for (const [code, want] of [
     ['返す 1.5;', /1:\d+: 整数のはずが、小数です/],
@@ -102,9 +178,21 @@ test('まちがいは、場所と理由を言う', () => {
     ['返す 1 +;', /式のはずが、「;」があります/],
     ['返す 1', /「;」のはずが、「}」があります/],
     ['返す 99999999999999999999;', /大きすぎます/],
+    ['返す 「あ」;', /整数のはずが、文字列です/],
+    ['変数 a = 「あ;\n', /「 が閉じていません/],
+    ['変数 a = 「あ\\」;', /「 が閉じていません/],
+    ['変数 a = 「\\x」;', /「\\x」は知りません/],
+    ['変数 a = [1, 「あ」]; 返す 1;', /整数のはずが、文字列です/],
+    ['変数 a = []; 返す 1;', /空の列は、列\(0, 0\) のように/],
+    ['変数 a = 「あ」; a[0] = 1; 返す 1;', /書きかえられません/],
+    ['変数 a = 1; 返す a[0];', /整数は、列ではありません/],
+    ['返す 1 + 「あ」;', /整数のはずが、文字列です/],
+    ['変数 a = [1] == [1]; 返す 1;', /\[整数\]には使えない計算です/],
+    ['数える i = 1 から 3 { } 返す 1;', /「まで」のはずが/],
     ['返す @;', /「@」は使えません/],
     [`返す ${'('.repeat(500)}1${')'.repeat(500)};`, /深すぎます/],
   ]) assert.match(build(`公開 関数 f() -> 整数 { ${code} }`).error ?? '（通ってしまった）', want, code);
+  assert.match(build('公開 関数 f(a: 文字列) { }').error ?? '', /公開する関数では、文字列を受け渡しできません/);
 });
 
 test('でたらめな式 400 個が、JavaScript の計算と同じになる', async () => {

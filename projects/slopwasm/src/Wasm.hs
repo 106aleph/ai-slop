@@ -1,5 +1,5 @@
 -- | WebAssembly の命令と、その並べ方（バイナリの形）。
-module Wasm (ValType (..), Instr (..), Func (..), Import (..), Module (..), encode, leb, sleb) where
+module Wasm (everywhere, ValType (..), Instr (..), Func (..), Import (..), Module (..), encode, leb, sleb) where
 
 import Data.Bits (shiftR, testBit, (.&.), (.|.))
 import qualified Data.ByteString.Builder as B
@@ -19,11 +19,21 @@ data Instr
   | IfElse (Maybe ValType) [Instr] [Instr]
   | Br Int | BrIf Int
   | Load | StoreI                 -- 8 バイトの整数
+  | Mem Word8 Int                 -- ほかの読み書き。命令と、ずらす量
+  | Text String                   -- 文字列の番地。最後に ConstI32 になる
   deriving (Eq, Show)
 
 data Func = Func { funcParams :: [ValType], funcResult :: Maybe ValType, locals :: [ValType], instrs :: [Instr], export :: Maybe String }
 data Import = Import { importName :: String, importParams :: [ValType], importResult :: Maybe ValType }
-data Module = Module { imports :: [Import], funcs :: [Func], pages :: Int }
+data Module = Module { imports :: [Import], funcs :: [Func], pages :: Int, statics :: Maybe (Integer, [Integer]) } -- 最初から置いておくもの。番地と、8 バイトずつの中身
+
+-- | 中に入っている命令も、全部取り出す
+everywhere :: Instr -> [Instr]
+everywhere i = i : case i of
+  Block b -> concatMap everywhere b
+  Loop b -> concatMap everywhere b
+  IfElse _ yes no -> concatMap everywhere (yes ++ no)
+  _ -> []
 
 bytes :: [Word8] -> B.Builder
 bytes = foldMap B.word8
@@ -77,6 +87,8 @@ instr i = case i of
   BrIf n -> B.word8 0x0D <> bytes (leb n)
   Load -> bytes [0x29, 3, 0]
   StoreI -> bytes [0x37, 3, 0]
+  Mem op offset -> bytes (op : 2 : leb offset)
+  Text _ -> error "ここには来ない"
   where
     end = B.word8 0x0B
 
@@ -90,6 +102,7 @@ encode m =
       <> section 5 (vec [B.word8 0 <> bytes (leb (pages m))])
       <> section 7 (vec ((text "memory" <> bytes [2, 0]) : [text n <> B.word8 0 <> bytes (leb i) | (i, Just n) <- zip [length (imports m) ..] (map export (funcs m))]))
       <> section 10 (vec [sized (vec [bytes (leb (length g)) <> B.word8 (valType (head g)) | g <- group (locals f)] <> foldMap instr (instrs f) <> B.word8 0x0B) | f <- funcs m])
+      <> maybe mempty (\(from, cells) -> section 11 (vec [B.word8 0 <> instr (ConstI32 from) <> B.word8 0x0B <> sized (foldMap (B.int64LE . fromInteger) cells)])) (statics m)
   where
     signature f = (funcParams f, funcResult f)
     signatures = nub ([(importParams i, importResult i) | i <- imports m] ++ map signature (funcs m))

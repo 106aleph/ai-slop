@@ -1,6 +1,6 @@
 module Main (main) where
 
-import Compile (compile)
+import Compile (compile, parts)
 import qualified Data.ByteString.Lazy as L
 import Data.Char (isAscii)
 import Lexer (tokenize)
@@ -18,7 +18,7 @@ main = do
   case args of
     [from, to] -> do
       source <- withFile from ReadMode $ \h -> do hSetEncoding h utf8; s <- hGetContents h; length s `seq` pure s
-      case tokenize source >>= parseProgram >>= compile of
+      case do { own <- tokenize parts >>= parseProgram; tokenize source >>= parseProgram >>= compile own } of
         Right m -> L.writeFile to (encode m)
         Left problem -> hPutStrLn stderr (explain from source problem) >> exitWith (ExitFailure 1)
     _ -> hPutStrLn stderr "使い方: slopwasm 入力.slop 出力.wasm" >> exitWith (ExitFailure 2)
