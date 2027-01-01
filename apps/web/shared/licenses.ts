@@ -26,10 +26,11 @@ const BUILT: Record<string, Omit<Part, 'name' | 'version' | 'rooms' | 'text'> & 
   Agda: { license: 'MIT', url: 'https://github.com/agda/agda', file: '../licenses/agda.txt' },
   fengari: { license: 'MIT', url: 'https://fengari.io/', file: '../licenses/fengari.txt' },
   'sprintf-js': { license: 'BSD-3-Clause', url: 'https://github.com/alexei/sprintf.js', file: '../licenses/sprintf-js.txt' },
+  'squint-cljs': { license: 'EPL-1.0', url: 'https://github.com/squint-cljs/squint', file: '../licenses/squint.txt' },
 };
 
 /** 別館の、自分のページを持つ部屋（projects/ で組み立てたもの）に入っている部品 */
-const ANNEX = ['Zig', 'Fable', 'Dart', 'Nim', 'ReScript runtime', 'Haxe', 'Agda', 'fengari', 'sprintf-js'];
+const ANNEX = ['Zig', 'Fable', 'Dart', 'Nim', 'ReScript runtime', 'Haxe', 'Agda', 'fengari', 'sprintf-js', 'squint-cljs'];
 
 /** npm のフォルダに許諾文が入っていない部品。配布元の原文を置いてある */
 const SPARE: Record<string, string> = {
