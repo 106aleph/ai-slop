@@ -38,6 +38,16 @@ test('空白で区切った言葉は、全部入っているものだけ出す',
   assert.ok(search('謝').length > 0, '1 文字でも探せる');
 });
 
+test('頭に - を付けた言葉が入っているものは、出さない', () => {
+  const all = search('スロップ', 999);
+  const some = search('スロップ -謝罪', 999);
+  assert.ok(some.length > 0 && some.length < all.length);
+  for (const { heading, text, path } of some) assert.ok(!(heading + text + path).includes('謝罪'));
+  assert.equal(some.length + search('スロップ 謝罪', 999).length, all.length);
+  assert.deepEqual(search('-謝罪'), [], '避ける言葉だけでは探せない');
+  assert.equal(excerpt(all[0]!, 'スロップ -の').some(({ text, hit }) => hit && text === 'の'), false);
+});
+
 test('見つかったところに印が付き、記号だけの入力でも壊れない', () => {
   const section = { id: '1', path: 'a.md', parent: '', heading: 'a', line: 1, text: '**なんか** [いい感じ](x) に API(v1) する' };
   assert.deepEqual(excerpt(section, 'いい感じ').filter(({ hit }) => hit), [{ text: 'いい感じ', hit: true }]);
