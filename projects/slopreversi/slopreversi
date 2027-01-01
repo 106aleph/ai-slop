@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# 組み立ててから動かす
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+if [ ! -d "$here/out/main" ] || [ -n "$(find "$here/src" -newer "$here/out/main" -name '*.java')" ]; then
+  rm -rf "$here/out/main"
+  javac -Xlint:all -d "$here/out/main" "$here"/src/slopreversi/*.java
+fi
+exec java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dweb="$here/web" -cp "$here/out/main" slopreversi.Main "$@"
