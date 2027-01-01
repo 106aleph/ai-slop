@@ -3,9 +3,10 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -51,19 +52,33 @@ func (r *Repo) setRef(ref, hash string) error {
 }
 
 // Branches は名前の順。
-func (r *Repo) Branches() ([]string, error) {
-	var names []string
-	root := filepath.Join(r.Dir, "refs", "heads")
+func (r *Repo) Branches() ([]string, error) { return r.names("heads") }
+
+// names は、refs/ の下の、ブランチ（heads）かタグ（tags）の名前を、名前の順に並べる。
+func (r *Repo) names(kind string) ([]string, error) {
+	seen := map[string]bool{}
+	// git gc のあとは、1 つのファイルにまとまっている
+	packed, _ := os.ReadFile(filepath.Join(r.Dir, "packed-refs"))
+	for _, line := range strings.Split(string(packed), "\n") {
+		if hash, ref, ok := strings.Cut(line, " "); ok && isHash(hash) {
+			if name, ok := strings.CutPrefix(ref, "refs/"+kind+"/"); ok {
+				seen[name] = true
+			}
+		}
+	}
+	root := filepath.Join(r.Dir, "refs", kind)
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
 		if err != nil || d.IsDir() {
 			return err
 		}
 		name, err := filepath.Rel(root, path)
-		names = append(names, filepath.ToSlash(name))
+		seen[filepath.ToSlash(name)] = true
 		return err
 	})
-	sort.Strings(names)
-	return names, err
+	return slices.Sorted(maps.Keys(seen)), err
 }
 
 func checkName(name string) error {

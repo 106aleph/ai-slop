@@ -17,6 +17,7 @@ go build -o slopgit .
 |---|---|
 | `init`、`add`、`commit`、`status` | 記録する。`.gitignore` も見ます |
 | `log`、`show`、`diff` | 履歴と違いを見る。差分は `patch` にそのまま渡せます |
+| `tag` | 印を付ける。`log --oneline` に、名前が出ます |
 | `branch`、`checkout` | 枝分かれする。消えてしまう変更があれば、切り替えずに断ります |
 | `cat-file` | オブジェクトをそのまま見る |
 | `blame` | 誰が悪いか調べる |
