@@ -8,7 +8,15 @@ import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const NAMES = ['あなた', '下家', '対面', '上家'];
-const table = new Table($('table'), matchMedia('(prefers-reduced-motion: reduce)').matches);
+/** 3D が使えなければ、そう言って、始められないようにする */
+const canDraw = (() => { try { return Boolean(document.createElement('canvas').getContext('webgl2')); } catch { return false; } })();
+if (!canDraw) {
+  $('start').querySelector('h2')!.textContent = '卓を出せませんでした';
+  const why = document.createElement('p');
+  why.textContent = 'このブラウザーでは 3D の絵が使えません。ほかのブラウザーで開いてください。';
+  $('start').querySelector('div')!.replaceChildren($('start').querySelector('h2')!, why);
+}
+const table = canDraw ? new Table($('table'), matchMedia('(prefers-reduced-motion: reduce)').matches) : null!;
 let game: Game | null = null;
 let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean } | null = null;
 
@@ -51,7 +59,7 @@ function say(seat: number, word: string) {
 }
 
 /** 手牌の上に、見えないボタンを重ねる。指でもキーボードでも読み上げでも、同じように切れる */
-table.onMove = () => {
+if (canDraw) table.onMove = () => {
   const host = $('hand');
   const held = game?.held(0) ?? [];
   const focus = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.place : undefined;
@@ -264,7 +272,7 @@ async function play() {
     await ask('もう一度');
   }
 }
-$('begin').onclick = () => {
+if (canDraw) $('begin').onclick = () => {
   $('start').hidden = true;
   try { speaker ??= new AudioContext(); } catch { /* 音が出せなくても遊べる */ }
   void play();
