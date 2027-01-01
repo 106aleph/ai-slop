@@ -9,7 +9,7 @@ import { waits } from './shanten.ts';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { finals } from './score.ts';
-import { countKinds, doraOf, isRed, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
+import { countKinds, doraOf, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -181,7 +181,7 @@ const human: Brain = {
     const { riichi, drawn } = game.players[0]!;
     // 立直のあとは、することがなければ勝手に切る
     if (riichi && !options.tsumo && !options.ankan.length) { await wait(450); return { type: 'discard', tile: drawn! }; }
-    if (fever.on && (options.tsumo || options.riichi.length)) fever.chance(options.tsumo ? 'ツモれる' : '立直できる');
+    if (fever.on && (options.tsumo || options.riichi.length)) fever.chance(options.tsumo);
     return new Promise((answer) => {
       turn = { options, answer, riichi: false, tip: null };
       const mine = turn;
@@ -207,7 +207,7 @@ const human: Brain = {
   call(game, me, options: CallOptions): Call | Promise<Call> {
     if (on('auto')) return brain().call(game, me, options);
     if (!options.ron && on('quiet')) return { type: 'pass' };
-    if (fever.on && options.ron) fever.chance('ロンできる');
+    if (fever.on && options.ron) fever.chance(true);
     return new Promise((answer) => {
       let over = false;
       const done = (call: Call) => { if (over) return; over = true; $('actions').replaceChildren(); note(''); table.hovered = table.tip = -1; skip = () => {}; answer(call); };
@@ -377,8 +377,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     await wait(130);
   } else if (event.type === 'discard') {
     table.show(now);
-    const kind = kindOf(event.tile);
-    fever.discard(event.player, event.tile, isRed(event.tile) || now.indicators.some((one) => doraOf(kindOf(one)) === kind));
+    fever.discard(event.player, now.left);
     if (!event.player) { const near = now.waitsOf(0).length > 0; if (near && !ready && !now.players[0]!.riichi) fever.ready(); ready = near; }
     status();
     // 自分で打つときは、何が切られたか読めるくらい待つ
@@ -393,7 +392,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     table.show(now, event.result);
     if (event.result.winners.length) {
       if (event.result.from === 0 && !on('auto')) await fever.ouch();
-      await fever.win(event.result, NAMES, !on('auto'));
+      await fever.win(event.result, NAMES);
     } else await fever.nothing(event.result.title);
     await showResult(now, event.result);
   } else return false;
