@@ -86,8 +86,6 @@
 
 <header>
   <div class="wrap">
-    <a class="home" href="./">館内案内へ戻る</a>
-    <h1>スロップ検索</h1>
     <form role="search" onsubmit={(event) => { event.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
       <label for="q">探したい言葉</label>
       <!-- svelte-ignore a11y_autofocus -->
@@ -153,39 +151,37 @@
 
 <style>
   :global(*) { box-sizing: border-box; }
-  :global(body) { margin: 0; background: #fff; color: #000; font: 16px/1.65 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
+  :global(html[lang][data-floor] body) { margin: 0; background: #fffdf6; color: #1b2230; font: 16px/1.65 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
   .wrap { max-width: 1060px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
-  header { background: #ffd21f; border-bottom: 6px solid #000; padding: clamp(18px, 4vw, 40px) 0 20px; }
-  .home { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: inherit; font-weight: 700; }
-  h1 { margin: 0; font-size: clamp(2.2rem, 9vw, 5rem); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
+  header { background: #56708a; color: #fffdf6; border-bottom: 7px solid #1b2230; padding: clamp(18px, 4vw, 40px) 0 20px; }
   form { margin-top: clamp(16px, 3vw, 28px); }
   label { display: block; margin-bottom: 4px; font-weight: 700; }
-  input { width: 100%; min-height: 60px; padding: 8px 14px; border: 3px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-size: 1.4rem; font-weight: 700; }
-  :global(:focus-visible) { outline: 4px solid #0057ff; outline-offset: 2px; }
-  button { min-height: 44px; padding: 0 14px; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-weight: 700; cursor: pointer; }
+  input { width: 100%; min-height: 60px; padding: 8px 14px; border: 3px solid #1b2230; border-radius: 4px; background: #fff; color: #1b2230; font: inherit; font-size: 1.4rem; font-weight: 700; }
+  :global(:focus-visible) { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+  button { min-height: 44px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: #1b2230; font: inherit; font-weight: 700; cursor: pointer; }
   button:hover { background: #fff3b0; }
   .tip { margin: 6px 0 0; font-size: .9rem; }
   .folders { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  .folders button[aria-pressed="true"] { background: #000; color: #ffd21f; }
+  .folders button[aria-pressed="true"] { background: #1b2230; color: #ffd23f; }
   .status { margin: 24px 0 12px; font-weight: 700; }
   .missed { font-size: .9rem; }
   .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .listing { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 40px; column-rule: 1px solid #000; }
+  .listing { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 40px; column-rule: 1px solid #1b2230; }
   li { break-inside: avoid; }
-  .listing li { padding: 10px 0 12px; border-top: 1px solid #000; }
+  .listing li { padding: 10px 0 12px; border-top: 1px solid #1b2230; }
   .listing a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; color: inherit; text-decoration: none; }
   .name { font-size: 1.12rem; font-weight: 800; overflow-wrap: anywhere; }
   .listing a:hover .name { text-decoration: underline; text-decoration-thickness: 3px; }
-  .dots { flex: 1 1 24px; border-bottom: 2px dotted #000; }
+  .dots { flex: 1 1 24px; border-bottom: 2px dotted #1b2230; }
   .where { max-width: 100%; font-size: .85rem; overflow-wrap: anywhere; }
   .listing p { margin: 4px 0 0; font-size: .92rem; overflow-wrap: anywhere; }
   .mark { margin-top: 6px; }
-  .mark[aria-pressed="true"] { background: #000; color: #ffd21f; }
+  .mark[aria-pressed="true"] { background: #1b2230; color: #ffd23f; }
   .marks h2 { margin: 0 0 6px; font-size: 1.1rem; }
   .marks ul { margin: 0 0 20px; padding: 0; list-style: none; }
   .marks li { padding: 4px 0; }
   .marks a { color: inherit; font-weight: 700; }
-  mark { background: #ffd21f; color: #000; }
+  mark { background: #ffd23f; color: #1b2230; }
   footer { padding-top: 40px; padding-bottom: 40px; }
   footer a { color: inherit; }
   @media (max-width: 760px) { .listing { columns: 1; } }
