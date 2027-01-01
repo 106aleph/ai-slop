@@ -1,0 +1,17 @@
+{
+  "listen": "127.0.0.1:8098",
+  "admin": "127.0.0.1:8099",
+  "routes": [
+    {
+      "path": "/api",
+      "strip": true,
+      "policy": "least",
+      "servers": [{ "url": "http://127.0.0.1:9001", "weight": 2 }, { "url": "http://127.0.0.1:9002" }],
+      "health": { "path": "/", "every": "1s", "fails": 2 },
+      "retries": 1,
+      "timeout": "10s",
+      "limit": { "per_second": 50, "burst": 100 }
+    },
+    { "servers": [{ "url": "http://127.0.0.1:9003" }] }
+  ]
+}
