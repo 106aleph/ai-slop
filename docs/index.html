@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="コントリビューター欄をにぎわせるだけのリポジトリの、動くほう。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%233a2a20'/%3E%3Cpath d='M3 12V9h3V6h3V3h4' fill='none' stroke='%23f3c969' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>ai-slop 館内案内</title>
+<style>*{box-sizing:border-box}body{color:#fff6e3;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background:#3a2a20;margin:0;font:17px/1.6 BIZ UDPGothic,Hiragino Sans,Yu Gothic,Meiryo,Noto Sans JP,Noto Sans CJK JP,sans-serif}main{max-width:860px;margin:0 auto;padding:clamp(28px,7vw,72px) clamp(16px,5vw,40px)}h1{margin:0;font-size:clamp(2rem,7vw,3.6rem);line-height:1.15}p{margin:0}header p{margin-top:10px}ul{border-bottom:2px solid #f3c969;margin:clamp(24px,5vw,44px) 0 0;padding:0;list-style:none}a{color:inherit}li a{border-top:2px solid #f3c969;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:0 16px;padding:14px 4px;text-decoration:none;display:grid}li a:hover{color:#3a2a20;background:#f3c969}li b{grid-row:1/3;font-size:2.6rem;font-weight:700;line-height:1}li span{font-size:1.3rem;font-weight:700;line-height:1.35}li small{font-size:.95rem}:focus-visible{outline-offset:3px;outline:4px solid #8fd3ff}.state{margin-top:24px}footer{margin-top:32px}@media (max-width:480px){li a{grid-template-columns:54px minmax(0,1fr)}li b{font-size:2rem}}</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>館内案内</h1>
+    <p>コントリビューター欄をにぎわせるだけのリポジトリ、ai-slop の動くほうです。</p>
+  </header>
+  <ul>
+    <li><a href="city.html"><b>6F</b><span>スロップの街</span><small>ファイルが 1 棟ずつ建物になっています</small></a></li>
+    <li><a href="check.html"><b>5F</b><span>スロップ診断</span><small>文章を貼り付けると、スロップ度が出ます</small></a></li>
+    <li><a href="search.html"><b>4F</b><span>スロップ検索</span><small>文書を全部から探せます</small></a></li>
+    <li><a href="ci.html"><b>3F</b><span>CI の図</span><small>拡大しても、全部は読めません</small></a></li>
+    <li><a href="admin.html"><b>2F</b><span>監視盤</span><small>スイッチは偽物です</small></a></li>
+    <li><a href="reserve.html"><b>1F</b><span>動作確認の予約</span><small>全日程、空いています</small></a></li>
+  </ul>
+  <p class="state" id="state" role="status"></p>
+  <footer><a href="https://github.com/106aleph/ai-slop">リポジトリ</a></footer>
+</main>
+<script>
+'use strict';
+const state = document.getElementById('state');
+const pages = [...document.querySelectorAll('li a')].map((link) => link.href);
+async function update() {
+  if (!('caches' in window)) return;
+  const kept = await Promise.all(pages.map((page) => caches.match(page)));
+  const count = kept.filter(Boolean).length;
+  state.textContent = count === pages.length
+    ? `${navigator.onLine ? '' : '今はつながっていません。'}全部の階を、つながっていないときも開けます。`
+    : navigator.onLine ? '' : `今はつながっていません。${count} つの階だけ開けます。`;
+}
+addEventListener('online', update);
+addEventListener('offline', update);
+update();
+// はじめて来たときは、裏で集め終わるのを待つ
+navigator.serviceWorker?.ready.then(update).catch(() => {});
+</script>
+<script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
+</body>
+</html>

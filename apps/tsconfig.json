@@ -5,6 +5,7 @@
     "moduleResolution": "bundler",
     "lib": ["ES2024", "DOM", "DOM.Iterable", "WebWorker"],
     "types": ["node", "svelte", "vite/client"],
+    "jsx": "react-jsx",
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "erasableSyntaxOnly": true,
@@ -13,6 +14,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["**/*.ts", "**/*.svelte"],
-  "exclude": ["node_modules"]
+  "include": ["**/*.ts", "**/*.tsx", "**/*.svelte"],
+  "exclude": ["node_modules", "**/*.as.ts"]
 }

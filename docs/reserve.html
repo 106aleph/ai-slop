@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='%23cf1f3a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>動作確認 予約申込書</title>
 <style>
 :root { color-scheme: light; --ink: #22357f; --pen: #14171f; --tint: #e3e9fb; --desk: #aebbd6; --copy: #fbdce6; --stamp: #cf1f3a; --mincho: "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
@@ -188,6 +190,9 @@ const PLACES = [
     ['w3', '監視盤の公開版', '開いて、スイッチを 1 つ押す。', 'admin.html'],
     ['w4', 'この予約フォーム', '予約する。予約できたら、確認も終わっている。', 'reserve.html'],
     ['w5', '検索', '自分の名前を探し、出てこないことを確かめる。', 'search.html'],
+    ['w6', 'スロップ診断', '自分で書いた文章を貼り付け、人間だと思ってもらえるか見る。', 'check.html'],
+    ['w7', 'スロップの街', '回してみて、自分が建てた建物を 1 つ探す。', 'city.html'],
+    ['w8', '入口', 'スマホのホーム画面に置き、機内モードにしてから、全部の階を開く。', 'index.html'],
   ]],
   ['手元で動かすもの', [
     ['h7', '認証', '手順のとおりにログインして、ログアウトする。', `${REPO}/tree/main/auth`],
@@ -407,5 +412,6 @@ if (!open(key(start)) && new Date(start.getFullYear(), start.getMonth(), start.g
 draw();
 drawSlips();
 </script>
+<script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
 </body>
 </html>

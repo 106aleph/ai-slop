@@ -114,8 +114,12 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | 場所 | できること | 使っているもの |
 |---|---|---|
 | `web/search/` | リポジトリの文書を全部から探す。公開先は `docs/search.html` | Svelte、TypeScript、Vite、MiniSearch |
+| `web/check/` | 貼り付けた文章のスロップ度を測る。文章はどこにも送らない。公開先は `docs/check.html` | AssemblyScript、WebAssembly、Web Worker、Svelte |
+| `web/city/` | ファイルを 1 つずつ建物にした街を、回したり近づいたりして眺める。公開先は `docs/city.html` | React、Three.js（React Three Fiber）、D3 |
+| `web/index/` | 公開ページの入口。ホーム画面に置けて、一度開けば、つながらないときも全部のページが開く。公開先は `docs/index.html` | PWA、Service Worker、Workbox、esbuild |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
+つながらないときのための `docs/sw.js` は、`web/offline/` から作ります。つながっているときは、必ず最新を見に行きます。
 
 ### 4.9 .github/
 

@@ -4,6 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>スロップ中央監視盤</title>
 <style>
 :root {
@@ -1058,5 +1060,6 @@ check.addEventListener('click', () => {
   record(`画面を確認。${SCREENS.length} 個が開ける（再現）`);
 });
 </script>
+<script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
 </body>
 </html>
