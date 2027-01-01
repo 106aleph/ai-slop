@@ -746,6 +746,13 @@ test('別館の部屋: スロップ電鉄', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: しゃべる機械', async ({ page }) => {
+  const room = await enter(page, 'slopvoice');
+  await room.getByLabel('しゃべらせる文').fill('あいう');
+  await expect(room.locator('#moras > *')).toHaveCount(3);
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

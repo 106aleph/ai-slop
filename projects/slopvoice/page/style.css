@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.desk { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: center; }
+#face { width: 100%; } #face * { stroke: #1b2230; stroke-width: 5; fill: #8fc7e8; } #face circle { fill: #fffdf6; }
+#face .head { fill: #ffd23f; } #face .pupil { fill: #1b2230; stroke: none; } #face #lips { fill: #7f0f18; } #face.on #lamp { fill: #d9363e; }
+.say { display: block; font-weight: 700; margin-bottom: 10px; }
+textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: inherit; font: inherit; font-size: 1.15rem; resize: vertical; }
+.speed { display: flex; align-items: center; gap: 8px; font-weight: 700; } input[type="range"] { width: 130px; height: 46px; accent-color: #1b2230; }
+#moras { display: flex; flex-wrap: wrap; gap: 12px 3px; padding: 12px; border: 2px solid #1b2230; border-radius: 6px; background: #fff; min-height: 180px; }
+.mora { position: relative; width: 36px; height: 154px; padding: 0; border-radius: 4px; background: #f0ecdf; cursor: ns-resize; touch-action: pan-x; flex: none; user-select: none; -webkit-user-select: none; text-align: center; }
+.mora i { position: absolute; inset: auto 0 30px; height: calc((var(--p) + 12) / 31 * 112px + 6px); border-radius: 4px 4px 0 0; background: #8fc7e8; border-top: 6px solid #1a6cb8; }
+.mora.soft i { background: #dfe6ea; border-color: #93a5b1; }
+.mora b { position: absolute; inset: auto 0 1px; font-size: 1.05rem; line-height: 28px; white-space: nowrap; }
+.mora.now { background: #ffe9a8; } .mora.now i { background: #ffd23f; border-color: #d9363e; }
+.rest { flex: none; width: 16px; height: 154px; }
+@media (max-width: 640px) { .desk { grid-template-columns: minmax(0, 1fr); } #face { width: 190px; margin: 0 auto; } #moras { flex-wrap: nowrap; overflow-x: auto; } body { padding: 10px; } }

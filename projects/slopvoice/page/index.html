@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopvoice</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="desk">
+    <svg id="face" viewBox="0 0 200 190" aria-hidden="true">
+      <path d="M100 30V12" /><circle id="lamp" cx="100" cy="10" r="7" />
+      <rect x="6" y="80" width="16" height="44" rx="4" /><rect x="178" y="80" width="16" height="44" rx="4" />
+      <rect class="head" x="20" y="28" width="160" height="150" rx="18" />
+      <g id="eyes"><circle cx="66" cy="80" r="17" /><circle cx="134" cy="80" r="17" /><circle class="pupil" cx="66" cy="80" r="7" /><circle class="pupil" cx="134" cy="80" r="7" /></g>
+      <ellipse id="lips" cx="100" cy="138" rx="30" ry="3" />
+    </svg>
+    <div>
+      <label class="say">しゃべらせる文<textarea id="text" rows="3" maxlength="300">いかがでしたか？</textarea></label>
+      <div class="row" id="samples" role="group" aria-label="見本の文"></div>
+    </div>
+  </div>
+  <div class="row"><button type="button" class="main" id="speak">しゃべる</button><div class="row" id="voices" role="group" aria-label="声"></div><label class="speed">速さ<input type="range" id="speed" min="3" max="13" step="0.1" value="6.5"></label></div>
+  <div id="moras" role="group" aria-label="声の高さ。上下に動かせる"></div>
+  <div class="row"><button type="button" id="again">高さを元に戻す</button><button type="button" id="save">音のファイルに保存（WAV）</button></div>
+</main>
+<script>
+/*nim*/
+</script>
+<script type="module">
+/*main*/
+</script>
+</body>
+</html>
