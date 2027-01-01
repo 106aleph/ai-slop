@@ -134,10 +134,20 @@ view.addEventListener('pointermove', (event) => {
   else draw();
 });
 for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, (event) => fingers.delete(event.pointerId));
+/** 縮めた図では、箱が指よりずっと小さい。押したところに箱がなければ、指の幅の中でいちばん近い箱 */
+function nearest(px, py, reach = 14) {
+  let best;
+  for (const one of svg.querySelectorAll('[data-n]')) {
+    const { left, right, top, bottom } = one.getBoundingClientRect();
+    const far = Math.hypot(Math.max(left - px, 0, px - right), Math.max(top - py, 0, py - bottom));
+    if (far <= reach) [best, reach] = [one, far];
+  }
+  return best;
+}
 view.addEventListener('click', (event) => {
   // 動かしたあとの指では、選ばない
   if (!svg || moved > 6 || event.detail > 1) return;
-  pick(document.elementsFromPoint(event.clientX, event.clientY).find((one) => one.dataset?.n));
+  pick(document.elementsFromPoint(event.clientX, event.clientY).find((one) => one.dataset?.n) ?? nearest(event.clientX, event.clientY));
 });
 view.addEventListener('dblclick', (event) => zoom(2.5, event.clientX, event.clientY - view.offsetTop));
 view.addEventListener('wheel', (event) => {

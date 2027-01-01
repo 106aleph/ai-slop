@@ -577,6 +577,22 @@ test('図: CI とコードの依存関係を切り替えて、箱を押すとつ
   await expect(page.locator('#view svg title')).toHaveText('CI の処理フロー（全部）');
 });
 
+test('図: 縮めたままでも、箱のそばを押せば、いちばん近い箱が選ばれる', async ({ page }) => {
+  await page.goto('ci.html#deps');
+  await expect(page.locator('#view svg title')).toHaveText('コードの依存関係（全部）');
+  // どの箱にも乗っていなくて、箱から 3px から 12px のところ
+  const at = await page.locator('#view svg rect[data-n]').evaluateAll((boxes) => {
+    const all = boxes.map((box) => box.getBoundingClientRect());
+    for (const { left, bottom } of all) for (let down = 3; down < 12; down++) {
+      const [x, y] = [Math.round(left + 2), Math.round(bottom + down)];
+      if (document.elementFromPoint(x, y)?.closest('#view') && all.every((one) => x < one.left - 1 || x > one.right + 1 || y < one.top - 1 || y > one.bottom + 1)) return { x, y };
+    }
+    throw new Error('空いているところがない');
+  });
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#view svg.pick rect.at')).toHaveCount(1);
+});
+
 test('図: 図が届く前にボタンを押しても、壊れない', async ({ page }) => {
   let send = () => {};
   const wait = new Promise<void>((done) => { send = done; });
