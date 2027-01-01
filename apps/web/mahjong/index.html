@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='0' width='12' height='16' rx='2' fill='%23fbf6e9' stroke='%23e39a1f' stroke-width='1.5'/%3E%3Cpath d='M5 5h6v4H5zM8 3v10' fill='none' stroke='%23c9201a' stroke-width='1.6'/%3E%3C/svg%3E">
+<title>3D麻雀</title>
+</head>
+<body>
+<header>
+  <a class="home" href="./">館内案内へ戻る</a>
+  <h1>3D麻雀</h1>
+  <div id="doras" aria-live="off"></div>
+  <div class="tools"><button id="quiet" type="button" aria-pressed="false">鳴かない</button><button id="fast" type="button" aria-pressed="false">速く</button><button id="sound" type="button" aria-pressed="true">音</button></div>
+</header>
+<main id="stage">
+  <div id="table" aria-hidden="true"></div>
+  <div id="says"></div>
+  <p id="note" role="status"></p>
+  <div id="actions" role="group" aria-label="できること"></div>
+  <div id="hand" role="group" aria-label="手牌"></div>
+</main>
+
+<section id="start" class="sheet">
+  <div>
+    <h2>東風戦を打ちましょう</h2>
+    <p>25,000 点から始めて、AI 3 人と打ちます。誰も 30,000 点に届かなければ、南場に入ります。</p>
+    <p>喰いタンと後付けはあり。赤は 3 枚。一発と裏ドラがあります。</p>
+    <p>牌を押すと切ります。指で触るときは、1 回目で選んで、2 回目で切ります。</p>
+    <button id="begin" class="main" type="button">始める</button>
+  </div>
+</section>
+<section id="result" class="sheet" hidden aria-labelledby="title"><div><h2 id="title"></h2><div id="detail"></div><table><tbody id="points"></tbody></table><button id="go" class="main" type="button">次へ</button></div></section>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
