@@ -41,6 +41,7 @@ function App() {
   const [answer, setAnswer] = createSignal<number | null>(null);
   const [score, setScore] = createSignal({ you: 0, model: 0 });
   const [mine, setMine] = createSignal('');
+  const [missed, setMissed] = createSignal<{ text: string; truth: number; said: number }[]>([]);
   let exam: Sample[] = [];
   let next: HTMLButtonElement | undefined;
 
@@ -48,7 +49,7 @@ function App() {
   const chances = createMemo(() => question() && judge() ? judge()!.guess(question()!.text) : []);
   const finished = () => questions().length > 0 && at() >= questions().length;
 
-  function begin() { setQuestions(pickQuestions(exam)); setAt(0); setAnswer(null); setScore({ you: 0, model: 0 }); }
+  function begin() { setQuestions(pickQuestions(exam)); setAt(0); setAnswer(null); setScore({ you: 0, model: 0 }); setMissed([]); }
 
   async function load() {
     setProblem(''); setDone(0); setStage('文を集めています');
@@ -67,6 +68,7 @@ function App() {
     if (answer() !== null || !question()) return;
     const truth = question()!.writer;
     setAnswer(writer);
+    if (writer !== truth) setMissed((old) => [...old, { text: question()!.text, truth, said: writer }]);
     setScore(({ you, model }) => ({ you: you + Number(writer === truth), model: model + Number(best(chances()) === truth) }));
     queueMicrotask(() => next?.focus({ preventScroll: true }));
   }
@@ -86,6 +88,10 @@ function App() {
           <section class="paper">
             <h2>{score().you > score().model ? 'あなたの勝ちです' : score().you < score().model ? 'モデルの勝ちです' : '引き分けです'}</h2>
             <p class="total">あなた <b>{score().you}</b>　モデル <b>{score().model}</b>　（{questions().length} 問）</p>
+            <Show when={missed().length} fallback={<p>全部当てました。あなたが AI かもしれません。</p>}>
+              <h3>間違えた文</h3>
+              <ol class="missed"><For each={missed()}>{({ text, truth, said }) => <li><p>{text}</p><small>書いたのは <b>{NAMES[truth]}</b>。あなたは {NAMES[said]} と答えました。</small></li>}</For></ol>
+            </Show>
             <button class="go" onClick={begin}>もう一度鑑定する</button>
           </section>
         </Match>
