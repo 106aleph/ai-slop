@@ -102,6 +102,16 @@ class ModelTest(unittest.TestCase):
         self.assertIn(tokenizer.decode(line[:4] + written)[:12], TEXT, "覚えた文の続きを書ける")
         self.assertEqual(list(loaded.write(line[:4], 9, seed=1)), list(loaded.write(line[:4], 9, seed=1)))
 
+    def test_surprise(self) -> None:
+        model = Model(Shape(words=300, context=8, width=16, heads=2, layers=1), dtype=np.float64)
+        tokens = [1, 2, 3, 4, 5]
+        # loss は、1 語あたりの自然対数。合計のビット数と、合うはず
+        loss = float(model.loss(np.array([tokens])).data)
+        self.assertAlmostEqual(model.surprise(tokens), loss * 4 / np.log(2), places=6)
+        # 長くても、1 語につき 1 回ずつ
+        self.assertAlmostEqual(model.surprise(list(range(20))) / 19, np.log2(300), delta=0.5)
+        self.assertEqual(model.surprise([1]), 0.0)
+
     def test_bad_shape(self) -> None:
         with self.assertRaises(ValueError):
             Shape(words=10, width=10, heads=3)

@@ -17,6 +17,7 @@ python -m slopgpt write "念のため"
 | `train --steps 600` | 何回直すか |
 | `train --width 96 --layers 3` | モデルの大きさ |
 | `write --heat 0.8` | 低いほど無難。0 なら、いつも同じことを書く |
+| `smell 文章.txt` | 1 行ずつ、どのくらいスロップらしいか調べる。数が小さいほどスロップ |
 | `write --seed 1` | 同じ番号なら、同じ続きになる |
 
 `data/slop.txt` は、いろいろな AI が書いたスロップです。

@@ -1,4 +1,4 @@
-"""使い方: python -m slopgpt train 文章.txt、python -m slopgpt write "書き出し" """
+"""使い方: python -m slopgpt train 文章.txt、python -m slopgpt write "書き出し"、python -m slopgpt smell 文章.txt"""
 
 from __future__ import annotations
 
@@ -66,6 +66,21 @@ def write(args: argparse.Namespace) -> None:
     print()
 
 
+def smell(args: argparse.Namespace) -> None:
+    """1 行ずつ、どのくらいスロップらしいかを調べる。次の言葉を当てやすいほど、読んで育ったスロップに似ている。"""
+    if not Path(args.model).exists():
+        raise SystemExit(f"{args.model} がありません。先に train してください")
+    model, tokenizer = Model.load(Path(args.model))
+    text = sys.stdin.read() if args.text == "-" else Path(args.text).read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line.strip():
+            guess = model.surprise(tokenizer.encode("\n" + line))
+            # 長さの違う言葉を比べられるように、1 文字あたりにする
+            bits = guess / len(line)
+            bar = "█" * max(0, min(10, round(10 - bits)))
+            print(f"{bits:5.2f} {bar:<10} {line}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="slopgpt", description="スロップだけを読んで育つ、小さな言語モデル")
     commands = parser.add_subparsers(required=True)
@@ -84,6 +99,10 @@ def main() -> None:
     two.add_argument("--heat", type=float, default=0.8)
     two.add_argument("--seed", type=int)
     two.set_defaults(run=write)
+    three = commands.add_parser("smell", help="1 行ずつ、どのくらいスロップらしいか調べる。数が小さいほど、スロップ")
+    three.add_argument("text", help="ファイル。- なら標準入力")
+    three.add_argument("--model", default="slop.npz")
+    three.set_defaults(run=smell)
     args = parser.parse_args()
     args.run(args)
 
