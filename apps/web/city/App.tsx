@@ -24,6 +24,11 @@ export function App() {
   }, [attempt]);
 
   const tallest = useMemo(() => city ? [...city.buildings].sort((a, b) => b.size - a.size).slice(0, 5) : [], [city]);
+  const [word, setWord] = useState('');
+  const found = useMemo(() => {
+    const words = word.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
+    return city && words.length ? city.buildings.filter(({ path }) => words.every((one) => path.toLowerCase().includes(one))).sort((a, b) => a.path.length - b.path.length || (a.path < b.path ? -1 : 1)) : [];
+  }, [city, word]);
   const counts = useMemo(() => KINDS.map((_, i) => city?.buildings.filter((building) => building.kind === i).length ?? 0), [city]);
 
   return (
@@ -46,6 +51,14 @@ export function App() {
           </> : <p>建物を選ぶと、名前が出ます。</p>}
         </section>
         {city && <>
+          <form role="search" onSubmit={(event) => { event.preventDefault(); if (found[0]) setPicked(found[0]); }}>
+            <label htmlFor="word">名前で探す</label>
+            <input id="word" type="search" value={word} onChange={(event) => setWord(event.target.value)} autoComplete="off" maxLength={60} />
+            {word.trim() && <p role="status">{found.length ? `${found.length} 棟あります。${found.length > 8 ? '8 棟だけ並べます。' : ''}` : 'その名前の建物は、ありません。'}</p>}
+          </form>
+          {found.length > 0 && <ol className="found">
+            {found.slice(0, 8).map((building) => <li key={building.path}><button type="button" aria-pressed={picked?.path === building.path} onClick={() => setPicked(building)}>{building.path}</button></li>)}
+          </ol>}
           <h2>建物の色</h2>
           <ul className="kinds">
             {KINDS.map(({ name, color }, i) => (

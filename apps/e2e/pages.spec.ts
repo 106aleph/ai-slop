@@ -91,6 +91,11 @@ test('街: 建物を選ぶと、名前と大きさが出る', async ({ page }) =
   await page.locator('.tallest button').first().click();
   await expect(page.locator('.card h2')).toHaveText(/\S/);
   await expect(page.locator('.card').getByRole('link')).toHaveAttribute('href', /blob\/main\/./);
+  await page.getByLabel('名前で探す').fill('readme slopgit');
+  await page.getByRole('button', { name: 'projects/slopgit/README.md' }).click();
+  await expect(page.locator('.card h2')).toHaveText('projects/slopgit/README.md');
+  await page.getByLabel('名前で探す').fill('ない建物');
+  await expect(page.getByText('その名前の建物は、ありません。')).toBeVisible();
   await page.getByRole('button', { name: /^Rust/ }).click();
   await expect(page.getByRole('button', { name: /^Rust/ })).toHaveAttribute('aria-pressed', 'true');
 });
