@@ -226,6 +226,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/index.html`: 入口（`apps/web/index/` から作る）
 - `docs/game.html`: スロップ落とし（`apps/web/game/` から作る）
 - `docs/radio.html`: スロップ放送局（`apps/web/radio/` から作る）
+- `docs/vending.html`: スロップ自販機（`apps/web/vending/` から作る）
 
 ## 7. API 設計
 
