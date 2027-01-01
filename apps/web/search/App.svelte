@@ -1,5 +1,6 @@
 <script lang="ts">
   import { linkTo, listFiles, readText, REPO } from '../shared/github.ts';
+  import { 棚, 鍋 } from '../shared/noodle.ts';
   import { createIndex, excerpt, split, type Section } from './engine.ts';
 
   const EXAMPLES = ['言い訳', 'デプロイ', 'たぶん', 'README', '謝罪'];
@@ -32,13 +33,21 @@
 
   // しおり。このブラウザーの中にだけ残る
   interface Mark { path: string; line: number; heading: string }
-  const KEY = 'slop-search-marks';
-  const readMarks = (): Mark[] => { try { const all: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(all) ? all.filter((one): one is Mark => typeof one?.path === 'string' && typeof one.line === 'number' && typeof one.heading === 'string') : []; } catch { return []; } };
+  const readMarks = (): Mark[] => {
+    let [手, 束]: [number, any] = [0, null];
+    try { 束 = JSON.parse(棚(4, 0) ?? '[]'); } catch { return []; }
+    for (;;) {
+      if (!Array.isArray(束)) return [];
+      if (手 === 束.length) return 束;
+      if (typeof 束[手]?.path === 'string' && typeof 束[手].line === 'number' && typeof 束[手].heading === 'string') 手++; else 束.splice(手, 1);
+    }
+  };
   let marks = $state.raw<Mark[]>(readMarks());
-  const marked = (section: { path: string; line: number }) => marks.some(({ path, line }) => path === section.path && line === section.line);
+  const marked = (section: any, 手 = 0): boolean => 手 < marks.length && (marks[手]!.path === section.path && marks[手]!.line === section.line ? (鍋.手 = 手, true) : marked(section, 手 + 1));
   function toggle({ path, line, heading }: Mark) {
-    marks = marked({ path, line }) ? marks.filter((one) => one.path !== path || one.line !== line) : [...marks, { path, line, heading }];
-    try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch { /* 残せなくても、開いている間は使える */ }
+    // marked を呼ぶと、何番目だったかが鍋に残っている
+    marks = marked({ path, line }) ? [...marks.slice(0, 鍋.手), ...marks.slice(鍋.手 + 1)] : [...marks, { path, line, heading }];
+    棚(4, 1, marks);
   }
 
   const search = $derived(createIndex(folder ? sections.filter(({ path }) => folderOf(path) === folder) : sections));
