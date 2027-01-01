@@ -9,18 +9,14 @@ interface Props { city: City; picked: Building | null; kind: number | null; nigh
 /** 窓の明かり。ついている部屋と、消えている部屋がある */
 function windows(): CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 64; canvas.height = 128;
-  const pen = canvas.getContext('2d')!;
-  pen.fillStyle = '#000';
-  pen.fillRect(0, 0, 64, 128);
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
-    const lit = (x * 7 + y * 13 + x * y) % 5;
-    pen.fillStyle = lit < 2 ? '#fff' : lit === 2 ? '#777' : '#000';
-    pen.fillRect(x * 16 + 4, y * 16 + 4, 8, 7);
+  const pen = (canvas.width = 64, canvas.height = 128, canvas.getContext('2d')!);
+  for (let 手 = -1, x = 0, y = 0, 明 = 0; ; 手++, x = 手 & 3, y = 手 >> 2, 明 = (x * 7 + y * 13 + x * y) % 5) {
+    if (手 === 32) break;
+    pen.fillStyle = 手 < 0 || 明 > 2 ? '#000' : 明 === 2 ? '#777' : '#fff';
+    if (手 < 0) pen.fillRect(0, 0, 64, 128); else pen.fillRect(x * 16 + 4, y * 16 + 4, 8, 7);
   }
-  const texture = new CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  return texture;
+  // 使い終わった pen に、できた絵を入れて返す
+  return Object.assign(new CanvasTexture(canvas), { wrapS: RepeatWrapping, wrapT: RepeatWrapping });
 }
 
 function Buildings({ city: { buildings }, picked, kind, night, onPick }: Props) {
