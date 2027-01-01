@@ -4,6 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { only, parse as readRecord, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { slots } from './band.ts';
+import { chordOf, melodyOf, TUNES, tuneFor } from './tunes.ts';
 import { cry, KYUINS } from './sound.ts';
 import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
 import { Engine, type Mikiri } from './miai/engine.ts';
@@ -27,6 +28,19 @@ test('楽器の録音が、一覧と合っている', () => {
   // 1 秒が 80 キロビットの mp3 なので、大きさから長さが分かる。ずれていたら、band.mjs を動かし忘れている
   const seconds = statSync(new URL('../../../docs/band/band.mp3', import.meta.url)).size * 8 / 80_000;
   assert.ok(Math.abs(seconds - (last.at + last.long + 0.5)) < 0.2, `${seconds} 秒`);
+});
+
+test('あがりの曲は、楽譜どおりに弾けて、続けて同じ曲にならない', () => {
+  for (const { name, form, parts } of TUNES) {
+    for (const { chords, tune } of form) {
+      assert.equal(chords.length, tune.length, name);
+      for (const bar of tune) { const { notes, total } = melodyOf(bar); assert.equal(total, 16, `${name}: ${bar}`); for (const [, , key] of notes) assert.ok(key > 62 && key < 88, `${name}: ${bar}`); }
+      for (const chord of chords.flatMap((bar) => bar.split(' '))) assert.ok(chordOf(chord).notes.every(Number.isInteger) && chordOf(chord).third, `${name}: ${chord}`);
+    }
+    for (const { hits } of parts) assert.equal(hits.length % 16, 0, `${name}: ${hits}`);
+  }
+  for (let level = 0; level < 7; level++) assert.notEqual(tuneFor(level, 0), tuneFor(level, 1));
+  assert.equal(new Set([0, 2, 6].flatMap((level) => [tuneFor(level, 0), tuneFor(level, 1)])).size, 6);
 });
 
 test('シャンテン数と待ち', () => {
