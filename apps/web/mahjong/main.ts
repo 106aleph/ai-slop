@@ -42,9 +42,15 @@ let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean;
 /** Miai が打つなら、その人。軽い AI なら null */
 let miai: Player | null = null;
 let engine: Miai | null = null;
-const brain = (): Brain => miai ?? robot;
-/** 席ごとの相手。Miai なら打ち方、軽い AI なら robot。自分の席の助言と全自動は、いつもバランス */
-const rivals = (): (Bot | 'robot')[] => ['B', ...(seats() === 3 ? [1, 3] : [1, 2, 3]).map((side, i) => room?.names[i + 1] ? 'robot' : document.querySelector<HTMLInputElement>(`input[name=rival${side}]:checked`)!.value as Bot | 'robot')];
+type Style = Bot | 'robot';
+/** この対局で、自分の席の全自動と助言をする AI */
+let own: Style = 'B';
+const brain = (): Brain => own === 'robot' ? robot : miai ?? robot;
+const chosen = (side: number) => document.querySelector<HTMLInputElement>(`input[name=rival${side}]:checked`)!.value as Style;
+/** 席ごとの AI。Miai なら打ち方、軽い AI なら robot。0 番は自分の席 */
+const rivals = (): Style[] => [chosen(0), ...(seats() === 3 ? [1, 3] : [1, 2, 3]).map((side, i) => room?.names[i + 1] ? 'robot' : chosen(side))];
+/** 自分の席の AI を、自分で選んだか */
+let picked = false;
 
 const on = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 /** 助言。勧める牌を光らせて、切るほかにすることがあれば、そのボタンも光らせる。言葉は、読み上げのためだけに残す */
@@ -460,11 +466,12 @@ async function match(random: () => number) {
   const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
   helped = on('auto');
   const who = rivals();
+  own = who[0]!;
   if (engine) {
     await engine.start(winds === 1, who.map((one) => one === 'robot' ? 'B' : one));
-    miai = new Player(engine.feed, (seat) => seat > 0 ? who[seat] !== 'robot' : on('auto') || on('advice'));
+    miai = new Player(engine.feed, (seat) => who[seat] !== 'robot' && (seat > 0 || on('auto') || on('advice')));
   } else miai = null;
-  const others = who.slice(1).map((one) => one === 'robot' ? robot : brain());
+  const others = who.slice(1).map((one) => one === 'robot' ? robot : miai ?? robot);
   // 友だちと打つときは、起家を抽選する
   await run(others, random, winds, room ? Math.floor(random() * seats()) : 0);
 }
@@ -504,24 +511,32 @@ async function play() {
   await rehearse();
   for (;;) await match(random);
 }
+/** 自分の席を選んでいなければ、相手に合わせる。相手がみんな軽い AI なら、重みを読まずに始められる */
+function suit() {
+  if (picked) return;
+  const style = [1, 3, ...(seats() === 3 ? [] : [2])].every((side) => chosen(side) === 'robot') ? 'robot' : 'B';
+  document.querySelector<HTMLInputElement>(`input[name=rival0][value=${style}]`)!.checked = true;
+}
 /** 選んだ人数に、相手の段と成績を合わせる */
 function gather() {
   const mine = only(load(), seats());
   $('across').hidden = seats() === 3;
+  suit();
   $('record').hidden = !mine.length;
   $('record').querySelector('span')!.textContent = summary(mine);
   $('forget').textContent = '消す';
 }
 if (canDraw) {
   for (const one of document.querySelectorAll<HTMLInputElement>('input[name=seats]')) one.onchange = gather;
+  for (const one of document.querySelectorAll<HTMLInputElement>('.rival input')) one.onchange = () => { picked ||= one.name === 'rival0'; suit(); };
   gather();
   // まちがえて押しても消えないように、2 回目で消す
   $('forget').onclick = () => { if ($('forget').textContent === '本当に?') { forget(seats()); gather(); } else $('forget').textContent = '本当に?'; };
 }
 if (canDraw) $('watch').onclick = () => { if (!on('auto')) $('auto').click(); $('begin').click(); };
-/** 相手に 1 人でも Miai がいたら、読み込む。だめなら、軽い AI で始める */
+/** 1 人でも Miai がいたら、読み込む。友だちと打つときは、自分の席は、選んであるときだけ数える。だめなら、軽い AI で始める */
 async function invite() {
-  if (engine || rivals().slice(1).every((one) => one === 'robot')) return;
+  if (engine || rivals().slice(room && !picked ? 1 : 0).every((one) => one === 'robot')) return;
   const bar = $<HTMLProgressElement>('loading');
   bar.hidden = false;
   for (const id of ['begin', 'watch', 'friends', 'open']) ($(id) as HTMLButtonElement).disabled = true;
