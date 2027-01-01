@@ -1,12 +1,10 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-height: 100vh; background: #14213d; color: #fff; font: 16px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: dark; }
+body { margin: 0; min-height: 100vh; background: #3b4cc0; color: #fff; font: 16px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: dark; }
 main { max-width: 1020px; margin: 0 auto; padding: clamp(18px, 4vw, 44px) clamp(14px, 4vw, 32px) 40px; }
 p { margin: 0; }
 a { color: inherit; }
 :focus-visible { outline: 4px solid #8fd3ff; outline-offset: 3px; }
-.home { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
-h1 { margin: 4px 0 6px; font-size: clamp(1.9rem, 6vw, 3.2rem); line-height: 1.2; }
 .radio { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(16px, 4vw, 40px); align-items: center; margin-top: clamp(40px, 8vw, 84px); padding: clamp(16px, 3.4vw, 36px); background: #f26b21; border-radius: 28px; color: #1d1108; }
 .radio::before { content: ""; position: absolute; left: 12%; bottom: calc(100% - 6px); width: 46%; height: 7px; background: #c9ced6; transform: rotate(-9deg); transform-origin: 0 100%; z-index: -1; }
 #cone { display: block; width: 100%; height: auto; }
@@ -26,7 +24,7 @@ button:disabled { opacity: .5; cursor: progress; }
 #told { min-height: 1.6em; margin-top: 12px; }
 #problem { margin-top: 20px; font-weight: 700; }
 ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0; padding: 0; list-style: none; }
-li button { min-height: 46px; padding: 8px 14px; border: 2px solid #8ea0cb; border-radius: 0; background: none; font-weight: 400; }
-li button[aria-pressed=false] { border-style: dashed; color: #b9c4e0; text-decoration: line-through; }
+li button { min-height: 46px; padding: 8px 14px; border: 2px solid #c9d0f2; border-radius: 4px; background: none; font-weight: 400; }
+li button[aria-pressed=false] { border-style: dashed; color: #dfe3fa; text-decoration: line-through; }
 li[data-on] button { background: #f26b21; border-color: #f26b21; color: #1d1108; font-weight: 700; }
 @media (max-width: 720px) { .radio { grid-template-columns: minmax(0, 1fr); } #cone { width: 62%; margin: 0 auto; } .glass { min-height: 180px; } }
