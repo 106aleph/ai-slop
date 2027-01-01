@@ -8,6 +8,8 @@
 pip install -r requirements.txt
 python -m slopgpt train data/slop.txt     # 数分かかります
 python -m slopgpt write "念のため"
+python -m slopgpt show 文章.txt           # 何を思いながら読んだかを、slop.html に
+python -m slopgpt quiz                    # 本物のスロップは、どちらか
 ```
 
 育てると `slop.npz` ができます。ほかの文章でも育てられます。
@@ -15,10 +17,15 @@ python -m slopgpt write "念のため"
 | 書き方 | 意味 |
 |---|---|
 | `train --steps 600` | 何回直すか |
+| `train --resume` | 前に育てたものの続きから |
 | `train --width 96 --layers 3` | モデルの大きさ |
 | `write --heat 0.8` | 低いほど無難。0 なら、いつも同じことを書く |
+| `write --many 3 --until 。` | 3 通り、1 文ずつ書く |
+| `write --again 1.3` | 1 より大きいほど、同じ言葉をくり返さない |
 | `smell 文章.txt` | 1 行ずつ、どのくらいスロップらしいか調べる。数が小さいほどスロップ |
 | `write --seed 1` | 同じ番号なら、同じ続きになる |
+| `show 文章.txt` | 思ってもみなかった字ほど濃く塗ったページを作る。字を選ぶと、代わりに何が来ると思っていたかが出る |
+| `quiz --count 5` | 同じ書き出しの 2 つのうち、読んで育った本物のほうを当てる |
 
 `data/slop.txt` は、いろいろな AI が書いたスロップです。
 
@@ -30,6 +37,8 @@ python -m slopgpt write "念のため"
 | `bpe.py` | よく隣り合うバイトをくっつけて、言葉の部品を作る |
 | `model.py` | GPT 本体と、重みの直し方（AdamW） |
 | `__main__.py` | 育てる、書かせる |
+
+書くときは、前に読んだ分の計算を控えておき、新しい言葉の分だけを計算します。
 
 文章の最後の 1 割は見せずに取っておきます。「本番」の数字は、その部分での外し具合です。小さいほどよく当てています。
 
