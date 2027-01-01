@@ -44,6 +44,7 @@
 | [slopji](slopji/README.md) | AssemblyScript | 指で書いた字から、本物のフォント（TTF）を作る |
 | [slopkuki](slopkuki/README.md) | FORTRAN | 会議室の空気の流れ。風と温度と、吐いた息のたまり方を計算する |
 | [slopishi](slopishi/README.md) | Agda | 石取りゲーム。機械が負けないことを、Agda で証明してある |
+| [slopami](slopami/README.md) | Lua | 文で編む編みもの機。1 目ごとの色を Lua で決めて、編み図にする |
 
 どれも、次の 3 つがそろっています。
 

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopami</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row" id="works" role="group" aria-label="模様"></div>
+  <div class="desk">
+    <div class="left">
+      <canvas id="cloth" role="img" aria-label="編み地。毛糸を選んで、なぞると刺しゅうになる"></canvas>
+      <div class="row" id="yarns" role="group" aria-label="毛糸。選んで、編み地をなぞると刺しゅうになる"></div>
+      <p id="size"></p>
+      <div class="row"><button type="button" id="again">もう一度編む</button><button type="button" id="undo">刺しゅうをほどく</button><button type="button" id="save">編み図を保存</button></div>
+    </div>
+    <div class="code">
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="模様の決め方（Lua）"></textarea>
+      <p id="said" role="status"></p>
+      <div class="row"><button type="button" id="run" class="main">この模様で編む</button><button type="button" id="back">元に戻す</button></div>
+    </div>
+  </div>
+</main>
+<script type="application/json" id="files">/*files*/</script>
+<script>
+/*main*/
+</script>
+</body>
+</html>

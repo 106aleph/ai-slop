@@ -1,0 +1,9 @@
+{
+  "name": "slopami",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fengari": "0.1.5"
+  }
+}

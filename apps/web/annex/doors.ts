@@ -75,4 +75,6 @@ export const DOORS: Door[] = [
     art: box(16, 30, 68, 42, '#c99a63', 6) + [26, 50, 74].map((x) => dot(x, 24, 8, '#f3d3ad') + dot(x, 78, 8, '#f3d3ad')).join('') + line('M26 44q8-7 16 0t16 0t16 0M26 58q8-7 16 0t16 0t16 0', 5, '#dff3ff') },
   { name: 'slopishi', lang: 'Agda', title: '負けない石取り', about: '石を取りあう。相手が負けないことは、証明してある', wall: '#c4b28a', live: true, words: '遊ぶ ゲーム 勝つ 考える',
     art: ([[30, 26], [50, 26]] as const).map(([x, y]) => dot(x, y, 9, '#9aa5ad')).join('') + ([[20, 50], [40, 50], [60, 50]] as const).map(([x, y]) => dot(x, y, 9, '#cdc4b4')).join('') + ([[20, 74], [40, 74], [60, 74], [80, 74]] as const).map(([x, y], i) => dot(x, y, 9, i > 1 ? '#ffd23f' : '#a5b7a8')).join('') },
+  { name: 'slopami', lang: 'Lua', title: '文で編む編みもの機', about: '決まりを 1 行直すと、模様が変わる。編み図も出る', wall: '#a8485f', live: true, words: '作る 編む 直す 保存',
+    art: box(18, 12, 64, 76, '#efe7f2', 4) + [0, 1, 2, 3, 4, 5].map((y) => [0, 1, 2, 3, 4, 5].map((x) => line(`M${24 + x * 9} ${20 + y * 11}l4 7l4-7`, 4, (x + y) % 3 ? '#5b2a6e' : '#e0483e')).join('')).join('') },
 ];
