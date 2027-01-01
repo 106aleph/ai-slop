@@ -136,6 +136,49 @@ addEventListener('keydown', (event) => {
 });
 $('write').onclick = () => write({ x: 20 + Math.random() * 60, y: 12 + Math.random() * 76 });
 
+// 色紙を 1 枚の絵にする。画面の大きさには関係なく、同じ絵になる
+$('photo').onclick = () => {
+  const side = 1600;
+  const paper = Object.assign(document.createElement('canvas'), { width: side, height: side });
+  const pen = paper.getContext('2d')!;
+  const face = '"Klee One", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif';
+  pen.fillStyle = '#fffdf6';
+  pen.fillRect(0, 0, side, side);
+  pen.strokeStyle = '#c9a227';
+  pen.lineWidth = 16;
+  pen.strokeRect(8, 8, side - 16, side - 16);
+  pen.textBaseline = 'middle';
+  pen.textAlign = 'center';
+  pen.globalAlpha = 0.22;
+  pen.fillStyle = '#c0392b';
+  pen.font = `700 176px "BIZ UDPMincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif`;
+  pen.fillText('寄せ書き', side / 2, side / 2);
+  pen.globalAlpha = 1;
+  const [size, wide] = [46, side * 0.25];
+  notes.forEach((note: Note) => {
+    pen.fillStyle = COLORS[Number(note.get('color'))] ?? COLORS[0];
+    pen.font = `700 ${size}px ${face}`;
+    const lines = String(note.get('text')).split('\n').flatMap((line) => {
+      const rows = [''];
+      for (const letter of line) { if (pen.measureText(rows.at(-1)! + letter).width > wide) rows.push(''); rows[rows.length - 1] += letter; }
+      return rows;
+    });
+    const [x, y] = [(Number(note.get('x')) / 100) * side - wide / 2, (Number(note.get('y')) / 100) * side];
+    const top = y - (lines.length * size * 1.4 + 30) / 2 + size * 0.7;
+    pen.textAlign = 'left';
+    lines.forEach((line, i) => pen.fillText(line, x, top + i * size * 1.4));
+    pen.font = `400 28px ${face}`;
+    pen.fillText(String(note.get('name')), x, top + lines.length * size * 1.4 - 8);
+  });
+  paper.toBlob((blob) => {
+    if (!blob) { state.textContent = '絵にできませんでした。'; return; }
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'yosegaki.png' });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    state.textContent = '保存しました。渡す人に、渡してください。';
+  });
+};
+
 // ほかの人の手
 const hands = new Map<number, HTMLElement>();
 let moved = 0;
