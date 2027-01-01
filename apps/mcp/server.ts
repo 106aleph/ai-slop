@@ -30,10 +30,14 @@ server.registerTool('examine_text', { title: 'スロップ診断', description: 
 
 server.registerTool('fix_text', { title: 'スロップを消す', description: '「たぶん」「念のため」など、そのまま消しても文が壊れない言葉を消した文章を返す。コードの中は変えない。残ったものは、場所と理由を返す', inputSchema: { text: z.string().min(1).max(200_000) }, annotations: readOnly },
   async ({ text }) => {
-    const fixed = await repair(text);
-    const { findings } = await inspect(fixed.text);
-    const left = findings.slice(0, 20).map(({ from, message }) => `- ${fixed.text.slice(0, from).split('\n').length} 行目: ${message}`);
-    return { content: [{ type: 'text', text: fixed.text }, { type: 'text', text: [`${fixed.count} か所を消しました。`, ...(left.length ? [`自分で考えて直すところが ${findings.length} か所あります。`, ...left] : [])].join('\n') }] };
+    let [行き先, 手, 紙, 束, 口] = [20, 0, null as any, null as any, [] as string[]];
+    for (;;) switch (行き先) {
+      case 60: return { content: [{ type: 'text', text: 紙.text }, { type: 'text', text: 口.join('\n') }] };
+      case 20: 紙 = await repair(text); 口[0] = `${紙.count} か所を消しました。`; 行き先 = 30; break;
+      case 30: 束 = (await inspect(紙.text)).findings; 行き先 = 束.length ? 40 : 60; break;
+      case 40: if (!手) 口[1] = `自分で考えて直すところが ${束.length} か所あります。`; 口.push(`- ${紙.text.slice(0, 束[手].from).split('\n').length} 行目: ${束[手].message}`); 行き先 = 50; break;
+      case 50: 行き先 = ++手 >= 束.length || 手 > 19 ? 60 : 40; break;
+    }
   });
 
 server.registerTool('compare_texts', { title: '2 つの文章を比べる', description: '直す前と直した後の文章を渡すと、スロップ度と、項目ごとの変わり方を返す', inputSchema: { before: z.string().min(1).max(200_000), after: z.string().min(1).max(200_000) }, annotations: readOnly },
