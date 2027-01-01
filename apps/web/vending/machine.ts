@@ -16,7 +16,7 @@ export const MONEY = [10, 50, 100, 500, 1000] as const;
 export const MAX_IN = 2000;
 export const FIRST_STOCK = 3;
 
-export interface Context { inside: number; wallet: number; stock: number[]; chosen: number | null; free: boolean; bought: number; message: string }
+export interface Context { inside: number; wallet: number; stock: number[]; chosen: number | null; free: boolean; bought: number; log: { item: number; paid: number }[]; message: string }
 export type Event =
   | { type: 'INSERT'; money: number }
   | { type: 'PRESS'; item: number }
@@ -41,7 +41,7 @@ export const createVending = ({ lucky = () => Math.random() < 0.1, wallet = 1500
   },
 }).createMachine({
   id: '自販機',
-  context: { inside: 0, wallet, stock: ITEMS.map(() => FIRST_STOCK), chosen: null, free: false, bought: 0, message: 'お金を入れてください' },
+  context: { inside: 0, wallet, stock: ITEMS.map(() => FIRST_STOCK), chosen: null, free: false, bought: 0, log: [], message: 'お金を入れてください' },
   initial: '待っている',
   states: {
     待っている: {
@@ -59,6 +59,7 @@ export const createVending = ({ lucky = () => Math.random() < 0.1, wallet = 1500
             inside: ({ context, event }) => context.free ? context.inside : context.inside - ITEMS[event.item]!.price,
             stock: ({ context, event }) => context.stock.map((left, i) => i === event.item ? left - 1 : left),
             bought: ({ context }) => context.bought + 1,
+            log: ({ context, event }) => [...context.log, { item: event.item, paid: context.free ? 0 : ITEMS[event.item]!.price }],
             free: false,
           }) },
           { guard: { type: 'soldOut', params: ({ event }) => event }, actions: { type: 'say', params: { text: '売り切れです。入荷の予定は、補充する人しだいです' } } },
@@ -82,6 +83,20 @@ export const createVending = ({ lucky = () => Math.random() < 0.1, wallet = 1500
     },
   },
 });
+
+/** レシート。全角は 2 文字分として、右をそろえる */
+export function receipt(log: Context['log'], date: Date): string {
+  const width = (text: string) => [...text].reduce((sum, letter) => sum + (letter.charCodeAt(0) > 255 ? 2 : 1), 0);
+  const line = (left: string, right: string) => left + ' '.repeat(Math.max(1, 32 - width(left) - width(right))) + right;
+  const yen = (money: number) => `${money.toLocaleString('ja-JP')}円`;
+  const total = log.reduce((sum, { paid }) => sum + paid, 0);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date).map(({ type, value }) => [type, value]));
+  return [
+    'スロップ自販機　館内 9F', `皇紀 ${Number(parts.year) + 660} 年 ${parts.month} 月 ${parts.day} 日 ${parts.hour}:${parts.minute}`, '-'.repeat(32),
+    ...log.map(({ item, paid }) => line(ITEMS[item]!.name, paid ? yen(paid) : '当たり')), '-'.repeat(32),
+    line(`合計 ${log.length} 本`, yen(total)), line('あなたが本当に払った額', yen(0)), '', '返品は、できません。', '',
+  ].join('\n');
+}
 
 /** 取り出した缶に書いてある言葉。見出しや表ではなく、読める文だけを選ぶ。 */
 export function labelFrom(markdown: string, pick: () => number = Math.random): string {

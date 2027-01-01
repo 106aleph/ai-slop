@@ -3,7 +3,7 @@ import { computed, nextTick, ref, shallowRef } from 'vue';
 import { useMachine } from '@xstate/vue';
 import { readText } from '../shared/github.ts';
 import Can from './Can.vue';
-import { createVending, ITEMS, labelFrom, MONEY, type Item } from './machine.ts';
+import { createVending, ITEMS, labelFrom, MONEY, receipt, type Item } from './machine.ts';
 
 const { snapshot, send } = useMachine(createVending());
 const context = computed(() => snapshot.value.context);
@@ -12,6 +12,9 @@ const taken = shallowRef<{ item: Item; label: string } | null>(null);
 const cup = ref<HTMLElement | null>(null);
 const yen = (money: number) => money.toLocaleString('ja-JP');
 const lit = (i: number) => !busy.value && context.value.stock[i]! > 0 && (context.value.free || context.value.inside >= ITEMS[i]!.price);
+
+const slip = ref('');
+function print() { slip.value = receipt(context.value.log, new Date()); }
 
 // 集めた缶。このブラウザーの中にだけ残る
 const KEY = 'slop-vending-shelf';
@@ -114,7 +117,8 @@ async function take() {
           </div>
           <p class="mt-3 text-sm">原材料: <a class="underline" :href="`https://github.com/106aleph/ai-slop/blob/main/slop/${taken.item.file}.md`">slop/{{ taken.item.file }}.md</a></p>
         </section>
-        <p v-if="context.bought">ここまでに {{ context.bought }} 本買いました。</p>
+        <p v-if="context.bought">ここまでに {{ context.bought }} 本買いました。<button type="button" class="ml-2 min-h-11 underline" @click="print">レシートを出す</button></p>
+        <pre v-if="slip" aria-label="レシート" role="region" tabindex="0" class="overflow-x-auto bg-white p-4 font-mono text-sm leading-relaxed shadow-md">{{ slip }}</pre>
         <p><a class="underline" href="https://github.com/106aleph/ai-slop">リポジトリ</a></p>
       </div>
     </div>
