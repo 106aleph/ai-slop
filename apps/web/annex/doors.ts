@@ -65,4 +65,6 @@ export const DOORS: Door[] = [
     art: box(14, 12, 72, 72) + ([[22, 20], [60, 20], [22, 58]] as const).map(([x, y]) => box(x, y, 18, 18, ink, 0) + box(x + 5, y + 5, 8, 8, paper, 0)).join('') + ([[48, 24], [48, 40], [26, 46], [62, 48], [74, 62], [50, 60], [60, 72]] as const).map(([x, y]) => box(x, y, 7, 7, ink, 0)).join('') + dot(66, 62, 11, '#b07a3c') },
   { name: 'slopchizu', lang: 'Haxe', title: 'どこにもない土地の地図', about: '山を盛って、町をけずれる。川も道も引き直す', wall: '#b9c98f', live: true, words: '作る 描く 見る 保存',
     art: shape('M12 18h76v62H12z', '#fbf6e6') + line('M30 34q18-14 34 0t-4 26q-20 10-32-4t2-22M38 40q10-7 18 0t-3 13q-10 5-16-2t1-11', 3, '#b07a48') + line('M58 52q8 8 16 8t14 8', 5, '#2f7fae') + line('M12 70q20-10 34 0t30 10', 6) + line('M12 70q20-10 34 0t30 10', 3, '#f3c552') },
+  { name: 'slopkame', lang: 'WebAssembly', title: 'カメに絵をかかせる', about: '「100 すすむ 90 みぎ」と書くと、カメが歩いて絵になる', wall: '#2f7355', live: true, words: '作る 描く 書く',
+    art: `<ellipse cx="50" cy="50" rx="27" ry="22" fill="#8fc46f" stroke="${ink}" stroke-width="3"/>` + dot(84, 50, 9, '#c9e29b') + dot(32, 28, 7, '#c9e29b') + dot(66, 28, 7, '#c9e29b') + dot(32, 72, 7, '#c9e29b') + dot(66, 72, 7, '#c9e29b') + line('M50 30L36 50L50 70L64 50z', 3) + dot(87, 47, 2, ink) },
 ];

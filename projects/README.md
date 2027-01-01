@@ -39,6 +39,7 @@
 | [slopyuki](slopyuki/README.md) | D | 雪の結晶を 1 粒ずつ育てる。水気が広がって、凍るところを計算する |
 | [slopqr](slopqr/README.md) | ReScript | 汚しても読める QR コード。どこを直したかまで見える |
 | [slopchizu](slopchizu/README.md) | Haxe | どこにもない土地の地図。雨を降らせて川を作り、町をつないで、紙に刷る |
+| [slopkame](slopkame/README.md) | WebAssembly | 日本語でカメに絵をかかせる言葉。中身は、手で書いた WebAssembly |
 
 どれも、次の 3 つがそろっています。
 
