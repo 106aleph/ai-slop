@@ -86,10 +86,10 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 ### 4.4 scripts/
 
 - `tally.mjs`: `Co-authored-by:` を集計して標準出力に表示します
-- `lines.mjs`: リポジトリ全体の行数の推移を SVG にします。README のグラフはこれです
+- `lines.mjs`: リポジトリ全体の行数の推移と、何でできているかの内訳を SVG にします。README のグラフはこれです
 - `ci-figure.mjs`: `docs/ci.dot` から CI の図を、`docs/deps.dot` からコードの依存関係の図を作ります。線が重なったら、作り直します
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
-- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます
+- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
 
 ### 4.5 api/ と auth/
@@ -110,7 +110,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 `admin/open.sh` を動かすと、Kubernetes、Grafana、台帳などの本物の画面が全部開けるようになります。Kubernetes だけ建たなくても、ほかの画面は開けます。
 
 公開版は GitHub Pages の `docs/admin.html` です。スイッチは偽物で、ほかの画面は再現です。
-人間の動作確認は、`docs/reserve.html` で予約できます。予約が来たかどうかは、分かりません。確認したという報告は、予約の画面から Issue で届きます。最初の 1 件は「スロップの街」でした（#361）。
+人間の動作確認は、`docs/reserve.html` で予約できます。予約が来たかどうかは、分かりません。確認したという報告は、予約の画面から Issue で届きます。最初の 1 件は「スロップの街」でした（#361）。人間は、GitHub で見えるところは確かめていますが、本番環境は確かめていません。
 
 ### 4.8 apps/
 

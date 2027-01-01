@@ -44,13 +44,30 @@ export function plan(files: RepoFile[]): City {
     // 土地の広さも差を縮める。そのままだと、bulk/ だけの街になる
     .sum(({ file }) => file ? Math.max(1, file.size) ** 0.3 : 0)
     .sort((a, b) => b.value! - a.value! || (a.data.name < b.data.name ? -1 : 1));
-  const map = treemap<Node>().size([SIZE, SIZE]).tile(treemapSquarify)
-    .paddingInner((node) => node.depth === 0 ? 2.2 : 0.35).paddingOuter((node) => node.depth === 0 ? 0 : 0.6)(tree) as HierarchyRectangularNode<Node>;
+  const map = treemap<Node>().size([SIZE, SIZE]).tile(treemapSquarify)(tree) as HierarchyRectangularNode<Node>;
+
+  // すき間は、分けたあとで空ける。幅の 2 割より多くは削らない。決まった幅を引くと、細い土地の建物が幅 0 になって、真っ黒に映る
+  const lots = new Map<HierarchyRectangularNode<Node>, { x0: number; x1: number; y0: number; y1: number }>();
+  map.eachBefore((node) => {
+    const { parent } = node;
+    if (!parent) { lots.set(node, node); return; }
+    const lot = lots.get(parent)!;
+    const wide = parent.depth === 0 ? 1.1 : 0.3;
+    const fit = (from: number, to: number, start: number, end: number, low: number, high: number): [number, number] => {
+      const zoom = (high - low) / (end - start);
+      const cut = Math.min(wide, (to - from) * zoom * 0.2);
+      return [low + (from - start) * zoom + cut, low + (to - start) * zoom - cut];
+    };
+    const [x0, x1] = fit(node.x0, node.x1, parent.x0, parent.x1, lot.x0, lot.x1);
+    const [y0, y1] = fit(node.y0, node.y1, parent.y0, parent.y1, lot.y0, lot.y1);
+    lots.set(node, { x0, x1, y0, y1 });
+  });
 
   const buildings: Building[] = [];
   const blocks: Block[] = [];
   map.each((node) => {
-    const area = { x: (node.x0 + node.x1) / 2 - SIZE / 2, z: (node.y0 + node.y1) / 2 - SIZE / 2, width: node.x1 - node.x0, depth: node.y1 - node.y0 };
+    const { x0, x1, y0, y1 } = lots.get(node)!;
+    const area = { x: (x0 + x1) / 2 - SIZE / 2, z: (y0 + y1) / 2 - SIZE / 2, width: x1 - x0, depth: y1 - y0 };
     if (node.data.file) buildings.push({ ...node.data.file, ...area, height: heightOf(node.data.file.size), kind: kindOf(node.data.file.path) });
     else if (node.depth > 0) blocks.push({ ...area, name: node.ancestors().reverse().slice(1).map(({ data }) => data.name).join('/'), level: node.depth });
   });
