@@ -124,7 +124,7 @@ test('筆跡鑑定: 学習が終わって、最後まで勝負できる', async 
   for (let i = 1; i <= 10; i++) {
     await expect(page.getByText(`${i} 問目 / 10`)).toBeVisible({ timeout: 20_000 });
     await page.getByRole('group', { name: '書いた AI' }).getByRole('button').nth(i % 5).click();
-    await expect(page.getByText('モデルは')).toBeVisible();
+    await expect(page.locator('.verdict')).toContainText('モデルは');
     await page.getByRole('button', { name: i === 10 ? '結果を見る' : '次の文' }).click();
   }
   await expect(page.getByRole('heading', { name: /勝ちです|引き分けです/ })).toBeVisible();
