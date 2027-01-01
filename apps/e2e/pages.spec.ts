@@ -557,7 +557,7 @@ test('別館: 入口から部屋へ行って、その場で動かせる', async 
   await expect(room.getByText(/光 \d+ \/ 64 本/)).toBeVisible({ timeout: 20_000 });
   await room.getByRole('button', { name: '止める' }).click();
   // コンパイラ: 組み立て済みのものが、本当に数える
-  await page.getByRole('link', { name: '日本語のコンパイラ' }).click();
+  await page.getByRole('link', { name: '日本語でプログラム' }).click();
   await expect(room.getByText('8 個のクイーンの置き方は 92 通り')).toBeVisible();
   await room.getByLabel('盤の大きさ').fill('6');
   await room.getByRole('button', { name: '動かす' }).click();
@@ -576,7 +576,7 @@ test('入口: 別館の部屋も、やりたいことで探せる', async ({ pag
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
   await expect(page.getByText('別館に 1 部屋あります。')).toBeVisible();
-  await expect(page.getByRole('link', { name: '縮めて戻す' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ファイルを小さくする' })).toBeVisible();
   await expect(page.locator('li:visible')).toHaveCount(0);
 });
 

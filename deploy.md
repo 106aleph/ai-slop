@@ -15,6 +15,7 @@
 |---|---|---|
 | API | `main` に push する | 5 章 |
 | コンテナ（ghcr.io） | リリースを公開する | 6 章 |
+| GitHub の wiki | `wiki/` を直して `main` に入れる。最初の 1 ページだけは、GitHub の画面で作る | [wiki/](wiki/Home.md) |
 | Kubernetes | `bash k8s/run.sh` | 7 章 |
 | PostgreSQL、Kubernetes、MicroVM | `tofu -chdir=infra apply` | 8 章 |
 | 画面だけ全部 | `bash admin/open.sh` | [auth/](auth/README.md) |
@@ -35,6 +36,9 @@
 | スロップ水族館 | `main` に入れる。<https://106aleph.github.io/ai-slop/aquarium.html> に出る | [apps/web/aquarium](apps/web/aquarium) |
 | スロップ蛍光ペン | `main` に入れる。<https://106aleph.github.io/ai-slop/marker.html> に出る | [apps/web/marker](apps/web/marker) |
 | 3D麻雀 | `main` に入れる。<https://106aleph.github.io/ai-slop/mahjong.html> に出る | [apps/web/mahjong](apps/web/mahjong) |
+| 別館 | `main` に入れる。<https://106aleph.github.io/ai-slop/annex.html> に出る | [apps/web/annex](apps/web/annex) |
+| CI 落下記録 | `main` に入れる。<https://106aleph.github.io/ai-slop/failures.html> に出る。記録は CI が足す | [apps/web/failures](apps/web/failures) |
+| CI とコードの図 | `main` に入れる。<https://106aleph.github.io/ai-slop/ci.html> に出る | [docs/ci.dot](docs/ci.dot) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。
@@ -51,7 +55,7 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | `api/v1/` | `raw.githubusercontent.com` | push すると反映されます |
 | `junk/slop.sh` | `ghcr.io/106aleph/ai-slop` | 不要なのに配布しています |
 | `junk/` のほぼ全部 | Docker の中の Kubernetes | 終わると何も残りません |
-| `docs/` | GitHub Pages | 読まれないのに公開しています。開けるのは図、監視盤、予約フォームです |
+| `docs/` | GitHub Pages | 読まれないのに公開しています。開けるのは、[入口](https://106aleph.github.io/ai-slop/)から行ける階と別館です |
 | `scripts/tally.mjs` | ローカル | 集計するだけです |
 | `deploy.md` | デプロイしません | 読まれません |
 | この表 | デプロイしません | 表です |

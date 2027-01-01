@@ -37,9 +37,12 @@
 - `junk/` 以下の不要なスクリプトと、`relay/` のリレー
 - `bulk/` 以下の、行数を増やすための行と、それを管理する `ledger/`
 - `scripts/` 以下の集計とグラフのスクリプト
+- `apps/` 以下の、本当に動くもの
+- `projects/` 以下の、それだけで 1 つのリポジトリになるもの
 - `api/`、`auth/`、`admin/`、`grafana/`
 - `k8s/`、`microvm/`、`infra/`
 - `.github/` 以下のワークフローと Dependabot 設定
+- `wiki/` 以下の、GitHub の wiki の元
 
 ### 2.2 対象外
 
@@ -236,7 +239,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/aquarium.html`: スロップ水族館（`apps/web/aquarium/` から作る）
 - `docs/marker.html`: スロップ蛍光ペン（`apps/web/marker/` から作る）
 - `docs/mahjong.html`: 3D麻雀（`apps/web/mahjong/` から作る）
-- `docs/annex.html`: 別館（`apps/web/annex/` から作る）。動く部屋の中身は `apps/web/annex/live/build.sh` で、動かない部屋の記録は `apps/web/annex/live/record.sh` で作り直す
+- `docs/annex.html`: 別館（`apps/web/annex/` から作る）。動く部屋の中身は `apps/web/annex/live/build.sh` で、動かない部屋の記録は `apps/web/annex/live/record.sh` で作り直す。記録が変わったら、3 コマの見本（`apps/web/annex/story.ts`）も合わせる
 - `docs/failures.html`: CI 落下記録（`apps/web/failures/` から作る）。記録は `scripts/failures.mjs` が集めて、`.github/workflows/failures.yml` が `ci-failures` ブランチに置く。`main` には入れない
 
 ## 7. API 設計

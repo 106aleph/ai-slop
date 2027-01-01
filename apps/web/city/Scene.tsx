@@ -100,9 +100,9 @@ export function Scene(props: Props) {
   const { picked, night } = props;
   return (
     <Canvas shadows="percentage" frameloop="demand" dpr={[1, 2]} camera={{ fov: 38, near: 1, far: 900 }} onPointerMissed={() => props.onPick(null)}>
-      <color attach="background" args={[night ? '#0b1420' : '#8fc7e8']} />
-      <hemisphereLight args={night ? ['#3f5d94', '#0b1420', 1.1] : ['#ffffff', '#7b8f99', 1.5]} />
-      <directionalLight position={[60, 90, 25]} intensity={night ? 0.35 : 2.4} color={night ? '#9fb8ff' : '#ffffff'} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-far={260} shadow-normalBias={0.12} />
+      <color attach="background" args={[night ? '#16233a' : '#8fc7e8']} />
+      <hemisphereLight args={night ? ['#c3d0f0', '#4a5068', 1.7] : ['#ffffff', '#7b8f99', 1.5]} />
+      <directionalLight position={[60, 90, 25]} intensity={night ? 1.1 : 2.4} color={night ? '#c9d6ff' : '#ffffff'} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-far={260} shadow-normalBias={0.12} />
       <mesh position={[0, -0.6, 0]} receiveShadow><boxGeometry args={[SIZE + 8, 1, SIZE + 8]} /><meshStandardMaterial color="#5f7680" emissive="#e08a3c" emissiveIntensity={night ? 0.38 : 0} /></mesh>
       {blocks.map(({ name, x, z, width, depth, level }) => (
         <mesh key={name} position={[x, 0.02 + level * 0.06, z]} receiveShadow><boxGeometry args={[width, 0.2, depth]} /><meshStandardMaterial color={night ? '#3b4a63' : level % 2 ? '#d8dedf' : '#bcc7ca'} /></mesh>
