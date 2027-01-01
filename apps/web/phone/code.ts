@@ -8,6 +8,7 @@ const fromBase = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').
 export function shrink(type: 'offer' | 'answer', sdp: string): string {
   const pick = (pattern: RegExp) => { const found = sdp.match(pattern)?.[1]; if (!found) throw new Error('あいさつを作れませんでした'); return found; };
   const places = [...sdp.matchAll(/^a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gim)].map(([, host, port]) => `${host}!${port}`);
+  if (!places.length) throw new Error('この端末の住所がわからず、糸を用意できませんでした。Wi-Fi につながっているか、確かめてください');
   // 多すぎると QR コードが細かくなるので、4 つまで
   return [type === 'offer' ? 'o' : 'a', encodeURIComponent(pick(/^a=ice-ufrag:(.+?)\r?$/m)), encodeURIComponent(pick(/^a=ice-pwd:(.+?)\r?$/m)), toBase(bytes(pick(/^a=fingerprint:sha-256 (\S+)/im))), ...[...new Set(places)].slice(0, 4)].join('*');
 }

@@ -16,6 +16,7 @@ test('符丁は QR コードに入る長さで、元に戻せる', () => {
   assert.equal(again.type, 'offer');
   assert.equal(shrink('offer', again.sdp!), code);
 });
+test('住所がわからないときは、そう言う', () => assert.throws(() => shrink('offer', SDP.replace(/^a=candidate.*$/gm, '')), /住所がわからず/));
 test('形の違うものや、行を混ぜたものは受け取らない', () => {
   const code = shrink('offer', SDP);
   for (const bad of ['', 'こんにちは', 'https://example.com/', code.replace('o*', 'x*'), code.replace('aB', 'a%0D%0Aa%3Dx'), code.replace('192.168.0.5', 'example.com'), code.replace('40000', '99999'), code.replace('40000', '4%0D%0A'), code.split('*').slice(0, 4).join('*'), code.replace('aB%2B', '%')]) assert.throws(() => read(bad), /符丁ではありません/, bad);
