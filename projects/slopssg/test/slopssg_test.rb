@@ -158,6 +158,14 @@ class SiteTest < Minitest::Test
     assert_equal before, read('index.html'), '失敗したら、前のものが残る'
   end
 
+  def test_neighbors
+    put 'layouts/post.erb', '@<%= older&.title %>|<%= newer&.title %>@'
+    FileUtils.rm_rf(Dir[File.join(@root, 'posts', '*')])
+    { 'a' => '2026-01-01', 'b' => '2026-01-02', 'c' => '2026-01-03' }.each { |name, date| put "posts/#{name}.md", "---\ntitle: #{name}\ndate: #{date}\n---\n" }
+    build
+    assert_equal ['@|b@', '@a|c@', '@b|@'], %w[a b c].map { |name| read("posts/#{name}/index.html")[/@.*@/] }
+  end
+
   def test_never_deletes_what_it_did_not_make
     FileUtils.mkdir_p(@out)
     File.write(File.join(@out, '大事.txt'), 'x')

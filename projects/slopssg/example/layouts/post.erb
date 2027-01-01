@@ -3,3 +3,6 @@
 <p class="tags"><time datetime="<%= page.date %>"><%= page.date.strftime('%Y年%-m月%-d日') %></time><% page.tags.each do |tag| %><a href="<%= tag_link.(tag) %>"><%= tag %></a><% end %></p>
 <%== content %>
 </article>
+<% if older || newer -%>
+<nav class="near" aria-label="となりの記事"><% if older %><a href="<%= link.(older.address) %>" rel="prev">前の記事: <%= older.title %></a><% end %><% if newer %><a href="<%= link.(newer.address) %>" rel="next">次の記事: <%= newer.title %></a><% end %></nav>
+<% end -%>

@@ -107,7 +107,11 @@ module Slopssg
     # ページのひな型で包み、さらに default のひな型で包む
     def layout(name, page, source, posts: self.posts)
       up = '../' * page.address.count('/')
-      values = { site: @settings, page:, posts:, tags:, up:, link: ->(address) { address.empty? && up.empty? ? './' : "#{up}#{address}" }, tag_link: ->(tag) { "#{up}tags/#{tag_path(tag)}/" } }
+      # となりの記事。日付の順に、前と次
+      place = page.post? ? self.posts.index { |post| post.equal?(page) } : nil
+      older = place && self.posts[place + 1]
+      newer = place&.positive? ? self.posts[place - 1] : nil
+      values = { site: @settings, page:, posts:, older:, newer:, tags:, up:, link: ->(address) { address.empty? && up.empty? ? './' : "#{up}#{address}" }, tag_link: ->(tag) { "#{up}tags/#{tag_path(tag)}/" } }
       inner = template(name, source).render(values.merge(content: page.html))
       name == 'default' || !@templates.key?('default') ? inner : @templates['default'].render(values.merge(content: inner))
     end
