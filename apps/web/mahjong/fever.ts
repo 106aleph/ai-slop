@@ -152,7 +152,7 @@ export class Fever {
   chance(win: boolean) {
     if (!win) { this.#play((sound) => { sound.bell(7, 0.5, 0.16); sound.bell(14, 0.7, 0.16, sound.now + 0.09); }); return; }
     this.#dark(700);
-    this.#play((sound) => { sound.kyuin(1, sound.now, 0, 3); sound.impact(0.5, sound.now + 0.38); });
+    this.#play((sound) => { sound.kyuin('先バレ', 0.2); sound.heart(0.8, sound.now + 0.45); });
     this.#jolt(20);
   }
 
@@ -186,7 +186,7 @@ export class Fever {
     this.#cutin(`${title}確定`, 'rainbow', { sub: 'あなた', seat: 0, life, size: 1.25 + tier * 0.08 });
     this.#jolt(18 + tier * 6);
     this.#burst(this.#w / 2, this.#h * 0.5, 30 + tier * 22, tier > 3 ? PAINTS.rainbow : PAINTS.gold, 700);
-    this.#play((sound) => { sound.kyuin(1.2, sound.now, tier - 2, 1 + tier); sound.impact(0.5 + tier * 0.1, sound.now + 0.2 + tier * 0.088); });
+    this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.35, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.heart(1, sound.now + land + 0.5); });
     await this.#ground.wait(life - 100);
     this.#light(0);
   }
@@ -211,7 +211,7 @@ export class Fever {
     this.#beams(2000, [SEATS[seat]!, '#ffd93b']);
     this.#cutin('立直', 'gold', { sub: name, life: 1900, size: 1.5 });
     this.#jolt(34);
-    this.#play((sound) => { sound.impact(1); sound.kyuin(1.15, sound.now + 0.03, 0, 3); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); });
+    this.#play((sound) => { sound.impact(1); sound.kyuin('立直', 1.15, sound.now + 0.03, 0, 3); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); });
     // 2 人目からは、一索の群れが横切る
     if (this.#hot > 1) this.#stampede();
     await this.#ground.wait(1500);
@@ -294,7 +294,7 @@ export class Fever {
       this.#burst(x, y, 50 + tier * 40, [...PAINTS.gold, SEATS[player]!], 600 + tier * 90);
       this.#ring(...center, '#ffffff', 1000);
       this.#jolt(18 + tier * 10);
-      this.#play((sound) => { sound.impact(power + 0.2); sound.stab([-12, 0, 4, 7, 12, 16], 0.7 + tier * 0.2, 0.14); if (tier) sound.kyuin(1.1, sound.now + 0.05, tier, tier); });
+      this.#play((sound) => { sound.impact(power + 0.2); sound.stab([-12, 0, 4, 7, 12, 16], 0.7 + tier * 0.2, 0.14); if (tier) sound.kyuin('掛け声', 1.1, sound.now + 0.05, 0, tier); });
       await wait(plan.shout);
       if (gone()) break;
 
@@ -331,7 +331,7 @@ export class Fever {
           this.#cutin(one.name.replace(' ', ''), heavy && tier > 1 ? 'rainbow' : step % 2 ? 'ice' : 'fire', { sub: score.yakuman ? '役満' : `${one.han} 翻`, life: time + 80, size: 1.1 + tier * 0.1, tilt: step % 2 ? 0.05 : -0.05 });
           this.#jolt(12 + tier * 4 + step * 3);
           this.#burst(this.#w * (0.15 + Math.random() * 0.7), this.#h * 0.45, 20 + tier * 14, heavy ? PAINTS.rainbow : PAINTS.gold, 640);
-          this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.clap(1.1); sound.stab([up - 12, up, up + 4, up + 7], heavy ? 0.8 : 0.5, 0.15); if (heavy && tier > 1) sound.kyuin(0.9, sound.now + 0.05, step); });
+          this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.clap(1.1); sound.stab([up - 12, up, up + 4, up + 7], heavy ? 0.8 : 0.5, 0.15); if (heavy && tier > 1) sound.kyuin('役', 0.9, sound.now + 0.05, Math.min(4, step), 2); });
           await wait(time);
         } else this.#play((sound) => { sound.clap(0.9); sound.bell(up + 12, 0.35, 0.18); if (score.yakuman) sound.impact(power * 0.8); });
         board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
@@ -382,16 +382,16 @@ export class Fever {
         this.#cutin(score.title, 'rainbow', { life: plan.climb * 1.5, size: 1.1 + tier * 0.12 });
         this.#flash();
         this.#jolt(30 + tier * 9);
-        this.#play((sound) => { sound.impact(0.95 + tier * 0.07); sound.kyuin(1.15, sound.now + 0.03, tier, tier); sound.stab([-12, 0, 4, 7, 12].map((note) => note + tier), 1.4, 0.15); });
+        this.#play((sound) => { sound.impact(0.95 + tier * 0.07); sound.kyuin('発表', 1.15, sound.now + 0.03, 0, tier); sound.stab([-12, 0, 4, 7, 12].map((note) => note + tier), 1.4, 0.15); });
         this.#burst(this.#w / 2, this.#h * 0.6, 80 + tier * 40, PAINTS.rainbow, 760);
         await wait(plan.climb * 1.5 + 150);
       }
       // 7. 出し物。跳満から群れ、倍満から稲妻、三倍満から竜
       for (const act of plan.acts) {
         if (gone()) break;
-        if (act === '群れ') { this.#play((sound) => { sound.riser(0.9, 0.9); sound.kyuin(1, sound.now + 0.9, tier); }); this.#stampede(); await wait(1500); }
+        if (act === '群れ') { this.#play((sound) => { sound.riser(0.9, 0.9); sound.kyuin('余韻', 1, sound.now + 0.9, tier); }); this.#stampede(); await wait(1500); }
         if (act === '稲妻') for (let n = 0; n < 4 + (tier - 4) * 2 && !gone(); n++) { this.#bolt(n % 4); this.#jolt(36); this.#play((sound) => { sound.impact(1); sound.clap(1.3); }); await wait(330); }
-        if (act === '竜') { const life = tier > 5 ? 6000 : 3800; this.#dark(life); this.#dragon(life, tiles.at(-1)!); this.#play((sound) => { sound.riser(1.6, 1.1); sound.impact(1.3, sound.now + 1.6); for (let i = 0; i < 5; i++) sound.kyuin(0.9, sound.now + 1.6 + i * 0.42, i * 2); }); for (let left = life; left > 0 && !gone(); left -= 500) { this.#jolt(16); await wait(500); } }
+        if (act === '竜') { const life = tier > 5 ? 6000 : 3800; this.#dark(life); this.#dragon(life, tiles.at(-1)!); this.#play((sound) => { sound.riser(1.6, 1.1); sound.impact(1.3, sound.now + 1.6); for (let i = 0; i < 5; i++) sound.kyuin('余韻', 0.9, sound.now + 1.6 + i * 0.42, i * 2); }); for (let left = life; left > 0 && !gone(); left -= 500) { this.#jolt(16); await wait(500); } }
       }
       if (gone()) break;
 

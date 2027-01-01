@@ -226,7 +226,8 @@ export class Room {
     for (const one of this.#pending) if (one.guest === guest) this.#post(guest, { kind: 'ask', q: one.q, ask: askOf(this.#game!, one.ask) });
   }
   #post(guest: Guest, item: Item) {
-    if (guest.gone) return;
+    // 席を立ったあとは、送らない。終局まで届くと、残った人が引き継げなくなる
+    if (guest.gone || this.#over) return;
     guest.log.push(item);
     this.#mail(guest, guest.from + guest.log.length - 1);
   }

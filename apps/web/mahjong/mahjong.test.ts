@@ -4,6 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { only, parse as readRecord, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { slots } from './band.ts';
+import { cry, KYUINS } from './sound.ts';
 import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
 import { Engine, type Mikiri } from './miai/engine.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
@@ -262,6 +263,20 @@ test('役満には、全部、その役だけの演出がある', () => {
   }
   assert.equal(sampleOf('満貫'), null);
   assert.equal(sampleOf('constructor'), null);
+});
+
+test('キュインは、場面ごとに鳴き方が違って、2 秒ほどで終わる', () => {
+  for (const chirps of [0, 1, 3, 7, 8]) {
+    const shapes = KYUINS.map((kind) => {
+      const { land, cries } = cry(kind, chirps);
+      const end = cries.at(-1)!;
+      assert.equal(end.late, land);
+      assert.ok(land >= 0 && land < 1 && land + end.length < 2.3, `${kind} ${chirps}`);
+      for (const { late, from, to, rise, length } of cries) assert.ok(late >= 0 && late <= land && rise <= length && Math.min(from, to) >= 300 && Math.max(from, to) < 3600, `${kind} ${chirps}`);
+      return JSON.stringify(cries);
+    });
+    assert.equal(new Set(shapes).size, KYUINS.length);
+  }
 });
 
 test('満貫からは、あがった瞬間に光と音が出て、高いほど長い', () => {

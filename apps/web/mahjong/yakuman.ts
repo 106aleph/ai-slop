@@ -760,7 +760,7 @@ function kazoe(v: View) {
 // ---- 役と演出の組 ----
 
 /** 名前が出るときの、低い一撃 */
-const land = (sound: Sound, notes: readonly number[], power = 1.1) => { sound.impact(power); sound.drop(power * 0.9); sound.crash(1); sound.stab(notes, 1.8, 0.14); sound.kyuin(1.1, sound.now + 0.06, Math.max(0, notes.at(-1)! % 7), 4); };
+const land = (sound: Sound, notes: readonly number[], power = 1.1) => { sound.impact(power); sound.drop(power * 0.9); sound.crash(1); sound.stab(notes, 1.8, 0.14); sound.kyuin('発表', 1.1, sound.now + 0.06, Math.max(0, notes.at(-1)! % 5), 4); };
 const cue = (at: number, play: Cue['play'], jolt = 0): Cue => ({ at, play, jolt });
 
 /** 名前が出たあと、消えるまで鳴らし続ける。gap 秒ごとに、n 番めを鳴らす */

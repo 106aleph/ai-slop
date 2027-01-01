@@ -97,7 +97,7 @@ beforeEach(() => { seed = 7; });
 // 途中で失敗しても、時計を残さない。残すと、失敗が出ずに止まって見える
 afterEach(() => { for (const room of rooms.splice(0)) room.leave(); });
 /** 遠くの人。届いたものから卓を組み立てて、軽い AI と同じ手を返す */
-async function friend(word: string, name: string, connect: Connect, me = whoami(null), seats: 3 | 4 = 4) {
+async function friend(word: string, name: string, connect: Connect, me = whoami(null), seats: 3 | 4 = 4, second = SECOND) {
   const news: News[] = [];
   const mirror = new Mirror(seats);
   const events: Happening['type'][] = [];
@@ -113,7 +113,7 @@ async function friend(word: string, name: string, connect: Connect, me = whoami(
       room.reply(item.q, mirror.reply(answer as Turn | Call));
     }
   };
-  const room: Room = await Room.enter(word, name, await me, seats, (one) => { news.push(one); if (one.type === 'item') hear(one.item); }, connect, SECOND);
+  const room: Room = await Room.enter(word, name, await me, seats, (one) => { news.push(one); if (one.type === 'item') hear(one.item); }, connect, second);
   rooms.push(room);
   return { name, room, news, mirror, events, state, has: (type: News['type']) => news.some((one) => one.type === type) };
 }
@@ -302,6 +302,24 @@ test('対局の外で卓を持つ人が帰ったら、残った人で部屋を�
   host.room.leave();
   await until(() => guest.has('host'), '自分の卓になる');
   assert.ok(!guest.has('heir'));
+});
+
+test('帰った人の卓が最後まで進んでも、終局は届かず、引き継げる', async () => {
+  const { connect } = relay(() => false);
+  const [owner, other] = await pair();
+  // 1 拍を長くして、次の拍までに、帰った人の画面で対局が終わるようにする
+  const host = await friend('かりんとう', '主', connect, owner, 4, 250);
+  await until(() => host.has('host'), '卓を出す');
+  const guest = await friend('かりんとう', 'あ', connect, other, 4, 250);
+  await until(() => guest.has('guest'), '席につく');
+  host.room.start();
+  const game: Game = new Game([robot, host.room.brain(robot), robot, robot], (event) => host.room.tell(game, event), random, 1);
+  const over = game.play();
+  await until(() => guest.state.asks > 2, '打っている');
+  host.room.leave();
+  await over;
+  await until(() => guest.has('heir'), '引き継ぐ');
+  assert.ok(!guest.events.includes('end'));
 });
 
 test('帰った人の声が遅れて届いても、すぐに引き継ぐ', async () => {
