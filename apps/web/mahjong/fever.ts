@@ -14,6 +14,8 @@ export interface Ground {
   /** 揺らしたり、寄せたりするもの */
   table: HTMLElement;
   front(seat: number): { x: number; y: number };
+  /** 牌が、画面のどこに、どのくらいの幅で見えるか。卓になければ null */
+  spot(tile: number): { x: number; y: number; wide: number } | null;
   sprite(tile: number): HTMLCanvasElement;
   /** 大きく見せる牌。種類で渡す。-1 なら裏 */
   thick(kind: number): HTMLCanvasElement;
@@ -28,6 +30,8 @@ export interface Ground {
 }
 interface Effect { born: number; life: number; draw(age: number, part: number): void }
 interface Bit { x: number; y: number; vx: number; vy: number; turn: number; spin: number; size: number; color: string; sprite?: HTMLCanvasElement | undefined; ball?: boolean; born: number; life: number; fall: number }
+/** あがり牌。卓の上の場所 from から、見せる場所 to へ浮き上がる。leapt は浮いた時刻、hit は最後に光った時刻 */
+interface Hero { sprite: HTMLCanvasElement; from: { x: number; y: number; wide: number }; leapt: number; hit: number; tier: number }
 interface Board { tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; /** 満貫、跳満、役満など */ stamp: string; total: number; born: number; hit: number; grand: boolean }
 type Paint = 'gold' | 'fire' | 'ice' | 'rainbow';
 
@@ -56,7 +60,7 @@ export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => 
 /** 満貫からは、あがった瞬間に、光と音だけで知らせる。手の高さを先に言わないように、字は出さない。点が高いほど、長くて、何度も叩きつける。三倍満からは、先に画面が落ちる。時間はミリ秒 */
 export const jackpotOf = (tier: number) => ({
   freeze: [0, 0, 0, 0, 0, 1300, 2000][tier]!,
-  shout: [0, 0, 1500, 2200, 3200, 4100, 5200][tier]!,
+  shout: [0, 0, 2000, 2800, 3700, 4600, 5700][tier]!,
   /** 何回叩きつけるか */
   slams: [0, 0, 1, 1, 3, 4, 5][tier]!,
   /** こぼれてくる玉の数。0.25 秒ごと */
@@ -103,7 +107,8 @@ export class Fever {
   #skipped = false;
   #scene = false;
   #flashed = -1e9;
-  #focus: { seat: number; zoom: number } | null = null;
+  #focus: { seat?: number; x?: number; y?: number; zoom: number } | null = null;
+  #hero: Hero | null = null;
   #zoom = 1;
   #hot = 0;
   /** 曲の激しさ。立直した人数と、残りの牌の少なさで決まる */
@@ -134,6 +139,7 @@ export class Fever {
     this.#effects = [];
     this.#bits = [];
     this.#focus = null;
+    this.#hero = null;
     this.#stage(false);
     this.#zoom = 1;
     this.#shake = this.#hot = 0;
@@ -238,7 +244,8 @@ export class Fever {
       const kinds = [...hand, ...melds.flatMap((meld) => meld.tiles), tile].map(kindOf).sort((a, b) => a - b);
       const legend = (name: string) => this.#legend(name, kinds, kindOf(tile), gone);
       const grand = tier > 2;
-      const { x, y } = front(player);
+      // 点数を出すまでのあいだ、どの牌であがったかが、ずっと見えるようにする
+      this.#hero = { sprite: sprite(tile), from: this.#ground.spot(tile) ?? { ...front(player), wide: 30 }, leapt: 0, hit: 0, tier };
       const center = [this.#w / 2, this.#h * 0.44] as const;
 
       // 0. 満貫からは、あがった瞬間に、光と音。そのあと、音も動きも止める。次を大きく見せるため
@@ -246,11 +253,14 @@ export class Fever {
       if (gone()) break;
       if (tier) await wait(260 + tier * 70);
       if (gone()) break;
+      this.#leap();
+      const { x, y } = this.#stand();
       // 1. 暗くなって、心臓が鳴るあいだに、少しずつ寄る
-      this.#dark(plan.hearts * 440 + plan.charge + 500);
+      this.#dark(plan.hearts * 440 + plan.charge + 500, 0.5);
       for (let beat = 0; beat < plan.hearts && !gone(); beat++) {
         this.#focus = { seat: player, zoom: 1.06 + beat * 0.07 };
         this.#play((sound) => sound.heart(0.8 + beat * 0.08));
+        this.#hit();
         this.#ring(x, y, SEATS[player]!, 560);
         await wait(440);
       }
@@ -258,7 +268,7 @@ export class Fever {
       // 2. 光を集めて、ためる
       this.#focus = { seat: player, zoom: 1.15 + tier * 0.09 };
       if (plan.charge) this.#play((sound) => sound.riser(plan.charge / 1000, power));
-      for (let left = plan.charge; left > 0 && !gone(); left -= 500) { this.#gather(player); await wait(Math.min(500, left)); }
+      for (let left = plan.charge; left > 0 && !gone(); left -= 500) { this.#gather(x, y); await wait(Math.min(500, left)); }
       if (gone()) break;
 
       // 3. あがり牌を叩きつけると、牌の種類ごとに、違うことが起きる。中なら、ビームを撃つ。そのあと、1 文字ずつ叩きつけてから、全部
@@ -266,6 +276,7 @@ export class Fever {
       const proof = 1380 + tier * 70;
       this.#focus = null;
       this.#effects = [];
+      this.#hero = null;
       this.#show(scene, proof, { n, tile: sprite(tile) });
       this.#jolt(14 + tier * 5);
       this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); sound.prize(scene, n, this.#ground.speed()); });
@@ -475,27 +486,36 @@ export class Fever {
     const step = async (ms: number, each?: () => void) => { for (let left = ms; left > 0 && !gone(); left -= 250) { each?.(); await wait(Math.min(250, left)); } };
     if (plan.freeze) await this.#blackout(plan.freeze, gone);
     if (gone()) return;
+    const hero = this.#hero;
+    if (!hero) return;
     const long = plan.shout;
+    const { from } = hero;
+    // 1. キュインが鳴くあいだ、卓の上のあがり牌へ、寄りながら、光が集まる
     this.#light(tier);
-    this.#dark(long + 200);
-    this.#flash();
-    this.#show(this.#next(GLOWS[tier]!), long + 250);
-    if (plan.beacon) this.#add(long, (age, part) => this.#beacons(age, part));
-    this.#jolt(30 + tier * 9);
-    this.#burst(this.#w / 2, this.#h * 0.44, 90 + tier * 36, PAINTS.rainbow, 760 + tier * 80);
-    this.#play((sound) => sound.jackpot(tier - 2, long / 1000));
+    this.#dark(long + 200, 0.5);
+    this.#focus = { x: from.x, y: from.y, zoom: 1.2 + tier * 0.06 };
+    let land = 500;
+    this.#play((sound) => { land = Math.min(long * 0.45, sound.jackpot(tier - 2, long / 1000) * 1000); });
+    this.#aim(from.x, from.y, land);
+    this.#gather(from.x, from.y);
+    await step(land);
+    if (gone()) return;
+    // 2. 牌が浮き上がって、そこへ向けて、虹が押し寄せる
+    this.#leap();
+    const { x, y, wide } = this.#stand();
+    this.#show(this.#next(GLOWS[tier]!), long - land + 250, { x, y, n: wide });
+    if (plan.beacon) this.#add((long - land) / this.#ground.speed(), (age, part) => this.#beacons(x, y, age, part));
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
     // 高い手では、止まらずに、何度も叩きつける
     for (let n = 0; n < plan.slams && !gone(); n++) {
-      if (n) {
-        this.#flash();
-        this.#jolt(34 + n * 10);
-        this.#burst(this.#w / 2, this.#h * 0.44, 90 + n * 40, PAINTS.rainbow, 900);
-        this.#ring(this.#w / 2, this.#h * 0.44, '#ffffff', 900);
-        this.#play((sound) => { sound.impact(0.8 + n * 0.1); sound.clap(1.1); });
-      }
-      await step(n + 1 < plan.slams ? 900 : plan.shout - n * 900, () => this.#pour(plan.balls));
+      this.#hit();
+      this.#jolt(34 + tier * 7 + n * 8);
+      this.#burst(x, y, 90 + tier * 24 + n * 30, PAINTS.rainbow, 760 + tier * 60);
+      this.#ring(x, y, n % 2 ? '#ffffff' : '#ffd93b', 900);
+      if (n) this.#play((sound) => { sound.impact(0.8 + n * 0.1); sound.clap(1.1); });
+      await step(n + 1 < plan.slams ? 900 : long - land - n * 900, () => { this.#pour(plan.balls, x, y); this.#gather(x, y); });
     }
+    this.#focus = null;
   }
 
   async nothing(title: string) {
@@ -506,7 +526,7 @@ export class Fever {
     this.#clear();
   }
 
-  #clear() { this.#effects = []; this.#focus = null; this.#light(0); }
+  #clear() { this.#effects = []; this.#focus = null; this.#hero = null; this.#light(0); }
   /** ふちの電球と、上の帯の色。0 なら消す */
   #light(tier: number) { this.#lamps = tier; document.documentElement.classList.toggle('jackpot', tier > 0); }
   /** あがりの演出のあいだだけ、押すと飛ばせるようにする */
@@ -544,7 +564,70 @@ export class Fever {
     this.#flashed = now;
     this.#add(520, (_age, part) => { this.#pen.fillStyle = `rgb(255 250 225 / ${0.6 * (1 - part) ** 2})`; this.#pen.fillRect(0, 0, this.#w, this.#h); });
   }
-  #dark(life: number) { this.#add(life, (_age, part) => { this.#pen.fillStyle = `rgb(4 2 20 / ${0.72 * Math.min(1, part * 6, (1 - part) * 6)})`; this.#pen.fillRect(0, 0, this.#w, this.#h); }); }
+  #dark(life: number, deep = 0.72) { this.#add(life, (_age, part) => { this.#pen.fillStyle = `rgb(4 2 20 / ${deep * Math.min(1, part * 6, (1 - part) * 6)})`; this.#pen.fillRect(0, 0, this.#w, this.#h); }); }
+
+  // ---- あがり牌。光を集めるときも、上に重ねて、隠さない ----
+
+  /** 浮き上がったあとの、牌の場所と幅。卓の上の場所から、画面の真ん中へ寄せて、まわりの光が切れないようにする */
+  #stand() {
+    const { from, tier } = this.#hero!;
+    const wide = Math.min(this.#w * 0.25, this.#h * 0.16) * (1 + tier * 0.05);
+    const far = wide * 1.7;
+    return { x: Math.min(this.#w - far, Math.max(far, from.x + (this.#w / 2 - from.x) * 0.5)), y: Math.min(this.#h * 0.62, Math.max(this.#h * 0.34, from.y + (this.#h * 0.44 - from.y) * 0.6)), wide };
+  }
+  #leap() { const hero = this.#hero; if (hero && !hero.leapt) { hero.leapt = hero.hit = performance.now(); } }
+  /** 牌を、どくんと大きくする */
+  #hit() { if (this.#hero) this.#hero.hit = performance.now(); }
+  #won({ sprite, from, leapt, hit }: Hero, now: number) {
+    const pen = this.#pen;
+    const { still } = this.#ground;
+    const to = this.#stand();
+    const p = leapt ? still ? 1 : ease((now - leapt) / 320) : 0;
+    const [x, y] = [from.x + (to.x - from.x) * p, from.y + (to.y - from.y) * p];
+    const beat = still || !leapt ? 0 : Math.max(0, 1 - (now - hit) / 380) ** 2;
+    const wide = (Math.max(from.wide, 34) + (to.wide - Math.max(from.wide, 34)) * p) * (1 + beat * 0.28);
+    pen.save();
+    // もとの場所と、光の糸でつなぐ。卓のどの牌だったかが、分かるように
+    if (p) {
+      const line = pen.createLinearGradient(from.x, from.y, x, y);
+      line.addColorStop(0, 'rgb(255 226 120 / .9)'); line.addColorStop(1, 'rgb(255 226 120 / .15)');
+      pen.strokeStyle = line; pen.lineWidth = 5; pen.beginPath(); pen.moveTo(from.x, from.y); pen.lineTo(x, y); pen.stroke();
+      pen.lineWidth = 3; pen.strokeStyle = '#ffe278'; pen.beginPath(); pen.ellipse(from.x, from.y, from.wide * 0.95, from.wide * 0.6, 0, 0, Math.PI * 2); pen.stroke();
+    }
+    pen.translate(x, y);
+    if (p && !still) pen.rotate(Math.sin((now - leapt) / 260) * 0.035);
+    pen.shadowColor = 'rgb(255 214 70 / .95)'; pen.shadowBlur = 20 + beat * 50;
+    const edge = wide * 0.055;
+    pen.fillStyle = beat > 0.3 ? '#fff3b0' : '#ffc21a';
+    pen.beginPath(); pen.roundRect(-wide / 2 - edge, -wide * 0.6875 - edge, wide + edge * 2, wide * 1.375 + edge * 2, edge * 2); pen.fill();
+    pen.shadowBlur = 0;
+    pen.drawImage(sprite, -wide / 2, -wide * 0.6875, wide, wide * 1.375);
+    pen.restore();
+  }
+  /** 画面のまわりから、牌をねらう光の線。だんだん短くなって、牌に届く */
+  #aim(x: number, y: number, life: number) {
+    const { still, speed } = this.#ground;
+    this.#add(life / speed(), (_age, part) => {
+      const pen = this.#pen;
+      const far = Math.hypot(this.#w, this.#h);
+      const p = still ? 0.6 : part;
+      pen.save();
+      pen.globalCompositeOperation = 'lighter';
+      pen.translate(x, y);
+      for (let i = 0; i < 28; i++) {
+        const way = (i / 28) * Math.PI * 2 + (i % 3) * 0.07;
+        const near = 40 + far * (1 - p) ** 2 * (0.5 + (i % 5) * 0.12);
+        const long = far * (0.12 + 0.3 * (1 - p));
+        const ray = pen.createLinearGradient(Math.cos(way) * near, Math.sin(way) * near, Math.cos(way) * (near + long), Math.sin(way) * (near + long));
+        ray.addColorStop(0, '#fffbe0'); ray.addColorStop(1, `hsl(${i * 40} 100% 60% / 0)`);
+        pen.strokeStyle = ray; pen.lineWidth = 7 - (i % 3) * 2;
+        pen.beginPath(); pen.moveTo(Math.cos(way) * near, Math.sin(way) * near); pen.lineTo(Math.cos(way) * (near + long), Math.sin(way) * (near + long)); pen.stroke();
+      }
+      // 牌を囲む輪が、縮んで、ぴたりと合う
+      for (const [k, color] of ['#ff3b6b', '#ffd93b'].entries()) { pen.globalAlpha = Math.min(1, p * 4); pen.strokeStyle = color; pen.lineWidth = 6; pen.beginPath(); pen.arc(0, 0, 38 + Math.min(this.#w, this.#h) * 0.5 * (1 - p) ** (1.4 + k), 0, Math.PI * 2); pen.stroke(); }
+      pen.restore();
+    });
+  }
 
   /** 真ん中から広がる光の帯。ゆっくり回る */
   #beams(life: number, colors: string[]) {
@@ -698,9 +781,9 @@ export class Fever {
       this.#put({ x, y, vx: Math.cos(way) * fast, vy: Math.sin(way) * fast - speed * 0.3, turn: way, spin: (Math.random() - 0.5) * 14, size: 5 + Math.random() * 13, color: any(colors), born: performance.now(), life: 500 + Math.random() * 600, fall: 900 });
     }
   }
-  #gather(seat: number) {
+  /** 光の粒を、その場所へ集める */
+  #gather(x: number, y: number) {
     if (this.#ground.still) return;
-    const { x, y } = this.#ground.front(seat);
     for (let i = 0; i < 90; i++) {
       const way = Math.random() * Math.PI * 2;
       const far = Math.max(this.#w, this.#h) * (0.35 + Math.random() * 0.5);
@@ -712,12 +795,11 @@ export class Fever {
     if (this.#ground.still) return;
     for (let i = 0; i < count; i++) this.#put({ x: Math.random() * this.#w, y: -60 - Math.random() * this.#h * 0.9, vx: (Math.random() - 0.5) * 120, vy: 260 + Math.random() * 300, turn: Math.random() * 6, spin: (Math.random() - 0.5) * 9, size: 26 + Math.random() * 30, color: any(PAINTS.gold), sprite: i % 3 ? any(sprites) : undefined, born: performance.now(), life: 3600, fall: 500 });
   }
-  /** 銀色の玉が、上からこぼれてくる */
-  #pour(count: number) {
+  /** 銀色の玉が、あがり牌からあふれ出す */
+  #pour(count: number, x: number, y: number) {
     if (this.#ground.still) return;
     for (let i = 0; i < count; i++) {
-      const side = Math.random() < 0.5 ? -1 : 1;
-      this.#put({ x: this.#w * (0.5 + side * (0.18 + Math.random() * 0.34)), y: -20 - Math.random() * 120, vx: -side * Math.random() * 90, vy: 320 + Math.random() * 260, turn: 0, spin: 0, size: 15 + Math.random() * 7, color: '', ball: true, born: performance.now(), life: 2200, fall: 1100 });
+      this.#put({ x: x + (Math.random() - 0.5) * 60, y, vx: (Math.random() - 0.5) * this.#w * 0.9, vy: -260 - Math.random() * 520, turn: 0, spin: 0, size: 13 + Math.random() * 7, color: '', ball: true, born: performance.now(), life: 2200, fall: 1300 });
     }
   }
   /** ふちを回る電球。1 つの電球がつくのは、1 秒に 1 回ほど */
@@ -754,8 +836,8 @@ export class Fever {
     }
     pen.restore();
   }
-  /** 上の両角で回る、赤い灯 */
-  #beacons(age: number, part: number) {
+  /** 上の両角の赤い灯が、あがり牌を照らす */
+  #beacons(x: number, y: number, age: number, part: number) {
     const pen = this.#pen;
     const size = Math.min(54, this.#w * 0.09);
     const far = Math.hypot(this.#w, this.#h) * 0.8;
@@ -763,15 +845,15 @@ export class Fever {
       pen.save();
       pen.translate(side ? this.#w - size * 1.5 : size * 1.5, size * 1.7);
       pen.globalAlpha = Math.min(1, part * 12, (1 - part) * 8);
-      const turn = this.#ground.still ? (side ? 2.4 : 0.7) : (side ? -1 : 1) * age / 210;
-      for (const back of [0, Math.PI]) {
+      const turn = Math.atan2(y - size * 1.7, x - (side ? this.#w - size * 1.5 : size * 1.5)) + (this.#ground.still ? 0 : Math.sin(age / 260 + side * 2) * 0.16);
+      for (const wide of [0.2, 0.09]) {
         pen.save();
-        pen.rotate(turn + back);
+        pen.rotate(turn);
         const light = pen.createRadialGradient(0, 0, 0, 0, 0, far);
-        light.addColorStop(0, 'rgb(255 60 40 / .75)');
+        light.addColorStop(0, 'rgb(255 60 40 / .42)');
         light.addColorStop(1, 'rgb(255 30 30 / 0)');
         pen.fillStyle = light;
-        pen.beginPath(); pen.moveTo(0, 0); pen.arc(0, 0, far, -0.24, 0.24); pen.fill();
+        pen.beginPath(); pen.moveTo(0, 0); pen.arc(0, 0, far, -wide, wide); pen.fill();
         pen.restore();
       }
       pen.fillStyle = '#d4121a';
@@ -924,7 +1006,7 @@ export class Fever {
     this.#zoom += ((this.#focus && !still ? this.#focus.zoom : 1) - this.#zoom) * (1 - Math.exp(-dt * 6));
     const shaking = this.#shake > 0.4;
     if (shaking || Math.abs(this.#zoom - 1) > 0.002) {
-      const at = this.#focus ? this.#ground.front(this.#focus.seat) : { x: w / 2, y: h / 2 };
+      const at = this.#focus?.seat === undefined ? { x: this.#focus?.x ?? w / 2, y: this.#focus?.y ?? h / 2 } : this.#ground.front(this.#focus.seat);
       table.style.transformOrigin = `${at.x}px ${at.y}px`;
       table.style.transform = `translate(${shaking ? Math.sin(time / 17) * this.#shake : 0}px, ${shaking ? Math.cos(time / 13) * this.#shake * 0.7 : 0}px) scale(${this.#zoom})`;
     } else if (table.style.transform) table.style.transform = '';
@@ -950,6 +1032,7 @@ export class Fever {
       else { pen.fillStyle = bit.color; pen.fillRect(-bit.size / 2, -bit.size / 5, bit.size, bit.size / 2.5); }
       pen.restore();
     }
+    if (this.#hero) this.#won(this.#hero, now);
     if (this.#lamps) this.#bulbs(time);
     if (this.#scene) this.#plain('SKIP ▶▶', w / 2, h - 20, 15, 'center', '#d8d2ea');
   }

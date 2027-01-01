@@ -430,6 +430,16 @@ export class Table {
     return { x: ((point.x + 1) / 2) * this.#host.clientWidth, y: ((1 - point.y) / 2) * this.#host.clientHeight };
   }
 
+  /** その牌が、画面のどこに、どのくらいの幅で見えるか。卓になければ null */
+  spot(tile: number): { x: number; y: number; wide: number } | null {
+    const pose = this.#goal[tile];
+    if (!this.#game || !pose?.size || pose.at.y < 0) return null;
+    const { clientWidth: width, clientHeight: height } = this.#host;
+    const far = pose.at.clone().applyMatrix4(this.#camera.matrixWorldInverse).z;
+    const point = pose.at.clone().project(this.#camera);
+    return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, wide: (pose.size * W * height) / (-2 * far * Math.tan((this.#camera.fov * Math.PI) / 360)) };
+  }
+
   #draw(time: number) {
     requestAnimationFrame((next) => this.#draw(next));
     const dt = Math.min(0.1, (time - this.#last) / 1000);

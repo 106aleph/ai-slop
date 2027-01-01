@@ -296,164 +296,171 @@ function glass({ pen, w, h, t, life, text }: Stage) {
   }
 }
 
-// ---- あがった瞬間。点数を出す前なので、字は書かない ----
+// ---- あがった瞬間。あがり牌に向けて、光を集める。x と y は牌の真ん中、n は牌の幅 ----
+// 点数を出す前なので、字は書かない。画面を塗りつぶさず、卓が透けて見えるようにする。牌は、この上に重なる
 
-/** 満貫: 金の波紋が、あちこちに落ちて重なる */
-function ripples({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 6, (life - t) * 4);
+/** 出はじめと終わりを、なめらかにする */
+const ease = ({ t, life }: Stage) => Math.min(1, t * 6, (life - t) * 4);
+/** 牌から、画面のいちばん遠い角まで */
+const reach = ({ w, h, x, y }: Stage) => Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+/** 満貫: 金の波紋が、外から牌へ押し寄せて、届くたびに光る */
+function ripples(v: Stage) {
+  const { pen, t, x, y, n } = v;
+  const far = reach(v);
   pen.globalCompositeOperation = 'lighter';
-  const unit = Math.hypot(w, h);
-  for (const i of range(Math.ceil(life / 0.16))) {
-    const p = (t - i * 0.16) / 1.1;
-    if (p <= 0 || p >= 1) continue;
-    const [x, y] = i ? [dice(i * 3) * w, dice(i * 3 + 1) * h] : [w / 2, h * 0.44];
-    for (const k of range(3)) {
-      const q = p - k * 0.13;
-      if (q <= 0) continue;
-      pen.globalAlpha = show * (1 - p) * 0.9;
-      pen.strokeStyle = ['#ffd93b', '#ff9a1f', '#fff6c8'][k]!;
-      pen.lineWidth = (1 - p) * 18 + 1;
-      pen.beginPath(); pen.ellipse(x, y, unit * 0.34 * out(q), unit * 0.2 * out(q), 0, 0, TURN); pen.stroke();
-    }
-    glow(pen, x, y, unit * 0.1 * (1 - p), '255 220 90', show);
+  for (const i of range(7)) {
+    const q = (t * 0.95 + i / 7) % 1;
+    const r = mix(far, n * 0.7, q ** 0.7);
+    for (const [fat, color] of [[22, 'rgb(255 140 20 / .3)'], [9, '#ffc93b'], [3, '#fffbe0']] as const) { pen.globalAlpha = ease(v) * Math.min(1, q * 2.5); pen.strokeStyle = color; pen.lineWidth = fat * (1.2 - q * 0.6); pen.beginPath(); pen.arc(x, y, r, 0, TURN); pen.stroke(); }
+  }
+  // 波に運ばれてくる、金の粒
+  for (const i of range(70)) { const q = (dice(i) + t * 1.1) % 1; const a = dice(i + 90) * TURN + q * 0.5; const r = mix(far, n * 0.6, q ** 0.7); pen.globalAlpha = ease(v) * q; disc(pen, x + Math.cos(a) * r, y + Math.sin(a) * r, 2 + 4 * dice(i + 7), '#ffe89a'); }
+  glow(pen, x, y, n * 2.6, '255 205 80', ease(v));
+}
+/** 満貫: 虹色のシャボン玉が、牌に吸い寄せられて、まわりで弾ける */
+function bubbles(v: Stage) {
+  const { pen, t, x, y, n } = v;
+  const far = reach(v);
+  pen.globalCompositeOperation = 'lighter';
+  glow(pen, x, y, n * 2.6, '190 150 255', ease(v));
+  for (const i of range(34)) {
+    const q = (dice(i) + t * (0.55 + dice(i + 3) * 0.3)) % 1;
+    const a = dice(i + 40) * TURN + Math.sin(t * 2 + i) * 0.1;
+    const near = clamp(q / 0.86);
+    const r = mix(far * 0.95, n * 1.15, near ** 1.3);
+    const [bx, by, size] = [x + Math.cos(a) * r, y + Math.sin(a) * r, n * (0.18 + 0.32 * dice(i + 9))];
+    const film = pen.createConicGradient(t + i, bx, by);
+    for (const k of range(7)) film.addColorStop(k / 6, `hsl(${k * 60} 100% 66%)`);
+    const pop = clamp((q - 0.86) / 0.14);
+    pen.strokeStyle = film; pen.fillStyle = film;
+    pen.globalAlpha = ease(v) * (1 - pop) * 0.2; pen.beginPath(); pen.arc(bx, by, size * (1 + pop), 0, TURN); pen.fill();
+    pen.globalAlpha = ease(v) * (1 - pop); pen.lineWidth = size * 0.14 * (1 - pop) + 1;
+    if (pop) for (const k of range(9)) { const b = (k / 9) * TURN; const out1 = size * (1 + pop * 0.8); pen.beginPath(); pen.moveTo(bx + Math.cos(b) * out1, by + Math.sin(b) * out1); pen.lineTo(bx + Math.cos(b) * out1 * 1.3, by + Math.sin(b) * out1 * 1.3); pen.stroke(); }
+    else { pen.beginPath(); pen.arc(bx, by, size, 0, TURN); pen.stroke(); oval(pen, bx - size * 0.4, by - size * 0.45, size * 0.2, size * 0.1, '#ffffff', -0.7); }
   }
 }
-/** 跳満: 足もとから、光の柱が次々に跳ね上がる */
-function pillars({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 6, (life - t) * 4);
+/** 跳満: 牌から天へ光の柱が突き抜けて、虹の輪がそれを駆け上がる */
+function pillars(v: Stage) {
+  const { pen, h, t, x, y, n } = v;
+  const up = out(span(t, 0, 0.25));
+  const wide = n * (1.25 + 0.12 * Math.sin(t * 20));
   pen.globalCompositeOperation = 'lighter';
-  const count = w < 620 ? 9 : 17;
-  for (const i of range(count)) {
-    const beat = (t * 1.15 + Math.abs(i - (count - 1) / 2) * -0.07 + 4) % 1;
-    const tall = h * (0.35 + 0.75 * Math.sin(Math.min(1, beat * 1.15) * Math.PI));
-    const [x, wide, hue] = [((i + 0.5) / count) * w, (w / count) * 0.7, (i / count) * 330 + t * 50];
-    const shade = pen.createLinearGradient(0, h, 0, h - tall);
-    shade.addColorStop(0, `hsl(${hue} 100% 62% / .85)`); shade.addColorStop(0.8, `hsl(${hue + 30} 100% 55% / .4)`); shade.addColorStop(1, `hsl(${hue + 30} 100% 60% / 0)`);
-    pen.globalAlpha = show;
+  pen.globalAlpha = ease(v);
+  for (const [part, color] of [[2.1, '255 140 20'], [1.3, '255 210 70'], [0.6, '255 255 235']] as const) {
+    const shade = pen.createLinearGradient(x - (wide * part) / 2, 0, x + (wide * part) / 2, 0);
+    shade.addColorStop(0, `rgb(${color} / 0)`); shade.addColorStop(0.5, `rgb(${color} / .8)`); shade.addColorStop(1, `rgb(${color} / 0)`);
     pen.fillStyle = shade;
-    pen.fillRect(x - wide / 2, h - tall, wide, tall);
-    pen.fillStyle = '#ffffff';
-    pen.globalAlpha = show * 0.8;
-    pen.beginPath(); pen.ellipse(x, h - tall * 0.93, wide * 0.42, wide * 0.16, 0, 0, TURN); pen.fill();
+    pen.fillRect(x - (wide * part) / 2, y - y * up, wide * part, y * up);
   }
+  for (const i of range(8)) { const q = (t * 0.9 + i / 8) % 1; pen.globalAlpha = ease(v) * (1 - q); pen.strokeStyle = `hsl(${i * 45} 100% 65%)`; pen.lineWidth = 9 * (1 - q) + 2; pen.beginPath(); pen.ellipse(x, y - q * y, n * (1 + q * 1.3), n * 0.34 * (1 + q), 0, 0, TURN); pen.stroke(); }
+  // 足もとの光が、卓の上を、牌へ向かって走ってくる
+  const foot = y + n * 0.75;
+  for (const i of range(54)) { const a = (i / 54) * TURN; const q = (dice(i) + t * 1.3) % 1; const [r1, r2] = [mix(h * 0.7, n * 0.6, q), mix(h * 0.7, n * 0.6, clamp(q + 0.24))]; pen.globalAlpha = ease(v) * Math.min(1, q * 2); pen.strokeStyle = `hsl(${i * 14} 100% 68%)`; pen.lineWidth = 7; pen.beginPath(); pen.moveTo(x + Math.cos(a) * r1, foot + Math.sin(a) * r1 * 0.42); pen.lineTo(x + Math.cos(a) * r2, foot + Math.sin(a) * r2 * 0.42); pen.stroke(); }
 }
-/** 倍満: 光の四角いトンネルを、奥へ突き抜ける */
-function tunnel({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 6, (life - t) * 4);
-  const [cx, cy] = [w / 2, h * 0.44];
+/** 跳満: 画面の四隅から虹の帯が飛んできて、牌のまわりに巻きつく */
+function curtain(v: Stage) {
+  const { pen, w, h, t, x, y, n } = v;
   pen.globalCompositeOperation = 'lighter';
-  const count = 16;
-  for (const i of range(count)) {
-    const deep = (i / count + t * 0.5) % 1;
-    const size = Math.hypot(w, h) * 0.9 * deep ** 2.6;
-    pen.save();
-    pen.translate(cx, cy);
-    pen.rotate(t * 0.35 + deep * 1.3);
-    pen.globalAlpha = show * Math.min(1, deep * 2.4, (1 - deep) * 5);
-    for (const [wide, light] of [[0.13, 50], [0.035, 86]] as const) { pen.strokeStyle = `hsl(${i * (720 / count)} 100% ${light}%)`; pen.lineWidth = size * wide + 1; pen.strokeRect(-size / 2, -size / 2, size, size); }
-    pen.restore();
-  }
-  for (const i of range(50)) { const p = (dice(i) + t * (0.7 + dice(i + 90))) % 1; const a = dice(i + 200) * TURN; const r = Math.hypot(w, h) * 0.6 * p ** 2; pen.globalAlpha = show * p; pen.strokeStyle = '#ffffff'; pen.lineWidth = 1 + p * 3; pen.beginPath(); pen.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); pen.lineTo(cx + Math.cos(a) * r * 1.16, cy + Math.sin(a) * r * 1.16); pen.stroke(); }
-}
-/** 三倍満: 万華鏡。12 枚の鏡の中で、かけらが回る */
-function mirrors({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 4, (life - t) * 4);
-  const far = Math.hypot(w, h) * 0.62;
-  pen.translate(w / 2, h * 0.44);
-  pen.globalAlpha = show * 0.9;
-  for (const k of range(12)) {
-    pen.save();
-    pen.rotate((k / 12) * TURN + t * 0.12);
-    if (k % 2) { pen.rotate(TURN / 12); pen.scale(1, -1); }
-    pen.beginPath(); pen.moveTo(0, 0); pen.arc(0, 0, far, 0, TURN / 12); pen.closePath(); pen.clip();
-    pen.fillStyle = `hsl(${280 + Math.sin(t) * 60} 80% 16%)`;
-    pen.fillRect(0, -far, far, far * 2);
-    for (const i of range(13)) {
-      const r = far * ((i + 0.5) / 13);
-      const turn = t * (0.5 + dice(i)) * (i % 2 ? 1 : -1) + i;
-      const a = (TURN / 24) * (1 + 0.9 * Math.sin(t * (0.4 + dice(i + 5) * 0.6) + i * 2));
-      const size = far * (0.03 + 0.055 * dice(i + 9)) * (0.6 + i / 13);
-      pen.save();
-      pen.translate(Math.cos(a) * r, Math.sin(a) * r);
-      pen.rotate(turn);
-      pen.fillStyle = `hsl(${(i * 67 + t * 40) % 360} 95% ${52 + (i % 3) * 12}%)`;
+  glow(pen, x, y, n * 2.8, '255 190 120', ease(v));
+  pen.lineCap = 'round';
+  for (const [k, [cx, cy]] of ([[0, 0], [w, 0], [w, h], [0, h]] as const).entries()) {
+    const start = Math.atan2(cy - y, cx - x);
+    const far = Math.hypot(cx - x, cy - y) + 30;
+    const grow = out(span(t, k * 0.05, 0.6 + k * 0.05));
+    for (const lane of range(6)) {
+      pen.strokeStyle = `hsl(${lane * 56 + t * 60} 100% 60%)`;
+      pen.globalAlpha = ease(v) * 0.85;
+      pen.lineWidth = n * 0.075;
       pen.beginPath();
-      for (const c of range(3 + (i % 3))) { const b = (c / (3 + (i % 3))) * TURN; pen.lineTo(Math.cos(b) * size, Math.sin(b) * size); }
-      pen.fill();
-      pen.restore();
+      for (const i of range(Math.ceil(70 * grow) + 1)) {
+        // はじめはまっすぐ、牌の近くでは、ぐるりと巻く
+        const q = i / 70;
+        const r = mix(far, n * (0.95 + lane * 0.08), clamp(q / 0.62) ** 0.8) + lane * n * 0.07 * (1 - q);
+        const a = start + 3.6 * q ** 2.4 + Math.sin(q * 9 - t * 6) * 0.06 * (1 - q) + lane * 0.02 + t * 0.9 * q ** 3;
+        pen.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      pen.stroke();
     }
+  }
+}
+/** 倍満: 光の枠が、回りながら、次々に牌へ閉じていく */
+function tunnel(v: Stage) {
+  const { pen, t, x, y, n } = v;
+  const far = reach(v) * 1.3;
+  pen.globalCompositeOperation = 'lighter';
+  pen.translate(x, y);
+  for (const i of range(14)) {
+    const q = (t * 0.75 + i / 14) % 1;
+    const size = mix(far, n * 0.62, q ** 0.55);
+    pen.save();
+    pen.rotate((1 - q) ** 2 * 1.9 * (i % 2 ? 1 : -1));
+    for (const [fat, light, alpha] of [[16, 50, 0.35], [6, 62, 0.95], [2, 92, 1]] as const) { pen.globalAlpha = ease(v) * alpha * Math.min(1, q * 3); pen.strokeStyle = `hsl(${i * 26 + t * 120} 100% ${light}%)`; pen.lineWidth = fat; pen.strokeRect(-size, -size * 1.375, size * 2, size * 2.75); }
     pen.restore();
   }
-  glow(pen, 0, 0, far * 0.3, '255 255 255', show * (0.6 + 0.2 * Math.sin(t * 3)));
+  glow(pen, 0, 0, n * 2.6, '150 220 255', ease(v));
 }
-
-/** 満貫: 虹色のシャボン玉が、下からいっせいに昇る */
-function bubbles({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 5, (life - t) * 4);
-  const unit = Math.min(w, h);
+/** 倍満: 虹の彗星が、渦を巻いて、牌に吸い込まれる */
+function whirl(v: Stage) {
+  const { pen, t, x, y, n } = v;
+  const far = reach(v);
   pen.globalCompositeOperation = 'lighter';
-  for (const i of range(w < 620 ? 26 : 40)) {
-    const r = unit * (0.04 + 0.13 * dice(i) ** 2);
-    const y = h + r - ((t + dice(i + 5) * 1.6) * (0.35 + dice(i + 9) * 0.45) * h) % (h + r * 2);
-    const x = dice(i + 20) * w + Math.sin(t * 1.4 + i) * r * 0.5;
-    const film = pen.createConicGradient(t * 0.8 + i, x, y);
-    for (const k of range(7)) film.addColorStop(k / 6, `hsl(${k * 60 + i * 40} 100% 62%)`);
-    pen.globalAlpha = show * 0.22; pen.fillStyle = film;
-    pen.beginPath(); pen.arc(x, y, r, 0, TURN); pen.fill();
-    pen.globalAlpha = show * 0.95; pen.strokeStyle = film; pen.lineWidth = r * 0.13;
-    pen.beginPath(); pen.arc(x, y, r * 0.93, 0, TURN); pen.stroke();
-    oval(pen, x - r * 0.42, y - r * 0.45, r * 0.2, r * 0.1, '#ffffff', -0.7);
+  pen.lineCap = 'round';
+  glow(pen, x, y, n * 3, '255 255 255', ease(v) * 0.8);
+  const spot = (i: number, q: number) => { const a = dice(i) * TURN + 5 * q ** 1.5 + t * 0.3; const r = mix(far, n * 0.6, q ** 0.75); return [x + Math.cos(a) * r, y + Math.sin(a) * r] as const; };
+  for (const i of range(46)) {
+    const q = (dice(i + 50) + t * (0.6 + dice(i + 9) * 0.4)) % 1;
+    for (const [fat, light, alpha] of [[14, 55, 0.35], [6, 68, 0.95]] as const) {
+      pen.strokeStyle = `hsl(${i * 37} 100% ${light}%)`; pen.lineWidth = fat * (1.1 - q * 0.5); pen.globalAlpha = ease(v) * alpha * Math.min(1, q * 4);
+      pen.beginPath(); for (const k of range(9)) pen.lineTo(...spot(i, Math.max(0, q - 0.16 * (1 - k / 8)))); pen.stroke();
+    }
+    disc(pen, ...spot(i, q), 5, '#ffffff');
   }
 }
-/** 跳満: 虹色の幕が、空いっぱいにゆれる */
-function curtain({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 4, (life - t) * 4);
+/** 三倍満: 宝石のかけらが、万華鏡のように、牌のまわりで組み合わさる */
+function mirrors(v: Stage) {
+  const { pen, w, h, t, x, y, n } = v;
+  const far = Math.min(w, h) * 0.5;
   pen.globalCompositeOperation = 'lighter';
-  const wide = w / 54;
-  for (const row of range(3)) for (const i of range(56)) {
-    const x = i * wide;
-    const wave = Math.sin(i * 0.17 + t * (0.9 + row * 0.25) + row * 2) + 0.5 * Math.sin(i * 0.39 - t * 0.7);
-    const foot = h * (0.5 + row * 0.2) + wave * h * 0.13;
-    const tall = h * (0.55 + 0.12 * Math.sin(i * 0.5 + t * 1.6 + row));
-    const hue = i * 5 + row * 110 + t * 45;
-    const shade = pen.createLinearGradient(0, foot, 0, foot - tall);
-    shade.addColorStop(0, `hsl(${hue} 100% 62% / 0)`); shade.addColorStop(0.07, `hsl(${hue} 100% 66% / .8)`); shade.addColorStop(1, `hsl(${hue + 80} 100% 50% / 0)`);
-    pen.globalAlpha = show * (0.62 + 0.3 * Math.sin(i * 0.8 + t));
-    pen.fillStyle = shade;
-    pen.fillRect(x, foot - tall, wide + 1, tall);
-  }
-}
-/** 倍満: 虹の帯が、真ん中へゆっくり渦を巻く */
-function whirl({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 4, (life - t) * 4);
-  const far = Math.hypot(w, h) * 0.62;
-  pen.translate(w / 2, h * 0.44);
-  pen.globalAlpha = show * 0.88;
-  for (const arm of range(14)) {
-    const edge = (turn: number) => range(25).map((i) => { const q = i / 24; const a = turn + t * 0.5 + 2.7 * (1 - q) ** 1.6; return [Math.cos(a) * far * q, Math.sin(a) * far * q] as const; });
-    path(pen, [...edge((arm / 14) * TURN), ...edge(((arm + 1.04) / 14) * TURN).reverse()]);
-    pen.fillStyle = `hsl(${(arm / 7) * 360 + t * 24} 100% ${arm % 2 ? 50 : 62}%)`;
-    pen.fill();
-  }
-  glow(pen, 0, 0, far * 0.4, '255 255 255', show);
-}
-/** 三倍満: 虹色の花が、内から外へ、何重にも開く */
-function corolla({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 4, (life - t) * 4);
-  const far = Math.hypot(w, h) * 0.62;
-  pen.translate(w / 2, h * 0.44);
-  pen.globalAlpha = show * 0.92;
-  pen.fillStyle = '#1a0638'; pen.fillRect(-w, -h, w * 2, h * 2);
-  for (const ring of range(5).reverse()) {
-    const p = out(span(t, ring * 0.12, 0.7 + ring * 0.12));
-    if (!p) continue;
-    const long = far * ((ring + 1) / 5) * p * (1 + 0.03 * Math.sin(t * 2 + ring));
-    const count = 8 + ring * 2;
+  glow(pen, x, y, far * 1.3, '160 90 255', ease(v) * 0.7);
+  pen.translate(x, y);
+  for (const ring of range(4)) {
+    const p = over(span(t, ring * 0.1, 0.45 + ring * 0.1));
+    if (p <= 0) continue;
+    const count = 12;
+    // 外から飛んできて、はまる
+    const r = mix(far * 2.4, n * 0.95 + (far - n * 0.6) * ((ring + 0.3) / 4), p);
+    const long = (far / 4) * 0.72 * (1 + 0.14 * Math.sin(t * 3 + ring));
     for (const i of range(count)) {
       pen.save();
-      pen.rotate((i / count) * TURN + (ring % 2 ? 1 : -1) * t * 0.1);
+      pen.rotate(((i + (ring % 2) / 2) / count) * TURN + (ring % 2 ? -1 : 1) * t * 0.5);
+      pen.translate(r, 0);
+      const wide = Math.min(long * 0.62, (r * Math.PI) / count * 0.92);
+      const hue = ring * 80 + (i % 2) * 40 + t * 70;
+      pen.globalAlpha = ease(v) * 0.9;
+      for (const [side, light] of [[-1, 46], [1, 66]] as const) { path(pen, [[-long, 0], [0, wide * side], [long, 0]]); pen.fillStyle = `hsl(${hue} 100% ${light}%)`; pen.fill(); }
+      path(pen, [[-long, 0], [0, wide], [long, 0], [0, -wide]]); pen.strokeStyle = '#ffffff'; pen.lineWidth = 2; pen.stroke();
+      pen.restore();
+    }
+  }
+}
+/** 三倍満: 牌を芯にして、虹色の花が何重にも開く。花びらが、まわりから集まる */
+function corolla(v: Stage) {
+  const { pen, w, h, t, x, y, n } = v;
+  const far = Math.min(w, h) * 0.5;
+  for (const i of range(46)) { const q = (dice(i) + t * 0.6) % 1; const a = dice(i + 70) * TURN + q * 1.6; const r = mix(reach(v), far * 0.8, q); pen.globalAlpha = ease(v) * Math.sin(q * Math.PI); oval(pen, x + Math.cos(a) * r, y + Math.sin(a) * r, n * 0.16, n * 0.08, `hsl(${i * 31} 100% 74%)`, a + t * 3); }
+  glow(pen, x, y, far * 1.5, '255 120 220', ease(v) * 0.6);
+  pen.translate(x, y);
+  for (const ring of range(4).reverse()) {
+    const p = over(span(t, ring * 0.12, 0.5 + ring * 0.12));
+    if (p <= 0) continue;
+    const long = mix(n * 0.8, far, (ring + 1) / 4) * p * (1 + 0.04 * Math.sin(t * 5 + ring));
+    const count = 10 + ring * 2;
+    pen.globalAlpha = ease(v) * 0.94;
+    for (const i of range(count)) {
+      pen.save();
+      pen.rotate((i / count) * TURN + (ring % 2 ? 1 : -1) * t * 0.25);
       const shade = pen.createLinearGradient(0, 0, long, 0);
-      const hue = ring * 72 + t * 28;
+      const hue = ring * 72 + t * 60;
       shade.addColorStop(0, `hsl(${hue + 40} 100% 40%)`); shade.addColorStop(0.7, `hsl(${hue} 100% 62%)`); shade.addColorStop(1, `hsl(${hue - 20} 100% 88%)`);
       pen.fillStyle = shade;
       const wide = long * 0.95 * Math.sin(Math.PI / count);
@@ -461,40 +468,48 @@ function corolla({ pen, w, h, t, life }: Stage) {
       pen.restore();
     }
   }
-  glow(pen, 0, 0, far * 0.16, '255 245 190', show);
 }
-/** 役満: 画面いっぱいの虹が回って、輪が広がり、星がまたたく */
-function wheel({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 5.5, (life - t) * 4);
-  const [cx, cy, far] = [w / 2, h * 0.44, Math.hypot(w, h) * 0.62];
+/** 役満: 画面のふちぜんぶから、虹の光線が牌を照らして、大きな虹の輪が回る */
+function wheel(v: Stage) {
+  const { pen, t, x, y, n } = v;
+  const far = reach(v) * 1.1;
   pen.globalCompositeOperation = 'lighter';
-  // 2 枚を逆に回して、重なりで色が流れるように見せる
-  for (const [turn, repeat, alpha] of [[t / 1.5, 1, 0.5], [-t / 2.3, 3, 0.42]] as const) {
-    const sweep = pen.createConicGradient(turn, cx, cy);
-    for (const i of range(25)) sweep.addColorStop(i / 24, `hsl(${((i / 24) * 360 * repeat) % 360} 100% ${repeat > 1 && i % 2 ? 16 : 52}%)`);
-    pen.globalAlpha = show * alpha; pen.fillStyle = sweep; pen.fillRect(0, 0, w, h);
+  pen.translate(x, y);
+  // ふちが濃くて、牌に近づくほど細く、透ける
+  for (const i of range(36)) {
+    const a = (i / 36) * TURN + t * 0.22;
+    const shade = pen.createRadialGradient(0, 0, n * 0.6, 0, 0, far);
+    shade.addColorStop(0, `hsl(${i * 30 + t * 90} 100% 75% / .1)`); shade.addColorStop(1, `hsl(${i * 30 + t * 90} 100% 55% / .8)`);
+    pen.globalAlpha = ease(v) * (i % 2 ? 0.95 : 0.4);
+    pen.fillStyle = shade;
+    path(pen, [[Math.cos(a) * n * 0.5, Math.sin(a) * n * 0.5], [Math.cos(a - 0.05) * far, Math.sin(a - 0.05) * far], [Math.cos(a + 0.05) * far, Math.sin(a + 0.05) * far]]);
+    pen.fill();
   }
-  for (const i of range(5)) { const grow = (t / 1.5 + i / 5) % 1; pen.globalAlpha = show * 0.9 * (1 - grow) * Math.min(1, grow * 6); for (const [width, light] of [[46, 50], [14, 70], [4, 92]] as const) { pen.lineWidth = width * (1 - grow * 0.6); pen.strokeStyle = `hsl(${i * 72 + t * 140} 100% ${light}%)`; pen.beginPath(); pen.arc(cx, cy, grow * far * 1.15, 0, TURN); pen.stroke(); } }
-  for (const i of range(90)) { const size = (8 + dice(i) * 30) * Math.sin((t / (0.7 + dice(i + 1) * 1.1)) * Math.PI + i) ** 2; if (size < 1) continue; pen.globalAlpha = show; for (const turn of [0, Math.PI / 2]) oval(pen, dice(i + 300) * w, dice(i + 600) * h, size, size * 0.13, i % 3 ? '#ffffff' : `hsl(${i * 47} 100% 75%)`, turn); }
+  for (const [k, size] of [1.25, 1.75, 2.3].entries()) {
+    const r = n * size * over(span(t, k * 0.12, 0.4 + k * 0.12));
+    if (r <= 0) continue;
+    const sweep = pen.createConicGradient(t * (k % 2 ? -3 : 3), 0, 0);
+    for (const i of range(13)) sweep.addColorStop(i / 12, `hsl(${i * 30} 100% 60%)`);
+    pen.globalAlpha = ease(v); pen.strokeStyle = sweep; pen.lineWidth = n * 0.13; pen.beginPath(); pen.arc(0, 0, r, 0, TURN); pen.stroke();
+    for (const i of range(8)) { const a = (i / 8) * TURN + t * (k % 2 ? -1.6 : 1.6); disc(pen, Math.cos(a) * r, Math.sin(a) * r, n * 0.09, '#ffffff'); }
+  }
+  glow(pen, 0, 0, n * 2.6, '255 255 255', ease(v));
 }
-/** 役満: 虹の滝が、画面の幅いっぱいに流れ落ちる */
-function cascade({ pen, w, h, t, life }: Stage) {
-  const show = Math.min(1, t * 4, (life - t) * 4);
-  const count = w < 620 ? 26 : 52;
-  const wide = w / count;
-  const front = h * 1.25 * out(span(t, 0, 0.8));
+/** 役満: 虹の滝が、牌めがけて落ちて、しぶきになって卓へ広がる */
+function cascade(v: Stage) {
+  const { pen, w, t, x, y, n } = v;
+  const p = out(span(t, 0, 0.45));
+  pen.globalCompositeOperation = 'lighter';
+  const count = 22;
   for (const i of range(count)) {
-    const foot = Math.min(h, front - dice(i) * h * 0.25);
-    if (foot <= 0) continue;
-    const hue = (i / count) * 320 + Math.sin(t * 0.8 + i * 0.2) * 24;
-    pen.globalAlpha = show * 0.85;
-    pen.fillStyle = `hsl(${hue} 100% ${46 + 12 * dice(i + 3)}%)`;
-    pen.fillRect(i * wide, 0, wide + 1, foot);
-    // 水の筋。速さが 1 本ずつ違う
-    for (const k of range(3)) { const y = ((dice(i * 3 + k) + t * (0.7 + dice(i + k * 9) * 0.6)) % 1) * h * 1.3 - h * 0.2; const tall = h * (0.1 + 0.16 * dice(i + k)); pen.globalAlpha = show * 0.6; pen.fillStyle = `hsl(${hue + 12} 100% 84%)`; pen.fillRect((i + 0.2 + 0.25 * k) * wide, y, wide * 0.16, clamp((foot - y) / tall) * tall); }
+    const q = (i + 0.5) / count - 0.5;
+    const [top, foot] = [x + q * Math.max(w * 0.8, n * 5), x + q * n * 1.5];
+    const at = (k: number) => [mix(top, foot, 1 - (1 - k) ** 2.2), (y - n * 0.4) * k] as const;
+    for (const [fat, light, alpha] of [[2.2, 50, 0.45], [1, 64, 0.95]] as const) { pen.globalAlpha = ease(v) * alpha; pen.strokeStyle = `hsl(${(i / count) * 320 + t * 40} 100% ${light}%)`; pen.lineWidth = n * 0.11 * fat; pen.beginPath(); for (const k of range(13)) pen.lineTo(...at((k / 12) * p)); pen.stroke(); }
+    for (const k of range(3)) { const fall = (dice(i * 3 + k) + t * 1.7) % 1; if (fall > p) continue; pen.globalAlpha = ease(v); disc(pen, ...at(fall), n * 0.035, '#ffffff'); }
   }
-  // 滝つぼの、しぶき
-  for (const i of range(60)) { const p = (dice(i) + t * (0.6 + dice(i + 2) * 0.5)) % 1; pen.globalAlpha = show * (1 - p) * clamp(t - 0.6) * 0.9; disc(pen, dice(i + 5) * w + (dice(i + 8) - 0.5) * p * 120, h - Math.sin(p * Math.PI) * h * 0.2 * dice(i + 4), 6 + 26 * p * dice(i + 6), '#ffffff'); }
+  for (const i of range(90)) { const q = (dice(i) + t * (0.8 + dice(i + 2) * 0.6)) % 1; const side = dice(i + 5) * 2 - 1; pen.globalAlpha = ease(v) * (1 - q) * clamp(t * 3 - 1); disc(pen, x + side * n * 5 * q, y + n * 0.5 - Math.sin(q * Math.PI) * n * 2.4 * dice(i + 4) + q * n * 1.6, n * (0.05 + 0.1 * dice(i + 6)), `hsl(${i * 23} 100% 78%)`); }
+  glow(pen, x, y, n * 2.6, '255 255 255', ease(v));
 }
 
 // ---- あがり牌。牌の種類で、起きることが違う。役の名前や高さは、ここでは書かない ----
@@ -1187,7 +1202,7 @@ export const FULL: readonly string[] = ['満貫', '跳満', '倍満', '三倍満
 /** 何種類かある場面。どれが出るかは、そのたびに変わる */
 export const OMENS: readonly SceneName[] = ['糸', '蛍', '流れ星', '蝶', '霜'];
 export const SURES: readonly SceneName[] = ['提灯', '障子', '虹の橋'];
-/** あがった瞬間に、画面全体を光らせる絵。満貫から役満まで、段ごとに違う。字は書かない */
+/** あがった瞬間に、あがり牌へ光を集める絵。満貫から役満まで、段ごとに違う。字は書かない */
 export const GLOWS: Readonly<Record<number, readonly SceneName[]>> = { 2: ['波紋', 'シャボン玉'], 3: ['光の柱', '虹の幕'], 4: ['虹の穴', '虹の渦'], 5: ['万華鏡', '虹の花'], 6: ['虹の輪', '虹の滝'] };
 /** 前と同じものは選ばない */
 export const pick = (from: readonly SceneName[], last: SceneName | undefined, random = Math.random): SceneName => { const rest = from.filter((name) => name !== last); return rest[Math.floor(random() * rest.length)]!; };

@@ -468,7 +468,7 @@ export class Sound {
    * 確定。キュイーンをいちばん前に出して、伸びたところで全部が鳴りだす。level は 0（満貫）から 4（役満）。
    * 前から順に: キュイン、衝撃とシンバル、きらきら、走る低音と太鼓、上がっていく和音、ピロリロ、玉、灯。
    */
-  jackpot(level: number, length: number, at = this.now) {
+  jackpot(level: number, length: number, at = this.now): number {
     this.clap(0.9, at);
     // 鳴き方によって、伸びるところまでの長さが違う。衝撃は、そこに合わせる
     const land = this.kyuin('当たり', 1.35, at, 0, 3 + level) + 0.12;
@@ -489,6 +489,7 @@ export class Sound {
     }
     this.balls(length, 18 + level * 12, at + land);
     if (level) this.siren(length - land, 0.04 + level * 0.008, at + land);
+    return land;
   }
   /**
    * 満貫、跳満、倍満と、段が上がる音。step は 0（満貫）から 4（役満）。上がるたびに、高くなって、楽器が増えて、長くなる。

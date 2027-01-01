@@ -299,6 +299,7 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
         if (key === 'arc') assert.ok((rest[2] as number) >= 0, `${name} ${key}`);
         if (key === 'ellipse') assert.ok((rest[2] as number) >= 0 && (rest[3] as number) >= 0, `${name} ${key}`);
         done.push(key);
+        if (key === 'fillRect' && (rest[2] as number) >= w && (rest[3] as number) >= h) done.push('cover');
         return key.startsWith('create') ? shade : key === 'measureText' ? { width: 50 } : undefined;
       }),
     });
@@ -315,6 +316,8 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
     const done = record(name, t, w, h);
     if (silent.has(name)) assert.ok(!done.includes('fillText') && !done.includes('strokeText'), name);
   }
+  // あがった瞬間の光は、画面を塗りつぶさない。卓とあがり牌が、ずっと見えるように
+  for (const name of Object.values(GLOWS).flat()) for (const t of [0.3, 1, 1.7]) assert.ok(!record(name, t, 390, 844).includes('cover'), name);
   // あがり牌。字牌と、一の牌と、赤い五は、1 枚ずつ違う。ほかは、牌の数だけ、ものが出る
   const prizes = Array.from({ length: 136 }, (_, tile) => prizeOf(tile));
   assert.equal(new Set(prizes.map(({ scene }) => scene)).size, 14);
