@@ -23,6 +23,9 @@ button:disabled { cursor: default; opacity: .55; }
 .paper > .go { margin-top: 18px; }
 .total { margin-top: 10px; font-size: 1.15rem; }
 .total b { font-size: 2.4rem; }
+h3 { margin: 18px 0 6px; font-size: 1.05rem; }
+.missed { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.missed li { padding-left: 14px; border-left: 6px solid #c2185b; overflow-wrap: anywhere; }
 progress { width: 100%; height: 18px; margin-top: 12px; accent-color: #251a4a; }
 .bars { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .bars li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 48px; gap: 10px; align-items: center; }

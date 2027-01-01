@@ -193,6 +193,8 @@ test('筆跡鑑定: 学習が終わって、最後まで勝負できる', async 
     await page.getByRole('button', { name: i === 10 ? '結果を見る' : '次の文' }).click();
   }
   await expect(page.getByRole('heading', { name: /勝ちです|引き分けです/ })).toBeVisible();
+  const right = Number(await page.locator('.total b').first().innerText());
+  await expect(page.locator('.missed li')).toHaveCount(10 - right);
   await page.getByLabel('あなたの文は').fill('念のため、確認しておきました。');
   await expect(page.locator('.mine .bars li')).toHaveCount(5);
 });
