@@ -4,12 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export LC_ALL=C.UTF-8 ELIXIR_ERL_OPTIONS=+fnu
 mix format --check-formatted
-MIX_ENV=test mix compile --warnings-as-errors
+MIX_ENV="test" mix compile --warnings-as-errors
 mix test
-MIX_ENV=prod mix compile --warnings-as-errors
+MIX_ENV="prod" mix compile --warnings-as-errors
 
 work=$(mktemp -d)
-export SLOPQUEUE_FILE=$work/queue.log SLOPQUEUE_PORT=$((20000 + RANDOM % 20000)) MIX_ENV=prod
+export SLOPQUEUE_FILE=$work/queue.log SLOPQUEUE_PORT=$((20000 + RANDOM % 20000)) MIX_ENV="prod"
 at=http://127.0.0.1:$SLOPQUEUE_PORT
 start() {
   erl -noshell -pa _build/prod/lib/*/ebin -pa "$(elixir -e 'IO.write(:code.lib_dir(:elixir))')/ebin" "$(elixir -e 'IO.write(:code.lib_dir(:logger))')/ebin" \

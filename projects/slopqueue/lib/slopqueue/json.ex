@@ -28,7 +28,7 @@ defmodule Slopqueue.Json do
     :bad -> :error
   end
 
-  defp space(<<c, rest::binary>>) when c in ' \t\r\n', do: space(rest)
+  defp space(<<c, rest::binary>>) when c in [?\s, ?\t, ?\r, ?\n], do: space(rest)
   defp space(text), do: text
 
   defp value(_, depth) when depth > 100, do: throw(:bad)
