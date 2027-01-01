@@ -54,7 +54,7 @@ test('ファイルの先頭にスロップ度が出て、言葉に合わせる�
 test('目次に、見出しごとのスロップ度が出る', async () => {
   const book = 'file:///book.md';
   const found = next();
-  await editor.sendNotification('textDocument/didOpen', { textDocument: { uri: book, languageId: 'markdown', version: 1, text: '# 題\n## 一\nたぶん完璧です。申し訳ありません。\n### 細かい話\n```\n# 偽物\n```\n## 二\n雨です。\n' } });
+  await editor.sendNotification('textDocument/didOpen', { textDocument: { uri: book, languageId: 'markdown', version: 1, text: '# 題\n## 一\nたぶん完璧です。申し訳ありません。\n### 細かい話\n```\n# 偽物\n```\n## 二\n雨です。\n風です。\n晴れです。\n' } });
   await found;
   const [top, ...more] = await editor.sendRequest<DocumentSymbol[]>('textDocument/documentSymbol', { textDocument: { uri: book } });
   assert.equal(more.length, 0);
