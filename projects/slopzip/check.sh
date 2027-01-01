@@ -14,6 +14,8 @@ cp "$tmp/all.txt" "$tmp/before"
 test ! -e "$tmp/all.txt"
 # 縮めたものを本物の gzip に調べてもらい、自分で元に戻す
 gzip -t "$tmp/all.txt.gz"
+"$zip" -l "$tmp/all.txt.gz" | tee "$tmp/list"
+grep -q " $(wc -c < "$tmp/before") " "$tmp/list"
 "$zip" -d "$tmp/all.txt.gz"
 cmp "$tmp/all.txt" "$tmp/before"
 # tar とも、パイプでつながる
