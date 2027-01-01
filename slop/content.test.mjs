@@ -322,6 +322,7 @@ test('公開版の監視盤は最新で、localhost へのリンクがない', (
 test('公開ページには、入口へ戻るところがある', () => {
   for (const name of readdirSync(join(ROOT, 'docs')).filter((name) => name.endsWith('.html') && name !== 'index.html')) {
     const page = read(join('docs', name));
+    if (name !== 'annex.html') assert.match(page, /<div class="sill"><b>\d+F<\/b><h1>/, `docs/${name} に、部屋の帯がない。cd apps && npm run build と node scripts/public-panel.mjs で入ります`);
     assert.ok(page.includes('館内案内へ戻る') && page.includes('./'), `docs/${name} から戻れない`);
     assert.ok(read('docs/index.html').includes(`href="${name}"`), `入口に docs/${name} がない`);
     assert.ok(page.includes(read('apps/web/shared/stamp.js').trim()), `docs/${name} でスタンプが押せない（apps/web/shared/stamp.js を入れてください）`);
