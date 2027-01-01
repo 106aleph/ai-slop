@@ -1,0 +1,8 @@
+<h1><%= site['title'] %></h1>
+<p><%= site['description'] %></p>
+<ul class="posts">
+<% posts.each do |post| -%>
+  <li><time datetime="<%= post.date %>"><%= post.date.strftime('%-m月%-d日') %></time><a href="<%= link.(post.address) %>"><%= post.title %></a><p><%= post.summary %></p></li>
+<% end -%>
+</ul>
+<p class="tags"><% tags.each do |tag, found| %><a href="<%= tag_link.(tag) %>"><%= tag %>（<%= found.size %>）</a><% end %></p>

@@ -1,0 +1,5 @@
+<article>
+<h1><%= page.title %></h1>
+<p class="tags"><time datetime="<%= page.date %>"><%= page.date.strftime('%Y年%-m月%-d日') %></time><% page.tags.each do |tag| %><a href="<%= tag_link.(tag) %>"><%= tag %></a><% end %></p>
+<%== content %>
+</article>
