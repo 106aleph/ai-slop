@@ -51,3 +51,25 @@ test('部屋の名前が、壁の色の上で読める', async () => {
   const light = (color: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const { name, wall } of [...ROOMS, ...DOORS]) { const [high, low] = [light(wall), light(dark(wall) ? '#fffdf6' : '#1b2230')].sort((a, b) => b - a) as [number, number]; assert.ok((high + 0.05) / (low + 0.05) >= 4.5, `${name} ${wall}`); }
 });
+
+test('壁打ち: 玉を追いかければ、続けられる。何もしなければ、終わって 0 が出る', () => {
+  const play = (follow: boolean) => {
+    assert.ok(engine.ccall('slop8_start', 'number', ['string', 'number'], [read('projects/slop8/games/kabe.asm'), 5]));
+    const at = engine._slop8_screen();
+    let keys = 0;
+    for (let frame = 0; frame < 3000; frame++) {
+      assert.ok(engine._slop8_frame(keys, 60) > 0);
+      const lit = Array.from({ length: 64 * 32 }, (_, i) => engine.HEAPU8[at + i] ? i : -1).filter((i) => i >= 0);
+      const board = lit.filter((i) => i >= 30 * 64 && i < 31 * 64).map((i) => i % 64);
+      // 終わると、板がなくなって、数が出る
+      if (!board.length) return frame;
+      const ball = lit.find((i) => i < 30 * 64);
+      if (ball === undefined || !follow) continue;
+      const middle = board.reduce((sum, x) => sum + x, 0) / board.length;
+      keys = ball % 64 < middle - 1 ? 1 << 4 : ball % 64 > middle + 1 ? 1 << 6 : 0;
+    }
+    return 3000;
+  };
+  assert.ok(play(false) < 300);
+  assert.equal(play(true), 3000);
+});

@@ -1,10 +1,11 @@
 // ページの中で本当に動く部屋。中身は projects/ のものを WebAssembly にしただけで、書き直してはいない
 import yoke from '../../../projects/slop8/games/yoke.asm?raw';
-import hello from '../../../projects/slop8/games/hello.asm?raw';
+import kabe from '../../../projects/slop8/games/kabe.asm?raw';
 import song from '../../../projects/slopsynth/songs/slop.mml?raw';
 import scene from '../../../projects/slopray/scenes/slop.slop?raw';
 import queens from '../../../projects/slopwasm/examples/queens.slop?raw';
 import primes from '../../../projects/slopwasm/examples/primes.slop?raw';
+import life from '../../../projects/slopwasm/examples/life.slop?raw';
 import mandelbrot from '../../../projects/slopwasm/examples/mandelbrot.slop?raw';
 import programs from './live/programs.json';
 import load, { type Engine } from './live/c.mjs';
@@ -36,7 +37,12 @@ async function slop8(room: HTMLElement): Promise<Leave> {
   const { area, field } = editor('ゲームの中身（直して、遊び直せます）', yoke, 12);
   const said = say();
   const start = make('button', { type: 'button', className: 'main', textContent: '遊ぶ' });
-  const other = make('button', { type: 'button', textContent: '文字を出すだけの見本' });
+  const games = ([['スロップよけ', yoke], ['壁打ち', kabe]] as const).map(([name, source], i) => {
+    const one = make('button', { type: 'button', textContent: name });
+    one.setAttribute('aria-pressed', String(!i));
+    one.addEventListener('click', () => { area.value = source; for (const each of games) each.setAttribute('aria-pressed', String(each === one)); play(); one.blur(); });
+    return one;
+  });
   const pads = ([['◀', 4, '左'], ['▶', 6, '右']] as const).map(([mark, key, name]) => {
     const pad = make('button', { type: 'button', className: 'pad', textContent: mark });
     pad.setAttribute('aria-label', name);
@@ -44,7 +50,7 @@ async function slop8(room: HTMLElement): Promise<Leave> {
     for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) pad.addEventListener(kind, () => { held &= ~(1 << key); });
     return pad;
   });
-  room.append(make('div', { className: 'stage' }, canvas, make('div', { className: 'pads' }, ...pads)), make('div', { className: 'row' }, start, other), said, field);
+  room.append(make('div', { className: 'stage' }, canvas, make('div', { className: 'pads' }, ...pads)), make('div', { className: 'row' }, start, ...games), said, field);
   const c = await wake();
   let [held, frame, running, last, owed] = [0, 0, false, 0, 0];
   let tone: GainNode | undefined;
@@ -77,7 +83,6 @@ async function slop8(room: HTMLElement): Promise<Leave> {
     canvas.scrollIntoView({ block: 'nearest' });
   };
   start.addEventListener('click', () => { play(); start.blur(); });
-  other.addEventListener('click', () => { area.value = area.value === hello ? yoke : hello; other.textContent = area.value === hello ? 'よけるゲームに戻す' : '文字を出すだけの見本'; play(); });
   const key = (event: KeyboardEvent) => {
     const code = KEYS[event.key];
     if (code === undefined || !running || event.target === area) return;
@@ -177,7 +182,7 @@ async function slopray(room: HTMLElement): Promise<Leave> {
 }
 
 async function slopwasm(room: HTMLElement): Promise<Leave> {
-  const all = { queens: ['クイーンの置き方', queens], primes: ['素数', primes], mandelbrot: ['マンデルブロ集合', mandelbrot] } as const;
+  const all = { queens: ['クイーンの置き方', queens], primes: ['素数', primes], mandelbrot: ['マンデルブロ集合', mandelbrot], life: ['ライフゲーム', life] } as const;
   type Name = keyof typeof all;
   const code = make('pre', { className: 'code', tabIndex: 0 });
   const out = make('pre', { className: 'out', tabIndex: 0 });
@@ -185,12 +190,15 @@ async function slopwasm(room: HTMLElement): Promise<Leave> {
   const ask = make('label', { className: 'ask' }, '盤の大きさ', count);
   const go = make('button', { type: 'button', className: 'main', textContent: '動かす' });
   let now: Name = 'queens';
+  let timer = 0;
   const picks = (Object.keys(all) as Name[]).map((name) => { const one = make('button', { type: 'button', textContent: all[name][0] }); one.addEventListener('click', () => { now = name; show(); void run(); }); return one; });
   const show = () => { code.textContent = all[now][1]; ask.hidden = now !== 'queens'; for (const [i, one] of picks.entries()) one.setAttribute('aria-pressed', String(Object.keys(all)[i] === now)); };
   const run = async () => {
+    clearInterval(timer);
     const bytes = Uint8Array.from(atob(programs[now]), (one) => one.charCodeAt(0));
     const said: string[] = [];
     const { instance } = await WebAssembly.instantiate(bytes, { slop: { 表示: (n: bigint) => said.push(`${n}  `), 表示する小数: (n: number) => said.push(`${n}  `), 文字: (n: bigint) => said.push(String.fromCodePoint(Number(n))) } });
+    if (now === 'life') { live(instance.exports as unknown as Life, bytes.length); return; }
     const start = instance.exports['はじめ'] as (...size: bigint[]) => bigint | undefined;
     const size = Math.min(11, Math.max(1, Math.round(Number(count.value) || 8)));
     count.value = String(size);
@@ -199,11 +207,21 @@ async function slopwasm(room: HTMLElement): Promise<Leave> {
     const took = performance.now() - began;
     out.textContent = `${now === 'queens' ? `${size} 個のクイーンの置き方は ${answer} 通り` : said.join('').trimEnd()}\n\n${bytes.length} バイトの WebAssembly、${took < 1 ? '1 ミリ秒もかからず' : `${Math.round(took)} ミリ秒`}`;
   };
+  // でたらめに置いて、1 世代ずつ進める
+  interface Life { 置く(x: bigint, y: bigint, alive: bigint): void; 見る(x: bigint, y: bigint): bigint; 進める(): bigint }
+  const live = (game: Life, size: number) => {
+    const all = Array.from({ length: 32 }, (_, y) => Array.from({ length: 64 }, (_, x) => [BigInt(x), BigInt(y)] as const));
+    for (const line of all) for (const [x, y] of line) game.置く(x, y, Math.random() < 0.28 ? 1n : 0n);
+    let age = 0;
+    const step = () => { const alive = game.進める(); out.textContent = `${all.map((line) => line.map(([x, y]) => game.見る(x, y) ? '#' : ' ').join('')).join('\n')}\n\n${++age} 世代目、${alive} 個。${size} バイトの WebAssembly`; };
+    step();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = window.setInterval(step, 110);
+  };
   go.addEventListener('click', () => void run());
   room.append(make('div', { className: 'row' }, ...picks, ask, go), out, code);
   show();
   await run();
-  return () => {};
+  return () => clearInterval(timer);
 }
 
 async function slopsheet(room: HTMLElement): Promise<Leave> {
