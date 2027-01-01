@@ -126,6 +126,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/radio/` | コミットを古い順に曲にして流す。コミット 1 つが 1 小節。公開先は `docs/radio.html` | Tone.js（Web Audio）、読み上げ（Web Speech） |
 | `web/vending/` | お金を入れて缶を買うと、リポジトリのスロップが 1 行書いてある。たまに当たる。公開先は `docs/vending.html` | Vue、XState（状態機械）、Tailwind CSS |
 | `web/handwriting/` | 文を見て、どの AI が書いたか当てる。相手は、開いた人のブラウザーの中で学習したモデル。公開先は `docs/handwriting.html` | TensorFlow.js（機械学習）、SolidJS |
+| `web/culture/` | 皿をなぞると模様が育つ。26 万マスを GPU で計算する。GPU が使えなければ CPU で育てる。公開先は `docs/culture.html` | WebGPU、WGSL |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。
