@@ -53,4 +53,6 @@ export const DOORS: Door[] = [
     art: line('M30 8v80M50 8v80M70 8v80M8 30h84M8 50h84M8 70h84', 4, '#ffd23f') + box(22, 20, 56, 56, '#1b2230') + [34, 50, 66].map((y) => [36, 50, 64].map((x) => dot(x, y, 4, (x + y) % 3 ? '#4fd07d' : paper)).join('')).join('') },
   { name: 'slopdrum', lang: 'Faust', title: 'リズムマシン', about: 'マスを押すと太鼓が鳴る。録音は使っていない', wall: '#e8793f', live: true, words: '遊ぶ 作る 音 聞く',
     art: box(10, 16, 80, 64, '#3b4352', 6) + [28, 44, 60].map((y, r) => [20, 36, 52, 68].map((x, c) => box(x, y, 12, 11, (r * 5 + c * 3) % 4 ? '#8b93a3' : '#ffd23f', 2)).join('')).join('') },
+  { name: 'slopcad', lang: 'F#', title: '文で作る立体', about: '文を書くと湯のみや歯車になる。3D プリンターで出せる', wall: '#b5c7d6', live: true, words: '作る 印刷 立体',
+    art: shape('M50 12L84 30V66L50 84L16 66V30z', '#ffd23f') + shape('M50 12L84 30L50 48L16 30z', '#fff1b8') + line('M50 48v36', 3) },
 ];

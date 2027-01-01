@@ -33,6 +33,7 @@
 | [slopwater](slopwater/README.md) | GLSL | さわれる水。インクを垂らして、岩を置いて、言葉を溶かす |
 | [slopcpu](slopcpu/README.md) | Verilog | 手作りの CPU。回路を部品 1 つずつに分けて、電気の流れを見せる |
 | [slopdrum](slopdrum/README.md) | Faust | リズムマシン。太鼓もベースも、録音を使わずに計算で鳴らす |
+| [slopcad](slopcad/README.md) | F# | 文で作る立体。湯のみも歯車も、STL にして本当に印刷できる |
 
 どれも、次の 3 つがそろっています。
 

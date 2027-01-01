@@ -728,6 +728,16 @@ test('別館の部屋: リズムマシン', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 文で作る立体', async ({ page }) => {
+  const room = await enter(page, 'slopcad');
+  const print = room.getByRole('button', { name: '印刷のまね' });
+  await expect(room.locator('#size, #said').filter({ hasText: /ミリ|WebGL 2/ })).toBeVisible({ timeout: 20_000 });
+  // WebGL 2 がないブラウザーでは、そう書いて、押せなくする
+  if (await print.isDisabled()) await expect(room.locator('#said')).toContainText('WebGL 2 が使えません');
+  else { await print.click(); await expect(room.getByRole('button', { name: '3D プリンター用に保存（STL）' })).toBeEnabled(); }
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
