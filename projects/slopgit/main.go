@@ -27,6 +27,10 @@ const usage = `使い方: slopgit <やること>
   tag [名前] [どれ]        印を並べる、付ける（-d なら消す）
   checkout <どれ>          切り替える（-b なら作ってから）
   cat-file <どれ>          オブジェクトをそのまま見る
+  merge <どれ>             別のブランチを、今のブランチにまとめる
+  cherry-pick <どれ>       コミット 1 つぶんだけを、今のブランチに足す
+  revert <どれ>            コミット 1 つぶんを、なかったことにする
+  merge --abort            ぶつかったので、始める前に戻す
   blame                    誰が悪いか調べる
 `
 
@@ -43,6 +47,7 @@ func run(args []string, out io.Writer) error {
 	create := flags.Bool("b", false, "")
 	cached := flags.Bool("cached", false, "")
 	oneline := flags.Bool("oneline", false, "")
+	abort := flags.Bool("abort", false, "")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("%w\n\n%s", err, usage)
 	}
@@ -79,10 +84,12 @@ func run(args []string, out io.Writer) error {
 		return status(r, out)
 	case "commit":
 		hash, err := r.Commit(*message, time.Now())
-		if err == nil {
-			title, _, _ := strings.Cut(*message, "\n")
-			fmt.Fprintf(out, "[%s] %s\n", hash[:7], title)
+		if err != nil {
+			return err
 		}
+		c, err := r.ReadCommit(hash)
+		title, _, _ := strings.Cut(c.Message, "\n")
+		fmt.Fprintf(out, "[%s] %s\n", hash[:7], title)
 		return err
 	case "log":
 		return history(r, out, arg(0, "HEAD"), *count, *oneline)
@@ -133,6 +140,27 @@ func run(args []string, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%s に切り替えました\n", to)
 		return nil
+	case "merge", "cherry-pick", "revert":
+		if *abort {
+			if err := r.Abort(); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, "なかったことにしました")
+			return nil
+		}
+		if len(args) != 1 {
+			return errors.New("どれをまとめるか、1 つ書いてください")
+		}
+		var said string
+		if name == "merge" {
+			said, err = r.Merge(args[0], *message, time.Now())
+		} else {
+			said, err = r.Pick(args[0], name == "revert", time.Now())
+		}
+		if err == nil {
+			fmt.Fprintln(out, said)
+		}
+		return err
 	case "cat-file":
 		hash, err := r.Resolve(arg(0, "HEAD"))
 		if err != nil {
@@ -169,7 +197,10 @@ func status(r *Repo, out io.Writer) error {
 	} else {
 		fmt.Fprintf(out, "ブランチ %s\n", on)
 	}
-	words := map[byte]string{'A': "足した", 'M': "変えた", 'D': "消した", '?': "新しい"}
+	if r.busy() != "" {
+		fmt.Fprintln(out, "まとめている途中です（直したら slopgit commit、やめるなら slopgit merge --abort）")
+	}
+	words := map[byte]string{'U': "ぶつかった", 'A': "足した", 'M': "変えた", 'D': "消した", '?': "新しい"}
 	for _, part := range []struct {
 		title   string
 		changes []Change
@@ -189,6 +220,13 @@ func status(r *Repo, out io.Writer) error {
 
 func describe(out io.Writer, hash string, c Commit) {
 	fmt.Fprintf(out, "commit %s\n", hash)
+	if len(c.Parents) > 1 {
+		fmt.Fprint(out, "まとめた:")
+		for _, p := range c.Parents {
+			fmt.Fprintf(out, " %s", p[:7])
+		}
+		fmt.Fprintln(out)
+	}
 	who, when := c.Author, ""
 	if i := strings.LastIndex(who, "> "); i >= 0 {
 		var stamp, zone string
@@ -219,23 +257,19 @@ func history(r *Repo, out io.Writer, from string, count int, oneline bool) error
 	if err != nil {
 		return err
 	}
-	for ; count != 0 && hash != ""; count-- {
-		c, err := r.ReadCommit(hash)
-		if err != nil {
-			return err
-		}
+	if count == 0 {
+		return nil
+	}
+	return r.Walk(hash, func(hash string, c Commit) bool {
 		if oneline {
 			title, _, _ := strings.Cut(c.Message, "\n")
 			fmt.Fprintf(out, "%s%s %s\n", hash[:7], marks[hash], title)
 		} else {
 			describe(out, hash, c)
 		}
-		hash = ""
-		if len(c.Parents) > 0 {
-			hash = c.Parents[0]
-		}
-	}
-	return nil
+		count--
+		return count != 0
+	})
 }
 
 func branch(r *Repo, out io.Writer, name string, remove bool) error {
@@ -298,6 +332,9 @@ func (r *Repo) marks() (map[string]string, error) {
 		for _, name := range names {
 			hash, err := r.readRef("refs/" + kind + "/" + name)
 			if err != nil {
+				return nil, err
+			}
+			if hash, err = r.peel(hash); err != nil {
 				return nil, err
 			}
 			found[hash] = append(found[hash], name)

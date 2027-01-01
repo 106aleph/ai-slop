@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"syscall"
@@ -19,6 +20,7 @@ type Staged struct {
 	Stat [10]uint32 // ctime, mtime（秒とナノ秒）, dev, ino, mode, uid, gid, size
 	Hash string
 	Path string
+	Side int // ぶつかっている間だけ、1（元）、2（こちら）、3（あちら）
 }
 
 func (s Staged) mode() string { return fmt.Sprintf("%o", s.Stat[6]) }
@@ -49,12 +51,9 @@ func (x *Index) put(s Staged) {
 }
 
 func (x *Index) remove(path string) bool {
-	i := x.find(path)
-	if i < 0 {
-		return false
-	}
-	*x = append((*x)[:i:i], (*x)[i+1:]...)
-	return true
+	before := len(*x)
+	*x = slices.DeleteFunc(slices.Clone(*x), func(s Staged) bool { return s.Path == path })
+	return len(*x) < before
 }
 
 // ReadIndex は、まだ何も足していなければ空を返す。
@@ -89,9 +88,7 @@ func (r *Repo) ReadIndex() (Index, error) {
 			s.Stat[i] = binary.BigEndian.Uint32(body[at+i*4:])
 		}
 		s.Hash = hex.EncodeToString(body[at+40 : at+60])
-		if flags := binary.BigEndian.Uint16(body[at+60:]); flags&0x3000 != 0 {
-			return nil, errors.New("マージの途中の index は扱えません")
-		}
+		s.Side = int(binary.BigEndian.Uint16(body[at+60:]) >> 12 & 3)
 		end := bytes.IndexByte(body[at+62:], 0)
 		if end < 0 {
 			return nil, broken
@@ -117,7 +114,7 @@ func (r *Repo) WriteIndex(x Index) error {
 			return err
 		}
 		out.Write(raw)
-		_ = binary.Write(&out, binary.BigEndian, uint16(min(len(s.Path), 0xfff)))
+		_ = binary.Write(&out, binary.BigEndian, uint16(min(len(s.Path), 0xfff)|s.Side<<12))
 		out.WriteString(s.Path)
 		out.Write(make([]byte, 8-(out.Len()-start)%8))
 	}

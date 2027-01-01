@@ -114,6 +114,9 @@ func (r *Repo) Resolve(name string) (string, error) {
 		base, back = b, back+count
 	}
 	hash, err := r.lookup(base)
+	if err == nil {
+		hash, err = r.peel(hash)
+	}
 	for ; err == nil && back > 0; back-- {
 		var c Commit
 		if c, err = r.ReadCommit(hash); err != nil {
@@ -125,6 +128,34 @@ func (r *Repo) Resolve(name string) (string, error) {
 		hash = c.Parents[0]
 	}
 	return hash, err
+}
+
+// peel は、説明つきのタグなら、それが指しているものの名前を返す。
+func (r *Repo) peel(hash string) (string, error) {
+	for {
+		kind, data, err := r.Read(hash)
+		if err != nil || kind != "tag" {
+			return hash, err
+		}
+		line, _, _ := strings.Cut(string(data), "\n")
+		to, ok := strings.CutPrefix(line, "object ")
+		if !ok || !isHash(to) {
+			return "", fmt.Errorf("タグ %s が壊れています", hash[:7])
+		}
+		hash = to
+	}
+}
+
+// moveHead は、今のブランチ（離れていれば HEAD だけ）を hash に進める。
+func (r *Repo) moveHead(hash string) error {
+	branch, _, err := r.Head()
+	if err != nil {
+		return err
+	}
+	if branch == "" {
+		return writeAtomic(filepath.Join(r.Dir, "HEAD"), []byte(hash+"\n"), 0o644)
+	}
+	return r.setRef("refs/heads/"+branch, hash)
 }
 
 func cutLast(s, sep string) (string, string, bool) {
@@ -152,12 +183,12 @@ func (r *Repo) lookup(name string) (string, error) {
 		}
 	}
 	if len(name) >= 4 && len(name) <= 40 && strings.Trim(name, "0123456789abcdef") == "" {
-		found, err := filepath.Glob(filepath.Join(r.Dir, "objects", name[:2], name[2:]+"*"))
+		found, err := r.startingWith(name)
 		if err != nil {
 			return "", err
 		}
 		if len(found) == 1 {
-			return name[:2] + filepath.Base(found[0]), nil
+			return found[0], nil
 		}
 		if len(found) > 1 {
 			return "", fmt.Errorf("%s で始まるものが %d 個あります", name, len(found))
