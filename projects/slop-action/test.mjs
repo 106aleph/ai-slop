@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { addedLines, matcher } from './src/diff.mjs';
-import { annotation, MARK, report } from './src/report.mjs';
-import { inspect, rules, score } from './src/rules.mjs';
+import { annotation, before, MARK, report, suggestion } from './src/report.mjs';
+import { inspect, mend, rules, score } from './src/rules.mjs';
 
 const words = (text, options) => inspect([{ line: 1, text }], rules(options)).hits.map((hit) => hit.word);
 
@@ -50,13 +50,13 @@ test('コメントに、文章の書き方を持ちこませない', () => {
 });
 
 /** GitHub のふりをする */
-async function run({ files = [], comments = [], texts = {}, inputs = {}, event, deny = false, broken = 0 }) {
+async function run({ files = [], comments = [], notes = [], texts = {}, inputs = {}, event, deny = false, broken = 0 }) {
   const asked = [];
   const server = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
     const url = new URL(request.url, 'http://x');
-    asked.push([request.method, url.pathname, body && JSON.parse(body).body]);
+    asked.push([request.method, url.pathname, body && (JSON.parse(body).body ?? JSON.parse(body))]);
     const reply = (status, data) => response.writeHead(status).end(typeof data === 'string' ? data : JSON.stringify(data));
     assert.equal(request.headers.authorization, 'Bearer t');
     if (broken-- > 0) return reply(502, 'x');
@@ -66,7 +66,7 @@ async function run({ files = [], comments = [], texts = {}, inputs = {}, event, 
       const text = texts[decodeURIComponent(url.pathname.split('/contents/')[1])];
       return text === undefined ? reply(404, {}) : reply(200, text);
     }
-    if (request.method === 'GET') return reply(200, page(comments));
+    if (request.method === 'GET') return reply(200, page(url.pathname.includes('/pulls/') ? notes : comments));
     return deny ? reply(403, {}) : reply(201, {});
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -129,4 +129,54 @@ test('失敗のしかた', async () => {
   assert.equal((await run({ files, broken: 1 })).code, 0, '向こうの調子が悪ければ、やり直す');
   assert.equal((await run({ event: { ref: 'main' } })).asked.length, 0, 'PR でなければ、何もしない');
   assert.equal((await run({ files, inputs: { comment: 'false' } })).writes.length, 0);
+});
+
+test('わざと書いた行は、見のがす', () => {
+  const look = (...lines) => inspect(lines.map((text, i) => ({ line: i + 1, text })), rules()).hits.map((hit) => hit.line);
+  assert.deepEqual(look('たぶん <!-- slop-ok -->', 'たぶん', '<!-- slop-ok-next -->', 'たぶん', 'たぶん'), [2, 5]);
+});
+
+test('直せるところだけ直す', () => {
+  const fix = (text) => mend(text, inspect([{ line: 1, text }], rules()).hits);
+  assert.equal(fix('なお、念のため、`念のため` を確認させていただきます。たぶん。'), '`念のため` を確認します。たぶん。');
+  assert.equal(fix('いかがでしたか？'), '');
+  assert.equal(fix('たぶん'), undefined);
+  assert.equal(fix("It's worth noting that it works."), 'it works.');
+  assert.ok(suggestion('a ```` b').includes('\n`````suggestion\na ```` b\n`````'));
+});
+
+test('前の点数と比べる', async () => {
+  const at = (points, last) => report({ files: [], points, letters: 9, last });
+  assert.equal(before(undefined, 5), undefined);
+  assert.equal(before(at(71), 20), 71);
+  assert.equal(before(at(20, 71), 20), 71, '同じ点数なら、コメントは変わらない');
+  assert.equal(before(at(20), 20), undefined);
+  const files = [file('a.md', 'たぶん。')];
+  const first = (await run({ files })).writes[0][2];
+  assert.equal((await run({ files, comments: [{ id: 2, user: { type: 'Bot' }, body: first }] })).writes.length, 0);
+  const worse = await run({ files: [file('a.md', 'たぶん。いかがでしたか。')], comments: [{ id: 2, user: { type: 'Bot' }, body: first }] });
+  assert.match(worse.writes[0][2], /前は \d+ 点。育っています/);
+});
+
+test('題と説明も調べる', async () => {
+  const event = { pull_request: { number: 5, title: 'たぶん直した', body: '```\n念のため\n```\n以上です。', head: { sha: 'abc', repo: null } } };
+  const result = await run({ event, inputs: { about: 'true', 'fail-on': 'たぶん' } });
+  assert.match(result.output, /^count<<(\S+)\n2\n\1$/m);
+  assert.ok(result.writes[0][2].includes('| この PR の題と説明 | たぶん |'), result.writes[0][2]);
+  assert.ok(result.printed.includes('::error ::「たぶん」') && !result.printed.includes('::notice'), result.printed);
+  assert.equal((await run({ event })).writes.length, 0, '頼まれなければ、見ない');
+});
+
+test('押せば直る提案を付ける', async () => {
+  const files = [file('a.md', '雨。', '念のため、傘。', 'たぶん。')];
+  const inputs = { suggest: 'true', comment: 'false' };
+  const { writes } = await run({ files, inputs });
+  assert.deepEqual(writes.map(([method, path]) => [method, path]), [['POST', '/repos/o/r/pulls/5/reviews']]);
+  const [, , { commit_id, event, comments }] = writes[0];
+  assert.deepEqual([commit_id, event, comments.length, comments[0].path, comments[0].line, comments[0].side], ['abc', 'COMMENT', 1, 'a.md', 2, 'RIGHT']);
+  assert.ok(comments[0].body.endsWith('```suggestion\n傘。\n```'));
+  const notes = [{ user: { type: 'Bot' }, path: 'a.md', body: comments[0].body }];
+  assert.equal((await run({ files, inputs, notes })).writes.length, 0, '同じことは、2 回言わない');
+  const denied = await run({ files, inputs, deny: true });
+  assert.ok(denied.code === 0 && denied.printed.includes('提案を付けられません'));
 });

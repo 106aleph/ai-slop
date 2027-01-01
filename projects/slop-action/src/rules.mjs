@@ -21,6 +21,39 @@ const WORDS = [
   ['(?:[🚀✨🎉🔥💡]\\s*){2,}', 3, '絵文字は、1 つでも伝わります'],
 ];
 
+/**
+ * 消すか、短くするだけで直せるもの。
+ * @type {[RegExp, string][]}
+ */
+const FIXES = [
+  [/(?:念のため|一応|とりあえず)、?/uy, ''],
+  [/(?:なお|ちなみに)、/uy, ''],
+  [/以上です。?/uy, ''],
+  [/いかがでしたか[？?。]?/uy, ''],
+  [/参考になれば幸いです。?/uy, ''],
+  [/言うまでもなく、?/uy, ''],
+  [/させていただきます/uy, 'します'],
+  [/させていただきました/uy, 'しました'],
+  [/\bIt(?:'|’)s (?:important|worth) (?:to note|noting) that\s+/iuy, ''],
+];
+
+/** 直せるところだけ直した行。直せるところがなければ undefined。@param {string} text @param {Hit[]} hits */
+export function mend(text, hits) {
+  let out = text;
+  // 後ろから直せば、前の場所はずれない
+  for (const { column } of [...hits].sort((a, b) => b.column - a.column)) {
+    for (const [pattern, to] of FIXES) {
+      pattern.lastIndex = column - 1;
+      const found = pattern.exec(out);
+      if (found) {
+        out = out.slice(0, column - 1) + to + out.slice(column - 1 + found[0].length);
+        break;
+      }
+    }
+  }
+  return out === text ? undefined : /^\s*$/.test(out) ? '' : out.trimEnd();
+}
+
 const escape = (/** @type {string} */ text) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 const lines = (/** @type {string} */ text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
 
@@ -50,8 +83,12 @@ export function inspect(added, list) {
   /** @type {Hit[]} */
   const hits = [];
   let letters = 0;
+  let pass = 0;
   for (const { line, text, code } of added) {
-    if (code) continue;
+    // わざと書いたスロップ。slop-vscode と同じ書き方
+    const ok = /\bslop-ok(-next)?\b/.exec(text);
+    if (ok?.[1]) pass = line + 1;
+    if (code || ok || line === pass) continue;
     // 場所がずれないように、同じ長さの空白にする
     const plain = text.replace(/`[^`]*`|\]\([^)]*\)|https?:\/\/\S+|<!--[^]*?(?:--!?>|$)/g, (found) => ' '.repeat(found.length));
     letters += plain.replace(/\s/g, '').length;

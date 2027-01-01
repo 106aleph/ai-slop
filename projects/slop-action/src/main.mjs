@@ -2,8 +2,8 @@ import { appendFile, readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { addedLines, matcher } from './diff.mjs';
 import { github, GitHubError } from './github.mjs';
-import { annotation, MARK, report } from './report.mjs';
-import { inspect, rules, score } from './rules.mjs';
+import { annotation, before, MARK, report, suggestion } from './report.mjs';
+import { inspect, mend, rules, score } from './rules.mjs';
 
 const env = process.env;
 const input = (/** @type {string} */ name) => (env[`INPUT_${name.toUpperCase()}`] ?? '').trim();
@@ -30,25 +30,43 @@ async function main() {
 
   /** @type {import('./report.mjs').Found[]} */
   const files = [];
+  /** @type {{ path: string, line: number, body: string }[]} */
+  const notes = [];
   let letters = 0;
+  if (input('about') === 'true') {
+    const text = `${pull.title ?? ''}\n${pull.body ?? ''}`;
+    const found = inspect(addedLines(['@@ -0,0 +1 @@', ...text.split('\n').map((line) => `+${line}`)].join('\n'), text), list);
+    letters += found.letters;
+    if (found.hits.length) files.push({ path: 'この PR の題と説明', about: true, hits: found.hits });
+  }
   for (const file of await api.files(repo, pull.number)) {
     // patch がないのは、大きすぎるものと、画像など
     if (file.status === 'removed' || !file.patch || !wanted(file.filename)) continue;
     // コードの中かどうかは全文を見ないとわからないので、``` が出てくるときだけ取りに行く
     const from = pull.head.repo?.full_name ?? repo;
     const whole = /^[ +]\s*(```|~~~)|^@@ -\d+(,\d+)? \+(?!1,)/m.test(file.patch) ? await api.text(from, file.filename, pull.head.sha).catch(() => undefined) : undefined;
-    const found = inspect(addedLines(file.patch, whole), list);
+    const added = addedLines(file.patch, whole);
+    const found = inspect(added, list);
     letters += found.letters;
     if (found.hits.length) files.push({ path: file.filename, hits: found.hits });
+    for (const { line, text } of added) {
+      const better = mend(text, found.hits.filter((hit) => hit.line === line));
+      if (better !== undefined) notes.push({ path: file.filename, line, body: suggestion(better) });
+    }
   }
 
   const hits = files.flatMap((file) => file.hits);
   const points = score(hits, letters);
   const url = `${env.GITHUB_SERVER_URL ?? 'https://github.com'}/${repo}/blob/${pull.head.sha}`;
-  const body = report({ files, points, letters, url });
+  /** @type {any[] | undefined} */
+  let talk;
+  // 読めなくても、点数は出せる
+  if (input('comment') !== 'false') talk = await api.comments(repo, pull.number).catch(() => []);
+  const old = talk?.find((comment) => comment.user?.type === 'Bot' && comment.body?.startsWith(MARK));
+  const body = report({ files, points, letters, url, last: before(old?.body, points) });
 
   // GitHub が出すのは 1 回に 10 個まで
-  for (const line of files.flatMap(({ path, hits: own }) => own.map((hit) => annotation(path, hit))).slice(0, 10)) console.log(line);
+  for (const line of files.filter(({ about }) => !about).flatMap(({ path, hits: own }) => own.map((hit) => annotation(path, hit))).slice(0, 10)) console.log(line);
   if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${body}\n`);
   await output('score', points);
   await output('count', hits.length);
@@ -56,7 +74,6 @@ async function main() {
 
   if (input('comment') !== 'false') {
     try {
-      const old = (await api.comments(repo, pull.number)).find((comment) => comment.user?.type === 'Bot' && comment.body?.startsWith(MARK));
       // 何もなくて、前にも書いていなければ、わざわざ書かない
       if (old) old.body === body || (await api.update(repo, old.id, body));
       else if (hits.length) await api.create(repo, pull.number, body);
@@ -66,9 +83,20 @@ async function main() {
       console.log('::warning::コメントを書く権限がありません。結果は、実行のまとめを見てください');
     }
   }
+  if (input('suggest') === 'true' && notes.length) {
+    try {
+      // 前に言ったことは、くり返さない
+      const said = new Set((await api.notes(repo, pull.number)).filter((note) => note.user?.type === 'Bot').map((note) => `${note.path}\n${note.body}`));
+      const fresh = notes.filter(({ path, body: text }) => !said.has(`${path}\n${text}`)).slice(0, 20);
+      if (fresh.length) await api.review(repo, pull.number, pull.head.sha, fresh);
+    } catch (error) {
+      if (!(error instanceof GitHubError) || ![403, 404, 422].includes(error.status)) throw error;
+      console.log('::warning::直し方の提案を付けられませんでした');
+    }
+  }
   const banned = new Set(input('fail-on').split('\n').map((line) => line.trim()).filter(Boolean));
-  for (const { path, hits: own } of files) for (const { line, word } of own) if (banned.has(word)) {
-    console.log(`::error file=${path.replaceAll('%', '%25').replaceAll(':', '%3A').replaceAll(',', '%2C')},line=${line}::「${word.replaceAll('%', '%25')}」は、足せないことになっています`);
+  for (const { path, about, hits: own } of files) for (const { line, word } of own) if (banned.has(word)) {
+    console.log(`::error ${about ? '' : `file=${path.replaceAll('%', '%25').replaceAll(':', '%3A').replaceAll(',', '%2C')},line=${line}`}::「${word.replaceAll('%', '%25')}」は、足せないことになっています`);
     process.exitCode = 1;
   }
   if (limit && points > Number(limit)) {
