@@ -15,7 +15,7 @@ class StampMark extends LitElement {
     :host { display: block; }
     a { position: relative; display: grid; align-content: center; justify-items: center; aspect-ratio: 1; padding: 8px; border: 2px dashed #9aa6c4; color: #33415f; text-align: center; text-decoration: none; }
     a:hover { background: #eef2ff; }
-    a:focus-visible { outline: 4px solid #1746d1; outline-offset: 2px; }
+    a:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
     b { font-size: 1.9rem; line-height: 1.1; }
     small { font-size: .85rem; line-height: 1.35; }
     .ink { position: absolute; inset: 7%; display: grid; grid-template-rows: 1fr auto 1fr; align-items: center; border: 5px double #d7261e; border-radius: 50%; background: #fffffff2; color: #c21d16; font-weight: 800; transform: rotate(var(--tilt)); }
@@ -60,8 +60,6 @@ class StampRally extends LitElement {
     const whole = count === floors.length;
     return html`<main>
       <header>
-        <a class="home" href="./">館内案内へ戻る</a>
-        <h1>スタンプラリー</h1>
         <p>各階で何か 1 つ触ると、印が押されます。全部そろうと、賞状が出ます。</p>
       </header>
       <section class="card">
