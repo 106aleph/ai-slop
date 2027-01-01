@@ -1,0 +1,100 @@
+// 端末の中で動く館内案内。JSX は Node がそのまま読めないので、関数で組み立てる。
+import { createElement as h, useEffect, useMemo, useState } from 'react';
+import { Box, Text, useApp, useInput, useStdout } from 'ink';
+import { books, examine, search, type Book } from '../library/slop.ts';
+import type { Report } from '../web/check/judge.ts';
+
+const color = (score: number) => score >= 80 ? 'red' : score >= 50 ? 'yellow' : score >= 25 ? 'cyan' : 'green';
+const bar = (score: number, width = 20) => '█'.repeat(Math.round(score / 100 * width)).padEnd(width, '░');
+
+/** 全角を 2 と数えて、端末の幅で折り返す */
+export function wrap(text: string, width: number): string[] {
+  const lines: string[] = [];
+  for (const line of text.split('\n')) {
+    let now = '';
+    let used = 0;
+    for (const letter of line) {
+      const size = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/u.test(letter) ? 2 : 1;
+      if (used + size > width) { lines.push(now); now = ''; used = 0; }
+      now += letter;
+      used += size;
+    }
+    lines.push(now);
+  }
+  return lines;
+}
+
+export function App() {
+  const { exit } = useApp();
+  const { stdout } = useStdout();
+  // Ink の型は広いので、実際に渡ってくる端末の型に狭める
+  const screen = stdout as Partial<Pick<NodeJS.WriteStream, 'columns' | 'rows'>>;
+  const columns = Math.min(100, screen.columns || 80);
+  const rows = Math.max(8, (screen.rows || 24) - 8);
+  const all = useMemo(books, []);
+  const [at, setAt] = useState(0);
+  const [open, setOpen] = useState<Book | null>(null);
+  const [top, setTop] = useState(0);
+  const [query, setQuery] = useState<string | null>(null);
+  const [reports, setReports] = useState<Map<string, Report>>(new Map());
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => { for (const { name, text } of all) { const report = await examine(text); if (!alive) return; setReports((old) => new Map(old).set(name, report)); } })();
+    return () => { alive = false; };
+  }, [all]);
+
+  const shown = useMemo(() => {
+    if (!query?.trim()) return all;
+    const names = new Set(search(query, 200).filter(({ path }) => path.startsWith('slop/')).map(({ path }) => path.slice(5, -3)));
+    return all.filter(({ name }) => names.has(name));
+  }, [all, query]);
+  const lines = useMemo(() => open ? wrap(open.text, columns - 4) : [], [open, columns]);
+  const last = Math.max(0, lines.length - rows);
+  const picked = Math.min(at, Math.max(0, shown.length - 1));
+
+  useInput((input, key) => {
+    if (open) {
+      if (key.escape || key.leftArrow || input === 'q') { setOpen(null); setTop(0); }
+      else if (key.downArrow || input === 'j') setTop(Math.min(last, top + 1));
+      else if (key.upArrow || input === 'k') setTop(Math.max(0, top - 1));
+      else if (key.pageDown || input === ' ') setTop(Math.min(last, top + rows));
+      else if (key.pageUp || input === 'b') setTop(Math.max(0, top - rows));
+      return;
+    }
+    if (key.downArrow) setAt(Math.min(shown.length - 1, picked + 1));
+    else if (key.upArrow) setAt(Math.max(0, picked - 1));
+    else if (key.return) { if (shown[picked]) setOpen(shown[picked]); }
+    else if (query !== null) {
+      if (key.escape) setQuery(null);
+      else if (key.backspace || key.delete) setQuery([...query].slice(0, -1).join(''));
+      else if (input && !key.ctrl && !key.meta) { setQuery(query + input); setAt(0); }
+    } else if (input === '/') { setQuery(''); setAt(0); }
+    else if (input === 'j') setAt(Math.min(shown.length - 1, picked + 1));
+    else if (input === 'k') setAt(Math.max(0, picked - 1));
+    else if (input === 'q' || key.escape) exit();
+  });
+
+  const head = (title: string, side: string) => h(Box, { borderStyle: 'round', borderColor: 'magenta', paddingX: 1, width: columns, justifyContent: 'space-between' }, h(Text, { bold: true }, title), h(Text, { dimColor: true }, side));
+  if (open) {
+    const report = reports.get(open.name);
+    return h(Box, { flexDirection: 'column' },
+      head(open.title, report ? `スロップ度 ${report.score}` : '診断中'),
+      h(Box, { flexDirection: 'column', paddingX: 2, height: Math.min(rows, lines.length) }, ...lines.slice(top, top + rows).map((line, i) =>
+        h(Text, { key: top + i, wrap: 'truncate', bold: line.startsWith('#'), ...(line.startsWith('#') ? { color: 'magenta' } : {}) }, line || ' '))),
+      h(Text, { dimColor: true }, ` ${last ? Math.round(top / last * 100) : 100}%　上下で動く　スペースで次のページ　Esc で一覧へ`));
+  }
+  const start = Math.max(0, Math.min(picked - Math.floor(rows / 2), shown.length - rows));
+  return h(Box, { flexDirection: 'column' },
+    head('ai-slop 端末版', `${shown.length} 冊`),
+    query !== null && h(Text, null, ' 探す: ', h(Text, { color: 'yellow' }, `${query}▏`)),
+    shown.length === 0 && h(Text, null, '  見つかりませんでした'),
+    ...shown.slice(start, start + rows).map((one, i) => {
+      const report = reports.get(one.name);
+      const on = start + i === picked;
+      return h(Box, { key: one.name, gap: 2 },
+        h(Text, { ...(on ? { color: 'magenta', bold: true } : {}) }, `${on ? '❯' : ' '} ${one.name.padEnd(22)}`),
+        report ? h(Text, { color: color(report.score) }, `${bar(report.score)} ${String(report.score).padStart(3)}`) : h(Text, { dimColor: true }, '診断中'));
+    }),
+    h(Text, { dimColor: true }, query === null ? ' 上下で選ぶ　Enter で読む　/ で探す　q で終わる' : ' 言葉を打つ　Enter で読む　Esc で探すのをやめる'));
+}
