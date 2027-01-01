@@ -41,6 +41,9 @@ const any = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.len
 /** その翻と符で、どこまで届いたか。満貫より下なら空 */
 export const limitOf = (han: number, fu: number) => han >= 13 ? '数え役満' : han >= 11 ? '三倍満' : han >= 8 ? '倍満' : han >= 6 ? '跳満' : fu * 2 ** (han + 2) >= 2000 ? '満貫' : '';
 
+/** 満貫から役満までの段。2 が満貫、6 が役満。満貫より下は 0 */
+export const stepOf = (title: string) => ({ '': 0, 満貫: 2, 跳満: 3, 倍満: 4, 三倍満: 5 } as Record<string, number>)[title] ?? 6;
+
 /** 点の高さ。0 が安い手で、2 が満貫、6 が役満 */
 export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => yakuman || basic >= 8000 ? 6 : basic >= 6000 ? 5 : basic >= 4000 ? 4 : basic >= 3000 ? 3 : basic >= 2000 ? 2 : basic >= 960 ? 1 : 0;
 /** 満貫からは、あがった瞬間に「確定」を出す。点が高いほど、長くて、何度も叩きつける。三倍満からは、先に画面が落ちる。時間はミリ秒 */
@@ -295,7 +298,11 @@ export class Fever {
       await wait(260 + tier * 80);
 
       // 5. 役を 1 つずつ。高い手なら、画面いっぱいに出してから、一覧に入れる
-      let risen = 0;
+      // 満貫、跳満、倍満と上がるたびに、電球、虹、音を 1 段ずつ足していく。はじめは消しておく
+      let level = 0;
+      let glow = 0;
+      if (!score.yakuman) this.#light(0);
+      if (tier > 1 && !score.yakuman) this.#aurora(120_000, () => glow);
       for (const [step, one] of score.yaku.entries()) {
         if (gone()) break;
         const heavy = score.yakuman > 0 || one.han > 1;
@@ -315,18 +322,34 @@ export class Fever {
         // 翻が増えて、満貫や跳満に届いたら、その場で書く。上がるたびに、大きくなる
         const limit = score.yakuman ? '' : limitOf(board.han, score.fu);
         if (gone() || limit === board.stamp) continue;
-        const rises = ++risen;
-        if (board.stamp) this.#cutin('昇格', 'rainbow', { sub: limit, life: plan.climb - 180, size: 1.1 + rises * 0.12 });
+        const before = level;
+        level = stepOf(limit);
         board.stamp = limit;
         board.hit = performance.now();
+        // 前の段より、長く、大きく、明るく
+        const time = 700 + (level - 2) * 420;
+        glow = 0.1 + (level - 2) * 0.13;
+        this.#light(level);
+        if (before) { this.#dark(260); this.#play((sound) => sound.riser(0.26, 0.7 + level * 0.1)); await wait(260); }
+        if (gone()) break;
+        this.#aurora(time + 250, 0.2 + (level - 2) * 0.22);
+        this.#cutin(limit, 'rainbow', { sub: before ? '昇格' : '', life: time, size: 0.95 + (level - 2) * 0.2, tilt: 0 });
         this.#flash();
-        this.#jolt(24 + rises * 12);
-        this.#play((sound) => { sound.impact(0.9 + rises * 0.08); sound.kyuin(1, sound.now + 0.04, rises * 2); sound.stab([-12, 0, 4, 7, 12].map((note) => note + rises * 2), 0.7, 0.15); });
-        this.#burst(this.#w / 2, this.#h * 0.75, 60 + rises * 40, PAINTS.rainbow, 760);
-        await wait(plan.climb);
+        this.#jolt(22 + (level - 2) * 16);
+        this.#play((sound) => sound.promote(level - 2, time / 1000));
+        for (let n = 0; n < level - 1; n++) {
+          this.#burst(this.#w * (level === 2 ? 0.5 : (n + 0.5) / (level - 1)), this.#h * 0.6, 50 + level * 22, PAINTS.rainbow, 700 + level * 70);
+          // 倍満からは稲妻、三倍満からは牌の雨も
+          if (level > 3) this.#bolt(n % 4);
+          if (level > 4) this.#rain(tiles, 26);
+          if (level > 2) this.#ring(this.#w / 2, this.#h * 0.44, any(PAINTS.rainbow), 620 + n * 120);
+        }
+        if (level > 3) this.#add(time, (age, part) => this.#beacons(age, part));
+        await wait(time);
       }
       if (gone()) break;
       // 満貫からは、止めてから叩きつける
+      if (tier > 1) this.#light(tier);
       await wait(160 + tier * 110);
 
       // 6. 満貫からは、もう一度、暗くしてから叩きつける
@@ -466,14 +489,16 @@ export class Fever {
   #dark(life: number) { this.#add(life, (_age, part) => { this.#pen.fillStyle = `rgb(4 2 20 / ${0.72 * Math.min(1, part * 6, (1 - part) * 6)})`; this.#pen.fillRect(0, 0, this.#w, this.#h); }); }
 
   /** 画面いっぱいの虹。帯が回り、輪が次々に広がり、星がまたたく。明るさは急に変えず、色だけを流す */
-  #aurora(life: number, strength: number) {
-    const stars = Array.from({ length: Math.round(26 + strength * 70) }, () => ({ x: Math.random(), y: Math.random(), size: 8 + Math.random() * 30, beat: 700 + Math.random() * 1100, from: Math.random() * 6 }));
+  #aurora(life: number, power: number | (() => number)) {
+    const now = typeof power === 'number' ? () => power : power;
+    const stars = Array.from({ length: Math.round(26 + (now() || 0.4) * 70) }, () => ({ x: Math.random(), y: Math.random(), size: 8 + Math.random() * 30, beat: 700 + Math.random() * 1100, from: Math.random() * 6 }));
     this.#add(life, (age, part) => {
       const pen = this.#pen;
       const [w, h] = [this.#w, this.#h];
       const [x, y] = [w / 2, h * 0.44];
       const far = Math.hypot(w, h) * 0.62;
-      const show = Math.min(1, age / 180, (1 - part) * 6) * Math.min(1, strength);
+      const show = Math.min(1, age / 180, (1 - part) * 6) * Math.min(1, now());
+      if (show <= 0) return;
       const time = this.#ground.still ? 0 : age;
       pen.save();
       pen.globalCompositeOperation = 'lighter';
