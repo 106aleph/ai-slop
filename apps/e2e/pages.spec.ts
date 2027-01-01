@@ -660,6 +660,14 @@ test('別館: 入口から部屋へ行って、その場で動かせる', async 
   // 表計算と、動かない部屋の記録
   await page.getByRole('link', { name: '皇紀の表計算' }).click();
   await expect(room.frameLocator('iframe').getByText('今年は皇紀')).toBeVisible();
+  // グラフ: 範囲を選ぶと増える。盛ったら、盛っていると書く
+  const sheet = room.frameLocator('iframe');
+  await expect(sheet.locator('figure')).toHaveCount(1);
+  await sheet.locator('[data-at="1,1"]').click();
+  await sheet.locator('[data-at="2,2"]').click({ modifiers: ['Shift'] });
+  await sheet.getByRole('button', { name: 'グラフにする' }).click();
+  await sheet.locator('figure').last().getByRole('button', { name: '盛る' }).click();
+  await expect(sheet.getByText('B2:C3（盛っています）')).toBeAttached();
   await page.getByRole('link', { name: 'SQL データベース' }).click();
   await expect(room.getByText('手元では動いた', { exact: false }).first()).toBeVisible();
   await expect(room.getByText('ai-slop-main/projects/slopsql')).toBeVisible();

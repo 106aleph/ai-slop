@@ -3,8 +3,12 @@ import { call, CellError, compare, divide, toNumber, toText, type Arg, type Valu
 import { cellName, COLUMNS, FormulaError, mapRefs, parse, print, ROWS, shift, type Node, type Ref } from './formula.ts';
 
 type Cell = { input: string; formula: Node | null; problem: string | null; value: Value | CellError };
-type Box = { left: number; top: number; right: number; bottom: number };
+export type Box = { left: number; top: number; right: number; bottom: number };
 export type Point = { column: number; row: number };
+/** x と y は、置いてある場所。表の左上からの点の数 */
+export type Chart = { kind: 'bar' | 'side' | 'line'; brag: boolean; box: Box; x: number; y: number };
+/** 1 回ぶんの「戻す」。見た目とグラフは、まるごと持つ（変えるときは作り直すので、写しはいらない） */
+type Step = { cells: Map<number, string>; looks: Map<number, string>; charts: readonly Chart[] };
 
 const keyOf = (column: number, row: number): number => row * COLUMNS + column;
 const pointOf = (key: number): Point => ({ column: key % COLUMNS, row: Math.floor(key / COLUMNS) });
@@ -29,8 +33,15 @@ export class Sheet {
   private users = new Map<number, Set<number>>();
   /** 範囲で使っている式。範囲は大きいことがあるので、1 つずつは覚えない */
   private ranges = new Map<number, Box[]>();
-  private undoStack: Map<number, string>[] = [];
-  private redoStack: Map<number, string>[] = [];
+  /** 色と太字。「red bold」のように、空白で区切る */
+  private looks = new Map<number, string>();
+  charts: readonly Chart[] = [];
+  private undoStack: Step[] = [];
+  private redoStack: Step[] = [];
+
+  look(column: number, row: number): string {
+    return this.looks.get(keyOf(column, row)) ?? '';
+  }
 
   input(column: number, row: number): string {
     return this.cells.get(keyOf(column, row))?.input ?? '';
@@ -65,44 +76,63 @@ export class Sheet {
   }
 
   /** まとめて変える。1 回で元に戻せる */
-  change(list: Iterable<[number, number, string]>): void {
-    const next = new Map<number, string>();
-    for (const [column, row, input] of list) {
-      if (column >= 0 && row >= 0 && column < COLUMNS && row < ROWS) next.set(keyOf(column, row), input);
+  change(list: Iterable<[number, number, string]>, looks: Iterable<[number, number, string]> = [], charts = this.charts): void {
+    const inside = (all: Iterable<[number, number, string]>): Map<number, string> => {
+      const next = new Map<number, string>();
+      for (const [column, row, text] of all) {
+        if (column >= 0 && row >= 0 && column < COLUMNS && row < ROWS) next.set(keyOf(column, row), text);
+      }
+      return next;
+    };
+    const dressed = new Map(this.looks);
+    let changed = false;
+    for (const [key, look] of inside(looks)) {
+      if (look === (dressed.get(key) ?? '')) continue;
+      changed = true;
+      if (look) dressed.set(key, look);
+      else dressed.delete(key);
     }
+    this.commit({ cells: inside(list), looks: changed ? dressed : this.looks, charts });
+  }
+
+  private commit(next: Step): void {
     const before = this.apply(next);
-    if (before.size) {
+    if (before.cells.size || before.looks !== next.looks || before.charts !== next.charts) {
       this.undoStack.push(before);
       this.redoStack = [];
     }
   }
 
-  undo(): Point | undefined {
+  /** 戻したところを返す。見た目かグラフだけが変わったなら null、戻すものがなければ undefined */
+  undo(): Point | null | undefined {
     return this.travel(this.undoStack, this.redoStack);
   }
 
-  redo(): Point | undefined {
+  redo(): Point | null | undefined {
     return this.travel(this.redoStack, this.undoStack);
   }
 
-  private travel(from: Map<number, string>[], to: Map<number, string>[]): Point | undefined {
+  private travel(from: Step[], to: Step[]): Point | null | undefined {
     const step = from.pop();
     if (!step) return undefined;
     to.push(this.apply(step));
-    return pointOf(step.keys().next().value!);
+    const first = step.cells.keys().next().value;
+    return first === undefined ? null : pointOf(first);
   }
 
   /** 入れて、計算し直す。変わる前の中身を返す */
-  private apply(next: Map<number, string>): Map<number, string> {
+  private apply(next: Step): Step {
     const before = new Map<number, string>();
-    for (const [key, input] of next) {
+    const { looks, charts } = this;
+    [this.looks, this.charts] = [next.looks, next.charts];
+    for (const [key, input] of next.cells) {
       const old = this.cells.get(key)?.input ?? '';
       if (old === input) continue;
       before.set(key, old);
       this.place(key, input);
     }
     this.recalculate(before.keys());
-    return before;
+    return { cells: before, looks, charts };
   }
 
   private place(key: number, input: string): void {
@@ -294,15 +324,34 @@ export class Sheet {
       const moved = { ...point, [what]: to };
       next.set(keyOf(moved.column, moved.row), cell.formula ? `=${print(mapRefs(cell.formula, one, range))}` : cell.input);
     }
-    const before = this.apply(next);
-    if (before.size) {
-      this.undoStack.push(before);
-      this.redoStack = [];
+    let looks = this.looks;
+    if ([...looks.keys()].some((key) => pointOf(key)[what] >= at)) {
+      looks = new Map();
+      for (const [key, look] of this.looks) {
+        const point = pointOf(key);
+        const to = move(point[what]);
+        if (to !== null) looks.set(what === 'row' ? keyOf(point.column, to) : keyOf(to, point.row), look);
+      }
     }
+    const [low, high] = what === 'row' ? (['top', 'bottom'] as const) : (['left', 'right'] as const);
+    let charts = this.charts;
+    if (charts.some((one) => one.box[high] >= at)) {
+      charts = charts.flatMap((one) => {
+        const start = move(one.box[low]) ?? at;
+        const end = move(one.box[high]) ?? at - 1;
+        // 元の数が全部消えたら、グラフも消える
+        return start > end ? [] : [{ ...one, box: { ...one.box, [low]: start, [high]: end } }];
+      });
+    }
+    this.commit({ cells: next, looks, charts });
   }
 
   /** しまうための形 */
   entries(): [string, string][] {
     return [...this.cells].sort(([a], [b]) => a - b).map(([key, cell]) => [cellName(pointOf(key).column, pointOf(key).row), cell.input]);
+  }
+
+  lookEntries(): [string, string][] {
+    return [...this.looks].sort(([a], [b]) => a - b).map(([key, look]) => [cellName(pointOf(key).column, pointOf(key).row), look]);
   }
 }

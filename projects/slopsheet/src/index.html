@@ -12,8 +12,9 @@
     <header>
       <h1>slopsheet</h1>
       <div class="tools" role="toolbar" aria-label="道具">
-        <button id="undo">戻す</button><button id="redo">やり直す</button><button id="row-add">行をふやす</button><button id="row-del">行をへらす</button><button id="col-add">列をふやす</button><button id="col-del">列をへらす</button>
+        <button id="undo">戻す</button><button id="redo">やり直す</button><button id="chart">グラフにする</button><button id="row-add">行をふやす</button><button id="row-del">行をへらす</button><button id="col-add">列をふやす</button><button id="col-del">列をへらす</button>
         <button id="open">CSV を開く</button><button id="save">CSV にする</button><button id="sample">見本</button>
+        <span class="paint" role="group" aria-label="色"><button id="bold" aria-label="太字"><b>太</b></button><button id="plain">色を消す</button></span>
         <input id="file" type="file" accept=".csv,text/csv" hidden />
       </div>
       <form id="bar">
@@ -23,7 +24,7 @@
       </form>
       <p id="note" role="status"></p>
     </header>
-    <div id="view" role="grid" aria-label="表" tabindex="0" aria-describedby="note"><div id="space"></div><div id="cells"></div><input id="editor" aria-label="セルの中身" autocomplete="off" spellcheck="false" hidden /></div>
+    <div id="view" role="grid" aria-label="表" tabindex="0" aria-describedby="note"><div id="space"></div><div id="cells"></div><div id="over"><div id="charts"></div></div><input id="editor" aria-label="セルの中身" autocomplete="off" spellcheck="false" hidden /></div>
     <script>
       /* script */
     </script>
