@@ -1,0 +1,146 @@
+import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
+import { EditorState } from '@codemirror/state';
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { HighlightStyle, StreamLanguage, bracketMatching, syntaxHighlighting } from '@codemirror/language';
+import { autocompletion, closeBrackets, snippetCompletion } from '@codemirror/autocomplete';
+import { linter, setDiagnostics } from '@codemirror/lint';
+import { tags } from '@lezer/highlight';
+import { parse } from './slop.peggy';
+import { explain, report, run, SlopError, type Node } from './interpret.ts';
+import { SAMPLES } from './samples.ts';
+import './style.css';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const said = $<HTMLOListElement>('said');
+const button = $<HTMLButtonElement>('run');
+
+const WORDS = /^(たぶん|念のため|あとでやる|そのうち|ずっと|試す|ダメなら|手順|やめる|申し訳ありません|でなければ|なら|の間|から順に|と言う|を返す|増やす|減らす|より大きい|より小さい|以上|以下|と同じ|と違う|で割り切れる|かつ|または|どれか|番目)/;
+const colors = StreamLanguage.define<{ text: boolean }>({
+  startState: () => ({ text: false }),
+  token(stream, state) {
+    if (state.text || stream.eat('「')) { state.text = !stream.skipTo('」'); if (state.text) stream.skipToEnd(); else stream.next(); return 'string'; }
+    if (stream.eat('※')) { stream.skipToEnd(); return 'comment'; }
+    if (stream.match(WORDS)) return 'keyword';
+    if (stream.match(/^[0-9０-９.]+/)) return 'number';
+    stream.next();
+    return null;
+  },
+});
+const style = HighlightStyle.define([
+  { tag: tags.keyword, color: '#0b6446', fontWeight: '700' },
+  { tag: tags.string, color: '#a5281c' },
+  { tag: tags.number, color: '#1b4fa8' },
+  { tag: tags.comment, color: '#5f6f66' },
+]);
+const snippets = [
+  ['たぶん', 'たぶん {\n\t${}\n}', '半分の確率でやる'], ['念のため', '念のため {\n\t${}\n}', '2 回やる'], ['あとでやる', 'あとでやる {\n\t${}\n}', '最後にやる'], ['そのうち', 'そのうち {\n\t${}\n}', 'やらない'],
+  ['ずっと', 'ずっと {\n\t${}\n}', '「やめる。」で抜ける'], ['試す', '試す {\n\t${}\n} ダメなら {\n\t理由と言う。\n}', '失敗に備える'], ['手順', '手順 ${名前}（${値}）{\n\t${値}を返す。\n}', '手順を決める'],
+  ['と言う', 'と言う。', 'しゃべる'], ['なら', 'なら {\n\t${}\n}', '条件'], ['申し訳ありません', '申し訳ありません。', '謝る'],
+].map(([label, template, detail]) => snippetCompletion(template!, { label: label!, detail: detail!, type: 'keyword' }));
+
+const check = linter((view) => {
+  const source = view.state.doc.toString();
+  try { parse(source); return []; } catch (error) {
+    const { at, message } = explain(error, source);
+    const end = source.trimEnd().length;
+    const from = Math.min(at, Math.max(0, end - 1));
+    return [{ from, to: Math.min(source.length, from + 1), severity: 'error' as const, message }];
+  }
+}, { delay: 400 });
+
+function start(): string {
+  try { if (location.hash.length > 1) return new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); } catch { /* 壊れたリンク。見本を出す */ }
+  return SAMPLES[0]![1];
+}
+
+const editor = new EditorView({
+  parent: $('editor'),
+  state: EditorState.create({
+    doc: start(),
+    extensions: [
+      lineNumbers(), history(), drawSelection(), bracketMatching(), closeBrackets(), highlightActiveLine(), highlightActiveLineGutter(),
+      colors, syntaxHighlighting(style), check, EditorView.lineWrapping,
+      autocompletion({ override: [(context) => { const word = context.matchBefore(/[ぁ-んァ-ヴー一-龠]+/); return word || context.explicit ? { from: word?.from ?? context.pos, options: snippets } : null; }] }),
+      keymap.of([{ key: 'Mod-Enter', run: () => { play(); return true; } }, ...defaultKeymap, ...historyKeymap]),
+      EditorView.contentAttributes.of({ 'aria-label': 'スロップ語のプログラム' }),
+      EditorView.updateListener.of((update) => { if (update.docChanged) mark(); }),
+    ],
+  }),
+});
+
+const samples = $('samples');
+for (const [name, source] of SAMPLES) {
+  const one = document.createElement('button');
+  one.type = 'button';
+  one.textContent = name;
+  one.onclick = () => { stop('止めました。'); editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: source } }); play(); };
+  samples.append(one);
+}
+function mark() {
+  const now = editor.state.doc.toString();
+  for (const [i, one] of [...samples.children].entries()) one.setAttribute('aria-pressed', String(SAMPLES[i]![1] === now));
+}
+mark();
+
+const status = (text: string) => { $('status').textContent = text; };
+function say(text: string, bad = false) {
+  const line = document.createElement('li');
+  line.textContent = text || '……';
+  if (bad) line.className = 'bad';
+  const low = said.scrollHeight - said.scrollTop - said.clientHeight < 60;
+  said.append(line);
+  // しゃべりすぎても重くならないように、古いものから消す
+  while (said.children.length > 500) said.firstChild!.remove();
+  if (low) said.scrollTop = said.scrollHeight;
+}
+
+let frame = 0;
+function stop(text: string) {
+  if (!frame) return;
+  cancelAnimationFrame(frame);
+  frame = 0;
+  button.textContent = '動かす';
+  status(text);
+}
+function bad(error: SlopError) {
+  say(`${error.line} 行目: ${error.message}`, true);
+  const line = editor.state.doc.line(Math.min(Math.max(1, error.line), editor.state.doc.lines));
+  editor.dispatch(setDiagnostics(editor.state, [{ from: line.from, to: line.to, severity: 'error', message: error.message }]), { effects: EditorView.scrollIntoView(line.from) });
+}
+
+function play() {
+  stop('');
+  said.replaceChildren();
+  const source = editor.state.doc.toString();
+  let program: Node[];
+  try { program = parse(source); } catch (error) { bad(explain(error, source)); status('動きませんでした。'); return; }
+  const running = run(program);
+  button.textContent = '止める';
+  status('動いています');
+  const turn = () => {
+    // 1 コマに 1 回しゃべるまで進める。ずっと黙っているプログラムでも、画面は固まらない
+    const until = performance.now() + 8;
+    try {
+      while (performance.now() < until) {
+        const next = running.next();
+        if (next.done) { stop(report(next.value)); return; }
+        if (next.value.type === 'say') { say(next.value.text); break; }
+      }
+    } catch (error) {
+      stop('途中で止まりました。');
+      if (!(error instanceof SlopError)) throw error;
+      bad(error);
+      return;
+    }
+    frame = requestAnimationFrame(turn);
+  };
+  frame = requestAnimationFrame(turn);
+}
+button.onclick = () => { if (frame) stop('止めました。'); else play(); };
+
+$('share').onclick = async () => {
+  const bytes = new TextEncoder().encode(editor.state.doc.toString());
+  remember(btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+  try { await navigator.clipboard.writeText(location.href); status('プログラムの入ったリンクをコピーしました。'); } catch { status('コピーできませんでした。今のアドレスに、プログラムが入っています。'); }
+};
+function remember(hash: string) { window.history.replaceState(null, '', `#${hash}`); }

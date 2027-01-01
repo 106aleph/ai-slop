@@ -11,6 +11,7 @@ import solid from 'vite-plugin-solid';
 import react from '@vitejs/plugin-react';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import peggy from 'peggy';
 import { build as bundle } from 'esbuild';
 import { HEAD, SCRIPT } from './shared/offline.ts';
 import { compile } from './check/wasm.ts';
@@ -46,11 +47,17 @@ const engine = (): Plugin => ({
   },
 });
 
+/** スロップ語の文法を、読み取るプログラムに変える */
+const grammar = (): Plugin => ({
+  name: 'grammar',
+  transform: (code, id) => id.endsWith('.peggy') ? { code: peggy.generate(code, { output: 'source', format: 'es' }), map: null, moduleType: 'js' } : null,
+});
+
 for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 'index.html')))) {
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [engine(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
+    plugins: [engine(), grammar(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
