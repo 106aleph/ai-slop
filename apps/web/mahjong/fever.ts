@@ -19,7 +19,7 @@ export interface Ground {
   live(): boolean;
 }
 interface Effect { born: number; life: number; draw(age: number, part: number): void }
-interface Bit { x: number; y: number; vx: number; vy: number; turn: number; spin: number; size: number; color: string; sprite?: HTMLCanvasElement | undefined; born: number; life: number; fall: number }
+interface Bit { x: number; y: number; vx: number; vy: number; turn: number; spin: number; size: number; color: string; sprite?: HTMLCanvasElement | undefined; ball?: boolean; born: number; life: number; fall: number }
 interface Board { tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; stamp: string; total: number; born: number; hit: number; grand: boolean }
 type Paint = 'gold' | 'fire' | 'ice' | 'rainbow' | 'dead';
 
@@ -44,6 +44,17 @@ export const climb = (title: string): string[] => RANKS.includes(title) ? RANKS.
 
 /** 点の高さ。0 が安い手で、2 が満貫、6 が役満 */
 export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => yakuman || basic >= 8000 ? 6 : basic >= 6000 ? 5 : basic >= 4000 ? 4 : basic >= 3000 ? 3 : basic >= 2000 ? 2 : basic >= 960 ? 1 : 0;
+/** 満貫からは、あがった瞬間に「確定」を出す。点が高いほど、長くて、何度も叩きつける。三倍満からは、先に画面が落ちる。時間はミリ秒 */
+export const jackpotOf = (tier: number) => ({
+  freeze: [0, 0, 0, 0, 0, 1300, 2000][tier]!,
+  shout: [0, 0, 1500, 2200, 3200, 4100, 5200][tier]!,
+  /** 何回叩きつけるか */
+  slams: [0, 0, 1, 1, 3, 4, 5][tier]!,
+  /** こぼれてくる玉の数。0.25 秒ごと */
+  balls: [0, 0, 14, 34, 50, 66, 80][tier]!,
+  /** 回る赤い灯 */
+  beacon: tier > 2,
+});
 /** 高いほど、長く、派手になる。時間はミリ秒 */
 export const planOf = (tier: number) => ({
   hearts: tier,
@@ -84,6 +95,8 @@ export class Fever {
   #hot = 0;
   /** 曲の激しさ。立直した人数と、残りの牌の少なさで決まる */
   #heat = 0;
+  /** 画面のふちを回る電球。点の高さで、色が変わる。0 なら消えている */
+  #lamps = 0;
 
   constructor(ground: Ground) {
     this.#ground = ground;
@@ -107,7 +120,7 @@ export class Fever {
     this.#focus = null;
     this.#stage(false);
     this.#zoom = 1;
-    this.#shake = this.#hot = 0;
+    this.#shake = this.#hot = this.#lamps = 0;
     this.#ground.sound()?.groove(0);
     this.#ground.table.style.transform = '';
   }
@@ -201,7 +214,9 @@ export class Fever {
       const { x, y } = front(player);
       const center = [this.#w / 2, this.#h * 0.44] as const;
 
-      // 0. 音も動きも止める。このあとを大きく見せるため
+      // 0. 満貫からは、あがった瞬間に確定。そのあと、音も動きも止める。次を大きく見せるため
+      if (tier > 1) await this.#jackpot(tier, gone);
+      if (gone()) break;
       if (tier) await wait(260 + tier * 70);
       if (gone()) break;
       // 1. 暗くなって、心臓が鳴るあいだに、少しずつ寄る
@@ -337,6 +352,43 @@ export class Fever {
     this.#clear();
   }
 
+  /** 確定。ふちの電球がつき、玉がこぼれる */
+  async #jackpot(tier: number, gone: () => boolean) {
+    const { wait, still } = this.#ground;
+    const plan = jackpotOf(tier);
+    const step = async (ms: number, each?: () => void) => { for (let left = ms; left > 0 && !gone(); left -= 250) { each?.(); await wait(Math.min(250, left)); } };
+    if (plan.freeze) {
+      // 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない
+      this.#play((sound) => sound.cut(plan.freeze / 1000 - 0.1));
+      this.#add(plan.freeze + 60, (age) => this.#off(age));
+      await step(plan.freeze);
+      if (gone()) return;
+    }
+    const long = plan.shout;
+    this.#lamps = tier;
+    this.#dark(long + 200);
+    this.#flash();
+    if (tier > 3) this.#beams(long, PAINTS.rainbow);
+    if (plan.beacon) this.#add(long, (age, part) => this.#beacons(age, part));
+    this.#cutin('確定', tier > 3 ? 'rainbow' : tier > 2 ? 'fire' : 'gold', { sub: '満貫以上', life: plan.shout, size: 1.35 + tier * 0.09, tilt: 0 });
+    this.#jolt(26 + tier * 8);
+    this.#burst(this.#w / 2, this.#h * 0.44, 50 + tier * 30, tier > 3 ? PAINTS.rainbow : PAINTS.gold, 700 + tier * 70);
+    this.#play((sound) => sound.jackpot(tier - 2, long / 1000));
+    if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
+    // 高い手では、止まらずに、何度も叩きつける
+    for (let n = 0; n < plan.slams && !gone(); n++) {
+      if (n) {
+        this.#cutin('確定', 'rainbow', { life: plan.shout - n * 900, size: 1.35 + tier * 0.09 + n * 0.06, tilt: n % 2 ? 0.05 : -0.05 });
+        this.#flash();
+        this.#jolt(34 + n * 10);
+        this.#burst(this.#w / 2, this.#h * 0.44, 90 + n * 40, PAINTS.rainbow, 900);
+        this.#ring(this.#w / 2, this.#h * 0.44, '#ffffff', 900);
+        this.#play((sound) => { sound.impact(0.9 + n * 0.1); for (let i = 0; i < 2; i++) sound.kyuin(1, sound.now + 0.04 + i * 0.16, (n + i) * 2); });
+      }
+      await step(n + 1 < plan.slams ? 900 : plan.shout - n * 900, () => this.#pour(plan.balls));
+    }
+  }
+
   async nothing(title: string) {
     this.#focus = null;
     this.#play((sound) => sound.groove(0));
@@ -356,7 +408,7 @@ export class Fever {
     await this.#ground.wait(2700);
   }
 
-  #clear() { this.#effects = []; this.#focus = null; }
+  #clear() { this.#effects = []; this.#focus = null; this.#lamps = 0; }
   /** あがりの演出のあいだだけ、押すと飛ばせるようにする */
   #stage(on: boolean) { this.#scene = on; this.#canvas.style.pointerEvents = on ? 'auto' : ''; this.#canvas.style.cursor = on ? 'pointer' : ''; }
 
@@ -530,6 +582,83 @@ export class Fever {
     if (this.#ground.still) return;
     for (let i = 0; i < count; i++) this.#put({ x: Math.random() * this.#w, y: -60 - Math.random() * this.#h * 0.9, vx: (Math.random() - 0.5) * 120, vy: 260 + Math.random() * 300, turn: Math.random() * 6, spin: (Math.random() - 0.5) * 9, size: 26 + Math.random() * 30, color: any(PAINTS.gold), sprite: i % 3 ? any(sprites) : undefined, born: performance.now(), life: 3600, fall: 500 });
   }
+  /** 銀色の玉が、上からこぼれてくる */
+  #pour(count: number) {
+    if (this.#ground.still) return;
+    for (let i = 0; i < count; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.#put({ x: this.#w * (0.5 + side * (0.18 + Math.random() * 0.34)), y: -20 - Math.random() * 120, vx: -side * Math.random() * 90, vy: 320 + Math.random() * 260, turn: 0, spin: 0, size: 15 + Math.random() * 7, color: '', ball: true, born: performance.now(), life: 2200, fall: 1100 });
+    }
+  }
+  /** ふちを回る電球。1 つの電球がつくのは、1 秒に 1 回ほど */
+  #bulbs(time: number) {
+    const pen = this.#pen;
+    const [w, h] = [this.#w, this.#h];
+    const r = Math.max(7, Math.min(13, w / 62));
+    const gap = r * 3.1;
+    const [across, down] = [Math.round(w / gap), Math.round(h / gap)];
+    const all = (across + down) * 2;
+    const colors = this.#lamps > 3 ? PAINTS.rainbow : this.#lamps > 2 ? ['#ff2d2d', '#ffd93b'] : ['#ffd93b', '#ff9a1f'];
+    const run = this.#ground.still ? 0 : time / 170;
+    pen.save();
+    for (let i = 0; i < all; i++) {
+      const [x, y] = i < across ? [(i / across) * w, 0] : i < across + down ? [w, ((i - across) / down) * h] : i < across * 2 + down ? [w - ((i - across - down) / across) * w, h] : [0, h - ((i - across * 2 - down) / down) * h];
+      const lit = this.#ground.still ? 1 : 0.25 + 0.75 * Math.max(0, Math.cos(((i - run) / 6) * Math.PI * 2));
+      const color = colors[Math.floor(i / 3) % colors.length]!;
+      pen.globalAlpha = lit * 0.35;
+      pen.fillStyle = color;
+      pen.beginPath(); pen.arc(x, y, r * 2.3, 0, Math.PI * 2); pen.fill();
+      pen.globalAlpha = 0.35 + lit * 0.65;
+      pen.beginPath(); pen.arc(x, y, r, 0, Math.PI * 2); pen.fill();
+      pen.globalAlpha = lit;
+      pen.fillStyle = '#fffbe0';
+      pen.beginPath(); pen.arc(x, y, r * 0.5, 0, Math.PI * 2); pen.fill();
+    }
+    pen.restore();
+  }
+  /** 上の両角で回る、赤い灯 */
+  #beacons(age: number, part: number) {
+    const pen = this.#pen;
+    const size = Math.min(54, this.#w * 0.09);
+    const far = Math.hypot(this.#w, this.#h) * 0.8;
+    for (const side of [0, 1]) {
+      pen.save();
+      pen.translate(side ? this.#w - size * 1.5 : size * 1.5, size * 1.7);
+      pen.globalAlpha = Math.min(1, part * 12, (1 - part) * 8);
+      const turn = this.#ground.still ? (side ? 2.4 : 0.7) : (side ? -1 : 1) * age / 210;
+      for (const back of [0, Math.PI]) {
+        pen.save();
+        pen.rotate(turn + back);
+        const light = pen.createRadialGradient(0, 0, 0, 0, 0, far);
+        light.addColorStop(0, 'rgb(255 60 40 / .75)');
+        light.addColorStop(1, 'rgb(255 30 30 / 0)');
+        pen.fillStyle = light;
+        pen.beginPath(); pen.moveTo(0, 0); pen.arc(0, 0, far, -0.24, 0.24); pen.fill();
+        pen.restore();
+      }
+      pen.fillStyle = '#d4121a';
+      pen.beginPath(); pen.arc(0, 0, size * 0.62, Math.PI, 0); pen.lineTo(size * 0.62, size * 0.4); pen.lineTo(-size * 0.62, size * 0.4); pen.fill();
+      pen.fillStyle = 'rgb(255 235 200 / .85)';
+      pen.beginPath(); pen.ellipse(Math.sin(turn) * size * 0.34, -size * 0.05, size * (0.1 + 0.12 * Math.abs(Math.cos(turn))), size * 0.3, 0, 0, Math.PI * 2); pen.fill();
+      pen.fillStyle = '#2a2a33';
+      pen.fillRect(-size * 0.78, size * 0.38, size * 1.56, size * 0.28);
+      pen.restore();
+    }
+  }
+  /** 画面が線になって、点になって、消える */
+  #off(age: number) {
+    const pen = this.#pen;
+    const [w, h] = [this.#w, this.#h];
+    const shut = this.#ground.still ? 1 : ease(age / 170);
+    pen.save();
+    pen.fillStyle = '#000';
+    const open = (h / 2) * (1 - shut);
+    pen.fillRect(0, 0, w, h / 2 - open);
+    pen.fillRect(0, h / 2 + open, w, h / 2 - open);
+    const thin = clamp(1 - (age - 150) / 260);
+    if (age > 90 && thin > 0 && !this.#ground.still) { pen.fillStyle = '#eafcff'; pen.fillRect(w / 2 - (w / 2) * thin, h / 2 - 2, w * thin, 4); }
+    pen.restore();
+  }
   #stampede() {
     if (this.#ground.still) return;
     const bird = this.#ground.sprite(18 * 4);
@@ -667,11 +796,13 @@ export class Fever {
       pen.globalAlpha = clamp(((bit.born + bit.life - now) / bit.life) * 3);
       pen.translate(bit.x, bit.y);
       pen.rotate(bit.turn);
-      if (bit.sprite) pen.drawImage(bit.sprite, -bit.size / 2, -bit.size * 0.69, bit.size, bit.size * 1.375);
+      if (bit.ball) { const r = bit.size / 2; for (const [color, size, off] of [['#5b6470', 1, 0], ['#c3ccd6', 0.84, -0.08], ['#ffffff', 0.32, -0.36]] as const) { pen.fillStyle = color; pen.beginPath(); pen.arc(off * r, off * r, size * r, 0, Math.PI * 2); pen.fill(); } }
+      else if (bit.sprite) pen.drawImage(bit.sprite, -bit.size / 2, -bit.size * 0.69, bit.size, bit.size * 1.375);
       else if (bit.size > 20) { pen.fillStyle = '#b36200'; pen.beginPath(); pen.ellipse(0, 0, bit.size / 2, (bit.size / 2) * Math.abs(Math.cos(bit.turn * 1.7)) + 2, 0, 0, Math.PI * 2); pen.fill(); pen.fillStyle = bit.color; pen.beginPath(); pen.ellipse(0, 0, bit.size * 0.4, bit.size * 0.4 * Math.abs(Math.cos(bit.turn * 1.7)) + 1, 0, 0, Math.PI * 2); pen.fill(); }
       else { pen.fillStyle = bit.color; pen.fillRect(-bit.size / 2, -bit.size / 5, bit.size, bit.size / 2.5); }
       pen.restore();
     }
+    if (this.#lamps) this.#bulbs(time);
     if (this.#scene) this.#plain('SKIP ▶▶', w / 2, h - 20, 15, 'center', '#d8d2ea');
   }
 
