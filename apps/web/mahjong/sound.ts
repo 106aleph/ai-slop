@@ -164,7 +164,7 @@ export class Sound {
   }
 
   /** あがりのファンファーレ。level が上がるほど、高い調で、長い。鳴り終わるまでの秒数を返す */
-  fanfare(level = 1, at = this.now): number {
+  fanfare(level = 1, at = this.now, laps = level > 2 ? 2 : 1): number {
     const key = Math.min(5, level);
     const bars: [chord: number[], tune: (number | null)[]][] = [
       [[-12, -5, 0, 4], [12, null, 12, 12, null, 12, 16, null]],
@@ -172,7 +172,6 @@ export class Sound {
       [[-5, 2, 7, 11], [19, null, 19, 19, null, 21, 23, null]],
       [[-12, 0, 4, 7], [24, null, null, 19, 24, null, 28, null]],
     ];
-    const laps = level > 2 ? 2 : 1;
     let t = at;
     for (let lap = 0; lap < laps; lap++) for (const [chord, tune] of bars) {
       const up = key + lap * 2;
@@ -196,12 +195,12 @@ export class Sound {
   }
 
   // ---- 立直のあいだ鳴り続ける曲 ----
-  /** heat は立直した人数。0 にすると、すっと消える */
+  /** heat は 1 から 4。太鼓だけで始まって、低音、鐘、和音の順に重なる。0 にすると、すっと消える */
   groove(heat: number) {
     this.#heat = Math.min(4, heat);
     const { gain } = this.#music;
     gain.cancelScheduledValues(this.box.currentTime);
-    gain.setTargetAtTime(heat ? 0.36 + heat * 0.06 : 0, this.box.currentTime, heat ? 0.08 : 0.12);
+    gain.setTargetAtTime(heat ? 0.2 + heat * 0.11 : 0, this.box.currentTime, heat ? 0.08 : 0.12);
     if (heat && !this.#loop) {
       this.#next = this.now + 0.05;
       this.#beat = 0;
@@ -221,10 +220,10 @@ export class Sound {
     const i = beat % 16;
     const root = [-24, -24, -28, -26][Math.floor(beat / 16) % 4]! + (heat > 1 ? 1 : 0);
     if (i % 4 === 0) this.kick(0.9, at, into);
-    if (i % 8 === 4) this.clap(0.7, at, into);
-    if (i % 2 === 0 || heat > 1) this.hat(i % 4 === 2 ? 1.3 : 0.7, at, into);
-    if (i % 4) { const loud = this.#to(0.34, at, STEP * 1.1, { wet: 0, into }); const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 500 + heat * 260, Q: 5 }); cut.connect(loud); this.#osc('sawtooth', hertz(root), hertz(root), at, STEP * 1.1, cut); }
-    this.bell(root + 36 + [0, 7, 12, 15, 19, 15, 12, 7][beat % 8]!, 0.16, 0.06 + heat * 0.012, at, beat % 2 ? 0.5 : -0.5, into);
-    if (i === 0 || i === 6 || i === 12) this.stab([root + 24, root + 31, root + 36, root + (Math.floor(beat / 16) % 4 < 2 ? 27 : 28)], STEP * 3, 0.05, at, into);
+    if (heat > 1 && i % 8 === 4) this.clap(0.7, at, into);
+    if (i % 2 === 0 || heat > 3) this.hat(i % 4 === 2 ? 1.3 : 0.7, at, into);
+    if (heat > 1 && i % 4) { const loud = this.#to(0.34, at, STEP * 1.1, { wet: 0, into }); const cut = new BiquadFilterNode(this.box, { type: 'lowpass', frequency: 500 + heat * 260, Q: 5 }); cut.connect(loud); this.#osc('sawtooth', hertz(root), hertz(root), at, STEP * 1.1, cut); }
+    if (heat > 2) this.bell(root + 36 + [0, 7, 12, 15, 19, 15, 12, 7][beat % 8]!, 0.16, 0.06 + heat * 0.012, at, beat % 2 ? 0.5 : -0.5, into);
+    if (heat > 3 && (i === 0 || i === 6 || i === 12)) this.stab([root + 24, root + 31, root + 36, root + (Math.floor(beat / 16) % 4 < 2 ? 27 : 28)], STEP * 3, 0.05, at, into);
   }
 }
