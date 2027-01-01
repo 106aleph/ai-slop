@@ -120,6 +120,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `mcp/` | AI がスロップを読む、探す、自分の文章を診断する。読むだけで、何も書き換えない | Model Context Protocol、Zod |
 | `graphql/` | スロップの一覧、検索、診断を 1 回の問い合わせで頼む。注文すると 1 つずつ届く | GraphQL（Yoga）、Hono、Server-Sent Events |
 | `lsp/` | エディターの中で、スロップに波線を引き、消し方を出す。ファイルの先頭にスロップ度を出す | Language Server Protocol |
+| `terminal/` | 端末の中で、スロップを選ぶ、読む、探す。1 冊ずつスロップ度も出す | Ink（端末用の React） |
 | `yosegaki/` | 何人かで同時に書ける寄せ書き。切れている間に書いたものも、つながると混ざる | Yjs（CRDT）、WebSocket |
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
 | `web/game/` | 同じ文書をぶつけて大きくするゲーム。最後はスロップになる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
