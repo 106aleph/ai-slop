@@ -2,7 +2,7 @@
   "name": "slop-vscode",
   "displayName": "スロップ",
   "description": "文章のスロップに波線を引き、直し方を出します",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "aleph",
   "private": true,
   "license": "MIT",
@@ -19,6 +19,7 @@
       { "command": "slop.fixAll", "title": "全部直す", "category": "スロップ" },
       { "command": "slop.next", "title": "次のスロップへ", "category": "スロップ" },
       { "command": "slop.report", "title": "フォルダ全部の順位を出す", "category": "スロップ" },
+      { "command": "slop.slopify", "title": "スロップにする", "category": "スロップ" },
       { "command": "slop.toggle", "title": "波線を出す・消す", "category": "スロップ" }
     ],
     "keybindings": [{ "command": "slop.next", "key": "alt+s", "when": "editorTextFocus" }],
@@ -26,7 +27,8 @@
       "title": "スロップ",
       "properties": {
         "slop.enabled": { "type": "boolean", "default": true, "description": "波線を出すか" },
-        "slop.languages": { "type": "array", "items": { "type": "string" }, "default": ["markdown", "plaintext", "git-commit", "typescript", "javascript", "python", "rust", "go"], "description": "調べるもの。プログラムでは、コメントだけを見ます" },
+        "slop.lens": { "type": "boolean", "default": true, "description": "見出しの上に、点数を出すか" },
+        "slop.languages": { "type": "array", "items": { "type": "string" }, "default": ["markdown", "plaintext", "git-commit", "scminput", "typescript", "javascript", "python", "rust", "go"], "description": "調べるもの。プログラムでは、コメントだけを見ます" },
         "slop.allow": { "type": "array", "items": { "type": "string" }, "default": [], "description": "見のがす言葉" },
         "slop.words": { "type": "object", "additionalProperties": { "type": "string" }, "default": {}, "markdownDescription": "足したい言葉と、直したあとの言葉。例: `{\"利活用\": \"利用\"}`" },
         "slop.severity": { "type": "string", "enum": ["warning", "information", "hint"], "default": "information", "description": "どのくらい目立たせるか" }

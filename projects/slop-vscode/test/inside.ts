@@ -42,6 +42,18 @@ export async function run(): Promise<void> {
   await vscode.commands.executeCommand('undo');
   assert.ok(document.getText().startsWith('たぶん、一応、雨。\n'), '1 回で戻る');
 
+  const lens = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', document.uri, 9);
+  assert.match(lens.find((one) => one.command?.command === 'slop.show')!.command!.title, /^█.* \d+ 点（1 か所）$/);
+  const [all] = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', document.uri, new vscode.Range(0, 0, 0, 0), 'source.fixAll.slop');
+  assert.ok(all?.edit, '保存したときに直せる');
+
+  const before = document.getText();
+  editor.selection = new vscode.Selection(0, 0, 0, 0);
+  await vscode.commands.executeCommand('slop.slopify');
+  assert.match(document.getText(), /いかがでしたか。\s*$/);
+  await vscode.commands.executeCommand('undo');
+  assert.equal(document.getText(), before);
+
   await vscode.commands.executeCommand('slop.allow', 'たぶん');
   await until('見のがす', () => !lines().some((line) => line.message.includes('たぶん')));
   await vscode.commands.executeCommand('slop.toggle');
