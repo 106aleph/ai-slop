@@ -198,8 +198,9 @@ test('スロップ語: 書いて、動かして、間違いを教わって、リ
 });
 
 test('糸電話: 2 つの窓をつないで、話して、切れる', async ({ page, context, browserName }) => {
+  // テスト用の Firefox は自分の住所を出さず、Linux の WebKit は .local の住所を引けないので、CI の中ではつながらない
+  test.skip(browserName !== 'chromium', 'つなぐところは Chromium だけで試す');
   await page.goto('phone.html');
-  test.skip(await page.evaluate(() => typeof RTCPeerConnection === 'undefined'), 'このブラウザーには WebRTC がない');
   const other = await context.newPage();
   // コピーしたものを読む許可は、ブラウザーごとに違う。書き込む先を差し替えて受け取る
   for (const one of [page, other]) await one.addInitScript(() => { navigator.clipboard.writeText = async (text) => { document.documentElement.dataset.copied = text; }; });
@@ -224,13 +225,11 @@ test('糸電話: 2 つの窓をつないで、話して、切れる', async ({ p
   await expect(other.locator('#said')).toHaveText('<b>もしもし</b>');
   await other.getByRole('button', { name: '糸を引く' }).click();
   await expect(page.locator('#status')).toHaveText('相手が糸を引きました。');
-  if (browserName === 'chromium') {
-    // 両方が同時に話し始めても、もつれない
-    await Promise.all([page, other].map((one) => one.getByRole('button', { name: '声で話す' }).click()));
-    for (const one of [page, other]) await expect.poll(() => one.locator('#ear').evaluate((ear: HTMLAudioElement) => ear.currentTime)).toBeGreaterThan(0.5);
-    await page.getByRole('button', { name: '声を止める' }).click();
-    await expect(other.locator('#status')).toHaveText('相手が声で話すのをやめました。');
-  }
+  // 両方が同時に話し始めても、もつれない
+  await Promise.all([page, other].map((one) => one.getByRole('button', { name: '声で話す' }).click()));
+  for (const one of [page, other]) await expect.poll(() => one.locator('#ear').evaluate((ear: HTMLAudioElement) => ear.currentTime)).toBeGreaterThan(0.5);
+  await page.getByRole('button', { name: '声を止める' }).click();
+  await expect(other.locator('#status')).toHaveText('相手が声で話すのをやめました。');
   await other.getByRole('button', { name: '糸を切る' }).click();
   await expect(page.locator('#status')).toHaveText('糸が切れました。');
 });
