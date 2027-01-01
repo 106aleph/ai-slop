@@ -1,6 +1,7 @@
-// 全自動のときの派手な演出。卓の上に 1 枚かぶせて描く。進行も点も変えない。
+// 派手な演出。自分で打つときも、全自動のときも出る。卓の上に 1 枚かぶせて描く。進行も点も変えない。
 // 光は強く点滅させない。画面が白くなるのは、あいだを 1 秒あける。動きを減らす設定では、文字だけを出す。
 import type { Result } from './game.ts';
+import type { Sound } from './sound.ts';
 
 export interface Ground {
   host: HTMLElement;
@@ -9,13 +10,15 @@ export interface Ground {
   front(seat: number): { x: number; y: number };
   sprite(tile: number): HTMLCanvasElement;
   still: boolean;
-  sound(): AudioContext | null;
+  /** 音を切っているか、まだ鳴らせなければ null */
+  sound(): Sound | null;
   wait(ms: number): Promise<unknown>;
-  /** まだ全自動か。やめたら、途中でも切り上げる */
+  /** まだ演出を出すか。切ったら、途中でも切り上げる */
   live(): boolean;
 }
 interface Effect { born: number; life: number; draw(age: number, part: number): void }
 interface Bit { x: number; y: number; vx: number; vy: number; turn: number; spin: number; size: number; color: string; sprite?: HTMLCanvasElement | undefined; born: number; life: number; fall: number }
+interface Board { tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; stamp: string; total: number; born: number; hit: number; grand: boolean }
 type Paint = 'gold' | 'fire' | 'ice' | 'rainbow' | 'dead';
 
 const SEATS = ['#ff3b6b', '#2fa8ff', '#33d17a', '#b06bff'];
@@ -33,28 +36,11 @@ const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const any = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]!;
 
-export const FULL = 100;
-/** 脳汁。何にも使えない点と、たまると FEVER になるゲージ */
-export class Juice {
-  points = 0;
-  gauge = 0;
-  combo = 0;
-  fever = false;
-  /** FEVER に入ったら true */
-  add(points: number, gauge: number): boolean {
-    this.combo++;
-    this.points += points * (this.fever ? 7 : 1) * (1 + Math.floor(this.combo / 10));
-    if (this.fever) { this.gauge = Math.max(0, this.gauge - 4); if (!this.gauge) this.fever = false; return false; }
-    this.gauge = Math.min(FULL, this.gauge + gauge);
-    if (this.gauge < FULL) return false;
-    return this.fever = true;
-  }
-  /** 局が変わると、つながりは切れる。点は残る */
-  next() { this.combo = 0; }
-}
+/** 満貫から、実際の点まで、1 段ずつ上がる。役満は、いきなり役満 */
+const RANKS = ['満貫', '跳満', '倍満', '三倍満', '数え役満'];
+export const climb = (title: string): string[] => RANKS.includes(title) ? RANKS.slice(0, RANKS.indexOf(title) + 1) : title ? [title] : [];
 
 export class Fever {
-  readonly juice = new Juice();
   #ground: Ground;
   #canvas = document.createElement('canvas');
   #pen = this.#canvas.getContext('2d')!;
@@ -66,16 +52,15 @@ export class Fever {
   #frame = 0;
   #last = 0;
   #shake = 0;
-  #shown = 0;
-  #bump = 0;
+  /** 押して、あがりの演出を飛ばした */
+  #skipped = false;
+  #scene = false;
   #flashed = -1e9;
   #focus: { seat: number; zoom: number } | null = null;
   #zoom = 1;
   #hot = 0;
-  #hope = 0;
-  /** 役の板を出しているあいだは、左上と右上の数字をしまう */
-  #boarding = false;
-  #out: GainNode | null = null;
+  /** この局で切られた枚数。音の高さに使う */
+  #count = 0;
 
   constructor(ground: Ground) {
     this.#ground = ground;
@@ -83,6 +68,9 @@ export class Fever {
     this.#canvas.setAttribute('aria-hidden', 'true');
     this.#canvas.hidden = true;
     ground.host.append(this.#canvas);
+    const skip = () => { if (this.#scene) this.#skipped = true; };
+    this.#canvas.addEventListener('click', skip);
+    window.addEventListener('keydown', ({ key }) => { if (key === 'Enter' || key === ' ' || key === 'Escape') skip(); });
   }
 
   set on(on: boolean) {
@@ -94,9 +82,10 @@ export class Fever {
     this.#effects = [];
     this.#bits = [];
     this.#focus = null;
-    this.#boarding = false;
+    this.#stage(false);
     this.#zoom = 1;
     this.#shake = this.#hot = 0;
+    this.#ground.sound()?.groove(0);
     this.#ground.table.style.transform = '';
   }
   get on() { return this.#on; }
@@ -104,55 +93,74 @@ export class Fever {
   // ---- 場面 ----
 
   async deal(title: string, honba: number) {
-    this.juice.next();
-    this.#hot = this.#hope = 0;
+    this.#hot = this.#count = 0;
     this.#cutin(title, 'gold', { sub: honba ? `${honba} 本場　まだ終わらない` : any(['牌が呼んでいる', '今日はツイている（たぶん）', '人間は見ているだけ', '考える前に、次が来る']), life: 1500 });
-    this.#sweep(200, 1400, 0.5, 0.16);
-    this.#drum(0.55);
+    this.#play((sound) => { sound.groove(0); sound.riser(0.45, 0.6); sound.impact(0.55, sound.now + 0.45); });
     await this.#ground.wait(500);
   }
 
-  /** 1 枚切るたびに、音が上がって、牌のまわりで弾ける */
-  discard(seat: number, tile: number) {
+  /** 自分にできることが来た。ボタンを押すまで、あせらせる */
+  chance(word: string) {
+    this.#cutin(word, 'rainbow', { life: 1000, size: 0.8 });
+    this.#jolt(20);
+    this.#play((sound) => { sound.kyuin(1); sound.kick(1); });
+    this.#burst(this.#w / 2, this.#h * 0.44, 70, PAINTS.rainbow, 620);
+  }
+
+  /** 自分が振り込んだ */
+  async ouch() {
+    this.#dark(1000);
+    this.#cutin('放銃', 'dead', { sub: 'それです', life: 1000 });
+    this.#jolt(44);
+    this.#play((sound) => { sound.impact(1); sound.fall(); });
+    await this.#ground.wait(950);
+  }
+
+  /** 1 枚切るたびに、音が上がって、牌のまわりで弾ける。巡目が進むほど、大きく */
+  discard(seat: number, tile: number, dora: boolean) {
     const { x, y } = this.#ground.front(seat);
-    const before = this.juice.points;
-    const fever = this.juice.add(100, 3);
-    const { combo } = this.juice;
-    this.#blip(LADDER[combo % LADDER.length]!, 0.09, 'square', 0.05);
-    this.#burst(x, y, 26 + Math.min(60, combo * 2), this.juice.fever ? PAINTS.rainbow : [SEATS[seat]!, '#fff7c2', '#ffd93b'], 420);
+    const count = ++this.#count;
+    const pan = (x / this.#w - 0.5) * 1.4;
+    this.#play((sound) => { sound.clack(1.1, pan); sound.bell(LADDER[count % LADDER.length]! + 3, 0.35, 0.2, sound.now + 0.02, pan); if (this.#hot) sound.kick(0.5); });
+    this.#burst(x, y, 26 + Math.min(60, count), [SEATS[seat]!, '#fff7c2', '#ffd93b'], 420);
     this.#ring(x, y, SEATS[seat]!, 420);
-    this.#float(`+${(this.juice.points - before).toLocaleString()}`, x, y - 26, this.juice.fever ? 'rainbow' : 'gold', 1.35);
-    this.#bump = 1;
-    this.#jolt(combo % 10 ? 5 : 20);
-    if (combo % 10 === 0) { this.#float(`${combo} 連打!!`, this.#w / 2, this.#h * 0.3, 'fire', 1.9); this.#rain([this.#ground.sprite(tile)], 14); this.#chord([0, 7, 12], 0.35); }
-    if (fever) this.#fever();
+    this.#jolt(5);
+    if (!dora) return;
+    this.#float('ドラ!', x, y - 30, 'fire', 1.7);
+    this.#jolt(16);
+    this.#play((sound) => { for (let i = 0; i < 4; i++) sound.coin(sound.now + i * 0.07, pan); sound.impact(0.45); });
+    this.#rain([this.#ground.sprite(tile)], 12);
+  }
+
+  /** 自分の手が、あと 1 枚になった */
+  ready() {
+    this.#float('テンパイ', this.#w / 2, this.#h * 0.6, 'ice', 1.8);
+    this.#play((sound) => { for (const [i, note] of [0, 4, 7, 12, 16, 19].entries()) sound.bell(note, 0.6, 0.16, sound.now + i * 0.055, i % 2 ? 0.5 : -0.5); sound.kyuin(0.5, sound.now + 0.3); });
+    this.#burst(this.#w / 2, this.#h * 0.6, 50, PAINTS.ice, 480);
   }
 
   async call(seat: number, word: string) {
     this.#cutin(word, seat % 2 ? 'ice' : 'fire', { seat, life: 900, tilt: -0.07 });
     this.#jolt(18);
-    this.#boom(0.5);
+    this.#play((sound) => { sound.impact(0.75); sound.clap(1.1); sound.stab([0, 7, 12].map((note) => note + seat * 2), 0.5, 0.15); });
     const { x, y } = this.#ground.front(seat);
     this.#burst(x, y, 60, [SEATS[seat]!, '#ffffff', '#ffd93b'], 520);
-    if (this.juice.add(2000, 9)) this.#fever();
     await this.#ground.wait(560);
   }
 
   async riichi(seat: number, name: string) {
     this.#hot++;
     this.#dark(2300);
-    this.#sweep(300, 2600, 0.7, 0.2);
+    this.#play((sound) => sound.riser(0.42, 1));
     await this.#ground.wait(420);
     this.#flash();
     this.#bolt(seat);
     this.#beams(2000, [SEATS[seat]!, '#ffd93b']);
     this.#cutin('立直', 'gold', { sub: `${name}　${this.#hot > 1 ? `${this.#hot} 人目。もう止まらない` : '激アツ'}`, life: 1900, size: 1.5 });
     this.#jolt(34);
-    this.#boom(0.9);
-    this.#siren();
+    this.#play((sound) => { sound.impact(1.1); sound.kyuin(1.1, sound.now + 0.08); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); sound.groove(this.#hot); });
     // 一索の群れが横切ると、期待できる（期待できるだけで、何も決まっていない）
     if (this.#hot > 1 || Math.random() < 0.5) this.#stampede();
-    if (this.juice.add(8000, 24)) this.#fever();
     await this.#ground.wait(1500);
   }
 
@@ -160,121 +168,169 @@ export class Fever {
   async tense(seat: number) {
     const { x, y } = this.#ground.front(seat);
     this.#ring(x, y, SEATS[seat]!, 480);
-    this.#blip(-12, 0.16, 'sine', 0.22);
+    this.#play((sound) => sound.heart(0.9));
     await this.#ground.wait(150);
-    this.#blip(-12, 0.16, 'sine', 0.16);
   }
 
-  /** あと何枚でテンパイか。自分の席の分だけを使う */
-  hope(shanten: number) { this.#hope = Math.max(1, 5 - Math.max(0, shanten)); }
-
-  async win(result: Result, names: readonly string[]) {
+  /** あがり。ためて、叫んで、牌を 1 枚ずつ並べて、役を 1 つずつ叩き込んで、満貫から 1 段ずつ上げる。hero は、自分で打ってあがったとき */
+  async win(result: Result, names: readonly string[], hero = false) {
     const tsumo = result.from === null;
-    for (const [i, { player, hand, tile, score, points }] of result.winners.entries()) {
-      const mine = () => this.#on && this.#ground.live();
-      if (!mine()) return;
-      this.#clear();
-      this.#focus = { seat: player, zoom: 1.22 };
-      const big = score.yakuman > 0 || score.basic >= 3000;
-      // 光を集めて、ためる
-      this.#dark(900);
-      this.#gather(player);
-      this.#roll(0.85);
-      this.#sweep(160, 3200, 0.9, 0.24);
-      await this.#ground.wait(900);
-      if (!mine()) return;
-      this.#flash();
-      this.#beams(60_000, big ? PAINTS.rainbow : ['#ffd93b', '#ff5a1f']);
-      this.#cutin(tsumo ? 'ツモ' : 'ロン', big ? 'rainbow' : 'fire', { sub: names[player]!, seat: player, life: 1250, size: 1.9 });
-      const { x, y } = this.#ground.front(player);
-      this.#burst(x, y, 180, [...PAINTS.gold, SEATS[player]!], 900);
-      this.#ring(x, y, '#ffffff', 900);
-      this.#jolt(50);
-      this.#boom(1);
-      this.#chord([0, 4, 7, 12, 16], 0.9);
-      await this.#ground.wait(1150);
-      if (!mine()) return;
+    const { wait, front, sprite } = this.#ground;
+    this.#skipped = false;
+    this.#stage(true);
+    this.#play((sound) => sound.groove(0));
+    const gone = () => !this.#on || !this.#ground.live() || this.#skipped;
+    for (const { player, hand, tile, score, points } of result.winners) {
+      if (gone()) break;
+      this.#effects = [];
+      const grand = score.yakuman > 0 || score.basic >= 3000 || (hero && player === 0);
+      const { x, y } = front(player);
 
-      // 役を 1 つずつ、叩き込む
-      this.#focus = null;
-      const sprites = [...hand, tile].map((one) => this.#ground.sprite(one));
-      const shown: string[] = [];
-      let han = 0;
-      let total = 0;
-      let stamp = '';
-      const started = performance.now();
-      let hit = started;
-      this.#boarding = true;
-      this.#add(60_000, () => this.#board(sprites, shown, score.yakuman ? 0 : han, stamp, total, performance.now() - started, performance.now() - hit, big));
-      await this.#ground.wait(450);
-      for (const [step, one] of score.yaku.entries()) {
-        if (!mine()) return;
-        shown.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
-        han += one.han;
-        hit = performance.now();
-        this.#jolt(14 + step * 4);
-        this.#drum(0.5);
-        this.#blip(LADDER[Math.min(LADDER.length - 1, step * 2)]!, 0.22, 'sawtooth', 0.07);
-        this.#burst(this.#w * (0.2 + Math.random() * 0.6), this.#h * 0.45, 24, PAINTS.gold, 420);
-        await this.#ground.wait(330);
+      // 1. 暗くなって、心臓が 3 回鳴るあいだに、少しずつ寄る
+      this.#dark(3300);
+      for (let beat = 0; beat < 3; beat++) {
+        this.#focus = { seat: player, zoom: 1.08 + beat * 0.1 };
+        this.#play((sound) => sound.heart(1.1));
+        this.#ring(x, y, SEATS[player]!, 560);
+        await wait(460);
+        if (gone()) break;
       }
-      await this.#ground.wait(250);
-      if (!mine()) return;
-      stamp = score.title || any(['いい感じ', 'ナイス', 'えらい']);
-      hit = performance.now();
+      if (gone()) break;
+      // 2. 光を集めて、ためる
+      this.#focus = { seat: player, zoom: 1.5 };
+      this.#gather(player);
+      this.#play((sound) => sound.riser(1.35, 1.2));
+      await wait(700);
+      this.#gather(player);
+      await wait(650);
+      if (gone()) break;
+
+      // 3. 1 文字ずつ叩きつけてから、全部
+      this.#focus = { seat: player, zoom: 1.2 };
+      const word = tsumo ? 'ツモ' : 'ロン';
+      for (const letter of word) {
+        this.#effects = this.#effects.slice(-1);
+        this.#cutin(letter, 'fire', { seat: player, life: 420, size: 1.9 });
+        this.#jolt(40);
+        this.#play((sound) => { sound.impact(0.9); sound.clap(1.2); sound.stab([-12, 0, 7], 0.3, 0.16); });
+        this.#burst(this.#w / 2, this.#h * 0.44, 60, PAINTS.fire, 800);
+        await wait(380);
+      }
+      if (gone()) break;
+      this.#effects = [];
       this.#flash();
-      this.#jolt(big ? 60 : 30);
-      this.#boom(1);
-      this.#rain(sprites, big ? 130 : 50);
-      this.#siren();
-      // 点が、回りながら上がる
-      for (let n = 1; n <= 20; n++) {
-        if (!mine()) return;
-        total = Math.round((points * ease(n / 20)) / 100) * 100;
-        this.#blip(LADDER[n % LADDER.length]! + 12, 0.05, 'square', 0.035);
-        await this.#ground.wait(42);
+      this.#beams(120_000, grand ? PAINTS.rainbow : ['#ffd93b', '#ff5a1f']);
+      this.#cutin(word, grand ? 'rainbow' : 'gold', { sub: tsumo ? names[player]! : `${names[player]}　${names[result.from!]}から`, seat: player, life: 1900, size: 1.9 });
+      this.#burst(x, y, 200, [...PAINTS.gold, SEATS[player]!], 1000);
+      this.#ring(this.#w / 2, this.#h * 0.44, '#ffffff', 1000);
+      this.#jolt(64);
+      this.#play((sound) => { sound.impact(1.3); sound.kyuin(1.2, sound.now + 0.05); sound.stab([-12, 0, 4, 7, 12, 16], 1.7, 0.14); sound.kyuin(0.8, sound.now + 0.6, 3); });
+      await wait(1750);
+      if (gone()) break;
+
+      // 4. 手を 1 枚ずつ並べて、あがり牌を最後に置く
+      this.#focus = null;
+      const tiles = [...hand, tile].map((one) => sprite(one));
+      const board: Board = { tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now(), grand };
+      this.#add(120_000, () => this.#board(board));
+      await wait(320);
+      for (let i = 0; i < hand.length; i++) { board.laid++; this.#play((sound) => { sound.clack(0.9, (i / hand.length - 0.5) * 1.4); sound.bell(i, 0.2, 0.12); }); await wait(75); if (gone()) break; }
+      if (gone()) break;
+      await wait(420);
+      board.laid++;
+      this.#jolt(26);
+      this.#play((sound) => { sound.clack(1.6); sound.impact(0.9); sound.bell(24, 1, 0.16); });
+      await wait(620);
+
+      // 5. 役を 1 つずつ、画面いっぱいに出してから、一覧に入れる
+      for (const [step, one] of score.yaku.entries()) {
+        if (gone()) break;
+        const heavy = score.yakuman > 0 || one.han > 1;
+        this.#cutin(one.name.replace(' ', ''), heavy ? 'rainbow' : step % 2 ? 'ice' : 'fire', { sub: score.yakuman ? '役満' : `${one.han} 翻`, life: heavy ? 900 : 680, size: 1.5, tilt: step % 2 ? 0.05 : -0.05 });
+        this.#jolt(22 + step * 4);
+        const up = LADDER[Math.min(LADDER.length - 1, step)]!;
+        this.#play((sound) => { sound.impact(heavy ? 1 : 0.7); sound.clap(1.1); sound.stab([up - 12, up, up + 4, up + 7], heavy ? 0.8 : 0.5, 0.15); if (heavy) sound.kyuin(0.9, sound.now + 0.05, step); });
+        this.#burst(this.#w * (0.15 + Math.random() * 0.7), this.#h * 0.45, 50, heavy ? PAINTS.rainbow : PAINTS.gold, 640);
+        await wait(heavy ? 820 : 600);
+        board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
+        board.han += score.yakuman ? 0 : one.han;
+        board.hit = performance.now();
+        await wait(180);
       }
-      total = points;
-      hit = performance.now();
-      this.#chord(big ? [0, 4, 7, 11, 14, 19] : [0, 4, 7, 12], 1.5);
-      this.#rain(sprites, big ? 160 : 40);
-      this.juice.points += points * 10;
-      if (this.juice.add(points, 40)) this.#fever();
-      await this.#ground.wait(big ? 2600 : 1500);
-      if (i < result.winners.length - 1) this.#sweep(200, 1200, 0.3, 0.12);
+      if (gone()) break;
+      await wait(350);
+
+      // 6. 満貫から、1 段ずつ上がる
+      const steps = climb(score.title);
+      for (const [i, title] of steps.entries()) {
+        if (gone()) break;
+        const last = i === steps.length - 1;
+        board.stamp = title;
+        board.hit = performance.now();
+        if (i) this.#cutin('昇格', 'rainbow', { sub: title, life: 760, size: 1.2 });
+        this.#flash();
+        this.#jolt(30 + i * 14);
+        this.#play((sound) => { sound.impact(1 + i * 0.1); sound.kyuin(1.1, sound.now + 0.04, i * 2); sound.stab([-12, 0, 4, 7, 12].map((note) => note + i * 2), last ? 1.4 : 0.7, 0.15); });
+        this.#burst(this.#w / 2, this.#h * 0.75, 80 + i * 40, PAINTS.rainbow, 760);
+        await wait(last ? 900 : 1000);
+      }
+      if (gone()) break;
+
+      // 7. 点が、回りながら上がる
+      this.#play((sound) => sound.riser(1.6, 0.8));
+      for (let n = 1; n <= 32; n++) {
+        board.total = Math.round((points * ease(n / 32)) / 100) * 100;
+        if (n % 2) this.#play((sound) => sound.coin(sound.now, Math.random() * 1.6 - 0.8, 0.22));
+        if (n % 8 === 1) this.#rain(tiles, 24);
+        await wait(48);
+        if (gone()) break;
+      }
+      if (gone()) break;
+      board.total = points;
+      board.hit = performance.now();
+      this.#flash();
+      this.#jolt(grand ? 70 : 40);
+      this.#play((sound) => { sound.impact(1.2); sound.fanfare(grand ? 3 + steps.length : 1 + steps.length); });
+
+      // 8. 花火。高いほど、長く上がる
+      const shots = Math.min(16, 5 + Math.round(points / 3000) + (grand ? 4 : 0));
+      for (let n = 0; n < shots; n++) {
+        const [sx, sy] = [this.#w * (0.1 + Math.random() * 0.8), this.#h * (0.1 + Math.random() * 0.6)];
+        this.#burst(sx, sy, 90, n % 2 ? PAINTS.rainbow : PAINTS.gold, 620);
+        this.#ring(sx, sy, any(PAINTS.rainbow), 520);
+        this.#play((sound) => sound.boom(sound.now, (sx / this.#w - 0.5) * 1.6));
+        if (n % 3 === 0) this.#rain(tiles, grand ? 50 : 24);
+        await wait(260);
+        if (gone()) break;
+      }
+      await wait(900);
     }
+    this.#stage(false);
     this.#clear();
   }
 
   async nothing(title: string) {
     this.#focus = null;
-    this.#cutin(title, 'dead', { sub: any(['何も起きなかった', '時間だけが過ぎた', '脳汁は出た']), life: 1700 });
-    for (const [i, note] of [3, 2, 1, -2].entries()) this.#blip(note - 12, i === 3 ? 0.7 : 0.24, 'triangle', 0.16, i * 0.26);
+    this.#cutin(title, 'dead', { sub: any(['何も起きなかった', '時間だけが過ぎた', 'また次の局へ']), life: 1700 });
+    this.#play((sound) => { sound.groove(0); sound.fall(); });
     await this.#ground.wait(1600);
     this.#clear();
   }
 
-  async end(name: string) {
+  async end(name: string, score: number) {
     this.#clear();
     this.#flash();
     this.#beams(2800, PAINTS.rainbow);
-    this.#cutin('優勝', 'rainbow', { sub: `${name}　脳汁 ${this.juice.points.toLocaleString()}（使い道はありません）`, life: 2800, size: 1.7 });
+    this.#cutin('優勝', 'rainbow', { sub: `${name}　${score.toLocaleString()} 点`, life: 2800, size: 1.7 });
     this.#jolt(40);
     this.#burst(this.#w / 2, this.#h / 2, 220, PAINTS.rainbow, 1000);
-    for (const [i, chord] of [[0, 4, 7], [5, 9, 12], [7, 11, 14], [12, 16, 19]].entries()) this.#chord(chord, i === 3 ? 1.4 : 0.26, i * 0.22);
+    this.#play((sound) => { sound.impact(1.2); sound.fanfare(5); });
     await this.#ground.wait(2700);
   }
 
-  #fever() {
-    this.#flash();
-    this.#cutin('FEVER', 'rainbow', { sub: '脳汁 7 倍', life: 1700, size: 1.5 });
-    this.#beams(2200, PAINTS.rainbow);
-    this.#burst(this.#w / 2, this.#h / 2, 160, PAINTS.rainbow, 900);
-    this.#jolt(36);
-    this.#siren();
-    this.#chord([0, 4, 7, 12, 16, 19], 1);
-  }
-  #clear() { this.#effects = []; this.#focus = null; this.#boarding = false; }
+  #clear() { this.#effects = []; this.#focus = null; }
+  /** あがりの演出のあいだだけ、押すと飛ばせるようにする */
+  #stage(on: boolean) { this.#scene = on; this.#canvas.style.pointerEvents = on ? 'auto' : ''; this.#canvas.style.cursor = on ? 'pointer' : ''; }
 
   // ---- 部品 ----
 
@@ -452,7 +508,9 @@ export class Fever {
   #put(bit: Bit) { this.#bits.push(bit); if (this.#bits.length > 700) this.#bits.splice(0, this.#bits.length - 700); }
 
   /** あがった手、役、翻、点を並べた板 */
-  #board(sprites: HTMLCanvasElement[], yaku: string[], han: number, stamp: string, total: number, age: number, hit: number, big: boolean) {
+  #board({ tiles: sprites, laid, yaku, han, stamp, total, born, hit: struck, grand: big }: Board) {
+    const age = performance.now() - born;
+    const hit = performance.now() - struck;
     const pen = this.#pen;
     const [w, h] = [this.#w, this.#h];
     const still = this.#ground.still;
@@ -470,9 +528,9 @@ export class Fever {
     const one = Math.min(58, (wide - 40) / (sprites.length + 0.6));
     const left = w / 2 - (one * (sprites.length + 0.4)) / 2;
     for (const [i, sprite] of sprites.entries()) {
-      const come = still ? 1 : ease((age - 200 - i * 24) / 260);
+      if (i >= laid) break;
       const last = i === sprites.length - 1;
-      pen.drawImage(sprite, left + i * one + (last ? one * 0.4 : 0), top + 22 - (1 - come) * 300 - (last && !still ? Math.abs(Math.sin(age / 260)) * 8 : 0), one - 3, (one - 3) * 1.375);
+      pen.drawImage(sprite, left + i * one + (last ? one * 0.4 : 0), top + 22 - (last && !still ? Math.abs(Math.sin(age / 260)) * 8 : 0), one - 3, (one - 3) * 1.375);
     }
     const list = top + 22 + one * 1.375 + 16;
     const room = tall - (list - top) - Math.min(190, tall * 0.4);
@@ -533,7 +591,7 @@ export class Fever {
       table.style.transform = `translate(${shaking ? Math.sin(time / 17) * this.#shake : 0}px, ${shaking ? Math.cos(time / 13) * this.#shake * 0.7 : 0}px) scale(${this.#zoom})`;
     } else if (table.style.transform) table.style.transform = '';
 
-    if (this.#hot || this.juice.fever) this.#edge(time);
+    if (this.#hot) this.#edge(time);
     const now = performance.now();
     this.#effects = this.#effects.filter(({ born, life }) => now - born < life);
     for (const { born, life, draw } of [...this.#effects]) { const age = Math.max(0, now - born); draw(age, clamp(age / life)); }
@@ -553,13 +611,13 @@ export class Fever {
       else { pen.fillStyle = bit.color; pen.fillRect(-bit.size / 2, -bit.size / 5, bit.size, bit.size / 2.5); }
       pen.restore();
     }
-    if (!this.#boarding) this.#meter(time, dt);
+    if (this.#scene) this.#plain('押すと飛ばせます', w / 2, h - 20, 15, 'center', '#d8d2ea');
   }
 
-  /** 立直か FEVER のあいだ、画面のふちが色づく */
+  /** 立直のあいだ、画面のふちが色づく。2 人からは、虹になる */
   #edge(time: number) {
     const pen = this.#pen;
-    const { fever } = this.juice;
+    const fever = this.#hot > 1;
     const beat = this.#ground.still ? 0.6 : 0.55 + 0.25 * Math.sin(time / (fever ? 260 : 380));
     const deep = Math.min(this.#w, this.#h) * 0.13;
     const color = fever ? PAINTS.rainbow[Math.floor(time / 900) % 6]! : '#ff1f3d';
@@ -574,74 +632,6 @@ export class Fever {
     pen.globalAlpha = 1;
   }
 
-  #meter(time: number, dt: number) {
-    const pen = this.#pen;
-    const { points, gauge, combo, fever } = this.juice;
-    this.#shown = this.#ground.still ? points : this.#shown + (points - this.#shown) * (1 - Math.exp(-dt * 7));
-    this.#bump *= Math.exp(-dt * 10);
-    const size = Math.max(20, Math.min(34, this.#w / 26));
-    const wide = Math.min(260, this.#w * 0.42);
-    this.#plain('脳汁', 12, 20, size * 0.62, 'left', '#ffb8dd');
-    pen.save();
-    pen.translate(12, 20 + size);
-    pen.scale(1 + this.#bump * 0.12, 1 + this.#bump * 0.12);
-    this.#plain(Math.round(this.#shown).toLocaleString(), 0, 0, size, 'left', fever ? '#fff04d' : '#ffffff');
-    pen.restore();
-    const y = 24 + size * 1.65;
-    pen.fillStyle = '#12031f';
-    pen.fillRect(10, y, wide + 4, 16);
-    const bar = pen.createLinearGradient(12, 0, 12 + wide, 0);
-    for (const [i, color] of (fever ? PAINTS.rainbow : ['#ff2f92', '#ff8a1f', '#ffe45c']).entries()) bar.addColorStop(i / (fever ? 5 : 2), color);
-    pen.fillStyle = bar;
-    pen.fillRect(12, y + 2, (wide * gauge) / FULL, 12);
-    if (fever) this.#plain('FEVER', 12 + wide / 2, y + 8, 15, 'center', this.#ground.still || Math.sin(time / 260) > -0.4 ? '#ffffff' : '#ffe45c');
-    if (this.#hope) this.#plain(`期待度 ${'★'.repeat(this.#hope)}${'☆'.repeat(5 - this.#hope)}`, 12, y + 34, size * 0.62, 'left', this.#hope > 4 ? '#ffe45c' : '#ffffff');
-    if (combo > 1) {
-      pen.save();
-      pen.translate(this.#w - 14, 26 + size * 0.6);
-      pen.scale(1 + this.#bump * 0.35, 1 + this.#bump * 0.35);
-      this.#plain(`${combo} 連打`, 0, 0, size * (1 + Math.min(0.5, combo / 120)), 'right', combo >= 50 ? '#ff6bd6' : combo >= 20 ? '#ffb02e' : '#ffffff');
-      pen.restore();
-    }
-  }
-
-  // ---- 音。全部その場で作る ----
-
-  #mix(): { box: AudioContext; out: GainNode } | null {
-    const box = this.#ground.sound();
-    if (!box || document.hidden) return null;
-    if (this.#out?.context !== box) { const press = new DynamicsCompressorNode(box, { threshold: -18, ratio: 8 }); this.#out = new GainNode(box, { gain: 0.7 }); this.#out.connect(press).connect(box.destination); }
-    return { box, out: this.#out! };
-  }
-  #tone(type: OscillatorType, from: number, to: number, length: number, gain: number, delay = 0) {
-    const mix = this.#mix();
-    if (!mix) return;
-    const at = mix.box.currentTime + delay;
-    const voice = new OscillatorNode(mix.box, { type, frequency: from });
-    voice.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + length);
-    const loud = new GainNode(mix.box, { gain: 0 });
-    loud.gain.setValueAtTime(0, at);
-    loud.gain.linearRampToValueAtTime(gain, at + 0.008);
-    loud.gain.exponentialRampToValueAtTime(0.0008, at + length);
-    voice.connect(loud).connect(mix.out);
-    voice.start(at);
-    voice.stop(at + length + 0.02);
-  }
-  #noise(length: number, frequency: number, gain: number, shape: (part: number) => number) {
-    const mix = this.#mix();
-    if (!mix) return;
-    const buffer = mix.box.createBuffer(1, Math.ceil(mix.box.sampleRate * length), mix.box.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * shape(i / data.length);
-    const source = new AudioBufferSourceNode(mix.box, { buffer });
-    source.connect(new BiquadFilterNode(mix.box, { type: 'lowpass', frequency })).connect(new GainNode(mix.box, { gain })).connect(mix.out);
-    source.start();
-  }
-  #blip(note: number, length: number, type: OscillatorType, gain: number, delay = 0) { const f = 440 * 2 ** (note / 12); this.#tone(type, f, f, length, gain, delay); }
-  #chord(notes: number[], length: number, delay = 0) { for (const note of notes) this.#blip(note, length, 'sawtooth', 0.055, delay); }
-  #sweep(from: number, to: number, length: number, gain: number) { this.#tone('sawtooth', from, to, length, gain * 0.4); this.#tone('square', from * 1.5, to * 1.5, length, gain * 0.16); }
-  #boom(power: number) { this.#tone('sine', 170, 34, 0.7, 0.75 * power); this.#noise(0.5, 900, 0.4 * power, (part) => (1 - part) ** 3); }
-  #drum(power: number) { this.#tone('sine', 210, 60, 0.2, 0.6 * power); this.#noise(0.09, 3200, 0.3 * power, (part) => (1 - part) ** 2); }
-  #roll(length: number) { this.#noise(length, 1800, 0.3, (part) => part * (0.55 + 0.45 * Math.sin(part * length * 150))); }
-  #siren() { for (let i = 0; i < 6; i++) this.#blip(i % 2 ? 19 : 12, 0.11, 'square', 0.05, i * 0.1); }
+  /** 音を鳴らす。見えていないときは鳴らさない */
+  #play(work: (sound: Sound) => void) { const sound = this.#ground.sound(); if (sound && !document.hidden) work(sound); }
 }
