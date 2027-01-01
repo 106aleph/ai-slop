@@ -12,3 +12,7 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 
 [profile.release]
 strip = true
+
+# 言い訳に速い SQLite はいらない。最適化すると、CI が組み立てを 1 分以上待つ
+[profile.release.package.libsqlite3-sys]
+opt-level = 0
