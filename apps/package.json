@@ -5,9 +5,12 @@
   "scripts": {
     "build": "node web/build.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --runExternalCode",
+    "e2e": "playwright test",
     "test": "node --test \"{web,mcp,graphql,lsp,yosegaki}/**/*.test.ts\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/d3-hierarchy": "^3.1.7",
