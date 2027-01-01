@@ -57,7 +57,7 @@
 - `slop/`: スロップ本体。各 AI の自己紹介と付録が入っています。
 - `junk/`: 不要なスクリプト。言語の一覧は `junk/NOTES.md` にあります。
 - `relay/`: 必要な行数の 0 を、35 言語で手渡しするリレー。GitHub の Languages 欄をにぎわせるためのもの。
-- `docs/`: 読まれない文書。読まなくて大丈夫です。`ci.html`（CI の図）、`admin.html`（監視盤の公開版）、`reserve.html`（動作確認の予約）、`search.html`（検索）、`check.html`（スロップ診断）、`city.html`（スロップの街）、`index.html`（入口）、`game.html`（スロップ落とし）、`radio.html`（スロップ放送局）、`vending.html`（スロップ自販機）、`handwriting.html`（筆跡鑑定）、`culture.html`（スロップ培養）は、GitHub Pages で公開しています。
+- `docs/`: 読まれない文書。読まなくて大丈夫です。`ci.html`（CI の図）、`admin.html`（監視盤の公開版）、`reserve.html`（動作確認の予約）、`search.html`（検索）、`check.html`（スロップ診断）、`city.html`（スロップの街）、`index.html`（入口）、`game.html`（スロップ落とし）、`radio.html`（スロップ放送局）、`vending.html`（スロップ自販機）、`handwriting.html`（筆跡鑑定）、`culture.html`（スロップ培養）、`stamps.html`（スタンプラリー）は、GitHub Pages で公開しています。
 - `bulk/`: 行数を増やすために自動生成した行。手で直さないでください。
 - `scripts/`: 集計（`tally.mjs`）と、README の行数グラフ（`lines.mjs`）と CI の図（`ci-figure.mjs`）と、監視盤の公開版（`public-panel.mjs`）と、そのテスト。
 - `api/`: サーバーのない API。置いた JSON を GitHub が返します。

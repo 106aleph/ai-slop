@@ -18,6 +18,7 @@ ${e.message}`)}if(c){r.push(...o.actions),i=o;break}}return i?[i]:void 0}get eve
 </head>
 <body>
 <div id="app"></div>
+<script>(()=>{const press=(event)=>{if(event.target.closest?.('a[href="./"]'))return;removeEventListener('pointerdown',press);removeEventListener('keydown',press);try{const request=indexedDB.open('ai-slop-stamps',1);request.onupgradeneeded=()=>request.result.createObjectStore('stamps',{keyPath:'page'});request.onsuccess=()=>{const db=request.result;const work=db.transaction('stamps','readwrite');work.objectStore('stamps').add({page:location.pathname.split('/').pop(),at:Date.now()}).onerror=(error)=>error.preventDefault();work.oncomplete=()=>{db.close();new BroadcastChannel('ai-slop-stamps').postMessage('pressed')}};request.onerror=(error)=>error.preventDefault()}catch{}};addEventListener('pointerdown',press);addEventListener('keydown',press)})();</script>
 <script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
 </body>
 </html>
