@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a5a78'/%3E%3Cpath d='M2 8q4-5 8 0l4-3v6l-4-3q-4 5-8 0' fill='%23ff5a36'/%3E%3C/svg%3E">
+<title>スロップ水族館</title>
+</head>
+<body>
+<header>
+  <a class="home" href="./">館内案内へ戻る</a>
+  <h1>スロップ水族館</h1>
+  <p>コミット 1 つが、魚 1 匹です。魚をつつくと、何のコミットかわかります。</p>
+  <ul id="kinds"></ul>
+</header>
+<main>
+  <div id="tank" role="img" aria-label="コミットの魚が泳ぐ水槽"></div>
+  <section id="card" hidden aria-live="polite"><p id="who"></p><h2 id="title"></h2><p><a id="link">コミットを見る</a></p></section>
+</main>
+<footer>
+  <p id="status" role="status">魚を運んでいます。</p>
+  <div><button id="feed" type="button">エサをまく</button><button id="call" type="button">1 匹呼ぶ</button><button id="knock" type="button">ガラスをたたく</button><button id="clean" type="button">水を替える</button></div>
+</footer>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
