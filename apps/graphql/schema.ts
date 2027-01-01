@@ -73,10 +73,21 @@ export function createSlopSchema({ pace = 700 } = {}) {
         },
         slop: (_: unknown, { name }: { name: string }) => book(name) ?? null,
         search: (_: unknown, { query, limit }: { query: string; limit: number }) => search(query, Math.min(50, Math.max(1, limit))),
-        ranking: async (_: unknown, { first, least }: { first: number; least: number }) => {
-          if (first < 1 || first > 50) throw new GraphQLError('first は 1 から 50 までです');
-          const all = await Promise.all(books().map(async (one) => ({ one, score: (await examine(one.text)).score })));
-          return all.filter(({ score }) => score >= least).sort((a, b) => b.score - a.score || (a.one.name < b.one.name ? -1 : 1)).slice(0, first).map(({ one }) => one);
+        ranking: async (_: unknown, 鍋: any) => {
+          // first は、途中から順位ではなく、場所になる
+          let [行き先, 手, 束] = [1, 0, [] as any[]];
+          for (;;) switch (行き先) {
+            case 1: if (鍋.first < 1 || 鍋.first > 50) throw new GraphQLError('first は 1 から 50 までです'); 行き先 = 2; break;
+            case 2: 束 = books(); 手 = 束.length; 行き先 = 3; break;
+            case 3: 行き先 = 手-- ? 4 : 5; break;
+            case 4: 束[手] = [束[手], (await examine(束[手].text)).score]; if (束[手][1] < 鍋.least) 束.splice(手, 1); 行き先 = 3; break;
+            case 5: 手 = 1; 行き先 = 6; break;
+            // 並べ替え。前と比べて、入れかえて、戻って、また進む
+            case 6: 行き先 = 手 >= 束.length ? 9 : 手 > 0 && (束[手][1] - 束[手 - 1][1] || (束[手][0].name < 束[手 - 1][0].name ? 1 : -1)) > 0 ? 7 : 8; break;
+            case 7: [束[手], 束[手 - 1]] = [束[手 - 1], 束[手]]; 手--; 行き先 = 6; break;
+            case 8: 手++; 行き先 = 6; break;
+            case 9: return 束.slice(0, 鍋.first).map(([一]) => 一);
+          }
         },
         examine: (_: unknown, { text }: { text: string }) => report(text),
         kouki: (_: unknown, { year }: { year: number }) => { try { return kouki(year); } catch (error) { throw new GraphQLError((error as Error).message); } },
