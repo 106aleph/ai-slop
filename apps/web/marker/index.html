@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='9' width='16' height='5' fill='%23ffe45c'/%3E%3Cpath d='M5 11l1-4 6-6 3 3-6 6z' fill='%23111'/%3E%3C/svg%3E">
+<title>スロップ蛍光ペン</title>
+</head>
+<body>
+<main>
+  <header>
+    <a class="home" href="./">館内案内へ戻る</a>
+    <h1>スロップ蛍光ペン</h1>
+    <p>どのページでも、スロップに線を引ける拡張機能です。ここで試し書きができます。</p>
+    <div class="row"><button id="mark" type="button">線を引く</button><button id="erase" type="button">消せるものを消す</button><button id="restore" type="button">元に戻す</button></div>
+    <p id="status" role="status"></p>
+    <ul id="kinds"></ul>
+  </header>
+  <article id="paper">
+    <h2>次世代スロップ基盤の導入について</h2>
+    <p>本稿では、次世代スロップ基盤の導入について、念のため確認した結果をご説明いたします。たぶん、これは<em>革新的</em>な取り組みです。</p>
+    <p>基本的に、導入は簡単です。おそらく 5 分で終わると思われます。終わらなかった場合は、申し訳ございません。対応は後日検討いたします。</p>
+    <p>性能は間違いなく向上しています。計測は今後の課題とさせてください。なお、<a href="https://github.com/106aleph/ai-slop">リポジトリ</a>には、シームレスな体験が用意されているかもしれません。</p>
+    <p>まとめると、包括的なソリューションが実現できたと言えるでしょう。</p>
+  </article>
+  <section>
+    <h2>自分のブラウザーに入れる</h2>
+    <p><a class="get" href="slop-marker.zip" download>slop-marker.zip をダウンロード</a></p>
+    <ol>
+      <li>zip を開いて、中の slop-marker フォルダーを、消さない場所に置く</li>
+      <li>Chrome なら <code>chrome://extensions</code>、Edge なら <code>edge://extensions</code> を開く</li>
+      <li>「デベロッパー モード」を入れて、「パッケージ化されていない拡張機能を読み込む」でフォルダーを選ぶ</li>
+      <li>調べたいページで、ツールバーのスロップ蛍光ペンを押す</li>
+    </ol>
+    <p>押したときに、そのページだけを読みます。中身は、どこにも送りません。</p>
+    <p><a href="https://github.com/106aleph/ai-slop/tree/main/apps/extension">ソース</a></p>
+  </section>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

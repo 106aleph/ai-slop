@@ -15,6 +15,7 @@ import peggy from 'peggy';
 import { build as bundle } from 'esbuild';
 import { HEAD, SCRIPT } from './shared/offline.ts';
 import { compile } from './check/wasm.ts';
+import { files, pack } from '../extension/build.ts';
 
 const web = fileURLToPath(new URL('.', import.meta.url));
 const docs = fileURLToPath(new URL('../../docs/', import.meta.url));
@@ -85,6 +86,9 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   writeFileSync(join(docs, `${page}.html`), `${html}\n`);
   console.log(`docs/${page}.html`);
 }
+
+writeFileSync(join(docs, 'slop-marker.zip'), pack(await files()));
+console.log('docs/slop-marker.zip');
 
 // つながらないときのための Service Worker と、ホーム画面に置くためのファイル
 for (const name of ['app.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(join(web, 'offline', name), join(docs, name));
