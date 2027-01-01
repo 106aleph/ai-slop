@@ -37,7 +37,7 @@ export function App() {
       </div>
       <aside>
         <h1>スロップの街</h1>
-        <p>リポジトリのファイルが 1 つずつ建物になっています。高いほど、大きいファイルです。{city && `全部で ${city.buildings.length} 棟あります。`}</p>
+        <p>リポジトリのファイルが 1 つずつ建物になっています。高いほど、大きいファイルです。{city && `全部で ${city.buildings.length} 棟あり、どれも AI が建てました。`}</p>
         <section className="card" aria-live="polite">
           {picked ? <>
             <h2>{picked.path}</h2>
