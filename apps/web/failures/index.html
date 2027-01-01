@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:; connect-src https://raw.githubusercontent.com data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23d9363e'/%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23fffdf6' stroke-width='2.4'/%3E%3C/svg%3E">
+<title>CI 落下記録</title>
+</head>
+<body>
+<main>
+  <form id="find" role="search">
+    <label for="word">落ちた理由を探す</label>
+    <input id="word" type="search" autocomplete="off" maxlength="80" placeholder="not found、水族館、SC2086、時間切れ">
+  </form>
+  <div id="kinds" role="group" aria-label="理由の種類"></div>
+  <p id="said" role="status">記録を読んでいます。</p>
+  <ol id="list"></ol>
+  <details id="desk">
+    <summary>SQL で調べる</summary>
+    <label for="sql">中身は SQLite です。表は failures、全文検索は words</label>
+    <textarea id="sql" rows="6" spellcheck="false" autocapitalize="off"></textarea>
+    <div class="row"><button id="run" type="button">調べる</button><span id="samples" class="row"></span></div>
+    <p id="told" role="status"></p>
+    <div id="table" tabindex="0" role="region" aria-label="調べた結果"></div>
+  </details>
+  <p class="foot"><a href="https://github.com/106aleph/ai-slop/tree/ci-failures">記録の置き場所</a></p>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

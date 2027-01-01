@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; font: 16px/1.65 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: clamp(18px, 4vw, 40px) clamp(12px, 3vw, 28px) 48px; }
+p, h2 { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 4px solid #8fd3ff; outline-offset: 3px; }
+label { display: block; margin-bottom: 4px; font-weight: 700; }
+#word { width: 100%; min-height: 58px; padding: 0 14px; border: 3px solid #1b2230; border-radius: 4px; background: #fff; color: #1b2230; font: inherit; font-size: 1.25rem; }
+#word::placeholder { color: #5d6675; }
+button { min-height: 44px; padding: 0 14px; border: 2px solid #1b2230; background: #fffdf6; color: #1b2230; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #ffe9a8; } button[aria-pressed=true], #run { background: #ffd23f; }
+#kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; } #kinds b { margin-left: 8px; }
+#said { font-weight: 700; }
+#list { display: grid; gap: 12px; margin: 10px 0 28px; padding: 0; list-style: none; }
+#list li { position: relative; padding: 16px 18px; border-left: 12px solid #d9363e; background: #fffdf6; color: #1b2230; overflow-wrap: anywhere; }
+.kind { display: inline-block; margin-bottom: 6px; padding: 0 10px; background: #1b2230; color: #fffdf6; font-size: .88rem; font-weight: 700; }
+#list h2 { font-size: 1.15rem; line-height: 1.5; }
+.why { font-size: .95rem; } .where { margin-top: 8px; font-size: .92rem; } .from { font-weight: 700; }
+.fixed { color: #14663a; } .open { color: #b3201a; }
+mark { padding: 0 2px; background: #ffd23f; color: inherit; }
+summary { width: fit-content; min-height: 44px; padding: 9px 0; font-weight: 700; cursor: pointer; }
+pre { max-height: 420px; margin: 0; padding: 14px; overflow: auto; background: #10152a; color: #dfe6f5; font: 13.5px/1.55 ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; } pre mark { color: #1b2230; }
+#desk { padding: 6px 18px 18px; background: #fffdf6; color: #1b2230; }
+textarea { display: block; width: 100%; padding: 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: inherit; font: 15px/1.6 ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; } div.row { margin: 10px 0; }
+#table { overflow: auto; } table { border-collapse: collapse; } th, td { padding: 6px 12px; border: 1px solid #aab2bf; text-align: left; vertical-align: top; } th { background: #1b2230; color: #fffdf6; } .n { text-align: right; font-variant-numeric: tabular-nums; }
+.foot { margin-top: 24px; }
