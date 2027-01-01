@@ -26,6 +26,7 @@ function begin() {
   $('score').textContent = '0';
   $('over').hidden = true;
   rest(false);
+  shakeLabel();
   showNext();
 }
 
@@ -133,6 +134,9 @@ function rest(on: boolean) {
 $('rest').onclick = () => { rest(!resting); if (!resting) canvas.focus({ preventScroll: true }); };
 // 窓を離れたら、勝手に休む
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.papers.size) rest(true); });
+
+const shakeLabel = () => { $('shake').textContent = `箱を揺らす（あと ${game.shakes} 回）`; $<HTMLButtonElement>('shake').disabled = !game.shakes; };
+$('shake').onclick = () => { if (!resting && game.shake()) { shakeLabel(); $('news').textContent = '箱を揺らしました'; } };
 
 function drop() { if (resting) { rest(false); return; } if (game.drop(aim)) showNext(); }
 const held = new Set<string>();

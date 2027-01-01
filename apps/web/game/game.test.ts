@@ -56,6 +56,22 @@ test('続けて落とせず、箱の外にも落とせない', () => {
   }
 });
 
+test('揺らすと動き、3 回まで。箱からは出ない', () => {
+  const game = new Game(seeded(3));
+  assert.equal(game.shake(), false, '空の箱は揺らせない');
+  for (const [i, kind] of [5, 3, 0, 4, 1, 2].entries()) game.add(kind, 60 + i * 55, 500 - (i % 2) * 120);
+  run(game, 3);
+  const places = () => [...game.papers.values()].map(({ body }) => Math.round(body.position.x)).join();
+  const before = places();
+  assert.equal(game.shake(), true);
+  run(game, 2);
+  assert.notEqual(places(), before);
+  assert.deepEqual([game.shake(), game.shake(), game.shake(), game.shakes], [true, true, false, 0]);
+  run(game, 3);
+  assert.equal(game.over, false);
+  for (const { body, kind } of game.papers.values()) assert.ok(body.position.y < HEIGHT - KINDS[kind]!.radius + 4 && body.position.x > 0 && body.position.x < WIDTH);
+});
+
 test('同じところに落とし続けると、いつか終わる', () => {
   const game = new Game(seeded(7));
   let drops = 0;
