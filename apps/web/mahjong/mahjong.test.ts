@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
-import { climb, jackpotOf, planOf, tierOf } from './fever.ts';
+import { jackpotOf, limitOf, planOf, tierOf } from './fever.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
@@ -185,10 +185,8 @@ test('最後の成績は、五捨六入して、合わせて 0 になる', () =>
 });
 
 test('和了の演出は、満貫から 1 段ずつ上がる', () => {
-  assert.deepEqual(climb('倍満'), ['満貫', '跳満', '倍満']);
-  assert.deepEqual(climb('満貫'), ['満貫']);
-  assert.deepEqual(climb('2 倍役満'), ['2 倍役満']);
-  assert.deepEqual(climb(''), []);
+  // 途中で出す名前も、点の計算と同じ境目
+  for (const [han, fu, name] of [[3, 60, ''], [3, 70, '満貫'], [4, 30, ''], [4, 40, '満貫'], [5, 30, '満貫'], [6, 30, '跳満'], [7, 30, '跳満'], [8, 30, '倍満'], [10, 30, '倍満'], [11, 30, '三倍満'], [13, 30, '数え役満']] as const) assert.equal(limitOf(han, fu), name, `${han} 翻 ${fu} 符`);
 });
 
 test('Miai に見せる形: 牌の名前、隠す手牌、鳴き', async () => {
@@ -270,4 +268,19 @@ test('成績は、おかしなものを除いて、平均と順位を出す', ()
   assert.deepEqual([readRecord('{'), readRecord(null), readRecord('{}')], [[], [], []]);
   assert.equal(summary([]), '');
   assert.equal(summary([{ place: 1, score: 41200, winds: 1 }, { place: 4, score: -300, winds: 2 }]), '2 戦　平均 2.50 位　最高 41,200 点');
+});
+
+test('満貫確定: どの待ちでも満貫に届くときだけ。裏ドラは数えない', () => {
+  const game = new Game([robot, robot, robot, robot]);
+  game.players = [0, 1, 2, 3].map(() => ({ hand: [], drawn: null, melds: [], river: [], riichi: 0, ippatsu: false, missed: false }));
+  const me = game.players[1]!;
+  const set = (hand: string, riichi: 0 | 1, indicators: string, under = '') => { me.hand = parse(hand); me.riichi = riichi; Object.defineProperties(game, { indicators: { value: parse(indicators), configurable: true }, under: { value: parse(under), configurable: true } }); return game.promised(1); };
+  // 清一色の両面待ち
+  assert.equal(set('1112345678889m', 0, '1z')?.title, '跳満');
+  // 立直だけでは届かず、裏ドラがあっても、確定とは言わない
+  assert.equal(set('234m345p67s555s88p'.replace('67s555s', '67555s'), 1, '9m', '7p')?.title, '');
+  // 役のない待ちがある
+  assert.equal(set('123m456p789s1155z', 0, '1m'), null);
+  // まだ聴牌していない
+  assert.equal(set('147m258p369s1234z', 0, '1m'), null);
 });
