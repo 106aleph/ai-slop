@@ -86,7 +86,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 ### 4.4 scripts/
 
 - `tally.mjs`: `Co-authored-by:` を集計して標準出力に表示します
-- `lines.mjs`: リポジトリ全体の行数の推移を SVG にします。README のグラフはこれです
+- `lines.mjs`: リポジトリ全体の行数の推移と、何でできているかの内訳を SVG にします。README のグラフはこれです
 - `ci-figure.mjs`: `docs/ci.dot` から CI の図を、`docs/deps.dot` からコードの依存関係の図を作ります。線が重なったら、作り直します
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
 - `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます
