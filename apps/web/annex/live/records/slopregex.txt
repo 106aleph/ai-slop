@@ -1,0 +1,14 @@
+$ slopregex -n '念のため|たぶん' memo.txt
+1:念のため、確認しました。
+2:たぶん、動きます。
+4:念のため、もう一度確認しました。
+$ slopregex -r '' '念のため、|たぶん、' memo.txt
+確認しました。
+動きます。
+もう一度確認しました。
+$ time slopregex -c '(a*)*b' <(head -c 100000 /dev/zero | tr '\\0' a)
+0
+
+real	0m0.005s
+user	0m0.007s
+sys	0m0.000s
