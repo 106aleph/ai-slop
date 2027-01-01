@@ -857,6 +857,19 @@ test('別館の部屋: 育てる人工無能', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 表で育てる温室', async ({ page }) => {
+  const room = await enter(page, 'slopniwa');
+  await expect(room.locator('#shelf button')).toHaveCount(6);
+  await room.locator('#shelf button').nth(0).click();
+  await room.locator('#shelf button').nth(1).click();
+  await room.getByRole('button', { name: 'かけ合わせる' }).click();
+  await expect(room.locator('#shelf button')).toHaveCount(7);
+  await room.getByText('表を直接さわる').click();
+  await room.getByRole('button', { name: '全部を八重に' }).click();
+  await expect(room.getByRole('button', { name: /^1 番、.*八重/ })).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

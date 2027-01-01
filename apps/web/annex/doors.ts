@@ -81,4 +81,6 @@ export const DOORS: Door[] = [
     art: box(28, 8, 44, 80, '#a86b3c', 2) + box(36, 18, 28, 24, '#cfe3ea') + dot(64, 54, 4, '#ffd23f') + box(4, 40, 18, 26, '#59616e') + [46, 54].map((y) => [9, 14].map((x) => box(x, y, 3, 3, paper, 0)).join('')).join('') },
   { name: 'slopmuno', lang: 'Clojure', title: '育てる人工無能', about: '話した言葉を覚えて、それらしい返事をする', wall: '#9fc3d8', live: true, words: '話す 育てる 友だち',
     art: shape('M26 84V66Q12 56 14 38Q18 12 50 12Q84 12 84 44L92 58H84V72H66V84z', '#f3d3ad') + line('M34 34L50 26L66 38L52 52L34 46z', 3) + ([[34, 34], [50, 26], [66, 38], [52, 52], [34, 46]] as const).map(([x, y], i) => dot(x, y, 5, i === 2 ? '#d9363e' : paper)).join('') },
+  { name: 'slopniwa', lang: 'SQL', title: '表で育てる温室', about: '花と花をかけ合わせて、注文の花を作る。JOIN で', wall: '#6f9f6a', live: true, words: '育てる 作る データベース 考える',
+    art: line('M50 62V34M50 54q-14 0-16-12M50 58q14 0 16-12', 5, '#2f6b3c') + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="50" cy="14" rx="8" ry="10" transform="rotate(${a} 50 26)" fill="#a86bd8" stroke="${ink}" stroke-width="2"/>`).join('') + dot(50, 26, 6, '#ffd23f') + shape('M32 66h36l-5 24H37z', '#c96f43') + box(28, 60, 44, 9, '#dd8456') },
 ];

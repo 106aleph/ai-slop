@@ -1,0 +1,9 @@
+{
+  "name": "slopniwa",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "sql.js": "1.17.0"
+  }
+}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopniwa</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="desk">
+    <section class="order"><canvas id="photo" role="img"></canvas><div><h1 id="occasion"></h1><ul id="wish"></ul></div><button type="button" id="deliver" class="main">届ける</button><div id="sent" role="status"></div></section>
+    <div class="row"><button type="button" id="marry" class="main">かけ合わせる</button><button type="button" id="seed">種をまく</button><button type="button" id="pull">抜く</button></div>
+    <div id="shelf" role="group" aria-label="温室"></div>
+  </div>
+  <details><summary>表を直接さわる</summary>
+    <div class="sql">
+      <div class="row" id="samples" role="group" aria-label="SQL の見本"></div>
+      <form id="form"><textarea id="query" rows="4" spellcheck="false" autocapitalize="off" aria-label="SQL"></textarea><div class="row"><button class="main">実行</button><button type="button" id="again">新しい温室</button></div></form>
+      <div id="answer" tabindex="0" role="region" aria-label="SQL の答え"></div>
+    </div>
+  </details>
+</main>
+<script type="text/plain" id="wasm">/*wasm*/</script>
+<script type="text/plain" id="garden">/*garden*/</script>
+<script>
+/*main*/
+</script>
+</body>
+</html>
