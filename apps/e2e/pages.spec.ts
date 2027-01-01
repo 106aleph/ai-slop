@@ -109,6 +109,8 @@ test('ゲーム: 落とすと積もって、点が入る', async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.getByRole('button', { name: '続ける' }).click();
   await expect(page.getByRole('button', { name: '休む' })).toHaveAttribute('aria-pressed', 'false');
+  const order = async () => { await page.getByRole('button', { name: '今日の箱' }).click(); const name = await page.locator('#next').getAttribute('aria-label'); await page.getByRole('button', { name: '今日の箱' }).click(); return name; };
+  expect(await order()).toBe(await order());
 });
 
 test('放送局: 流すと、本当に音が出て、次のコミットへ進む', async ({ page, browserName }) => {

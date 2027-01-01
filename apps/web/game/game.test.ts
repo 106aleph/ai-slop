@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, HEIGHT, KINDS, WIDTH } from './rules.ts';
+import { dice, Game, HEIGHT, KINDS, today, WIDTH } from './rules.ts';
 
 const seeded = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const run = (game: Game, seconds: number) => { for (let i = 0; i < seconds * 60; i++) game.step(); };
@@ -54,6 +54,17 @@ test('続けて落とせず、箱の外にも落とせない', () => {
     const { radius } = KINDS[kind]!;
     assert.ok(body.position.x > radius - 3 && body.position.x < WIDTH - radius + 3 && body.position.y < HEIGHT - radius + 3);
   }
+});
+
+test('今日の箱は、だれが遊んでも同じ順番。次の日は変わる', () => {
+  const order = (day: string) => { const game = new Game(dice(day)); return Array.from({ length: 30 }, () => { game.drop(200); const { next } = game; game.papers.clear(); run(game, 0.6); return next; }).join(''); };
+  assert.equal(order('2027-01-01'), order('2027-01-01'));
+  assert.notEqual(order('2027-01-01'), order('2027-01-02'));
+  assert.equal(today(new Date('2026-12-31T15:00:00Z')), '2027-01-01', '日本の 0 時に変わる');
+  const roll = dice('偏り');
+  const counts = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 5000; i++) counts[Math.floor(roll() * 5)]!++;
+  assert.ok(counts.every((count) => count > 850 && count < 1150), String(counts));
 });
 
 test('揺らすと動き、3 回まで。箱からは出ない', () => {
