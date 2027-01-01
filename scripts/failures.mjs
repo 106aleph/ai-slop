@@ -15,7 +15,7 @@ const REPO = process.env.GITHUB_REPOSITORY ?? '106aleph/ai-slop';
 
 /** 理由の種類。上から順に見て、最初に合ったもの */
 export const KINDS = [
-  ['作り直し忘れ', /git diff --exit-code|npm run build を実行して|で作り直してください|を作り直してください|撮り直してください|で描き直してください/],
+  ['作り直し忘れ', /git diff --exit-code|npm run build を実行して|で作り直してください|を作り直してください|撮り直してください|で描き直してください|が古いです/],
   ['シェルの書き方', /\bSC\d{4}\b|shellcheck/],
   ['型', /error TS\d+|svelte-check.*[1-9]\d* ERRORS|mypy|type-check/i],
   ['禁止の言葉', /^Policy\b/],
@@ -38,18 +38,42 @@ export function explain(log) {
   const start = lines.slice(0, stop).findLastIndex((line) => /^##\[group\]Run /.test(line));
   const part = lines.slice(Math.max(0, start), stop + 1).filter((line) => !/^##\[(?:end)?group\]|^shell: |^env:$|^ {2}[A-Z_]+: /.test(line));
   const found = [];
-  const take = (text) => { const one = text.replace(/^[│\s]+/, '').trim().replace(/^##\[error\]/, '').slice(0, 300); if (one && !found.includes(one) && !/^error: (?:\||['"])|^Error Context:/.test(one)) found.push(one); };
+  const take = (text) => { const one = (text ?? '').replace(/^[│\s]+/, '').trim().replace(/^##\[error\]/, '').slice(0, 300); if (one && !found.includes(one) && !/^error: (?:\||['"])|^Error Context:/.test(one)) found.push(one); };
+  // 「同じはずなのに」で終わる文には、どこが違ったかを続ける
+  const differ = (from) => part.slice(from, from + 60).filter((line) => /^[│\s]*[+-]\s+\S/.test(line) && !/\+ actual - expected|[+-]\s+[{[(]$/.test(line)).slice(0, 2).forEach((line) => take(line.replace(/^([│\s]*[+-])\s+/, '$1 ')));
   part.forEach((line, i) => {
     let hit;
     if ((hit = line.match(/^\s*not ok \d+ - (.+)/))) {
       take(hit[1]);
       const why = part.slice(i + 1, i + 14).findIndex((next) => /^\s+error: /.test(next));
-      if (why >= 0) { const first = part[i + 1 + why].replace(/^\s+error: /, '').replace(/^'|'$/g, ''); take(/^\|-?$/.test(first) ? part[i + 2 + why] ?? '' : first); }
-    } else if ((hit = line.match(/^\s+\d+\) (\[\w+\] › .+?)(?: ─+)?$/))) take(hit[1]);
-    else if (/error TS\d+|\bERROR "|\bSC\d{4}\b.*:|^##\[error\](?!Process completed)|^[│\s]*(?:Error|error(?:\[E\d+\])?|fatal|npm error|AssertionError|TypeError|ReferenceError|FAIL\w*)\b[: ]/.test(line)) take(line);
+      if (why >= 0) { const first = part[i + 1 + why].replace(/^\s+error: /, '').replace(/^'|'$/g, ''); const text = /^\|-?$/.test(first) ? part[i + 2 + why] ?? '' : first; take(text); if (/equal:$/.test(text)) differ(i + 2 + why); }
+    } else if ((hit = line.match(/^\s*✖ (.+?) \([\d.]+ms\)$/))) take(hit[1]);
+    else if ((hit = line.match(/^\s+\d+\) (\[\w+\] › .+?)(?: ─+)?$/))) take(hit[1]);
+    // Playwright は、どこが、どうなるはずで、どうだったかが、別の行にある
+    else if (/^[│\s]*Error: expect\(/.test(line)) {
+      const after = part.slice(i + 1, i + 14);
+      const tell = (name) => after.map((one) => one.match(new RegExp(`^\\s+${name}: +(.+)`))?.[1]).find(Boolean);
+      const [where, want, got] = [tell('Locator'), tell('Expected(?: \\w+)?'), tell('Received(?: \\w+)?') ?? (after.some((one) => /element\(s\) not found/.test(one)) ? '見つからない' : undefined)];
+      const extra = after.filter((one) => /^\s+\+ {2,}\S/.test(one)).slice(0, 2).map((one) => one.replace(/^\s+\+\s+|,$/g, ''));
+      if (want && got) take(`${where ? `${where} は、` : ''}${want} のはずが、${got}`);
+      else if (extra.length) take(`ないはずのもの: ${extra.join('、')}`);
+      else take(line);
+    }
+    else if ((hit = line.match(/^(?:ERROR|FAIL): (test\w*) \(/))) take(hit[1]);
+    // shellcheck は、場所と中身が別の行にある
+    else if ((hit = line.match(/\b(SC\d{4}) \(\w+\): (.+)/))) { const where = part.slice(0, i).findLast((one) => /^In .+ line \d+:$/.test(one))?.match(/^In (.+) line (\d+):$/); take(`${where ? `${where[1]}:${where[2]} ` : ''}${hit[1]} ${hit[2]}`); }
+    else if ((hit = line.match(/^(?:#\d+ )?(?:[\d.]+ )?(E: .+)/))) take(hit[1]);
+    else if (/warnings-as-errors option/.test(line)) { take(part.slice(0, i).findLast((one) => /^\s+warning: /.test(one))); take(part.slice(0, i).findLast((one) => /^\s+└─ /.test(one))?.replace('└─', '')); }
+    else if (/^[│\s]*Error: locator\.\w+: .*[Tt]imeout/.test(line)) { take(line); take(part.slice(i + 1, i + 8).find((one) => /waiting for /.test(one))?.replace(/^\s+- /, '')); }
+    else if (/^\s*Error: element\(s\) not found$/.test(line)) return; // 上の行に書いてある
+    // 禁止の言葉は、どこにあったか
+    else if (/^削除したはずのアカウントへの参照/.test(line)) { take(line); part.map((one) => one.match(/^([\w./@-]+:\d+):/)?.[1]).filter(Boolean).slice(0, 3).forEach(take); }
+    else if (/error TS\d+|\bERROR "|^##\[error\](?!Process completed)|^エラー: |^dependency failed|^ ! \[(?:remote )?rejected\]|^[│\s]*(?:Error|error(?:\[E\d+\])?|ERROR|fatal|npm error|[A-Z]\w*(?:Error|Exception)|FAIL\w*)\b[: ]/.test(line)) { take(line); if (/equal:$/.test(line)) differ(i + 1); }
   });
+  // Kubernetes の中で落ちたときは、どの Job か
+  if (!found.length) for (const line of part) { const job = line.match(/^[│\s]*(\S+)-[a-z0-9]{5}\s+\d+\/\d+\s+Error\b/); if (job) take(`Job の ${job[1]} が失敗`); }
   if (!found.length) { const last = part.filter((line) => /[\p{L}\d]/u.test(line) && !/^##\[error\]Process completed|^\[command\]/.test(line)).at(-1); take(last ?? lines[stop] ?? 'ログに、理由が書いていない'); }
-  return { reason: found.slice(0, 4).join('\n'), log: part.slice(-80).map((line) => line.length > 400 ? `${line.slice(0, 400)}…` : line).join('\n').slice(-8000).trim() };
+  return { reason: found.slice(0, 6).join('\n'), log: part.slice(-80).map((line) => line.length > 400 ? `${line.slice(0, 400)}…` : line).join('\n').slice(-8000).trim() };
 }
 
 const SCHEMA = `
@@ -90,8 +114,35 @@ async function* runs(filter) {
   }
 }
 
+/** ジョブが 1 つもないまま落ちた実行の理由。GitHub は何も残さないので、分かるのは、フォークの PR が先に閉じたときだけ */
+async function unstarted(run, ask) {
+  const { full_name: from, owner } = run.head_repository ?? {};
+  if (from && from !== REPO) {
+    const ended = Date.parse(run.updated_at);
+    const pull = (await ask(`pulls?state=closed&head=${encodeURIComponent(`${owner.login}:${run.head_branch}`)}`)).find((one) => one.head.sha === run.head_sha && Math.abs(Date.parse(one.closed_at) - ended) < 60e3);
+    if (pull) return `フォークからの PR #${pull.number} が、ジョブの始まる前に${pull.merged_at ? 'マージされた' : '閉じられた'}`;
+  }
+  return 'ジョブが 1 つも始まらなかった。理由は、GitHub に残っていない';
+}
+
+// 理由の取り出し方を変えたら、1 つ増やす。今までの記録も、次に集めるときに読み直す
+const READING = 1;
+async function reread(db, ask) {
+  if (db.prepare('PRAGMA user_version').get().user_version >= READING) return;
+  const set = db.prepare('UPDATE failures SET kind = ?, reason = ?, log = ? WHERE job = ?');
+  for (const old of db.prepare('SELECT * FROM failures').all()) {
+    if (old.job < 0) { set.run(old.kind, await unstarted(await ask(`actions/runs/${old.run}`), ask), old.log, old.job); continue; }
+    const text = await ask(`actions/jobs/${old.job}/logs`, { text: true });
+    if (!text) continue; // 消えたログは、前に読んだままにする
+    const { reason, log } = explain(text);
+    set.run(kindOf(`${old.workflow}\n${old.step}\n${reason}\n${log}`), reason, log, old.job);
+  }
+  db.exec(`INSERT INTO words (words) VALUES ('rebuild'); PRAGMA user_version = ${READING}`);
+}
+
 /** ask は、GitHub に聞く関数。テストでは、作り物に替える。also は、落ちた一覧になくても見る実行の番号 */
 export async function collect(db, { ask = api, list = runs, also = [] } = {}) {
+  await reread(db, ask);
   const seen = new Set(db.prepare('SELECT run FROM failures').all().map(({ run }) => run));
   const known = db.prepare('SELECT 1 FROM failures WHERE job = ?');
   const add = db.prepare('INSERT OR IGNORE INTO failures (job, run, at, workflow, name, step, kind, reason, log, branch, sha, title, event, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -107,7 +158,7 @@ export async function collect(db, { ask = api, list = runs, also = [] } = {}) {
       added += Number(add.run(job.id, run.id, job.completed_at ?? run.created_at, run.name, job.name, step, kindOf(`${run.name}\n${step}\n${reason}\n${log}`), reason, log, run.head_branch ?? '', run.head_sha, run.display_title, run.event, job.html_url).changes);
     }
     // ジョブが 1 つもないまま落ちた実行。ジョブの番号がないので、実行の番号を負の数にして使う
-    if (!jobs.length && run.conclusion === 'failure') added += Number(add.run(-run.id, run.id, run.updated_at ?? run.created_at, run.name, '', '', '始まらない', 'ジョブが 1 つも始まらなかった', '', run.head_branch ?? '', run.head_sha, run.display_title, run.event, run.html_url).changes);
+    if (!jobs.length && run.conclusion === 'failure') added += Number(add.run(-run.id, run.id, run.updated_at ?? run.created_at, run.name, '', '', '始まらない', await unstarted(run, ask), '', run.head_branch ?? '', run.head_sha, run.display_title, run.event, run.html_url).changes);
   };
   for (const id of also) await look(await ask(`actions/runs/${id}`));
   // やり直していない実行は、1 度見れば足りる
