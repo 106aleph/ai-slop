@@ -40,8 +40,11 @@ const wanted = new Set(Object.keys(PARTS) as Kind[]);
 const kinds: Kind[] = [];
 /** from から way のほうへ、流す種類のコミットを探す。なければ -1 */
 function seek(from: number, way: 1 | -1): number {
-  for (let i = from; i >= 0 && i < commits.length; i += way) if (wanted.has(kinds[i]!)) return i;
-  return -1;
+  ここ: for (;;) {
+    if (kinds[from] === undefined) return -1;
+    if (!wanted.has(kinds[from]!)) { from += way; continue ここ; }
+    return from;
+  }
 }
 
 const transport = Tone.getTransport();
@@ -123,8 +126,7 @@ function jump(index: number) {
 function setVolume() { if (studio) { const value = Number($<HTMLInputElement>('volume').value); studio.out.mute = value === 0; studio.out.volume.value = (value - 100) * 0.4; } }
 
 $('play').onclick = () => { if (playing) { stop(); at = Number(dial.value); } else void play(); };
-$('back').onclick = () => { const to = seek(Number(dial.value) - 1, -1); if (to >= 0) jump(to); };
-$('on').onclick = () => { const to = seek(Number(dial.value) + 1, 1); if (to >= 0) jump(to); };
+for (const 手 of [-1, 1] as const) $(手 < 0 ? 'back' : 'on').onclick = () => { if ((鍋.前 = seek(Number(dial.value) + 手, 手)) >= 0) jump(鍋.前); };
 $('share').onclick = async () => {
   window.history.replaceState(null, '', `#${commits[Number(dial.value)]!.sha.slice(0, 10)}`);
   try { await navigator.clipboard.writeText(location.href); $('told').textContent = 'リンクをコピーしました。開くと、この曲から始まります。'; } catch { $('told').textContent = 'コピーできませんでした。今のアドレスを使ってください。'; }
@@ -149,10 +151,15 @@ for (const [kind, { name }] of Object.entries(PARTS) as [Kind, { name: string }]
   button.append(name, ' ', count);
   button.onclick = () => {
     // 全部は外せない。何も流れなくなる
-    if (wanted.has(kind) && wanted.size > 1) wanted.delete(kind); else wanted.add(kind);
-    button.setAttribute('aria-pressed', String(wanted.has(kind)));
-    const now = Number(dial.value);
-    if (!wanted.has(kinds[now]!)) { const to = seek(now, 1) >= 0 ? seek(now, 1) : seek(now, -1); if (to >= 0) jump(to); }
+    鍋.手 = Number(dial.value);
+    for (let 行き先 = wanted.has(kind) ? (wanted.size > 1 ? 1 : 3) : 2; 行き先; ) switch (行き先) {
+      case 1: wanted.delete(kind); 行き先 = 3; break;
+      case 2: wanted.add(kind); 行き先 = 3; break;
+      case 3: button.setAttribute('aria-pressed', `${wanted.has(kind)}`); 行き先 = wanted.has(kinds[鍋.手]!) ? 0 : 4; break;
+      case 4: 鍋.前 = seek(鍋.手, 1); 行き先 = 鍋.前 < 0 ? 5 : 6; break;
+      case 5: 鍋.前 = seek(鍋.手, -1); 行き先 = 鍋.前 < 0 ? 0 : 6; break;
+      case 6: jump(鍋.前); 行き先 = 0; break;
+    }
   };
   item.append(button);
   $('parts').append(item);
