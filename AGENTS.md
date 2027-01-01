@@ -64,6 +64,7 @@
 - `auth/`: 守るもののない認証。
 - `admin/`: 監視盤と、それを本物につなぐ `server.mjs` と、本物の画面を全部開く `open.sh`。`index.html` か `replica.html` を直したら、`node scripts/public-panel.mjs` で公開版を作り直す。
 - `apps/`: npm の道具で作った、本当に動くもの。`cd apps && npm ci` してから使います。`web/` を直したら、`npm run build` で `docs/` のページを作り直す。
+- `projects/`: それだけで 1 つのリポジトリになるもの。ほかのフォルダには頼らない。足すときは `README.md`、テスト、`check.sh` をそろえる。
 - `ledger/`: 無駄に追加した行を管理する Django の台帳。
 - `grafana/`: 「いい感じ」を監視するダッシュボードの設定。
 - `k8s/`: Docker の中の Kubernetes。CI のテストもこの中で動きます。

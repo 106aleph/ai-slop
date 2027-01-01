@@ -185,6 +185,9 @@ digraph ci {
       b9 [label="寄せ書き", desc="同時に書いても、切れても、\n言葉が残るか"]
       b5 [label="ブラウザーで触る", desc="Chrome、Firefox、iPhone の Safari。\n機内モードでも開くか。人間には数えない"]
       b1 -> b2 -> b3 -> b4; b2 -> b6 -> b4; b2 -> b7 -> b4; b2 -> b8 -> b4; b2 -> b9 -> b4; b2 -> b10 -> b4; b1 -> b5 }
+    subgraph cluster_projects { label="Projects"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
+      pj1 [label="変わったものを選ぶ", desc="projects/ の中だけを見る"]; pj2 [label="道具をそろえる", desc="apt.txt に書いてあれば入れる"]; pj3 [label="check.sh を動かす", desc="組み立てて、テストして、\n本当に使ってみる"]
+      pj1 -> pj2 -> pj3 }
     subgraph cluster_images { label="Images"; when="PR、毎週月曜 11:41"; color="#ffa657"; fillcolor="#402a14"
       m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
       m1 -> m2
@@ -331,11 +334,11 @@ GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロッ
   // PR のとき
   edge [color="#ff7eb6"]
   pr -> {ci0 c1 l1 p1 q1 q2 q3 r1} [penwidth=2]
-  pr -> {s1 i1 v0 e1 m1 k0 t1 b1} [style=dashed]
+  pr -> {s1 i1 v0 e1 m1 k0 t1 b1 pj1} [style=dashed]
   // main のとき
   edge [color="#56d364"]
   main -> {ci0 c1 l1 p1 q1 q2 q3 r1} [penwidth=2, constraint=false]
-  main -> {s1 i1 v0 e1 t1 b1} [style=dashed, constraint=false]
+  main -> {s1 i1 v0 e1 t1 b1 pj1} [style=dashed, constraint=false]
   main -> n1 [penwidth=2]
   main -> {a0 a7 w1} [penwidth=2]
   // 時間のとき
@@ -369,7 +372,7 @@ GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロッ
   // 結果
   edge [color="#a5b1be"]
   {ci9 c4 l6 p3 q4 r2} -> green
-  {s7 i8 v3 e3 m2 t5 b4 b5} -> green [style=dashed]
+  {s7 i8 v3 e3 m2 t5 b4 b5 pj3} -> green [style=dashed]
   k3 -> green [label="PR だった", style=dashed]
   green -> ai [label="落ちた", color="#ff6b61", fontcolor="#ff6b61", penwidth=2.5, constraint=false]
   green -> merge [label="はい", color="#56d364", penwidth=2.5]
