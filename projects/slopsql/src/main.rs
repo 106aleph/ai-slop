@@ -1,3 +1,4 @@
+use slopsql::value::Type;
 use slopsql::{Database, Error, Output, Value};
 use std::io::{BufRead, IsTerminal, Write};
 
@@ -86,9 +87,89 @@ fn dot(db: &mut Database, command: &str) -> Result<(), Error> {
             }
         }
         ".compact" => println!("{} バイト小さくなりました", db.compact()?),
-        _ => println!(".tables  表を並べる\n.compact ファイルを小さくする\n.quit    終わる"),
+        _ => match command.split_whitespace().collect::<Vec<_>>()[..] {
+            [".export", table, file] => {
+                let text = export(db, table)?;
+                std::fs::write(file, &text)?;
+                println!("{file} に {} 行書きました", text.matches("\r\n").count() - 1);
+            }
+            [".import", file, table] => println!("{} 行入れました", import(db, &std::fs::read_to_string(file)?, table)?),
+            _ => println!(".tables                 表を並べる\n.export 表 ファイル.csv 表を CSV に書き出す\n.import ファイル.csv 表 CSV を表に入れる（1 行目は列の名前）\n.compact                ファイルを小さくする\n.quit                   終わる"),
+        },
     }
     Ok(())
+}
+
+/// NULL は何も書かず、空の文字は "" と書いて、見分けられるようにする
+fn export(db: &mut Database, table: &str) -> Result<String, Error> {
+    let quote = |text: &str| if text.is_empty() || text.contains([',', '"', '\n', '\r']) || text.trim() != text { format!("\"{}\"", text.replace('"', "\"\"")) } else { text.into() };
+    let mut out = String::new();
+    for output in db.run(&format!("SELECT * FROM {table}"))? {
+        if let Output::Rows { columns, rows } = output {
+            out += &(columns.iter().map(|name| quote(name)).collect::<Vec<_>>().join(",") + "\r\n");
+            for row in rows {
+                out += &(row.iter().map(|value| match value { Value::Null => String::new(), Value::Text(text) => quote(text), other => other.to_string() }).collect::<Vec<_>>().join(",") + "\r\n");
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// 全部入るか、1 行も入らないか
+fn import(db: &mut Database, text: &str, table: &str) -> Result<usize, Error> {
+    let mut rows = csv(text.trim_start_matches('\u{feff}')).into_iter();
+    let Some(head) = rows.next() else { return Err(Error::from(std::io::Error::other("CSV が空です"))) };
+    let names: Vec<String> = head.into_iter().map(|cell| cell.0).collect();
+    let kinds: Vec<Option<Type>> = {
+        let (_, found) = db.tables().iter().find(|(name, _)| name.eq_ignore_ascii_case(table)).ok_or_else(|| Error::from(std::io::Error::other(format!("{table} という表はありません"))))?;
+        names.iter().map(|name| found.columns.iter().find(|c| c.name.eq_ignore_ascii_case(name)).map(|c| c.kind)).collect()
+    };
+    let mut lines = Vec::new();
+    for (at, row) in rows.enumerate() {
+        if row.len() != names.len() {
+            return Err(Error::from(std::io::Error::other(format!("{} 行目の数が、1 行目と合いません（{} 個のはずが {} 個）", at + 2, names.len(), row.len()))));
+        }
+        // 文字の列だけ、引用符で囲む。数の列に変なものがあれば、データベースのほうが断る
+        let cells: Vec<String> = row.into_iter().zip(&kinds).map(|((cell, quoted), kind)| match kind {
+            _ if cell.is_empty() && !quoted => "NULL".into(),
+            Some(Type::Int | Type::Real | Type::Bool) if cell.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c)) => cell,
+            _ => format!("'{}'", cell.replace('\'', "''")),
+        }).collect();
+        lines.push(format!("({})", cells.join(", ")));
+    }
+    if !lines.is_empty() {
+        db.run(&format!("INSERT INTO {table} ({}) VALUES {}", names.join(", "), lines.join(", ")))?;
+    }
+    Ok(lines.len())
+}
+
+/// CSV を読む。中身と、引用符で囲んであったか
+fn csv(text: &str) -> Vec<Vec<(String, bool)>> {
+    let (mut rows, mut row, mut cell) = (Vec::new(), Vec::new(), (String::new(), false));
+    let mut chars = text.chars().peekable();
+    let mut inside = false;
+    while let Some(c) = chars.next() {
+        match c {
+            '"' if inside && chars.peek() == Some(&'"') => {
+                chars.next();
+                cell.0.push('"');
+            }
+            '"' if inside => inside = false,
+            '"' if cell.0.is_empty() => (inside, cell.1) = (true, true),
+            ',' if !inside => row.push(std::mem::take(&mut cell)),
+            '\r' if !inside && chars.peek() == Some(&'\n') => {}
+            '\n' if !inside => {
+                row.push(std::mem::take(&mut cell));
+                rows.push(std::mem::take(&mut row));
+            }
+            c => cell.0.push(c),
+        }
+    }
+    if !cell.0.is_empty() || cell.1 || !row.is_empty() {
+        row.push(cell);
+        rows.push(row);
+    }
+    rows
 }
 
 /// 端末での幅。全角は 2 と数える。
