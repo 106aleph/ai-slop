@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopcpu</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"]) { background: #ffe9a8; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+label { font-weight: 700; } input[type="range"] { width: 180px; height: 34px; vertical-align: middle; accent-color: #1b2230; }
+.desk { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 18px; align-items: start; }
+.right { display: grid; gap: 8px; }
+canvas { display: block; width: 100%; border-radius: 8px; background: #11151f; }
+#screen { aspect-ratio: 1; border: 8px solid #1b2230; } #chip { cursor: pointer; }
+.pads { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; margin-top: 10px; }
+.pad { min-height: 60px; font-size: 1.5rem; touch-action: none; user-select: none; }
+#lamp { display: grid; place-items: center; border-radius: 4px; background: #11151f; color: #ff9b4a; font: 700 1.9rem ui-monospace, Menlo, Consolas, monospace; }
+#part { min-height: 1.6em; } #now { font-weight: 700; }
+#shelves { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; text-align: center; }
+#shelves li { padding: 2px 0; border: 2px solid #1b2230; background: #fff; font: 700 1rem/1.4 ui-monospace, Menlo, Consolas, monospace; } #shelves b { display: block; background: #1b2230; color: #fffdf6; font-family: "BIZ UDPGothic", "Hiragino Sans", sans-serif; }
+textarea { display: block; width: 100%; margin-top: 4px; padding: 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: inherit; font: 14.5px/1.55 ui-monospace, Menlo, Consolas, "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace; resize: vertical; white-space: pre; }
+@media (max-width: 640px) { .desk { grid-template-columns: minmax(0, 1fr); } body { padding: 10px; } }</style>
+</head>
+<body>
+<main>
+  <div class="row" id="programs" role="group" aria-label="動かすもの"></div>
+  <div class="desk">
+    <div class="left">
+      <canvas id="screen" width="480" height="480" role="img" aria-label="16 × 16 の光る画面"></canvas>
+      <div class="pads"><button type="button" class="pad" data-key="1" aria-label="左">◀</button><output id="lamp" aria-label="見せている数">0</output><button type="button" class="pad" data-key="2" aria-label="右">▶</button></div>
+    </div>
+    <div class="right">
+      <canvas id="chip" tabindex="0" role="img" aria-label="CPU の部品。光っているところに、電気が来ている"></canvas>
+      <p id="part" role="status"></p>
+      <ol id="shelves" aria-label="棚の中身"></ol>
+      <p id="now"></p>
+    </div>
+  </div>
+  <div class="row">
+    <button type="button" class="main" id="go">止める</button>
+    <button type="button" id="step">1 拍だけ</button>
+    <button type="button" id="reset">はじめから</button>
+    <label>速さ <input type="range" id="speed" min="0" max="100" value="45"> <span id="pace"></span></label>
+  </div>
+  <label class="editor">命令（直して、動かせます）<textarea id="source" rows="14" spellcheck="false" autocapitalize="off"></textarea></label>
+  <div class="row"><button type="button" class="main" id="load">直したもので動かす</button><p id="said" role="status"></p></div>
+</main>
+<script type="application/json" id="netlist">{"pins":{"reset":[2],"code":[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"data_in":[19,20,21,22,23,24,25,26],"buttons":[27,28,29,30,31,32,33,34],"pc":[35,36,37,38,39,40,41,42],"address":[43,44,45,46,47,48,49,50],"data_out":[51,52,53,54,55,56,57,58],"store":[59],"lamp":[60,61,62,63,64,65,66,67],"stopped":[68],"shelves":[69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132]},"places":["cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","counter","counter","counter","counter","counter","counter","counter","counter","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","cpu","cpu","counter","counter","counter","counter","reader","reader","reader","reader","reader","reader","shelf","shelf","shelf","shelf","shelf","cpu","counter","counter","reader","reader","reader","reader","reader","reader","reader","reader","shelf","shelf","cpu","cpu","cpu","cpu","counter","counter","reader","reader","reader","reader","reader","reader","reader","reader","reader","reader","reader","reader","reader","reader","cpu","cpu","cpu","cpu","alu","counter","counter","reader","reader","reader","reader","reader","reader","reader","reader","reader","cpu","cpu","alu","alu","alu","alu","alu","counter","counter","counter","counter","reader","reader","reader","reader","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","alu","alu","alu","alu","alu","counter","counter","counter","counter","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","alu","alu","alu","alu","alu","counter","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","cpu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","counter","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","cpu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","cpu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","alu","counter","counter","counter","counter","counter","counter","counter","counter","counter","cpu","alu","alu","alu","alu","counter","counter","counter","counter","counter","counter","counter","counter","cpu","cpu","alu","alu","alu","counter","counter","counter","counter","counter","counter","counter","counter","cpu","cpu","alu","alu","alu","counter","cpu","cpu","cpu","alu","alu","alu","counter","cpu","cpu","alu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","alu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","alu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","alu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","alu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","alu","alu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","cpu","cpu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","cpu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","cpu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","cpu","cpu","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf","shelf"],"depth":31,"memory":[[133,60],[134,61],[135,62],[136,63],[137,64],[138,65],[139,66],[140,67],[141,68],[142,35],[143,36],[144,37],[145,38],[146,39],[147,40],[148,41],[149,42],[150,77],[151,78],[152,79],[153,80],[154,81],[155,82],[156,83],[157,84],[158,93],[159,94],[160,95],[161,96],[162,97],[163,98],[164,99],[165,100],[166,101],[167,102],[168,103],[169,104],[170,105],[171,106],[172,107],[173,108],[174,85],[175,86],[176,87],[177,88],[178,89],[179,90],[180,91],[181,92],[182,117],[183,118],[184,119],[185,120],[186,121],[187,122],[188,123],[189,124],[190,109],[191,110],[192,111],[193,112],[194,113],[195,114],[196,115],[197,116],[198,125],[199,126],[200,127],[201,128],[202,129],[203,130],[204,131],[205,132],[206,69],[207,70],[208,71],[209,72],[210,73],[211,74],[212,75],[213,76]],"gates":[[0,2,0,0,214],[0,16,0,0,215],[5,68,2,0,216],[5,17,18,0,217],[0,35,0,0,218],[0,2,0,0,219],[1,35,36,0,220],[3,35,36,0,221],[0,18,0,0,222],[0,16,0,0,223],[5,15,16,0,224],[5,17,18,0,225],[1,15,16,0,226],[1,17,18,0,227],[0,2,0,0,228],[0,14,0,0,229],[0,12,0,0,230],[5,14,13,0,231],[1,14,13,0,232],[1,15,215,0,233],[1,37,220,0,234],[3,37,220,0,235],[1,17,222,0,236],[1,224,225,0,237],[1,15,223,0,238],[5,15,223,0,239],[5,17,222,0,240],[1,224,227,0,241],[1,226,227,0,242],[4,225,226,0,243],[1,229,13,0,244],[5,229,13,0,245],[0,242,0,0,246],[1,241,216,0,247],[2,68,242,0,248],[4,233,217,0,249],[1,38,234,0,250],[3,38,234,0,251],[1,236,224,0,252],[0,237,0,0,253],[4,236,238,0,254],[1,236,239,0,255],[1,236,226,0,256],[1,224,240,0,257],[1,238,240,0,258],[1,239,240,0,259],[1,226,240,0,260],[4,15,240,0,261],[4,223,236,0,262],[1,3,237,0,263],[4,4,237,0,264],[1,5,237,0,265],[0,257,0,0,266],[1,214,248,0,141],[1,246,216,0,267],[2,255,258,0,268],[0,265,0,0,269],[1,39,250,0,270],[3,39,250,0,271],[0,254,0,0,272],[5,252,225,0,273],[4,253,262,0,274],[7,12,6,254,275],[7,13,7,254,276],[7,14,8,254,277],[4,264,243,0,278],[1,9,262,0,279],[1,10,262,0,280],[5,259,268,0,281],[1,272,216,0,59],[0,278,0,0,282],[1,278,263,0,283],[4,278,263,0,284],[5,278,263,0,285],[5,278,265,0,286],[0,267,0,0,287],[1,40,270,0,288],[3,40,270,0,289],[2,267,41,0,290],[4,273,261,0,291],[7,12,9,274,292],[7,13,10,274,293],[7,14,11,274,294],[7,117,125,275,295],[7,101,109,275,296],[7,85,93,275,297],[7,69,77,275,298],[7,118,126,275,299],[7,102,110,275,300],[7,86,94,275,301],[7,70,78,275,302],[7,119,127,275,303],[7,103,111,275,304],[7,87,95,275,305],[7,71,79,275,306],[7,120,128,275,307],[7,104,112,275,308],[7,88,96,275,309],[7,72,80,275,310],[7,121,129,275,311],[7,105,113,275,312],[7,89,97,275,313],[7,73,81,275,314],[7,122,130,275,315],[7,106,114,275,316],[7,90,98,275,317],[7,74,82,275,318],[7,123,131,275,319],[7,107,115,275,320],[7,91,99,275,321],[7,75,83,275,322],[7,124,132,275,323],[7,108,116,275,324],[7,92,100,275,325],[7,76,84,275,326],[1,291,216,0,327],[1,265,283,0,328],[4,282,263,0,329],[5,282,263,0,330],[4,269,283,0,331],[1,265,285,0,332],[4,41,288,0,333],[3,41,288,0,334],[1,219,290,0,335],[4,287,42,0,336],[7,296,295,276,337],[7,298,297,276,338],[7,300,299,276,339],[7,302,301,276,340],[7,304,303,276,341],[7,306,305,276,342],[7,308,307,276,343],[7,310,309,276,344],[7,312,311,276,345],[7,314,313,276,346],[7,316,315,276,347],[7,318,317,276,348],[7,320,319,276,349],[7,322,321,276,350],[7,324,323,276,351],[7,326,325,276,352],[7,117,125,292,353],[7,101,109,292,354],[7,85,93,292,355],[7,69,77,292,356],[7,118,126,292,357],[7,102,110,292,358],[7,86,94,292,359],[7,70,78,292,360],[7,119,127,292,361],[7,103,111,292,362],[7,87,95,292,363],[7,71,79,292,364],[7,120,128,292,365],[7,104,112,292,366],[7,88,96,292,367],[7,72,80,292,368],[7,121,129,292,369],[7,105,113,292,370],[7,89,97,292,371],[7,73,81,292,372],[7,122,130,292,373],[7,106,114,292,374],[7,90,98,292,375],[7,74,82,292,376],[7,123,131,292,377],[7,107,115,292,378],[7,91,99,292,379],[7,75,83,292,380],[7,124,132,292,381],[7,108,116,292,382],[7,92,100,292,383],[7,76,84,292,384],[7,284,329,269,385],[1,265,330,0,386],[5,332,286,0,387],[5,269,329,0,388],[1,269,330,0,389],[6,42,333,0,390],[1,228,327,0,391],[7,338,337,277,51],[7,340,339,277,52],[7,342,341,277,53],[7,344,343,277,54],[7,346,345,277,55],[7,348,347,277,56],[7,350,349,277,57],[7,352,351,277,58],[7,354,353,293,392],[7,356,355,293,393],[7,358,357,293,394],[7,360,359,293,395],[7,362,361,293,396],[7,364,363,293,397],[7,366,365,293,398],[7,368,367,293,399],[7,370,369,293,400],[7,372,371,293,401],[7,374,373,293,402],[7,376,375,293,403],[7,378,377,293,404],[7,380,379,293,405],[7,382,381,293,406],[7,384,383,293,407],[7,51,3,253,408],[7,52,4,253,409],[7,53,5,253,410],[7,54,6,253,411],[7,55,7,253,412],[7,56,8,253,413],[7,57,279,253,414],[7,58,280,253,415],[0,385,0,0,416],[1,12,391,0,417],[1,230,391,0,418],[7,393,392,294,419],[7,395,394,294,420],[7,397,396,294,421],[7,399,398,294,422],[7,401,400,294,423],[7,403,402,294,424],[7,405,404,294,425],[7,407,406,294,426],[7,60,419,247,427],[7,61,420,247,428],[7,62,421,247,429],[7,63,422,247,430],[7,64,423,247,431],[7,65,424,247,432],[7,66,425,247,433],[7,67,426,247,434],[5,423,424,0,435],[5,425,426,0,436],[5,419,420,0,437],[5,421,422,0,438],[7,3,419,259,439],[7,4,420,259,440],[7,5,421,259,441],[7,6,422,259,442],[7,7,423,259,443],[7,8,424,259,444],[7,279,425,259,445],[7,280,426,259,446],[0,408,0,0,447],[0,409,0,0,448],[0,410,0,0,449],[6,415,385,0,450],[6,414,385,0,451],[6,413,385,0,452],[6,412,385,0,453],[6,411,385,0,454],[6,410,385,0,455],[6,409,385,0,456],[1,408,419,0,457],[7,419,420,408,458],[7,421,422,408,459],[7,423,424,408,460],[7,425,426,408,461],[2,408,419,0,462],[7,420,421,408,463],[7,422,423,408,464],[7,424,425,408,465],[2,409,420,0,466],[1,409,420,0,467],[4,409,420,0,468],[7,420,419,408,469],[7,421,420,408,470],[2,410,421,0,471],[1,410,421,0,472],[4,410,421,0,473],[1,411,422,0,474],[4,411,422,0,475],[7,422,421,408,476],[2,411,422,0,477],[2,412,423,0,478],[1,412,423,0,479],[4,412,423,0,480],[7,423,422,408,481],[7,424,423,408,482],[2,413,424,0,483],[1,413,424,0,484],[4,413,424,0,485],[7,425,424,408,486],[2,414,425,0,487],[1,414,425,0,488],[4,414,425,0,489],[7,426,425,408,490],[2,415,426,0,491],[1,415,426,0,492],[4,415,426,0,493],[1,231,417,0,494],[1,417,244,0,495],[1,245,418,0,496],[1,244,418,0,497],[1,418,232,0,498],[1,417,245,0,499],[1,417,232,0,500],[1,231,418,0,501],[1,214,427,0,133],[1,214,428,0,134],[1,214,429,0,135],[1,214,430,0,136],[1,214,431,0,137],[1,214,432,0,138],[1,214,433,0,139],[1,214,434,0,140],[1,435,436,0,502],[1,437,438,0,503],[4,426,450,0,504],[3,426,450,0,505],[4,425,451,0,506],[3,425,451,0,507],[4,424,452,0,508],[3,424,452,0,509],[4,423,453,0,510],[4,422,454,0,511],[3,422,454,0,512],[4,421,455,0,513],[4,420,456,0,514],[7,419,416,447,515],[3,420,456,0,516],[3,421,455,0,517],[3,423,453,0,518],[1,447,419,0,519],[7,458,459,409,520],[7,460,461,409,521],[2,457,387,0,522],[4,457,389,0,523],[7,463,464,409,524],[1,447,426,0,525],[4,332,468,0,526],[1,448,469,0,527],[1,449,388,0,528],[4,389,467,0,529],[7,459,460,409,530],[1,448,461,0,531],[4,332,473,0,532],[4,389,472,0,533],[7,464,465,409,534],[4,389,474,0,535],[7,469,476,448,536],[4,332,475,0,537],[4,332,480,0,538],[4,389,479,0,539],[7,470,481,448,540],[7,476,482,448,541],[1,449,386,0,542],[4,332,485,0,543],[4,389,484,0,544],[7,481,486,448,545],[4,332,489,0,546],[4,389,488,0,547],[7,482,490,448,548],[4,332,493,0,549],[4,389,492,0,550],[0,446,0,0,551],[5,2,494,0,552],[5,2,495,0,553],[5,2,496,0,554],[5,2,497,0,555],[5,2,498,0,556],[5,2,499,0,557],[5,2,500,0,558],[5,2,501,0,559],[1,502,503,0,560],[4,515,516,0,561],[1,328,504,0,562],[7,520,521,410,563],[4,331,522,0,564],[1,448,519,0,565],[2,515,516,0,566],[7,465,525,409,567],[4,331,526,0,568],[4,527,528,0,569],[7,530,531,410,570],[7,519,470,448,571],[4,331,532,0,572],[1,448,525,0,573],[4,528,536,0,574],[4,331,537,0,575],[4,331,538,0,576],[4,386,521,0,577],[2,410,540,0,578],[7,527,541,449,579],[4,331,543,0,580],[4,331,546,0,581],[4,531,542,0,582],[7,536,548,449,583],[4,331,549,0,584],[4,77,552,0,585],[4,78,552,0,586],[4,79,552,0,587],[4,80,552,0,588],[4,81,552,0,589],[4,82,552,0,590],[4,83,552,0,591],[4,84,552,0,592],[4,93,553,0,593],[4,94,553,0,594],[4,95,553,0,595],[4,96,553,0,596],[4,97,553,0,597],[4,98,553,0,598],[4,99,553,0,599],[4,100,553,0,600],[4,101,554,0,601],[4,102,554,0,602],[4,103,554,0,603],[4,104,554,0,604],[4,105,554,0,605],[4,106,554,0,606],[4,107,554,0,607],[4,108,554,0,608],[4,85,555,0,609],[4,86,555,0,610],[4,87,555,0,611],[4,88,555,0,612],[4,89,555,0,613],[4,90,555,0,614],[4,91,555,0,615],[4,92,555,0,616],[4,117,556,0,617],[4,118,556,0,618],[4,119,556,0,619],[4,120,556,0,620],[4,121,556,0,621],[4,122,556,0,622],[4,123,556,0,623],[4,124,556,0,624],[4,109,557,0,625],[4,110,557,0,626],[4,111,557,0,627],[4,112,557,0,628],[4,113,557,0,629],[4,114,557,0,630],[4,115,557,0,631],[4,116,557,0,632],[4,125,558,0,633],[4,126,558,0,634],[4,127,558,0,635],[4,128,558,0,636],[4,129,558,0,637],[4,130,558,0,638],[4,131,558,0,639],[4,132,558,0,640],[4,69,559,0,641],[4,70,559,0,642],[4,71,559,0,643],[4,72,559,0,644],[4,73,559,0,645],[4,74,559,0,646],[4,75,559,0,647],[4,76,559,0,648],[4,256,560,0,649],[2,266,560,0,650],[4,514,561,0,651],[4,386,563,0,652],[4,462,564,0,653],[4,388,565,0,654],[1,286,566,0,655],[7,524,567,410,656],[4,466,568,0,657],[1,569,529,0,658],[4,386,570,0,659],[4,528,571,0,660],[4,471,572,0,661],[7,534,573,410,662],[1,535,574,0,663],[4,477,575,0,664],[4,478,576,0,665],[4,388,578,0,666],[4,388,579,0,667],[4,567,542,0,668],[4,483,580,0,669],[7,571,545,449,670],[4,487,581,0,671],[1,582,547,0,672],[4,388,583,0,673],[4,491,584,0,674],[4,573,542,0,675],[1,650,281,0,676],[4,651,517,0,677],[2,410,654,0,678],[4,561,655,0,679],[4,386,656,0,680],[1,657,658,0,681],[2,651,517,0,682],[1,661,533,0,683],[4,386,662,0,684],[1,665,539,0,685],[4,410,654,0,686],[4,577,666,0,687],[1,669,544,0,688],[4,388,670,0,689],[1,671,672,0,690],[1,675,550,0,691],[4,649,676,0,692],[4,513,677,0,693],[1,678,523,0,694],[1,680,681,0,695],[1,286,682,0,696],[1,660,683,0,697],[1,684,664,0,698],[4,686,687,0,699],[1,668,688,0,700],[1,689,690,0,701],[1,674,691,0,702],[4,512,693,0,703],[1,652,694,0,704],[4,679,695,0,44],[4,677,696,0,705],[1,659,697,0,706],[2,512,693,0,707],[1,663,698,0,708],[1,685,699,0,709],[1,667,700,0,710],[1,673,702,0,711],[7,218,439,692,712],[7,221,440,692,713],[7,235,441,692,714],[7,251,442,692,715],[7,271,443,692,716],[7,289,444,692,717],[7,334,445,692,718],[2,692,390,0,719],[4,692,551,0,720],[7,44,28,260,721],[4,511,703,0,722],[1,653,704,0,723],[4,705,706,0,45],[1,286,707,0,724],[7,35,712,267,725],[7,36,713,267,726],[7,37,714,267,727],[7,38,715,267,728],[7,39,716,267,729],[7,40,717,267,730],[2,287,718,0,731],[1,267,720,0,732],[7,721,221,258,733],[7,45,29,260,734],[4,722,518,0,735],[4,703,724,0,736],[2,722,518,0,737],[1,219,725,0,142],[1,219,726,0,143],[1,219,727,0,144],[1,219,728,0,145],[1,219,729,0,146],[1,219,730,0,147],[1,731,335,0,148],[4,719,732,0,738],[7,733,20,252,739],[7,734,235,258,740],[4,510,735,0,741],[4,736,708,0,46],[1,735,286,0,742],[4,336,738,0,743],[7,4,739,249,744],[7,740,21,252,745],[7,46,30,260,746],[4,509,741,0,747],[4,737,742,0,748],[2,509,741,0,749],[1,219,743,0,149],[7,5,745,249,750],[7,746,251,258,751],[4,508,747,0,752],[4,748,709,0,47],[1,747,286,0,753],[4,744,494,0,754],[4,744,495,0,755],[4,744,496,0,756],[4,744,497,0,757],[4,744,498,0,758],[4,744,499,0,759],[4,744,500,0,760],[4,744,501,0,761],[7,751,22,252,762],[7,47,31,260,763],[4,507,752,0,764],[4,749,753,0,765],[2,507,752,0,766],[4,586,754,0,151],[4,750,494,0,767],[4,594,755,0,159],[4,750,495,0,768],[4,602,756,0,167],[4,750,496,0,769],[4,610,757,0,175],[4,750,497,0,770],[4,618,758,0,183],[4,750,498,0,771],[4,626,759,0,191],[4,750,499,0,772],[4,634,760,0,199],[4,750,500,0,773],[4,642,761,0,207],[4,750,501,0,774],[7,6,762,249,775],[7,763,271,258,776],[4,506,764,0,777],[4,765,710,0,48],[1,764,286,0,778],[4,587,767,0,152],[4,595,768,0,160],[4,603,769,0,168],[4,611,770,0,176],[4,619,771,0,184],[4,627,772,0,192],[4,635,773,0,200],[4,643,774,0,208],[7,776,23,252,779],[7,48,32,260,780],[4,505,777,0,781],[4,766,778,0,782],[3,505,777,0,783],[4,775,494,0,784],[4,775,495,0,785],[4,775,496,0,786],[4,775,497,0,787],[4,775,498,0,788],[4,775,499,0,789],[4,775,500,0,790],[4,775,501,0,791],[7,7,779,249,792],[7,780,289,258,793],[4,781,562,0,794],[4,782,701,0,49],[4,286,783,0,795],[4,588,784,0,153],[4,596,785,0,161],[4,604,786,0,169],[4,612,787,0,177],[4,620,788,0,185],[4,628,789,0,193],[4,636,790,0,201],[4,644,791,0,209],[7,793,24,252,796],[7,49,33,260,797],[4,794,723,0,43],[4,795,711,0,50],[4,792,494,0,798],[4,792,495,0,799],[4,792,496,0,800],[4,792,497,0,801],[4,792,498,0,802],[4,792,499,0,803],[4,792,500,0,804],[4,792,501,0,805],[7,43,27,260,806],[7,8,796,249,807],[7,797,334,258,808],[7,50,34,260,809],[4,589,798,0,154],[4,597,799,0,162],[4,605,800,0,170],[4,613,801,0,178],[4,621,802,0,186],[4,629,803,0,194],[4,637,804,0,202],[4,645,805,0,210],[7,806,218,258,810],[7,808,25,252,811],[7,809,390,258,812],[4,807,494,0,813],[4,807,495,0,814],[4,807,496,0,815],[4,807,497,0,816],[4,807,498,0,817],[4,807,499,0,818],[4,807,500,0,819],[4,807,501,0,820],[7,810,19,252,821],[7,279,811,249,822],[7,812,26,252,823],[4,590,813,0,155],[4,598,814,0,163],[4,606,815,0,171],[4,614,816,0,179],[4,622,817,0,187],[4,630,818,0,195],[4,638,819,0,203],[4,646,820,0,211],[7,3,821,249,824],[7,280,823,249,825],[4,822,494,0,826],[4,822,495,0,827],[4,822,496,0,828],[4,822,497,0,829],[4,822,498,0,830],[4,822,499,0,831],[4,822,500,0,832],[4,822,501,0,833],[4,824,494,0,834],[4,591,826,0,156],[4,825,494,0,835],[4,824,495,0,836],[4,599,827,0,164],[4,825,495,0,837],[4,824,496,0,838],[4,607,828,0,172],[4,825,496,0,839],[4,824,497,0,840],[4,615,829,0,180],[4,825,497,0,841],[4,824,498,0,842],[4,623,830,0,188],[4,825,498,0,843],[4,824,499,0,844],[4,631,831,0,196],[4,825,499,0,845],[4,824,500,0,846],[4,639,832,0,204],[4,825,500,0,847],[4,824,501,0,848],[4,647,833,0,212],[4,825,501,0,849],[4,585,834,0,150],[4,592,835,0,157],[4,593,836,0,158],[4,600,837,0,165],[4,601,838,0,166],[4,608,839,0,173],[4,609,840,0,174],[4,616,841,0,181],[4,617,842,0,182],[4,624,843,0,189],[4,625,844,0,190],[4,632,845,0,197],[4,633,846,0,198],[4,640,847,0,205],[4,641,848,0,206],[4,648,849,0,213]],"wires":851}</script>
+<script type="application/json" id="texts">{"keijiban":"# 電光掲示板。「スロップ」が、右から左へ流れ続ける。\n# 字の形。1 行が 8 バイトで、終わりのところに、初めの 2 文字をもう一度置く\nデータ 0  0b00000000 0b00000000 0b00000000 0b00000110 0b00000000 0b00000000 0b00000000 0b00000000\nデータ 8  0b11111100 0b11111100 0b00000000 0b11111111 0b00000000 0b11111100 0b11111100 0b00000000\nデータ 16 0b00001000 0b10000100 0b10100100 0b00000110 0b00000000 0b00001000 0b10000100 0b00000000\nデータ 24 0b00010000 0b10000100 0b10100100 0b00000100 0b00000000 0b00010000 0b10000100 0b00000000\nデータ 32 0b00110000 0b10000100 0b00001000 0b00001000 0b00000000 0b00110000 0b10000100 0b00000000\nデータ 40 0b01001000 0b11111100 0b00010000 0b00010000 0b00000000 0b01001000 0b11111100 0b00000000\nデータ 48 0b10000100 0b10000100 0b01100000 0b01100000 0b00000000 0b10000100 0b10000100 0b00000000\nデータ 56 0b00000000 0b00000000 0b00000000 0b00000000 0b00000000 0b00000000 0b00000000 0b00000000\n入れる 甲 0        # 何マス流したか\nくり返す:\n  入れる 乙 0      # 何行目か\n次の行:\n  入れる 己 3\n  右へ 丙 甲 己\n  左へ 丁 乙 己\n  足す 丙 丙 丁    # 丙 = 読む番地\n  入れる 丁 7\n  かつ 丁 甲 丁    # 丁 = 何ビットずらすか\n  足す 戊 乙 乙\n  足す数 戊 232    # 戊 = 書く番地\n  呼ぶ 辛 一つ書く\n  足す数 丙 1\n  足す数 戊 1\n  呼ぶ 辛 一つ書く\n  足す数 乙 1\n  入れる 己 8\n  違い 己 乙 己\n  零でなければ 己 次の行\n  見せる 甲\n  足す数 甲 1\n  入れる 己 40\n  違い 己 甲 己\n  零でなければ 己 くり返す\n  入れる 甲 0\n  飛ぶ くり返す\n\n# となりのバイトとつないで、ずらして書く\n一つ書く:\n  読む 己 丙 0\n  左へ 己 己 丁\n  書く 己 戊\n  読む 己 丙 1\n  入れる 庚 1\n  右へ 己 己 庚\n  入れる 庚 7\n  引く 庚 庚 丁\n  右へ 己 己 庚\n  読む 庚 戊 0\n  または 己 己 庚\n  書く 己 戊\n  帰る 辛","sosuu":"# 素数を小さい順に見せる。割り算はないので、引けるだけ引く\n入れる 甲 2\n次の数:\n  入れる 乙 2\n割ってみる:\n  引く 丙 甲 乙\n  零なら 丙 素数      # 自分まで来た\n  または 丙 甲 甲\n引く所:\n  小さい 丁 丙 乙\n  零でなければ 丁 割れない\n  引く 丙 丙 乙\n  零なら 丙 進む      # 割り切れた\n  飛ぶ 引く所\n割れない:\n  足す数 乙 1\n  飛ぶ 割ってみる\n素数:\n  見せる 甲\n進む:\n  足す数 甲 1\n  零でなければ 甲 次の数\n  あきらめる","tama":"# はねる玉。画面は 224 番地から。1 行が 2 バイト\n名前 画面 224\n入れる 甲 3      # 横\n入れる 乙 5      # 縦\n入れる 丙 1      # 横の向き\n入れる 丁 1      # 縦の向き\nくり返す:\n  呼ぶ 辛 番地    # 前の玉を消す\n  入れる 己 0\n  書く 己 戊\n  足す 甲 甲 丙\n  足す 乙 乙 丁\n  呼ぶ 辛 番地    # 新しい玉を描く\n  書く 己 戊\n  見せる 乙\n  # 端まで行ったら、向きを逆にする\n  入れる 庚 15\n  引く 己 庚 甲\n  零なら 己 横\n  零でなければ 甲 縦を見る\n横:\n  入れる 己 0\n  引く 丙 己 丙\n縦を見る:\n  引く 己 庚 乙\n  零なら 己 縦\n  零でなければ 乙 くり返す\n縦:\n  入れる 己 0\n  引く 丁 己 丁\n  飛ぶ くり返す\n\n# 戊 = 画面の番地、己 = そこに置く形\n番地:\n  足す 戊 乙 乙\n  入れる 己 3\n  右へ 己 甲 己\n  足す 戊 戊 己\n  足す数 戊 画面\n  入れる 庚 7\n  かつ 庚 甲 庚\n  入れる 己 128\n  右へ 己 己 庚\n  帰る 辛","yoke":"# スロップよけ。◀ と ▶ で、落ちてくるものをよける。\n# 棚が足りないので、種と点はメモリーの 0 番地と 1 番地に置く\n名前 画面 224\nデータ 0 91 0\n入れる 甲 7        # 自分の場所（0 から 15）\n落とす:\n  # 種を混ぜて、落ちてくる場所を決める\n  入れる 丁 0\n  読む 己 丁 0\n  入れる 庚 7\n  左へ 丙 己 庚\n  違い 己 己 丙\n  入れる 庚 5\n  右へ 丙 己 庚\n  違い 己 己 丙\n  入れる 庚 3\n  左へ 丙 己 庚\n  違い 己 己 丙\n  書く 己 丁 0\n  入れる 乙 15\n  かつ 乙 己 乙\n  入れる 丙 0      # 高さ\n降りる:\n  ボタン 丁\n  残す 丁 1\n  零なら 丁 右を見る\n  零なら 甲 右を見る\n  足す数 甲 -1\n右を見る:\n  ボタン 丁\n  残す 丁 2\n  零なら 丁 自分\n  入れる 戊 15\n  引く 戊 戊 甲\n  零なら 戊 自分\n  足す数 甲 1\n自分:\n  入れる 戊 254\n  呼ぶ 辛 行を消す\n  または 丁 甲 甲\n  呼ぶ 辛 点を打つ\n  # 落ちてくるものを消して、1 つ下に描く\n  足す 戊 丙 丙\n  足す数 戊 画面\n  呼ぶ 辛 行を消す\n  足す数 丙 1\n  入れる 戊 15\n  引く 戊 戊 丙\n  零なら 戊 着いた\n  または 丁 乙 乙\n  足す 戊 丙 丙\n  足す数 戊 画面\n  呼ぶ 辛 点を打つ\n  飛ぶ 降りる\n着いた:\n  違い 丁 甲 乙\n  零なら 丁 負け\n  入れる 丁 0\n  読む 己 丁 1\n  足す数 己 1\n  書く 己 丁 1\n  見せる 己\n  飛ぶ 落とす\n負け:\n  # 画面を全部つけて、終わる\n  入れる 戊 画面\n  入れる 己 255\n塗る:\n  書く 己 戊\n  足す数 戊 1\n  零でなければ 戊 塗る\n  あきらめる\n\n# 戊 = 行の番地。その行を消す\n行を消す:\n  入れる 己 0\n  書く 己 戊 0\n  書く 己 戊 1\n  帰る 辛\n# 丁 = 横、戊 = 行の番地。点を 1 つ打つ\n点を打つ:\n  入れる 己 3\n  右へ 己 丁 己\n  足す 戊 戊 己\n  入れる 庚 7\n  かつ 庚 丁 庚\n  入れる 己 128\n  右へ 己 己 庚\n  書く 己 戊\n  帰る 辛"}</script>
+<script type="module">
+// 日本語の命令を、CPU の読む数にする
+const SHELVES = '甲乙丙丁戊己庚辛';
+const SUMS = ['足す', '引く', 'かつ', 'または', '違い', '左へ', '右へ', '小さい'];
+/** 書き方。棚 = 甲から辛、数 = 0 から 255、所 = 札の名前 */
+const ORDERS = {
+  入れる: [1, '棚', '数'], 足す数: [2, '棚', '数'], 残す: [3, '棚', '数'], 読む: [4, '棚', '棚', 'ずれ'], 書く: [5, '棚', '棚', 'ずれ'],
+  飛ぶ: [6, '所'], 零なら: [7, '棚', '所'], 零でなければ: [8, '棚', '所'], 呼ぶ: [9, '棚', '所'], 帰る: [10, '棚'], ボタン: [11, '棚'], 見せる: [12, '棚'], あきらめる: [15],
+};
+class Mistake extends Error { constructor(line, text) { super(text); this.line = line; } }
+
+function assemble(text) {
+  const marks = new Map(), lines = [], ram = new Uint8Array(256), named = new Map();
+  const number = (word, line, most = 255) => {
+    const value = named.get(word) ?? (/^-?\d+$/.test(word) ? Number(word) : /^0x[\da-f]+$/i.test(word) ? Number(word) : /^0b[01]+$/.test(word) ? parseInt(word.slice(2), 2) : NaN);
+    if (!(value >= -128 && value <= most)) throw new Mistake(line, `「${word}」は、0 から ${most} までの数にしてください`);
+    return value & 255;
+  };
+  for (const [i, raw] of text.normalize('NFKC').split('\n').entries()) {
+    const words = raw.replace(/#.*/, '').replace(/[、,]/g, ' ').trim().split(/\s+/).filter(Boolean), line = i + 1;
+    if (!words.length) continue;
+    if (/:$/.test(words[0])) { const mark = words.shift().slice(0, -1); if (!mark || marks.has(mark)) throw new Mistake(line, `札「${mark}」が、2 つあります`); marks.set(mark, lines.length); if (!words.length) continue; }
+    if (words[0] === '名前') { if (words.length !== 3) throw new Mistake(line, '「名前 速さ 3」のように書いてください'); named.set(words[1], number(words[2], line)); continue; }
+    if (words[0] === 'データ') { let at = number(words[1] ?? '', line); for (const word of words.slice(2)) { if (at > 255) throw new Mistake(line, 'メモリーの終わりを過ぎました'); ram[at++] = number(word, line); } continue; }
+    lines.push({ words, line });
+    if (lines.length > 256) throw new Mistake(line, '命令は 256 個までです');
+  }
+  const from = [];
+  const rom = lines.map(({ words: [name, ...given], line }) => {
+    from.push(line);
+    const shelf = (word) => { const at = word?.length === 1 ? SHELVES.indexOf(word) : -1; if (at < 0) throw new Mistake(line, `「${word ?? ''}」は、棚の名前ではありません（${SHELVES}）`); return at; };
+    const sum = SUMS.indexOf(name);
+    const known = Object.hasOwn(ORDERS, name);
+    const wanted = sum >= 0 ? 3 : known ? ORDERS[name].length - 1 : -1;
+    if (wanted < 0) throw new Mistake(line, `「${name}」という命令は、知りません`);
+    if (known && ORDERS[name].at(-1) === 'ずれ' && given.length === wanted - 1) given.push('0');
+    if (given.length !== wanted) throw new Mistake(line, `「${name}」のあとには、${wanted} つ書いてください`);
+    if (sum >= 0) return shelf(given[0]) << 9 | shelf(given[1]) << 6 | shelf(given[2]) << 3 | sum;
+    const [op, ...kinds] = ORDERS[name];
+    return kinds.reduce((code, kind, i) => {
+      if (kind === '棚') return code | shelf(given[i]) << (i ? 6 : 9);
+      if (kind === 'ずれ') return code | number(given[i], line, 63) & 63;
+      if (kind === '数') return code | number(given[i], line);
+      const at = marks.get(given[i]);
+      if (at === undefined) throw new Mistake(line, `「${given[i]}」という札が、どこにもありません`);
+      return code | at;
+    }, op << 12);
+  });
+  return { rom: Uint16Array.from(rom), ram, from };
+}
+
+/** 数から、命令に戻す */
+function explain(code) {
+  const op = code >> 12, [x, y, z] = [9, 6, 3].map((at) => SHELVES[code >> at & 7]);
+  if (!op) return `${SUMS[code & 7]} ${x} ${y} ${z}`;
+  const [name, [, ...kinds]] = Object.entries(ORDERS).find(([, [one]]) => one === op) ?? ['何もしない', [op]];
+  return [name, ...kinds.map((kind, i) => kind === '棚' ? i ? y : x : kind === 'ずれ' ? code & 63 : kind === '所' ? `${code & 255} 番` : code & 255)].join(' ');
+}
+
+// 部品を 1 つずつ動かして、CPU を動かす。足し算の命令も、ここには書いていない
+/** 置いてある部品の言葉: 反対、両方、どちらか、違えば…… */
+const WORK = [(a) => a ^ 1, (a, b) => a & b, (a, b) => a | b, (a, b) => a ^ b, (a, b) => a & b ^ 1, (a, b) => (a | b) ^ 1, (a, b) => a ^ b ^ 1, (a, b, s) => s ? b : a, (a, b) => a & (b ^ 1), (a, b) => a | b ^ 1];
+
+function machine(net) {
+  const level = new Uint8Array(net.wires);
+  level[1] = 1;
+  const count = net.gates.length;
+  const [kind, a, b, s, y] = [0, 1, 2, 3, 4].map((i) => Int32Array.from(net.gates, (gate) => gate[i]));
+  // どの部品も、線 3 本の 8 通りの答えを表にしておく
+  const answers = Uint8Array.from({ length: count }, (_, i) => { let all = 0; for (let n = 0; n < 8; n++) all |= WORK[kind[i]](n & 1, n >> 1 & 1, n >> 2) << n; return all; });
+  const d = Int32Array.from(net.memory, ([one]) => one), q = Int32Array.from(net.memory, ([, one]) => one), held = new Uint8Array(d.length);
+  const settle = () => { for (let i = 0; i < count; i++) level[y[i]] = answers[i] >> (level[a[i]] | level[b[i]] << 1 | level[s[i]] << 2) & 1; };
+  const put = (name, value) => { const pins = net.pins[name]; for (let i = 0; i < pins.length; i++) level[pins[i]] = value >> i & 1; };
+  const see = (name, from = 0, size = net.pins[name].length) => { const pins = net.pins[name]; let sum = 0; for (let i = 0; i < size; i++) sum |= level[pins[from + i]] << i; return sum; };
+  const one = {
+    level, rom: new Uint16Array(256), ram: new Uint8Array(256), buttons: 0, beats: 0,
+    /** 線の様子を、落ち着くまで伝える */
+    look() {
+      put('buttons', one.buttons);
+      put('code', one.rom[see('pc')]);
+      settle();
+      // 読む番地が決まってから、読んだものを入れて、もう一度伝える
+      put('data_in', one.ram[see('address')]);
+      settle();
+    },
+    /** 1 拍進める */
+    beat() {
+      if (see('store')) one.ram[see('address')] = see('data_out');
+      for (let i = 0; i < held.length; i++) held[i] = level[d[i]];
+      for (let i = 0; i < held.length; i++) level[q[i]] = held[i];
+      one.beats++;
+      one.look();
+    },
+    load({ rom, ram }) {
+      one.rom.fill(0xf000); one.rom.set(rom); one.ram.fill(0); one.ram.set(ram);
+      put('reset', 1); one.look(); one.beat(); put('reset', 0); one.look();
+      one.beats = 0;
+    },
+    see, shelves: () => Array.from({ length: 8 }, (_, i) => see('shelves', i * 8, 8)),
+  };
+  return one;
+}
+
+const $ = (id) => document.getElementById(id);
+const net = JSON.parse($('netlist').textContent), texts = JSON.parse($('texts').textContent);
+const cpu = machine(net);
+const TITLES = { keijiban: '電光掲示板', tama: 'はねる玉', yoke: 'スロップよけ', sosuu: '素数' };
+const PLACES = [['shelf', '棚', '#ffd23f'], ['alu', '計算', '#ff7b54'], ['cpu', 'つなぐところ', '#8fc7e8'], ['counter', '番地', '#9be37a'], ['reader', '読み解き', '#e59bff']];
+const KINDS = ['反対（NOT）', '両方（AND）', 'どちらか（OR）', '違えば（XOR）', '両方でなければ（NAND）', 'どちらもなければ（NOR）', '同じなら（XNOR）', '切りかえ（MUX）', '片方だけ（ANDNOT）', '片方がなければ（ORNOT）'];
+let made, running = true, owed = 0, last = 0, held = 0, chosen = -1;
+
+// 部品の並べ方。覚えておくところは四角、ほかは丸
+const parts = net.places.map((place, i) => ({ place, wire: i < net.memory.length ? net.memory[i][1] : net.gates[i - net.memory.length][4], gate: net.gates[i - net.memory.length] }));
+const maker = new Map(parts.map((part, i) => [part.wire, i]));
+const glow = new Float32Array(parts.length), lights = new Float32Array(256);
+const chip = $('chip'), pen = chip.getContext('2d'), screen = $('screen').getContext('2d');
+let size = 0, spots = [], labels = [];
+function arrange() {
+  const width = chip.clientWidth, dots = devicePixelRatio || 1;
+  if (!width || width === size) return;
+  size = width;
+  const step = Math.max(10.5, Math.min(15, width / 42)), across = Math.floor((width - 16) / step);
+  let y = 8;
+  spots = []; labels = [];
+  for (const [place, name, color] of PLACES) {
+    const mine = parts.map((part, i) => [part, i]).filter(([part]) => part.place === place);
+    labels.push({ name, color, y: y + 14 });
+    y += 22;
+    for (const [k, [, i]] of mine.entries()) spots[i] = { x: 8 + step * (k % across + 0.5), y: y + step * (Math.floor(k / across) + 0.5), r: step * 0.36, color };
+    y += Math.ceil(mine.length / across) * step + 8;
+  }
+  chip.width = width * dots; chip.height = y * dots; chip.style.height = `${y}px`;
+  pen.setTransform(dots, 0, 0, dots, 0, 0);
+}
+function draw() {
+  arrange();
+  pen.fillStyle = '#11151f'; pen.fillRect(0, 0, chip.width, chip.height);
+  pen.font = '700 14px "BIZ UDPGothic", "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
+  for (const { name, color, y } of labels) { pen.fillStyle = color; pen.fillText(name, 8, y); }
+  for (const [i, { x, y, r, color }] of spots.entries()) {
+    pen.globalAlpha = 0.16 + 0.84 * glow[i]; pen.fillStyle = color;
+    if (parts[i].gate) { pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fill(); } else pen.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  pen.globalAlpha = 1;
+  if (chosen >= 0) {
+    const { x, y, r } = spots[chosen];
+    pen.strokeStyle = '#fff'; pen.lineWidth = 2;
+    for (const from of sources(chosen)) { const one = maker.get(from); if (one === undefined) continue; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(spots[one].x, spots[one].y); pen.stroke(); pen.beginPath(); pen.arc(spots[one].x, spots[one].y, r + 2, 0, 7); pen.stroke(); }
+    pen.lineWidth = 3; pen.beginPath(); pen.arc(x, y, r + 4, 0, 7); pen.stroke();
+  }
+  screen.fillStyle = '#11151f'; screen.fillRect(0, 0, 480, 480);
+  for (let i = 0; i < 256; i++) { screen.fillStyle = `rgb(${48 + 207 * lights[i]} ${44 + 120 * lights[i]} ${52 + 10 * lights[i]})`; screen.beginPath(); screen.arc(i % 16 * 30 + 15, Math.floor(i / 16) * 30 + 15, 12, 0, 7); screen.fill(); }
+}
+const sources = (i) => { const { gate } = parts[i]; if (!gate) return [net.memory[i][0]]; const [kind, a, b, s] = gate; return kind === 0 ? [a] : kind === 7 ? [a, b, s] : [a, b]; };
+const shelves = [...'甲乙丙丁戊己庚辛'].map((name) => { const one = document.createElement('li'), value = document.createElement('span'), title = document.createElement('b'); title.textContent = name; one.append(title, value); $('shelves').append(one); return value; });
+function tell() {
+  $('lamp').textContent = cpu.see('lamp');
+  for (const [i, value] of cpu.shelves().entries()) shelves[i].textContent = value;
+  const pc = cpu.see('pc');
+  $('now').textContent = cpu.see('stopped') ? `あきらめました（${cpu.beats.toLocaleString('ja-JP')} 拍）` : `${pc} 番: ${explain(cpu.rom[pc])}`;
+  if (chosen >= 0) { const { gate, wire } = parts[chosen], given = sources(chosen).map((one) => cpu.level[one]); $('part').textContent = `${gate ? KINDS[gate[0]] : '覚えておくところ'}: ${given.join(' と ')} が来て、${cpu.level[wire]} を${gate ? '出す' : '持っている'}`; } else $('part').textContent = `部品 ${parts.length} 個。押すと、どこから来たか見える`;
+}
+/** 光の残り方。速いときは、1 コマのあいだに光ったものを全部見せる */
+const shine = (fade) => {
+  for (const [i, { wire }] of parts.entries()) glow[i] = Math.max(glow[i] * fade, cpu.level[wire]);
+  for (let i = 0; i < 256; i++) lights[i] = Math.max(lights[i] * fade, cpu.ram[224 + (i >> 3)] >> (7 - i % 8) & 1);
+};
+const beat = () => { cpu.buttons = held; cpu.look(); if (!cpu.see('stopped')) cpu.beat(); };
+const pace = () => Math.round(2 ** (Number($('speed').value) / 100 * 15.6));
+const showPace = () => { const now = pace(); $('pace').textContent = `1 秒に ${now.toLocaleString('ja-JP')} 拍`; $('speed').setAttribute('aria-valuetext', $('pace').textContent); };
+function tick(now) {
+  requestAnimationFrame(tick);
+  const passed = Math.min(0.1, (now - last) / 1000 || 0);
+  last = now;
+  if (running) owed += passed * pace();
+  const many = Math.floor(owed), began = performance.now();
+  owed -= many;
+  for (let i = 0; i < many; i++) {
+    beat();
+    if (i % 64 === 63) { shine(1); if (performance.now() - began > 14) break; }
+  }
+  shine(many ? 0.72 : 0.9);
+  draw(); tell();
+}
+function load(text) {
+  try { made = assemble(text); } catch (error) { if (!(error instanceof Mistake)) throw error; $('said').textContent = `${error.line} 行目: ${error.message}`; return; }
+  cpu.load(made); owed = 0; glow.fill(0); lights.fill(0); play(true);
+  $('said').textContent = `${made.rom.length} 命令です。`;
+}
+const play = (on) => { running = on; $('go').textContent = on ? '止める' : '動かす'; };
+
+const SPEED = { keijiban: 78, tama: 62, yoke: 58, sosuu: 84 };
+const picks = Object.entries(TITLES).map(([name, title]) => {
+  const one = Object.assign(document.createElement('button'), { type: 'button', textContent: title });
+  one.addEventListener('click', () => { for (const each of picks) each.setAttribute('aria-pressed', String(each === one)); $('source').value = texts[name]; $('speed').value = SPEED[name]; showPace(); load(texts[name]); });
+  return one;
+});
+$('programs').append(...picks);
+$('go').addEventListener('click', () => play(!running));
+$('step').addEventListener('click', () => { play(false); beat(); });
+$('reset').addEventListener('click', () => { cpu.load(made); play(true); });
+$('load').addEventListener('click', () => load($('source').value));
+$('speed').addEventListener('input', showPace);
+for (const pad of document.querySelectorAll('.pad')) {
+  const bit = Number(pad.dataset.key);
+  pad.addEventListener('pointerdown', (event) => { pad.setPointerCapture(event.pointerId); held |= bit; });
+  for (const name of ['pointerup', 'pointercancel']) pad.addEventListener(name, () => { held &= ~bit; });
+}
+const KEYS = { ArrowLeft: 1, ArrowRight: 2 };
+for (const name of ['keydown', 'keyup']) addEventListener(name, (event) => { const bit = KEYS[event.key]; if (!bit || event.target.matches('textarea, input, #chip')) return; event.preventDefault(); held = name === 'keydown' ? held | bit : held & ~bit; });
+chip.addEventListener('pointerdown', ({ offsetX, offsetY }) => { let near = 18 ** 2; const before = chosen; chosen = -1; for (const [i, { x, y }] of spots.entries()) { const far = (x - offsetX) ** 2 + (y - offsetY) ** 2; if (far < near) { near = far; chosen = i; } } if (chosen === before) chosen = -1; });
+chip.addEventListener('keydown', (event) => { const way = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[event.key]; if (!way) return; event.preventDefault(); chosen = (chosen + way + parts.length) % parts.length; });
+picks[0].click();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

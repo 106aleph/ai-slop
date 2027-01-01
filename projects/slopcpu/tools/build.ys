@@ -1,0 +1,17 @@
+# 部屋ごとに部品へ分けてから、1 枚につなぐ
+read_verilog src/cpu.v src/alu.v src/shelf.v src/reader.v src/counter.v
+synth -top cpu -run begin:fine
+memory_map
+opt -full
+techmap
+opt -full
+# ここから先は、いちばん単純な「覚える部品」だけにする
+dfflegalize -cell $_DFF_P_ x
+opt_expr
+opt_merge
+opt_clean
+abc -g AND,OR,XOR,NAND,NOR,XNOR,MUX
+opt_clean
+flatten
+opt_clean -purge
+write_json _build/cpu.json

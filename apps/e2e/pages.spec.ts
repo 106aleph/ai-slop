@@ -711,6 +711,14 @@ test('別館の部屋: さわれる水', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 手作りの CPU', async ({ page }) => {
+  const room = await enter(page, 'slopcpu');
+  await expect(room.locator('#part')).toContainText('部品');
+  await room.getByRole('button', { name: '直したもので動かす' }).click();
+  await expect(room.getByText(/\d+ 命令です。/)).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
