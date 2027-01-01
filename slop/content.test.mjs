@@ -105,6 +105,7 @@ test('projects/ のものは、それだけでやっていける', () => {
     for (const file of ['README.md', 'check.sh']) assert.ok(existsSync(join(ROOT, 'projects', name, file)), `projects/${name}/${file} がない`);
     assert.match(read(`projects/${name}/README.md`), /^# .+\n\n.+/, `projects/${name}/README.md は、名前と説明で始まる`);
     assert.match(read(`projects/${name}/README.md`), /^```(bash|sh)$/m, `projects/${name}/README.md に使い方がない`);
+    assert.ok(read('projects/README.md').includes(`](${name}/README.md)`), `projects/README.md の一覧に ${name} がない`);
   }
 });
 
