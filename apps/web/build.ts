@@ -45,6 +45,17 @@ const wording = (): Plugin => ({
   },
 });
 
+/** Tone.js の設定を混ぜる関数に、`__proto__` などを渡されても、すべてのオブジェクトの元を書き換えないようにする */
+const pure = (): Plugin => ({
+  name: 'pure',
+  transform(code, id) {
+    if (!/tone\/build\/esm\/core\/util\/Defaults\.js$/.test(id)) return null;
+    const replaced = code.replace('for (const key in source) {', "$&\n            if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;");
+    if (replaced === code) throw new Error('Tone.js の deepMerge が見つかりません');
+    return { code: replaced, map: null };
+  },
+});
+
 /** `virtual:engine` を読み込むと、AssemblyScript を変換した WebAssembly が出てくる */
 const engine = (): Plugin => ({
   name: 'engine',
@@ -85,7 +96,7 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [rooms(), engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
+    plugins: [rooms(), engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), pure(), wording(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
