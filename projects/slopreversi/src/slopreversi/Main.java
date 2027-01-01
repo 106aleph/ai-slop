@@ -1,6 +1,7 @@
 package slopreversi;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.Scanner;
 
 public final class Main {
@@ -47,8 +48,10 @@ public final class Main {
     private static void play(int level) {
         Brain brain = new Brain();
         Server.Game game = Server.Game.of("");
+        // 自分の番が来るたびの盤。1 手前に戻るために、取っておく
+        var turns = new ArrayDeque<Server.Game>();
         Scanner in = new Scanner(System.in);
-        System.out.println("あなたは ● です。d3 のように打ってください。終わるときは quit です。");
+        System.out.println("あなたは ● です。d3 のように打ってください。hint で助言、undo で 1 手前に戻ります。終わるときは quit です。");
         while (!game.board().over()) {
             boolean before = game.black();
             if (before) {
@@ -57,8 +60,24 @@ public final class Main {
                 if (line.equals("quit")) {
                     return;
                 }
+                if (line.equals("hint")) {
+                    // 相手より 2 手だけ先まで読む
+                    Brain.Answer best = brain.think(game.board(), Math.min(level + 2, 12), 3000);
+                    System.out.printf("%s がよさそうです（%d 手先まで読みました）%n", Board.name(best.move()), best.depth());
+                    continue;
+                }
+                if (line.equals("undo")) {
+                    if (turns.isEmpty()) {
+                        System.out.println("最初の盤です。");
+                    } else {
+                        game = turns.pop();
+                    }
+                    continue;
+                }
                 try {
-                    game = game.play(Board.parse(line));
+                    Server.Game next = game.play(Board.parse(line));
+                    turns.push(game);
+                    game = next;
                 } catch (IllegalArgumentException wrong) {
                     System.out.println(wrong.getMessage());
                     continue;
