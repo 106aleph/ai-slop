@@ -1,6 +1,7 @@
 import jsQR from 'jsqr';
 import qrcode from 'qrcode-generator';
 import { add, MOST, pathOf, type Ink } from './ink.ts';
+import { 盛る, 鍋 } from '../shared/noodle.ts';
 import { Line, type News } from './line.ts';
 import './style.css';
 
@@ -184,12 +185,9 @@ $('voice').onclick = async () => {
   status('あなたの声が届いています。');
 };
 $('keep').onclick = () => {
-  const lines = [...$('said').children].map((one) => `${one.className === 'mine' ? '自分' : '相手'}: ${one.querySelector('svg') ? '（絵）' : one.textContent}`);
-  if (!lines.length) { status('まだ何も話していません。'); return; }
-  const paper = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`${lines.join('\n')}\n`], { type: 'text/plain' })), download: 'slop-phone.txt' });
-  paper.click();
-  setTimeout(() => URL.revokeObjectURL(paper.href), 10_000);
-  status('保存しました。相手には、言っておいてください。');
+  鍋.湯 = '';
+  for (const 手 of $('said').children) 鍋.湯 += `${['自分', '相手'][Number(手.className !== 'mine')]}: ${手.querySelector('svg') ? '（絵）' : 手.textContent}\n`;
+  status(鍋.湯 ? (盛る(14, new Blob([鍋.湯], { type: 'text/plain' })), '保存しました。相手には、言っておいてください。') : 'まだ何も話していません。');
 };
 $('cut').onclick = () => line?.cut();
 
