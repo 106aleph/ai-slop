@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: "17 0 * * *" # 直ったかどうかを、1 日 1 回見直す
   workflow_dispatch:
+    inputs:
+      runs:
+        description: やり直して通ったために、落ちた一覧から消えた実行の番号（空白で区切る）
+        default: ""
 
 permissions:
   actions: read
@@ -41,7 +45,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           FAILURES_DB: ${{ runner.temp }}/failures.sqlite
-        run: node scripts/failures.mjs collect
+          # 落ちてすぐにやり直されても、きっかけの実行は必ず見る
+          RUNS: ${{ github.event.workflow_run.id || inputs.runs }}
+        run: |
+          read -ra runs <<< "$RUNS"
+          node scripts/failures.mjs collect "${runs[@]}"
 
       # 履歴を持たない 1 コミットだけのブランチに上書きする
       - name: ci-failures ブランチに置く

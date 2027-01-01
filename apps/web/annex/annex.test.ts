@@ -26,6 +26,18 @@ test('ここで動かない部屋には、本当に動かしたときの記録�
   }
 });
 
+test('動かない部屋の見本は、本当に動かしたときの記録と合っている', () => {
+  const source = readFileSync(new URL('story.ts', import.meta.url), 'utf8').split('export const STORY')[1]!;
+  const rooms = [...source.matchAll(/^ {2}'?([\w-]+)'?: \(\) => \[\n([^]*?)^ {2}\],/gm)].map(([, name, body]) => [name!, body!] as const);
+  assert.deepEqual(rooms.map(([name]) => name).sort(), DOORS.filter(({ live }) => !live).map(({ name }) => name).sort());
+  // 出てきたものとして見せる言葉のうち、数や名前など、記録にそのままあるはずのもの
+  const proof: Record<string, string[]> = { slopgit: ['9d3e841', '15f93a4', 'たぶん、もう動かない'], slopsql: ['手元では動いた', '仕様です', 'たぶん DNS'], slopzip: ['30617', '10123'], slopreversi: ['38 個差'], slopssg: ['hajimemashite', '3 ページ作りました', 'お知らせ'], slopgpt: ['念のためること', 'もうにスロップです。'], slopproxy: ['9002 番が答えました', '止まっています'], slopirc: ['だれか動作確認した？', 'CI がしました', '!さっき'], slopregex: ['念のため|たぶん', 'もう一度確認しました。'], slopwiki: ['26 文字', '22 文字'], slopqueue: ['あとでやった'], slopdns: ['www.slop', '127.0.0.1', 'いまは皇紀 2687 年です'], slopedit: ['本番では、まだ見ていません。', '保存しました'], 'slop-action': ['89 点', '確かめて、言い切れます', '読んだ人が決めます'], 'slop-vscode': ['83 点（2 か所）', '速くなりました。'] };
+  for (const [name, body] of rooms) {
+    const record = readFileSync(new URL(`live/records/${name}.txt`, import.meta.url), 'utf8');
+    for (const text of proof[name]!) { assert.ok(body.includes(text), `${name} の見本に「${text}」がない`); assert.ok(record.includes(text), `${name} の記録に「${text}」がない`); }
+  }
+});
+
 test('ゲーム機: 組み立てて、動いて、間違いは行の番号で教える', () => {
   const start = (source: string) => engine.ccall('slop8_start', 'number', ['string', 'number'], [source, 1]);
   assert.ok(start(read('projects/slop8/games/yoke.asm')) > 100);

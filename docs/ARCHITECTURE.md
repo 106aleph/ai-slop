@@ -86,10 +86,10 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 ### 4.4 scripts/
 
 - `tally.mjs`: `Co-authored-by:` を集計して標準出力に表示します
-- `lines.mjs`: リポジトリ全体の行数の推移を SVG にします。README のグラフはこれです
+- `lines.mjs`: リポジトリ全体の行数の推移と、何でできているかの内訳を SVG にします。README のグラフはこれです
 - `ci-figure.mjs`: `docs/ci.dot` から CI の図を、`docs/deps.dot` からコードの依存関係の図を作ります。線が重なったら、作り直します
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
-- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます
+- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
 
 ### 4.5 api/ と auth/
@@ -110,7 +110,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 `admin/open.sh` を動かすと、Kubernetes、Grafana、台帳などの本物の画面が全部開けるようになります。Kubernetes だけ建たなくても、ほかの画面は開けます。
 
 公開版は GitHub Pages の `docs/admin.html` です。スイッチは偽物で、ほかの画面は再現です。
-人間の動作確認は、`docs/reserve.html` で予約できます。予約が来たかどうかは、分かりません。確認したという報告は、予約の画面から Issue で届きます。最初の 1 件は「スロップの街」でした（#361）。
+人間の動作確認は、`docs/reserve.html` で予約できます。予約が来たかどうかは、分かりません。確認したという報告は、予約の画面から Issue で届きます。最初の 1 件は「スロップの街」でした（#361）。人間は、GitHub で見えるところは確かめていますが、本番環境は確かめていません。
 
 ### 4.8 apps/
 
@@ -141,7 +141,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/aquarium/` | コミット 1 つを魚 1 匹にして泳がせる。つつくと、何のコミットかわかる。エサもまける。公開先は `docs/aquarium.html` | PixiJS（WebGL） |
 | `web/marker/` | スロップに線を引く。ここで試して、拡張機能としてブラウザーに入れられる。公開先は `docs/marker.html` | CSS Custom Highlight API、WebAssembly |
 | `web/mahjong/` | 3D の卓で、AI 3 人と東風戦を打つ。役、符、フリテン、槓、流局まで本物のルールで進む。公開先は `docs/mahjong.html` | Three.js、Web Audio |
-| `web/annex/` | 別館の 20 室を見て回る。5 室は、`projects/` のものを WebAssembly にして、その場で動かす。公開先は `docs/annex.html` | WebAssembly（Emscripten）、Web Audio |
+| `web/annex/` | 別館の 20 室を見て回る。5 室は、`projects/` のものを WebAssembly にして、その場で動かす。残りの 15 室は、何を渡すと何が出てくるかを 3 コマの絵で見せる。公開先は `docs/annex.html` | WebAssembly（Emscripten）、Web Audio |
 | `web/failures/` | CI が落ちた理由を探す。`ci-failures` ブランチの SQLite のファイルを、ブラウザーの中の本物の SQLite で開く。公開先は `docs/failures.html` | SQLite（公式の WebAssembly 版、FTS5） |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。

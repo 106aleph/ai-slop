@@ -164,7 +164,7 @@
 ### F-013: 行数表示機能
 
 - 入力: git の履歴
-- 処理: `scripts/lines.mjs` が両対数グラフを描く（縦が行数、横がコミット数）
+- 処理: `scripts/lines.mjs` が両対数グラフを描く（縦が行数、横がコミット数）。桁が上がった日、足した行と消した行、フォルダーごとの割合も載せる
 - 出力: README のグラフ
 
 ### F-014: リレー機能
@@ -236,7 +236,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/aquarium.html`: スロップ水族館（`apps/web/aquarium/` から作る）
 - `docs/marker.html`: スロップ蛍光ペン（`apps/web/marker/` から作る）
 - `docs/mahjong.html`: 3D麻雀（`apps/web/mahjong/` から作る）
-- `docs/annex.html`: 別館（`apps/web/annex/` から作る）。動く部屋の中身は `apps/web/annex/live/build.sh` で、動かない部屋の記録は `apps/web/annex/live/record.sh` で作り直す
+- `docs/annex.html`: 別館（`apps/web/annex/` から作る）。動く部屋の中身は `apps/web/annex/live/build.sh` で、動かない部屋の記録は `apps/web/annex/live/record.sh` で作り直す。記録が変わったら、3 コマの見本（`apps/web/annex/story.ts`）も合わせる
 - `docs/failures.html`: CI 落下記録（`apps/web/failures/` から作る）。記録は `scripts/failures.mjs` が集めて、`.github/workflows/failures.yml` が `ci-failures` ブランチに置く。`main` には入れない
 
 ## 7. API 設計
