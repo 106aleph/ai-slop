@@ -474,9 +474,7 @@ async function match(random: () => number) {
 }
 /** 終局 */
 async function finale(game: Game, winds: 1 | 2) {
-  const order = game.ranking();
-  if (fever.on) await fever.end(NAMES[order[0]!]!, game.scores[order[0]!]!);
-  const place = order.indexOf(0) + 1;
+  const place = game.ranking().indexOf(0) + 1;
   $('title').textContent = '終局';
   const past = document.createElement('p');
   past.className = 'rank';
