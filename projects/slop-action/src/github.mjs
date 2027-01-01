@@ -52,6 +52,10 @@ export function github({ token, api, wait = (ms) => new Promise((done) => setTim
         throw error;
       }
     },
+    /** 行に付いたコメント */
+    notes: (/** @type {string} */ repo, /** @type {number} */ number) => all(`/repos/${repo}/pulls/${number}/comments`),
+    /** 行へのコメントを、まとめて 1 回で付ける。@param {string} repo @param {number} number @param {string} commit @param {{ path: string, line: number, body: string }[]} notes */
+    review: (repo, number, commit, notes) => ask('POST', `/repos/${repo}/pulls/${number}/reviews`, { commit_id: commit, event: 'COMMENT', comments: notes.map((note) => ({ side: 'RIGHT', ...note })) }),
     create: (/** @type {string} */ repo, /** @type {number} */ number, /** @type {string} */ body) => ask('POST', `/repos/${repo}/issues/${number}/comments`, { body }),
     update: (/** @type {string} */ repo, /** @type {number} */ id, /** @type {string} */ body) => ask('PATCH', `/repos/${repo}/issues/comments/${id}`, { body }),
   };

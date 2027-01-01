@@ -30,6 +30,12 @@ inputs:
   comment:
     description: コメントを書くか（true か false）
     default: 'true'
+  about:
+    description: PR の題と説明も調べるか（true か false）
+    default: 'false'
+  suggest:
+    description: 消すだけで直せる行に、押せば直る提案を付けるか（true か false）
+    default: 'false'
 outputs:
   score:
     description: 点数（0 から 100）
