@@ -38,6 +38,7 @@ describe (Word w) = "「" ++ w ++ "」"
 describe (Symbol s) = "「" ++ s ++ "」"
 describe (Number n) = show n
 describe (Decimal d) = show d
+describe (Quote _) = "文字列"
 describe EndOfFile = "ファイルの終わり"
 
 -- | 次がこれなら進んで True
@@ -57,7 +58,7 @@ sym = Symbol
 word = Word
 
 reserved :: [String]
-reserved = ["関数", "公開", "変数", "もし", "でなければ", "くり返す", "返す", "抜ける", "次へ", "真", "偽", "整数", "小数", "真偽", "メモリ"]
+reserved = ["関数", "公開", "変数", "もし", "でなければ", "くり返す", "数える", "返す", "抜ける", "次へ", "真", "偽", "整数", "小数", "真偽", "メモリ"]
 
 identifier :: Parser String
 identifier = do
@@ -73,7 +74,9 @@ typeName = do
     Word "整数" -> IntT <$ advance
     Word "小数" -> FloatT <$ advance
     Word "真偽" -> BoolT <$ advance
-    _ -> stop "型は、整数・小数・真偽のどれかです"
+    Word "文字列" -> StrT <$ advance
+    Symbol "[" -> ListT <$> (advance *> typeName <* need (sym "]"))
+    _ -> stop "型は、整数・小数・真偽・文字列か、[整数] のような列です"
 
 -- | 終わりの記号が来るまで、コンマ区切りで読む
 commas :: Token -> Parser a -> Parser [a]
@@ -130,6 +133,13 @@ statement depth = do
       Let n ty <$> expression depth <* semi
     Word "もし" -> advance *> conditional depth
     Word "くり返す" -> advance *> (While <$> expression depth <*> block depth)
+    Word "数える" -> do
+      _ <- advance
+      n <- identifier
+      need (sym "=")
+      from <- expression depth <* need (word "から")
+      to <- expression depth <* need (word "まで")
+      Count n from to <$> block depth
     Word "返す" -> do
       _ <- advance
       empty <- eat (sym ";")
@@ -144,6 +154,7 @@ statement depth = do
         else case body e of
           Var n -> Assign n <$> expression depth <* semi
           Index address -> Store address <$> expression depth <* semi
+          Element list i -> Replace list i <$> expression depth <* semi
           _ -> stop "ここには入れられません"
   where
     semi = need (sym ";")
@@ -201,7 +212,14 @@ unary depth
           e <- unary (depth + 1)
           pure (Expr pos (case body e of IntLit n -> IntLit (negate n); FloatLit d -> FloatLit (negate d); _ -> Negate e))
         Symbol "!" -> advance *> (Expr pos . Not <$> unary (depth + 1))
-        _ -> primary depth
+        _ -> primary depth >>= elements
+
+-- | 後ろに [ ] がつけば、列の中を見る
+elements :: Expr -> Parser Expr
+elements e = do
+  pos <- here
+  more <- eat (sym "[")
+  if more then (Expr pos . Element e <$> expression 1 <* need (sym "]")) >>= elements else pure e
 
 primary :: Int -> Parser Expr
 primary depth = do
@@ -211,6 +229,8 @@ primary depth = do
   case t of
     Number n -> Expr pos (IntLit n) <$ advance
     Decimal d -> Expr pos (FloatLit d) <$ advance
+    Quote text -> Expr pos (StrLit text) <$ advance
+    Symbol "[" -> Expr pos . ListLit <$> (advance *> commas (sym "]") inner)
     Word "真" -> Expr pos (BoolLit True) <$ advance
     Word "偽" -> Expr pos (BoolLit False) <$ advance
     Word "メモリ" -> Expr pos . Index <$> (advance *> need (sym "[") *> inner <* need (sym "]"))
@@ -221,7 +241,7 @@ primary depth = do
       need (word "でなければ")
       Expr pos . IfExpr c yes <$> (need (sym "{") *> inner <* need (sym "}"))
     -- 型の名前を関数のように使うと、変換になる
-    Word w | w `elem` ["整数", "小数"] -> do
+    Word w | w `elem` ["整数", "小数", "文字列"] -> do
       _ <- advance
       Expr pos . Call w <$> (need (sym "(") *> commas (sym ")") inner)
     Word _ -> do

@@ -1,12 +1,14 @@
--- | ことばの形。型は整数（i64）、小数（f64）、真偽だけ。
+-- | ことばの形。型は整数（i64）、小数（f64）、真偽と、文字列、列。
 module Syntax where
 
-data Type = IntT | FloatT | BoolT | UnitT deriving (Eq)
+data Type = IntT | FloatT | BoolT | StrT | ListT Type | UnitT deriving (Eq)
 
 instance Show Type where
   show IntT = "整数"
   show FloatT = "小数"
   show BoolT = "真偽"
+  show StrT = "文字列"
+  show (ListT t) = "[" ++ show t ++ "]"
   show UnitT = "なし"
 
 -- | 行と桁。まちがいを知らせるときに使う
@@ -22,12 +24,15 @@ data ExprBody
   = IntLit Integer
   | FloatLit Double
   | BoolLit Bool
+  | StrLit String
+  | ListLit [Expr]
   | Var String
   | Binary Op Expr Expr
   | Negate Expr
   | Not Expr
   | Call String [Expr]
   | Index Expr                 -- メモリ[番地]
+  | Element Expr Expr          -- 列[何番目]
   | IfExpr Expr Expr Expr
   deriving (Show)
 
@@ -37,8 +42,10 @@ data StmtBody
   = Let String (Maybe Type) Expr
   | Assign String Expr
   | Store Expr Expr
+  | Replace Expr Expr Expr     -- 列[何番目] = 値
   | If Expr [Stmt] [Stmt]
   | While Expr [Stmt]
+  | Count String Expr Expr [Stmt]
   | Return (Maybe Expr)
   | Break
   | Continue

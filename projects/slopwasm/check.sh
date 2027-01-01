@@ -8,3 +8,5 @@ ghc -O1 -Wall -Wno-name-shadowing -Wno-x-partial -Wno-unrecognised-warning-flags
 node --test test.mjs
 _build/slopwasm examples/mandelbrot.slop _build/mandelbrot.wasm
 node run.mjs _build/mandelbrot.wasm
+_build/slopwasm examples/dengon.slop _build/dengon.wasm
+node run.mjs _build/dengon.wasm
