@@ -388,3 +388,21 @@ test('必要なワークフローが存在する', () => {
     assert.match(text, /^jobs:/m);
   }
 });
+
+test('CI の図の元に、ワークフローの手順が 1 つ残らず、そのワークフローの枠の中にある', () => {
+  // 枠は、いちばん外の subgraph から次の枠まで。CI の枠だけは、中にも枠がある
+  const source = read('docs/ci.dot');
+  const frames = new Map();
+  let now = '';
+  const names = readdirSync(join(ROOT, '.github', 'workflows')).map((file) => read(join('.github', 'workflows', file)));
+  const workflows = names.map((text) => text.match(/^name: (.+)$/m)[1]);
+  for (const line of source.split('\n')) {
+    const label = line.match(/(?:subgraph cluster_\w+ \{ |^ {4})label="([^"]+)"/)?.[1];
+    if (workflows.includes(label)) now = label;
+    for (const [, step] of line.matchAll(/ \[step="([^"]+)"/g)) frames.set(now, [...(frames.get(now) ?? []), ...step.split('|')]);
+  }
+  for (const [i, text] of names.entries()) {
+    const want = [...new Set([...text.matchAll(/^ {6}- name: (.+)$/gm)].map(([, name]) => name))].sort();
+    assert.deepEqual([...new Set(frames.get(workflows[i]) ?? [])].sort(), want, `${workflows[i]}: 手順を変えたら docs/ci.dot の step も直す`);
+  }
+});
