@@ -3,6 +3,7 @@ import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, Rectangle, Sprite, type Texture } from 'pixi.js';
 import { listCommits, REPO, type Commit } from '../shared/github.ts';
 import { at, KINDS, knock, stock, swim, type Fish, type Food } from './school.ts';
+import { 盛る, 鍋 } from '../shared/noodle.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -170,16 +171,15 @@ let asked = '';
 $<HTMLFormElement>('search').onsubmit = (event) => {
   event.preventDefault();
   if (only >= 0) choose(-1);
-  const word = $<HTMLInputElement>('word').value.normalize('NFKC').trim().toLowerCase();
-  if (!word) { spotlight = null; asked = ''; pick(-1); status('みんな見えるようにしました。'); return; }
-  const found = commits.flatMap(({ title, sha }, i) => title.normalize('NFKC').toLowerCase().includes(word) || sha.startsWith(word) ? [i] : []);
-  if (!found.length) { spotlight = null; asked = ''; pick(-1); status(`「${word}」の魚は、いません。`); return; }
-  const next = word === asked ? found.find((i) => i > chosen) ?? found[0]! : found[0]!;
-  asked = word;
-  const set = new Set(found);
-  spotlight = (i) => set.has(i);
-  pick(next);
-  status(`「${word}」の魚が ${found.length} 匹います。${found.length > 1 ? 'もう一度押すと、次の魚へ移ります。' : ''}`);
+  let [行き先, 手, 束] = [1, $<HTMLInputElement>('word').value.normalize('NFKC').trim().toLowerCase(), [] as number[]];
+  while (行き先) switch (行き先) {
+    case 1: 行き先 = 手 ? 2 : 5; break;
+    case 2: commits.forEach(({ title, sha }, i) => { if (title.normalize('NFKC').toLowerCase().includes(手) || sha.startsWith(手)) 束.push(i); }); 行き先 = 束.length ? 3 : 5; break;
+    // chosen は、前に呼んだ魚。言葉が同じなら、その次から
+    case 3: 鍋.前 = (手 === asked && 束.find((i) => i > chosen)) || 束[0]; asked = 手; 行き先 = 4; break;
+    case 4: 鍋.束 = new Set(束); spotlight = ((網: Set<number>) => (i: number) => 網.has(i))(鍋.束); pick(鍋.前); status(`「${手}」の魚が ${束.length} 匹います。${束[1] === undefined ? '' : 'もう一度押すと、次の魚へ移ります。'}`); 行き先 = 0; break;
+    case 5: spotlight = null; asked = ''; pick(-1); status(手 ? `「${手}」の魚は、いません。` : 'みんな見えるようにしました。'); 行き先 = 0; break;
+  }
 };
 $('clean').onclick = () => { status(dirty < 0.02 ? 'もともときれいでした。' : '水を替えました。'); dirty = 0; };
 
