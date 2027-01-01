@@ -6,6 +6,10 @@ cmake -S . -B build > /dev/null
 cmake --build build -j > /dev/null
 ./build/slopray_test
 ./build/slopray scenes/slop.slop build/slop.png -w 240 -h 160 -s 32
+# 端末の中に描く。1 行が 2 段ぶん
+./build/slopray scenes/slop.slop --show -w 40 -h 21 -s 4 > build/show.txt
+test "$(wc -l < build/show.txt)" = 11
+test "$(grep -o '▀' build/show.txt | wc -l)" = 440
 # 書いた PNG を、別の人（Python の zlib）に開いてもらう
 python3 - build/slop.png <<'PY'
 import struct
