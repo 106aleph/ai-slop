@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230c6b4a'/%3E%3Cpath d='M4 11V4h4M12 5v7H8' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<title>スロップ語</title>
+</head>
+<body>
+<main>
+  <header>
+    <a class="home" href="./">館内案内へ戻る</a>
+    <h1>スロップ語</h1>
+    <p>日本語で書けるプログラミング言語です。「たぶん」は半分の確率でやります。「念のため」は 2 回やります。</p>
+    <div id="samples" role="group" aria-label="見本"></div>
+  </header>
+  <section class="paper" aria-label="プログラム"><div id="editor"></div></section>
+  <div class="bar">
+    <button id="run" type="button">動かす</button>
+    <button id="share" type="button">リンクをコピー</button>
+    <p id="status" role="status"></p>
+  </div>
+  <section class="talk" aria-labelledby="talk"><h2 id="talk">しゃべったこと</h2><ol id="said" tabindex="0" aria-labelledby="talk"></ol></section>
+  <details>
+    <summary>書き方</summary>
+    <dl>
+      <dt>卵は3。</dt><dd>名前を付けます。名前に、ひらがなは使えません</dd>
+      <dt>卵を1減らす。</dt><dd>「増やす」もあります</dd>
+      <dt>「残り」と卵と「個」と言う。</dt><dd>「と」でつなぎます</dd>
+      <dt>（卵 × 2 + 1）と言う。</dt><dd>＋、－、×、÷、%（余り）が使えます</dd>
+      <dt>卵が3以上なら { … } でなければ { … }</dt><dd>「以下」「より大きい」「より小さい」「と同じ」「と違う」「で割り切れる」、「かつ」「または」</dd>
+      <dt>3回 { … }</dt><dd>「ずっと { … }」と「卵が0より大きいの間 { … }」もあります。「やめる。」で抜けます</dd>
+      <dt>缶は「赤」、「青」。</dt><dd>「缶のどれか」「缶の数」「缶の1番目」、「品を缶から順に { … }」</dd>
+      <dt>手順 足（a、b）{ （a + b）を返す。 }</dt><dd>「足（1、2）」で呼びます</dd>
+      <dt>試す { … } ダメなら { … }</dt><dd>失敗したわけは「理由」に入ります</dd>
+      <dt>たぶん { … }</dt><dd>半分の確率でやります</dd>
+      <dt>念のため { … }</dt><dd>2 回やります</dd>
+      <dt>あとでやる { … }</dt><dd>全部終わってからやります。最初の話は、もう忘れています</dd>
+      <dt>そのうち { … }</dt><dd>やりません</dd>
+      <dt>申し訳ありません。</dt><dd>何も起きません</dd>
+      <dt>※ メモ</dt><dd>行の終わりまで読み飛ばします</dd>
+    </dl>
+  </details>
+  <footer><a href="https://github.com/106aleph/ai-slop/tree/main/apps/web/language">ソース</a></footer>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
