@@ -8,6 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import * as Y from 'yjs';
 import { addNote, Kind, MAX, notesOf, pack, retype } from './room.ts';
+import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import { start } from './server.ts';
 
 const file = join(mkdtempSync(join(tmpdir(), 'yosegaki-')), 'saved.bin');
@@ -60,6 +61,22 @@ test('止めて動かし直しても、残っている', async () => {
   const c = new Y.Doc();
   await join_(c);
   await until(() => textOf(c, id)?.toString() === '新年おめでとうございます');
+});
+
+test('急に切れた人は、すぐにいなくなる', async () => {
+  const [stays, goes] = [new Y.Doc(), new Y.Doc()];
+  const seen = new Awareness(stays);
+  const { socket } = await join_(stays);
+  socket.on('message', (data: Buffer) => { if (data[0] === Kind.Presence) applyAwarenessUpdate(seen, new Uint8Array(data.subarray(1)), 'server'); });
+  const other = new Awareness(goes);
+  other.setLocalState({ name: '途中で消える人' });
+  const leaving = await join_(goes);
+  leaving.socket.send(pack(Kind.Presence, encodeAwarenessUpdate(other, [goes.clientID])));
+  await until(() => seen.getStates().has(goes.clientID));
+  leaving.socket.terminate();
+  await until(() => !seen.getStates().has(goes.clientID));
+  seen.destroy();
+  other.destroy();
 });
 
 test('ほかのサイトからは、つながらない', async () => {
