@@ -1,13 +1,13 @@
 // 卓を 3D で見せる。牌の置き場所を決めて、そこへ動かすだけで、進行は知らない。
 import {
   BoxGeometry, BufferAttribute, CanvasTexture, Color, DirectionalLight, Euler, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
-  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
+  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
 import type { Game, Result } from './game.ts';
-import { lay, WINDS } from './tiles.ts';
+import { doraOf, isRed, kindOf, lay, WINDS } from './tiles.ts';
 
 const W = 1;
 const H = 1.36;
@@ -68,6 +68,39 @@ class Tiles {
   done() { for (const mesh of [this.body, this.face]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; } }
 }
 
+/** ドラの表に重ねる光。金のふちはいつも付けて、虹の帯ときらめきは、ときどき走らせる */
+const SWEEP = 2.8; // 何秒ごとに走るか
+const SHINE = 1.1; // 走っている秒数
+function shine(scene: Scene): InstancedMesh<PlaneGeometry, ShaderMaterial> {
+  const skin = new ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { time: { value: 9 } },
+    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 at; uniform float time;
+      float star(vec2 p, vec2 from, float born) {
+        float age = (time - born) / 0.55;
+        if (age < 0.0 || age > 1.0) return 0.0;
+        vec2 d = abs(p - from) * vec2(1.0, 1.36) / (0.5 * sin(age * 3.1416) + 0.001);
+        return clamp(1.0 - (sqrt(d.x) + sqrt(d.y)), 0.0, 1.0) * 2.0;
+      }
+      void main() {
+        vec2 side = min(at, 1.0 - at) * vec2(1.0, 1.36);
+        float rim = 1.0 - smoothstep(0.035, 0.1, min(side.x, side.y));
+        float way = at.x + at.y * 0.7 - time * 2.4 + 0.45;
+        float band = exp(-way * way * 13.0);
+        vec3 rainbow = 0.55 + 0.45 * cos(6.2832 * (way * 1.3 + vec3(0.0, 0.33, 0.67)));
+        float twinkle = min(1.0, star(at, vec2(0.8, 0.84), 0.25) + star(at, vec2(0.2, 0.2), 0.5) + star(at, vec2(0.76, 0.3), 0.55));
+        vec3 color = mix(mix(vec3(1.0, 0.62, 0.02), rainbow, band), vec3(1.0, 0.72, 0.0), twinkle);
+        gl_FragColor = vec4(color, max(max(rim * 0.95, band * 0.8), twinkle));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new InstancedMesh(new PlaneGeometry(W * 0.9, H * 0.92).translate(0, 0, D / 2 + 0.006), skin, 136);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  scene.add(mesh);
+  return mesh;
+}
+
 export interface Spot { tile: number; x: number; y: number; width: number; height: number }
 
 export class Table {
@@ -84,6 +117,9 @@ export class Table {
   #camera = new PerspectiveCamera(34, 1, 0.5, 200);
   #table: Tiles;
   #hand: Tiles;
+  #shine: InstancedMesh<PlaneGeometry, ShaderMaterial>;
+  /** 光らせる牌。見えているドラだけ */
+  #dora = new Set<number>();
   #now: Pose[] = [];
   #goal: Pose[] = [];
   #sticks: Mesh[] = [];
@@ -154,6 +190,7 @@ export class Table {
     map.anisotropy = 8;
     this.#table = new Tiles(this.#scene, map, true);
     this.#hand = new Tiles(this.#scene, map, false);
+    this.#shine = shine(this.#scene);
     for (let i = 0; i < 136; i++) this.#now.push({ at: new Vector3(0, -3, 0), turn: new Quaternion(), size: 0, held: false });
     new ResizeObserver(() => { this.#fit(); this.show(this.#game, this.#result, true); }).observe(host);
     this.#fit();
@@ -303,6 +340,11 @@ export class Table {
       this.#hand.paint(i, color);
       if (jump || this.#still) this.#now[i] = { at: to.at.clone(), turn: to.turn.clone(), size: to.size, held: to.held };
     }
+    // ほかの人の手や山の中のドラは、光らせない。あがったり流局したりして開いた手は、光らせる
+    const kinds = new Set(game.indicators.map((tile) => doraOf(kindOf(tile))));
+    const opened = new Set(game.players.flatMap(({ hand, drawn }, seat) => result?.tenpai[seat] || result?.winners.some(({ player }) => player === seat) ? [...hand, drawn ?? -1] : []));
+    this.#dora.clear();
+    for (let i = 0; i < 136; i++) if ((isRed(i) || kinds.has(kindOf(i))) && !game.indicators.includes(i) && (opened.has(i) || this.#open(i))) this.#dora.add(i);
     for (const [seat, stick] of this.#sticks.entries()) stick.visible = game.players[seat]!.riichi > 0;
     this.#write(game);
     this.onMove();
@@ -375,6 +417,13 @@ export class Table {
     requestAnimationFrame((next) => this.#draw(next));
     const dt = Math.min(0.1, (time - this.#last) / 1000);
     this.#last = time;
+    // ドラがあれば、光が走るあいだだけ描き直す
+    const beat = (time / 1000) % SWEEP;
+    const glint = !this.#still && this.#dora.size && beat < SHINE ? beat : 9;
+    const clock = this.#shine.material.uniforms.time!;
+    // 走り終えたあとにも 1 回描いて、途中の光を残さない
+    if (glint < 9 || clock.value < 9) this.#busy = true;
+    clock.value = glint;
     // 何も動いていなければ、描き直さない
     if (!this.#busy || !this.#goal.length && !this.#game) { if (!this.#busy) return; }
     const speed = this.#still ? 1 : 1 - Math.exp(-dt * 15);
@@ -395,9 +444,11 @@ export class Table {
       matrix.compose(now.at, now.turn, size.setScalar(now.size));
       this.#table.set(i, now.held ? none : matrix);
       this.#hand.set(i, now.held ? matrix : none);
+      this.#shine.setMatrixAt(i, this.#dora.has(i) ? matrix : none);
     }
     this.#table.done();
     this.#hand.done();
+    this.#shine.instanceMatrix.needsUpdate = true;
     this.#renderer.render(this.#scene, this.#camera);
     this.#busy = moving;
   }
