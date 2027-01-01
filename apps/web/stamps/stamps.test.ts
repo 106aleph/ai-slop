@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { collected, floorsOf, next, rank, tilt, when } from './card.ts';
 
-const floors = floorsOf(readFileSync(new URL('../index/index.html', import.meta.url), 'utf8'), 'stamps.html');
+const floors = floorsOf('stamps.html');
 
 test('入口にある階が、自分以外、全部台紙にある', () => {
   assert.ok(floors.length >= 11);
