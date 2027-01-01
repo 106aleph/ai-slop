@@ -57,6 +57,7 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input id="q" type="search" bind:value={query} autocomplete="off" autofocus maxlength="60">
     </form>
+    <p class="tip">「スロップ -謝罪」のように、頭に - を付けた言葉は避けます。</p>
     {#if ready && folders.length > 1}
       <div class="folders" role="group" aria-label="探す場所">
         {#each ['', ...folders] as name (name)}
@@ -119,6 +120,7 @@
   :global(:focus-visible) { outline: 4px solid #0057ff; outline-offset: 2px; }
   button { min-height: 44px; padding: 0 14px; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-weight: 700; cursor: pointer; }
   button:hover { background: #fff3b0; }
+  .tip { margin: 6px 0 0; font-size: .9rem; }
   .folders { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .folders button[aria-pressed="true"] { background: #000; color: #ffd21f; }
   .status { margin: 24px 0 12px; font-weight: 700; }

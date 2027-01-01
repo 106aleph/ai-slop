@@ -36,28 +36,35 @@ export function split(path: string, markdown: string): Section[] {
   return sections;
 }
 
+/** 「スロップ -謝罪」のように、頭に - を付けた言葉は、入っていたら出さない */
+export function wordsOf(query: string): { want: string[]; avoid: string[] } {
+  const all = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
+  return { want: all.filter((word) => !/^-./.test(word)), avoid: all.filter((word) => /^-./.test(word)).map((word) => word.slice(1)) };
+}
+
 export function createIndex(sections: Section[]) {
   const index = new MiniSearch<Section>({ fields: ['heading', 'text', 'path'], tokenize, processTerm: (term) => term });
   index.addAll(sections);
   const byId = new Map(sections.map((section) => [section.id, section]));
   return (query: string, limit = 30): Section[] => {
-    const words = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
-    if (tokenize(query).length === 0) return [];
+    const { want, avoid } = wordsOf(query);
+    const wanted = want.join(' ');
+    if (tokenize(wanted).length === 0) return [];
     const has = ({ heading, text, path }: Section) => {
       const all = `${heading}\n${text}\n${path}`.normalize('NFKC').toLowerCase();
-      return words.every((word) => all.includes(word));
+      return want.every((word) => all.includes(word)) && !avoid.some((word) => all.includes(word));
     };
     // 1 文字だけの日本語は 2 文字の索引に当たらないので、全部から探す
-    const found = words.some((word) => [...word].length === 1)
+    const found = want.some((word) => [...word].length === 1)
       ? sections
-      : index.search(query, { combineWith: 'AND', prefix: true, boost: { heading: 3, path: 2 } }).map(({ id }) => byId.get(id as string)!);
+      : index.search(wanted, { combineWith: 'AND', prefix: true, boost: { heading: 3, path: 2 } }).map(({ id }) => byId.get(id as string)!);
     return found.filter(has).slice(0, limit);
   };
 }
 
 /** 見つかった言葉のまわりを抜き出し、言葉のところに印を付ける。 */
 export function excerpt(section: Section, query: string, around = 46): { text: string; hit: boolean }[] {
-  const words = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
+  const words = wordsOf(query).want.sort((a, b) => b.length - a.length);
   const plain = section.text.normalize('NFKC').replace(/^[|\s:-]+$/gm, '').replace(/[`*|]|\[(.+?)\]\(.+?\)/g, (_, label?: string) => label ?? ' ').replace(/\s+/g, ' ').trim();
   const lower = plain.toLowerCase();
   const first = Math.min(...words.map((word) => lower.indexOf(word)).filter((at) => at >= 0));
