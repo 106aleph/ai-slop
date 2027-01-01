@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; worker-src blob:; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 5 9-4' stroke='%23f26b21' stroke-width='1.5'/%3E%3Crect x='1' y='5' width='14' height='10' rx='2' fill='%23f26b21'/%3E%3Ccircle cx='5.5' cy='10' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<title>スロップ放送局</title>
+</head>
+<body>
+<main>
+  <header>
+    <a class="home" href="./">館内案内へ戻る</a>
+    <h1>スロップ放送局</h1>
+    <p>リポジトリのコミットを、古い順に曲にして流します。コミット 1 つが 1 小節です。</p>
+  </header>
+  <section class="radio" aria-label="ラジオ">
+    <canvas id="cone" width="440" height="440" aria-hidden="true"></canvas>
+    <div class="face">
+      <div class="glass">
+        <p id="when"></p>
+        <p id="title">周波数を合わせています</p>
+        <p id="part"></p>
+      </div>
+      <label class="dial" for="dial"><span id="count">コミット</span><input id="dial" type="range" min="0" max="0" value="0" disabled></label>
+      <div class="keys">
+        <button id="play" type="button" disabled>流す</button>
+        <button id="back" type="button" disabled>前へ</button>
+        <button id="on" type="button" disabled>次へ</button>
+      </div>
+      <div class="knobs">
+        <label>速さ<input id="speed" type="range" min="60" max="200" value="112"></label>
+        <label>音量<input id="volume" type="range" min="0" max="100" value="85"></label>
+        <label class="talk"><input id="talk" type="checkbox">曲名を読み上げる</label>
+      </div>
+    </div>
+  </section>
+  <p id="problem" role="alert" hidden></p>
+  <ul id="parts" aria-label="楽器"></ul>
+  <footer><a href="https://github.com/106aleph/ai-slop/commits/main">流しているコミット</a></footer>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
