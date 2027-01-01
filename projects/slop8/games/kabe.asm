@@ -4,7 +4,6 @@
 ; v1, v2 = 玉の x, y  v3, v4 = 玉の向き（1 か 255）  v5 = 打ち返した数  v6 = 板の x  v7 = 1 歩ごとに待つ時間
 
 floor = 30          ; 板の高さ
-long  = 10          ; 板は 16 点ぶんのうち、左の 10 点
 
 start:
     cls
@@ -23,6 +22,9 @@ loop:
     ld dt, v7
     call move
     call ball       ; 同じところにもう一度描くと消える
+    ; 板の高さまで来たか。すみでは壁のほうが勝つように、先に見る
+    sne v2, 29
+    call hit
     ; 横の壁
     sne v1, 0
     ld v3, 1
@@ -31,9 +33,6 @@ loop:
     ; 天井
     sne v2, 0
     ld v4, 1
-    ; 板の高さまで来たか
-    sne v2, 29
-    call hit
     add v1, v3
     add v2, v4
     sne v2, 32
