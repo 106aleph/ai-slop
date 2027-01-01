@@ -20,8 +20,9 @@ const letters = (text: string) => [...new TextEncoder().encode(text)];
 
 interface Mark { at: number; bytes: number[] }
 function track(name: string, marks: Mark[]): number[] {
-  // 同じ時刻なら、止める音を先に。つながった同じ高さの音が、消えてしまわないように
-  const order = marks.toSorted((a, b) => a.at - b.at || a.bytes[0]! - b.bytes[0]!);
+  // 同じ時刻なら、音色を決めて、止めて、鳴らす順。つながった同じ高さの音が、消えてしまわないように
+  const turn = ({ bytes: [status = 0] }: Mark) => status >= 192 ? 0 : status;
+  const order = marks.toSorted((a, b) => a.at - b.at || turn(a) - turn(b));
   const title = letters(name);
   const body = [0, 255, 3, ...variable(title.length), ...title];
   let now = 0;
@@ -36,6 +37,9 @@ export function toMidi(commits: readonly Commit[], from: number, bars: number, t
     const marks = parts.get(part) ?? [];
     parts.set(part, marks);
     const at = Math.round(start * BEAT);
+    // 同じ音をもう一度たたくときは、前の音をそこで止める
+    const before = marks.findLast(({ bytes }) => bytes[0] === 128 + channel && bytes[1] === key);
+    if (before && before.at > at) before.at = at;
     marks.push({ at, bytes: [144 + channel, key, Math.round(loud * 110)] }, { at: Math.max(at + 1, Math.round((start + length) * BEAT)), bytes: [128 + channel, key, 0] });
   };
   const channels = Object.keys(VOICES);
