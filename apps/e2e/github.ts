@@ -13,6 +13,8 @@ export const test = base.extend<{ quiet: void }>({
   // 画面のどこかでエラーが出たら、見た目が合っていても失敗にする
   quiet: [async ({ page, context }, use) => {
     await context.route('https://api.github.com/**', (route) => route.fulfill({ json: { tree }, headers }));
+    // 古い順に、機能、修正、文書。ページをめくると、2 ページ目からは空
+    await context.route('https://api.github.com/repos/*/*/commits?**', (route) => route.fulfill({ headers, json: route.request().url().endsWith('page=1') ? ['docs: 説明を書く', 'fix: 直す', 'feat: 作る'].map((message, i) => ({ sha: String(i + 3).repeat(40), commit: { message, author: { date: '2027-01-01T00:00:00Z' } } })) : [] }));
     await context.route('https://raw.githubusercontent.com/**', (route) => {
       const path = decodeURIComponent(new URL(route.request().url()).pathname.split('/main/')[1]!);
       return route.fulfill({ body: readFileSync(root + path), headers, contentType: 'text/plain; charset=utf-8' });

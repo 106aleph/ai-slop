@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -76,6 +76,32 @@ test('ゲーム: 落とすと積もって、点が入る', async ({ page }) => {
     await page.mouse.click(box.x + box.width / 2, box.y + 30);
     expect(Number(await page.locator('#score').innerText())).toBeGreaterThan(0);
   }).toPass({ intervals: [600], timeout: 20_000 });
+});
+
+test('放送局: 流すと、本当に音が出て、次のコミットへ進む', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', '音を出す装置がない CI でも音を作れるのは、Chromium だけ');
+  await page.addInitScript(() => {
+    // スピーカーの直前で、音の大きさを測る
+    const connect = AudioNode.prototype.connect as (this: AudioNode, ...to: unknown[]) => AudioNode;
+    Object.assign(window, { peak: 0 });
+    AudioNode.prototype.connect = function (this: AudioNode, ...to: unknown[]) {
+      if (to[0] instanceof AudioDestinationNode && this.context instanceof AudioContext) {
+        const meter = this.context.createAnalyser();
+        connect.call(this, meter);
+        const wave = new Float32Array(meter.fftSize);
+        setInterval(() => { meter.getFloatTimeDomainData(wave); Object.assign(window, { peak: Math.max((window as unknown as { peak: number }).peak, ...wave) }); }, 50);
+      }
+      return connect.apply(this, to);
+    } as typeof AudioNode.prototype.connect;
+  });
+  await page.goto('radio.html');
+  await expect(page.locator('#count')).toHaveText('1 / 3 番目のコミット');
+  await page.getByRole('button', { name: '流す' }).click();
+  await expect(page.locator('#count')).toHaveText('2 / 3 番目のコミット');
+  expect(await page.evaluate(() => (window as unknown as { peak: number }).peak)).toBeGreaterThan(0.02);
+  await page.getByRole('button', { name: '次へ' }).click();
+  await expect(page.getByText('本日の放送を終わります')).toBeVisible();
+  await expect(page.getByRole('button', { name: '流す' })).toBeVisible();
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
