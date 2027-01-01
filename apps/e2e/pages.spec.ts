@@ -238,6 +238,9 @@ test('糸電話: 2 つの窓をつないで、話して、切れる', async ({ p
 });
 
 test('水族館: 魚を呼ぶとコミットがわかり、エサを食べ、たたくと逃げる', async ({ page }) => {
+  // CI には絵を描く専用の部品がないので、小さい画面で、ゆっくり待つ
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 480, height: 640 });
   await page.goto('aquarium.html');
   const status = page.locator('#status');
   await expect(status).toHaveText('3 匹います。');
@@ -250,7 +253,7 @@ test('水族館: 魚を呼ぶとコミットがわかり、エサを食べ、た
   await expect(status).toHaveText('もともときれいでした。');
   await expect(async () => {
     await page.getByRole('button', { name: 'エサをまく' }).click();
-    await expect(status).toHaveText(/エサを \d+ 粒食べました。/, { timeout: 4000 });
+    await expect(status).toHaveText(/エサを \d+ 粒食べました。/, { timeout: 15_000 });
   }).toPass();
 });
 
@@ -269,7 +272,7 @@ test('蛍光ペン: 線を引いて、消して、元に戻せる', async ({ pag
 });
 
 test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   // 絵を描く手間を減らして、牌の動きを待たない
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 420, height: 560 });
@@ -286,7 +289,7 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
     await expect(async () => {
       if (!(await want.isVisible())) await page.locator('#hand button:enabled').last().press('Enter', { timeout: 300 }).catch(() => {});
       await expect(want).toBeVisible({ timeout: 100 });
-    }).toPass({ timeout: 45_000, intervals: [30] });
+    }).toPass({ timeout: 90_000, intervals: [30] });
   };
   const pon = page.getByRole('button', { name: /^ポン/ });
   await deal(2, pon, false);
