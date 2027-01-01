@@ -109,6 +109,7 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
 @media (max-width: 1000px) { header .sill .home ~ a, header .sill svg { display: none; } #doras { min-width: 0; margin-left: 10px; } #doras .dora { flex: 0 1 auto; min-width: 9px; } }
 @media (max-width: 860px) { header .sill h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 700px) {
+  header .sill .bag { display: none; }
   header .sill b { min-width: 42px; font-size: 1rem; } header .sill .home { width: 5em; padding: 0 4px; font-size: .72rem; } .tools { gap: 0; padding: 0; } .tools button { width: 39px; }
   #doras { min-width: 0; margin: 0 auto; gap: 2px; } #doras .dora { flex: 0 1 auto; min-width: 9px; } #doras > span:not(.dora) { display: none; } .tile { height: 30px; }
 }

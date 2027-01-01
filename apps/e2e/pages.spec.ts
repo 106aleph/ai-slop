@@ -591,8 +591,12 @@ test('予約: 申し込むと控えが出て、開き直しても残っている
 test('図: CI とコードの依存関係を切り替えて、箱を押すとつながりだけが残る', async ({ page }) => {
   await page.goto('ci.html#deps');
   await expect(page.locator('#view svg title')).toHaveText('コードの依存関係（全部）');
-  // 全体のままだと、スマホでは箱の高さが 2px もない。拡大してから、真ん中にいちばん近い箱を押す
+  const wide = () => page.locator('#view svg').evaluate((svg) => svg.getBoundingClientRect().width);
+  const before = await wide();
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '拡大' }).click();
+  expect(await wide()).toBeGreaterThan(before * 2);
+  // 拡大すると、真ん中に箱があるとは限らない。全体に戻して押す。スマホでは箱の高さが 2px もないが、いちばん近い箱が選ばれる
+  await page.getByRole('button', { name: '全体' }).click();
   const at = await page.locator('#view svg rect[data-n]').evaluateAll((boxes) => {
     const middles = boxes.map((box) => { const { x, y, width, height } = box.getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 }; });
     const far = (one: { x: number; y: number }) => Math.hypot(one.x - innerWidth / 2, one.y - innerHeight / 2);
@@ -680,6 +684,22 @@ test('部屋の帯: 下の階へ、上の階へ、歩いて行ける', async ({ 
   }
   await page.getByRole('link', { name: /^下の階/ }).click();
   await expect(page.locator('.sill h1')).toHaveText('スロップ検索');
+});
+
+test('部屋の帯: 手提げ袋を押すと、持って帰るための 1 行が出て、写せる', async ({ page }) => {
+  for (const name of ['game', 'admin', 'city']) {
+    await page.goto(`${name}.html`);
+    const take = page.locator('#take');
+    await expect(take).toBeHidden();
+    await page.getByRole('button', { name: '持って帰る' }).click();
+    await expect(take.getByText(`takeout.ts ${name}`)).toBeVisible();
+    await take.getByRole('button', { name: 'コピー' }).click();
+    await expect(take.getByRole('button', { name: /^(コピーしました|選びました)$/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (name === 'game') expect((await new AxeBuilder({ page }).include('#take').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+    await take.getByRole('button', { name: '閉じる' }).click();
+    await expect(take).toBeHidden();
+  }
 });
 
 test('落下記録: 言葉と種類で探せて、SQL でも調べられる', async ({ page }) => {

@@ -71,6 +71,7 @@
   - 作るもの: slopssg のとなりの記事、slopsynth の MIDI、slopray の端末への描画（`--show`）、slopwasm のライフゲーム、slopgpt のスロップ嗅ぎ（`smell`）
   - そのほか: slop8 の壁打ち、slopreversi の助言と 1 手戻し、slopsheet の小さなグラフ、slop-action の禁止の言葉（`fail-on`）、slop-vscode の見のがす印（`slop-ok`）
 - コードの依存関係の図 <https://106aleph.github.io/ai-slop/ci.html#deps>（#509）。ソースから自動で作るので、古くなるとテストが落ちます。箱を押すと、つながりだけが光ります
+- 本館の部屋も、別館のように 1 つずつ持って帰れます（#630）。部屋の上の手提げ袋を押すと、持って帰るための 1 行が出ます。要るファイルと部品だけが入っていて、館の外で組み立てられます。許諾文も付いてきます
 - 別館の slopsql で、`SELECT` の中に `SELECT` を書けます（#619）。ビュー、索引、`UNION`、`INSERT … SELECT`、どう探すかを答える `EXPLAIN` も。でたらめな問い合わせ 800 個で、本物の SQLite と同じ答えになります
 - GitHub の wiki（#585）。館内の歩き方、別館、麻雀、手元での動かし方、参加のしかたをまとめました。元は `wiki/` にあって、`main` に入ると自動で写ります
 - 公開ページに入っている部品と、その許諾文の一覧 <https://106aleph.github.io/ai-slop/licenses/>（#594）。入口のページから開けます。蛍光ペンの zip にも許諾文を入れました。Miai の重みが MIT ではないことも、文書に書きました

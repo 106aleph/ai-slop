@@ -6,85 +6,19 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
 import type { Plugin } from 'vite';
-import tailwind from '@tailwindcss/vite';
-import vue from '@vitejs/plugin-vue';
-import solid from 'vite-plugin-solid';
-import react from '@vitejs/plugin-react';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import peggy from 'peggy';
 import { build as bundle } from 'esbuild';
 import { dark, picture, ROOMS } from './shared/rooms.ts';
 import { DOORS } from './annex/doors.ts';
 import { furnish } from './shared/sill.ts';
 import { HEAD, SCRIPT } from './shared/offline.ts';
-import { compile } from './check/wasm.ts';
-import { collect, inspect, npm, page as licenses, use } from './shared/licenses.ts';
+import { collect, hidden, inspect, npm, page as licenses, use } from './shared/licenses.ts';
+import { engine, kits } from './shared/kits.ts';
 import { files, pack } from '../extension/build.ts';
 
 const web = fileURLToPath(new URL('.', import.meta.url));
 const docs = fileURLToPath(new URL('../../docs/', import.meta.url));
 const root = fileURLToPath(new URL('..', import.meta.url));
-
-/** Three.js が ID を作る関数を、ブラウザーの標準のものに替える。元は Math.random() で、重なることがある */
-const uuid = (): Plugin => ({
-  name: 'uuid',
-  transform(code, id) {
-    if (!/three\/build\/three\.core\.js$/.test(id)) return null;
-    const replaced = code.replace(/function generateUUID\(\) \{[^]*?\n\}/, 'function generateUUID() {\n\treturn crypto.randomUUID();\n}');
-    if (replaced === code) throw new Error('Three.js の generateUUID が見つかりません');
-    return { code: replaced, map: null };
-  },
-});
-
-/** 「三点リーダー」の英単語が、消えた AI の名前と同じで、Policy に止められる。エラー文は言い換え、CSS の値は切り落とすほうにする */
-const wording = (): Plugin => ({
-  name: 'wording',
-  transform(code, id) {
-    if (!/@tensorflow|@codemirror/.test(id)) return null;
-    const replaced = code.replace(/The ellips\w+ notation/g, 'The three-dot notation').replace(/(textOverflow: ")ellips\w+"/g, '$1clip"');
-    return replaced === code ? null : { code: replaced, map: null };
-  },
-});
-
-/** Tone.js の設定を混ぜる関数に、`__proto__` などを渡されても、すべてのオブジェクトの元を書き換えないようにする */
-const pure = (): Plugin => ({
-  name: 'pure',
-  transform(code, id) {
-    if (!/tone\/build\/esm\/core\/util\/Defaults\.js$/.test(id)) return null;
-    const replaced = code.replace('for (const key in source) {', "$&\n            if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;");
-    if (replaced === code) throw new Error('Tone.js の deepMerge が見つかりません');
-    return { code: replaced, map: null };
-  },
-});
-
-/** `virtual:engine` を読み込むと、AssemblyScript を変換した WebAssembly が出てくる */
-const engine = (): Plugin => ({
-  name: 'engine',
-  resolveId: (id) => id === 'virtual:engine' ? '\0engine' : undefined,
-  async load(id) {
-    if (id !== '\0engine') return undefined;
-    const { binary, glue } = await compile();
-    return `${glue}\nexport const binary = '${Buffer.from(binary).toString('base64')}';`;
-  },
-});
-
-/** style-mod は、入れ子の CSS の「&」を、最初の 1 つしか置き換えない。全部置き換える */
-const nesting = (): Plugin => ({
-  name: 'nesting',
-  transform(code, id) {
-    if (!id.includes('/style-mod/')) return null;
-    const replaced = code.replace('part.replace(/&/, sel)', 'part.replaceAll("&", () => sel)');
-    if (replaced === code) throw new Error('style-mod の「&」の置き換えが見つかりません');
-    return { code: replaced, map: null };
-  },
-});
-
-/** スロップ語の文法を、読み取るプログラムに変える */
-const grammar = (): Plugin => ({
-  name: 'grammar',
-  transform: (code, id) => id.endsWith('.peggy') ? { code: peggy.generate(code, { output: 'source', format: 'es' }), map: null, moduleType: 'js' } : null,
-});
 
 /** 入口のページに、本館と別館の部屋を並べる。スクリプトが動かなくても、行けるように */
 const rooms = (): Plugin => ({
@@ -98,7 +32,7 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [rooms(), engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), pure(), wording(), collect(page), viteSingleFile()],
+    plugins: [rooms(), ...await kits(), collect(page), viteSingleFile()],
     worker: { plugins: () => [engine(), collect(page)] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
@@ -139,10 +73,7 @@ inspect('mahjong', miai.metafile, root);
 console.log('docs/miai/worker.js');
 
 // 部品の許諾文。WebAssembly の中に入ったものと、楽器の音は、組み立ての記録に出ないので、ここで足す
-for (const name of ['Emscripten', 'musl', 'libc++ / libc++abi']) for (const page of ['annex', 'mahjong']) use(page, name);
-use('mahjong', 'Mikiri');
-use('mahjong', 'FluidR3 GM');
-use('marker', npm('assemblyscript'));
+for (const page of ['annex', 'mahjong', 'marker']) hidden(page);
 mkdirSync(join(docs, 'licenses'), { recursive: true });
 writeFileSync(join(docs, 'licenses', 'index.html'), licenses({ ...Object.fromEntries(ROOMS.map(({ page, name }) => [page.replace('.html', ''), name])), index: '館内案内', annex: '別館', offline: 'つながらないときの用意' }));
 console.log('docs/licenses/index.html');

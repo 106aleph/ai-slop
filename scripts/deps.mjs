@@ -62,7 +62,7 @@ for (const file of files) {
       const clean = name.replace(/\?.*$/, '');
       const local = clean.startsWith('.') ? find(file, clean) : undefined;
       if (local) link(file, local);
-      else if (!/^(\.|https?:|node:|virtual:|data:|#|\$)/.test(clean) && /^(@[\w-]+\/)?[\w.-]+/.test(clean)) use(file, clean.match(/^(@[\w-]+\/)?[\w.-]+/)[0]);
+      else if (!/^(\.|https?:|node:|virtual:|data:|#|\$)/.test(clean) && /^(@[\w.-]+\/)?[\w.-]+/.test(clean)) use(file, clean.match(/^(@[\w.-]+\/)?[\w.-]+/)[0]);
     }
   } else if (end === '.py') {
     for (const [, dots, from, names] of text.matchAll(/^\s*from\s+(\.*)([\w.]*)\s+import\s+([^\n#]+)/gm)) {

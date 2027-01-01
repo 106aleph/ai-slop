@@ -7,6 +7,7 @@
     "build": "node web/build.ts",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --runExternalCode",
     "e2e": "playwright test",
+    "takeout": "node web/takeout.check.ts",
     "test": "node --test \"{web,mcp,graphql,lsp,yosegaki,terminal}/**/*.test.ts\""
   },
   "devDependencies": {

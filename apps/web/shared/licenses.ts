@@ -1,21 +1,22 @@
 // 公開ページに入った部品を組み立てのときに書きとめて、許諾文の一覧（docs/licenses/index.html）にする。
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Metafile } from 'esbuild';
 import type { Plugin } from 'vite';
 
 type Part = { name: string; version: string; license: string; text: string; url: string; rooms: Set<string> };
-const MODULES = fileURLToPath(new URL('../../node_modules/', import.meta.url));
+/** 持って帰った部屋では、いちばん上にある */
+const MODULES = ['../../node_modules/', '../../../node_modules/'].map((path) => fileURLToPath(new URL(path, import.meta.url))).find(existsSync)!;
 const own = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 /** npm で入れていない部品。WebAssembly の中に入ったものと、楽器の音 */
-const BUILT: Record<string, Omit<Part, 'name' | 'version' | 'rooms'>> = {
-  Mikiri: { license: 'MIT', url: 'https://github.com/nanomena/mikiri', text: own('../../../docs/miai/LICENSE-mikiri.txt') },
-  'FluidR3 GM': { license: 'MIT', url: 'https://packages.debian.org/source/stable/fluid-soundfont', text: own('../../../docs/band/LICENSE-FluidR3.txt') },
-  Emscripten: { license: 'MIT / NCSA', url: 'https://github.com/emscripten-core/emscripten', text: own('../licenses/emscripten.txt') },
-  musl: { license: 'MIT', url: 'https://musl.libc.org/', text: own('../licenses/musl.txt') },
-  'libc++ / libc++abi': { license: 'Apache-2.0 WITH LLVM-exception', url: 'https://libcxx.llvm.org/', text: own('../licenses/libcxx.txt') },
+const BUILT: Record<string, Omit<Part, 'name' | 'version' | 'rooms' | 'text'> & { file: string }> = {
+  Mikiri: { license: 'MIT', url: 'https://github.com/nanomena/mikiri', file: '../../../docs/miai/LICENSE-mikiri.txt' },
+  'FluidR3 GM': { license: 'MIT', url: 'https://packages.debian.org/source/stable/fluid-soundfont', file: '../../../docs/band/LICENSE-FluidR3.txt' },
+  Emscripten: { license: 'MIT / NCSA', url: 'https://github.com/emscripten-core/emscripten', file: '../licenses/emscripten.txt' },
+  musl: { license: 'MIT', url: 'https://musl.libc.org/', file: '../licenses/musl.txt' },
+  'libc++ / libc++abi': { license: 'Apache-2.0 WITH LLVM-exception', url: 'https://libcxx.llvm.org/', file: '../licenses/libcxx.txt' },
 };
 
 /** npm のフォルダに許諾文が入っていない部品。配布元の原文を置いてある */
@@ -38,11 +39,18 @@ export function read(folder: string): Omit<Part, 'rooms'> {
 
 const parts = new Map<string, Part>();
 export function use(room: string, folder: string) {
-  const part = parts.get(folder) ?? { ...(BUILT[folder] ? { name: folder, version: '', ...BUILT[folder] } : read(folder)), rooms: new Set<string>() };
+  const part = parts.get(folder) ?? { ...(BUILT[folder] ? { name: folder, version: '', ...BUILT[folder], text: own(BUILT[folder].file) } : read(folder)), rooms: new Set<string>() };
   part.rooms.add(room);
   parts.set(folder, part);
 }
 export const npm = (name: string) => join(MODULES, name, '/');
+
+/** 組み立ての記録に出ないもの。WebAssembly の中に入ったものと、楽器の音と、拡張機能の中身 */
+export function hidden(room: string) {
+  if (room === 'annex' || room === 'mahjong') for (const name of ['Emscripten', 'musl', 'libc++ / libc++abi']) use(room, name);
+  if (room === 'mahjong') for (const name of ['Mikiri', 'FluidR3 GM']) use(room, name);
+  if (room === 'marker') use(room, npm('assemblyscript'));
+}
 
 /** Vite で組み立てたものから、本当に中身が残った部品だけを数える */
 export const collect = (room: string): Plugin => ({
