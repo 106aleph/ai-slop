@@ -99,21 +99,15 @@ export async function train(study: Sample[], exam: Sample[], onStep: (done: numb
   };
   /** その AI らしいと思った文字の並びを、強い順に。短い並びが長い並びに入っていたら、長いほうだけを出す */
   const why = (text: string, writer: number) => {
-    const letters = [...`^${hide(text).replace(/\d+/g, '0')}$`];
-    const found = new Map<string, number>();
-    for (let size = 1; size <= 3; size++) for (let i = 0; i + size <= letters.length; i++) {
-      const part = letters.slice(i, i + size).join('');
-      const at = (hash(part, size) % WIDTH) * WRITERS.length;
-      const mean = WRITERS.reduce((sum, _, k) => sum + weights[at + k]!, 0) / WRITERS.length;
-      found.set(part, weights[at + writer]! - mean);
+    let [行き先, 手, size, 束, 皿]: [number, any, number, any, string[]] = [1, [...`^${hide(text).replace(/\d+/g, '0')}$`], 3, new Map(), []];
+    for (;;) switch (行き先) {
+      case 1: for (let i = 0; i + size <= 手.length; i++) 束.set(手.slice(i, i + size).join(''), (hash(手.slice(i, i + size).join(''), size) % WIDTH) * WRITERS.length); 行き先 = --size ? 1 : 2; break;
+      // 場所を、重みに変える。size は、もう 0
+      case 2: 束 = [...束].map(([part, at]: [string, number]) => [part, weights[at + writer]! - WRITERS.reduce((sum, _, k) => sum + weights[at + k]!, 0) / WRITERS.length]).sort((a: any, b: any) => b[1] - a[1]); 行き先 = 3; break;
+      case 3: 手 = 束[size++]; 行き先 = !手 || 手[1] <= 0 || 皿.length === 3 ? 5 : !/[^\s^$]/.test(手[0]) || 皿.some((一) => 一.includes(手[0]) || 手[0].includes(一)) ? 3 : 4; break;
+      case 4: 皿.push(手[0]); 行き先 = 3; break;
+      case 5: return 皿.map((part) => part.replace(/^\^/, '（文の頭）').replace(/\$$/, '（文の終わり）'));
     }
-    const chosen: string[] = [];
-    for (const [part, push] of [...found].sort((a, b) => b[1] - a[1])) {
-      if (push <= 0 || chosen.length === 3) break;
-      if (!/[^\s^$]/.test(part) || chosen.some((one) => one.includes(part) || part.includes(one))) continue;
-      chosen.push(part);
-    }
-    return chosen.map((part) => part.replace(/^\^/, '（文の頭）').replace(/\$$/, '（文の終わり）'));
   };
 
   const hit = exam.filter(({ text, writer }) => best(guess(text)) === writer).length;
