@@ -5,7 +5,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html', 'mahjong.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html', 'mahjong.html', 'annex.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -535,4 +535,35 @@ test('図: CI とコードの依存関係を切り替えて、箱を押すとつ
   expect(await page.locator('#view .wire:not(.on)').count()).toBeGreaterThan(100);
   await page.getByRole('link', { name: 'CI', exact: true }).click();
   await expect(page.locator('#view svg title')).toHaveText('CI の処理フロー（全部）');
+});
+
+test('別館: 部屋へ行って、その場で動かせる', async ({ page }) => {
+  await page.goto('annex.html');
+  await page.getByRole('link', { name: 'むかしのゲーム機' }).click();
+  const room = page.locator('#room');
+  await expect(room.getByRole('heading', { name: 'むかしのゲーム機' })).toBeVisible();
+  // ゲーム: 遊ぶと映る。書き間違えると、行の番号で教える
+  await room.getByRole('button', { name: '遊ぶ', exact: true }).click();
+  await expect(room.getByText('バイトのゲームです')).toBeVisible();
+  await room.getByLabel('ゲームの中身').fill('cls\nほげ');
+  await room.getByRole('button', { name: '遊ぶ', exact: true }).click();
+  await expect(room.getByText(/^2 行目: /)).toBeVisible();
+  // 絵: 光をたどるほど、できていく
+  await page.getByRole('link', { name: '光で描く絵' }).click();
+  await expect(room.getByText(/光 \d+ \/ 64 本/)).toBeVisible({ timeout: 20_000 });
+  await room.getByRole('button', { name: '止める' }).click();
+  // コンパイラ: 組み立て済みのものが、本当に数える
+  await page.getByRole('link', { name: '日本語のコンパイラ' }).click();
+  await expect(room.getByText('8 個のクイーンの置き方は 92 通り')).toBeVisible();
+  await room.getByLabel('盤の大きさ').fill('6');
+  await room.getByRole('button', { name: '動かす' }).click();
+  await expect(room.getByText('6 個のクイーンの置き方は 4 通り')).toBeVisible();
+  // 表計算と、動かない部屋の記録
+  await page.getByRole('link', { name: '皇紀の表計算' }).click();
+  await expect(room.frameLocator('iframe').getByText('今年は皇紀')).toBeVisible();
+  await page.getByRole('link', { name: 'SQL データベース' }).click();
+  await expect(room.getByText('手元では動いた', { exact: false }).first()).toBeVisible();
+  await expect(room.getByText('ai-slop-main/projects/slopsql')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
 });
