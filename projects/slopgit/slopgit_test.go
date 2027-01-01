@@ -275,3 +275,30 @@ func TestDiffWorksWithPatch(t *testing.T) {
 		}
 	}
 }
+
+func TestTagsMatchRealGit(t *testing.T) {
+	start(t)
+	write(t, "a.txt", "1\n")
+	slop(t, "add", ".")
+	slop(t, "commit", "-m", "1 つ目\n\nくわしい話")
+	slop(t, "tag", "v1")
+	write(t, "a.txt", "2\n")
+	slop(t, "add", ".")
+	slop(t, "commit", "-m", "2 つ目")
+	slop(t, "tag", "版/古い", "HEAD~1")
+	if got, want := slop(t, "tag"), git(t, "-c", "core.quotepath=off", "tag"); got != want {
+		t.Fatalf("タグの一覧が git と違う:\n%s\n%s", got, want)
+	}
+	if got := slop(t, "log", "--oneline"); !strings.Contains(got, " (v1, 版/古い) 1 つ目\n") || strings.Count(got, "\n") != 2 {
+		t.Fatalf("1 行ずつになっていない:\n%s", got)
+	}
+	refuse(t, "もうあります", "tag", "v1")
+	refuse(t, "付けられません", "tag", "だめ~")
+	git(t, "pack-refs", "--all")
+	if got := slop(t, "tag"); got != "v1\n版/古い\n" {
+		t.Fatalf("まとめたあとの一覧: %q", got)
+	}
+	slop(t, "tag", "v2")
+	slop(t, "tag", "-d", "v2")
+	refuse(t, "ありません", "tag", "-d", "v2")
+}

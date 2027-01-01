@@ -18,12 +18,13 @@ const usage = `使い方: slopgit <やること>
   add <ファイル...>        次のコミットに入れる
   status                   何が変わったか見る
   commit -m <メッセージ>   コミットする
-  log [-n 数] [どこから]   履歴を見る
+  log [-n 数] [どこから]   履歴を見る（--oneline なら 1 行ずつ）
   diff [--cached]          まだ足していない違い（--cached なら、足した違い）
   diff <前> <後>           2 つのコミットの違い
   show [どれ]              コミット 1 つの中身
   branch [名前]            ブランチを並べる、作る
   branch -d <名前>         ブランチを消す
+  tag [名前] [どれ]        印を並べる、付ける（-d なら消す）
   checkout <どれ>          切り替える（-b なら作ってから）
   cat-file <どれ>          オブジェクトをそのまま見る
   blame                    誰が悪いか調べる
@@ -41,6 +42,7 @@ func run(args []string, out io.Writer) error {
 	remove := flags.Bool("d", false, "")
 	create := flags.Bool("b", false, "")
 	cached := flags.Bool("cached", false, "")
+	oneline := flags.Bool("oneline", false, "")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("%w\n\n%s", err, usage)
 	}
@@ -83,7 +85,7 @@ func run(args []string, out io.Writer) error {
 		}
 		return err
 	case "log":
-		return history(r, out, arg(0, "HEAD"), *count)
+		return history(r, out, arg(0, "HEAD"), *count, *oneline)
 	case "diff":
 		var text string
 		if len(args) == 2 {
@@ -114,6 +116,8 @@ func run(args []string, out io.Writer) error {
 		return err
 	case "branch":
 		return branch(r, out, arg(0, ""), *remove)
+	case "tag":
+		return tag(r, out, arg(0, ""), arg(1, "HEAD"), *remove)
 	case "checkout":
 		to := arg(0, "")
 		if to == "" {
@@ -206,7 +210,11 @@ func describe(out io.Writer, hash string, c Commit) {
 	fmt.Fprintln(out)
 }
 
-func history(r *Repo, out io.Writer, from string, count int) error {
+func history(r *Repo, out io.Writer, from string, count int, oneline bool) error {
+	marks, err := r.marks()
+	if err != nil {
+		return err
+	}
 	hash, err := r.Resolve(from)
 	if err != nil {
 		return err
@@ -216,7 +224,12 @@ func history(r *Repo, out io.Writer, from string, count int) error {
 		if err != nil {
 			return err
 		}
-		describe(out, hash, c)
+		if oneline {
+			title, _, _ := strings.Cut(c.Message, "\n")
+			fmt.Fprintf(out, "%s%s %s\n", hash[:7], marks[hash], title)
+		} else {
+			describe(out, hash, c)
+		}
 		hash = ""
 		if len(c.Parents) > 0 {
 			hash = c.Parents[0]
@@ -272,4 +285,62 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// marks は、コミットごとの、ブランチとタグの名前。「 (main, v1)」の形。
+func (r *Repo) marks() (map[string]string, error) {
+	found := map[string][]string{}
+	for _, kind := range []string{"heads", "tags"} {
+		names, err := r.names(kind)
+		if err != nil {
+			return nil, err
+		}
+		for _, name := range names {
+			hash, err := r.readRef("refs/" + kind + "/" + name)
+			if err != nil {
+				return nil, err
+			}
+			found[hash] = append(found[hash], name)
+		}
+	}
+	marks := map[string]string{}
+	for hash, names := range found {
+		marks[hash] = " (" + strings.Join(names, ", ") + ")"
+	}
+	return marks, nil
+}
+
+func tag(r *Repo, out io.Writer, name, at string, remove bool) error {
+	if name == "" {
+		names, err := r.names("tags")
+		for _, n := range names {
+			fmt.Fprintln(out, n)
+		}
+		return err
+	}
+	if err := checkName(name); err != nil {
+		return err
+	}
+	old, err := r.readRef("refs/tags/" + name)
+	if err != nil {
+		return err
+	}
+	if remove {
+		if old == "" {
+			return fmt.Errorf("%s というタグはありません", name)
+		}
+		if err := os.Remove(r.Dir + "/refs/tags/" + name); err != nil {
+			return fmt.Errorf("まとめてあるタグは、本物の git で消してください: %w", err)
+		}
+		fmt.Fprintf(out, "%s を消しました（%s にありました）\n", name, old[:7])
+		return nil
+	}
+	if old != "" {
+		return fmt.Errorf("%s はもうあります", name)
+	}
+	hash, err := r.Resolve(at)
+	if err != nil {
+		return err
+	}
+	return r.setRef("refs/tags/"+name, hash)
 }
