@@ -517,17 +517,6 @@ export class Fever {
     this.#clear();
   }
 
-  async end(name: string, score: number) {
-    this.#clear();
-    this.#flash();
-    this.#beams(2800, PAINTS.rainbow);
-    this.#cutin('優勝', 'rainbow', { sub: `${name}　${score.toLocaleString()} 点`, life: 2800, size: 1.7 });
-    this.#jolt(40);
-    this.#burst(this.#w / 2, this.#h / 2, 220, PAINTS.rainbow, 1000);
-    this.#play((sound) => { sound.impact(1.2); sound.crash(1); sound.pearl(1); sound.song(6); });
-    await this.#ground.wait(2700);
-  }
-
   #clear() { this.#effects = []; this.#focus = null; this.#light(0); }
   /** ふちの電球と、上の帯の色。0 なら消す */
   #light(tier: number) { this.#lamps = tier; document.documentElement.classList.toggle('jackpot', tier > 0); }
