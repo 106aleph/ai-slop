@@ -112,6 +112,37 @@ class ModelTest(unittest.TestCase):
         self.assertAlmostEqual(model.surprise(list(range(20))) / 19, np.log2(300), delta=0.5)
         self.assertEqual(model.surprise([1]), 0.0)
 
+    def test_notes_give_the_same_answer(self) -> None:
+        model = Model(SMALL, dtype=np.float64)
+        tokens = np.random.default_rng(5).integers(0, 30, (2, 8))
+        whole = model.forward(tokens).data
+        past: list = []
+        parts = [model.forward(tokens[:, a:b], past).data for a, b in [(0, 3), (3, 4), (4, 8)]]
+        np.testing.assert_allclose(np.concatenate(parts, axis=1), whole, atol=1e-12)
+        with self.assertRaises(ValueError):
+            model.forward(tokens[:, :1], past)
+        # 控えを使っても、使わなくても、同じものを書く
+        said, slow = list(model.write([1, 2], 6, heat=0)), [1, 2]
+        for _ in range(6):
+            slow.append(int(model.forward(np.array([slow])).data[0, -1].argmax()))
+        self.assertEqual(said, slow[2:])
+        # いっぱいになっても、止まらない
+        self.assertEqual(len(list(model.write([1] * 20, 50))), 50)
+
+    def test_guesses(self) -> None:
+        model = Model(SMALL, dtype=np.float64)
+        tokens = list(range(20))
+        found = model.guesses(tokens, 30)
+        self.assertAlmostEqual(sum(bits for bits, _ in found), model.surprise(tokens), places=6)
+        for _, likely in found:
+            self.assertAlmostEqual(sum(chance for _, chance in likely), 1)
+            self.assertEqual(likely, sorted(likely, key=lambda one: -one[1]))
+
+    def test_again(self) -> None:
+        model = Model(Shape(words=30, context=8, width=12, heads=3, layers=1))
+        # 育っていないので、同じ言葉を言い続ける。強く避けさせれば、くり返さない
+        self.assertEqual(len(set(model.write([1], 7, heat=0, again=1e9))), 7)
+
     def test_bad_shape(self) -> None:
         with self.assertRaises(ValueError):
             Shape(words=10, width=10, heads=3)
