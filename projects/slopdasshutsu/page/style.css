@@ -1,0 +1,74 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+
+/* ここから下が、ゲームの全部。スクリプトは 1 行もない。
+   覚えておくことは、チェックボックスとラジオボタンが覚えている。:has() で、それを読む */
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 900px; margin: 0 auto; } details { min-height: 46px; } svg { display: block; }
+.scene { position: relative; aspect-ratio: 4 / 3; border: 2px solid #1b2230; border-radius: 6px; overflow: hidden; container-type: inline-size; } .scene svg { stroke: #1b2230; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; } .scene > section > svg { width: 100%; height: 100%; }
+.scene use { stroke: none; } .scene text { stroke: none; fill: #1b2230; font-size: 12px; font-weight: 700; text-anchor: middle; white-space: pre; } .scene .big { font-size: 15px; }
+.view { position: absolute; inset: 0; visibility: hidden; }
+form:has(#v1:checked) #north, form:has(#v2:checked) #east, form:has(#v3:checked) #south, form:has(#v4:checked) #west { visibility: visible; }
+
+/* さわれるところ */
+input { appearance: none; position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; outline: none; cursor: pointer; }
+.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border-radius: 8px; cursor: pointer; } .spot:hover { background: rgb(255 210 63 / .22); } label:has(:focus-visible) { outline: 4px solid #1f5fd1; outline-offset: 1px; z-index: 2; }
+#at-swipe, #at-out, #at-erased, #at-beam, #at-pudding, #at-remote, #at-eraser, #at-fed, #at-card { display: none; }
+form:has(#fridge:checked):not(:has(#pudding:checked)) #at-pudding, form:has(#pudding:checked):not(:has(#fed:checked)) #at-fed, form:has(#fed:checked):not(:has(#card:checked)) #at-card, form:has(#card:checked):not(:has(#swipe:checked)) #at-swipe,
+form:has(#plant:checked):not(:has(#eraser:checked)) #at-eraser, form:has(#eraser:checked):not(:has(#erased:checked)) #at-erased, form:has(#remote:checked) #at-beam { display: block; }
+
+/* まわす番号。今の数の上に、次の数のラベルを重ねておく。押すと、1 つ進む */
+.wheel { position: absolute; left: var(--x); top: var(--y); width: 7.4%; height: 12.5%; } .wheel label { position: absolute; inset: 0; display: grid; place-items: center; border: 2px solid #1b2230; border-radius: 6px; background: #fffdf6; font-size: 5.4cqi; font-weight: 700; visibility: hidden; cursor: pointer; }
+.wheel label:has(:checked) + label, .wheel:has(label:last-child :checked) label:first-child { visibility: inherit; } .color { width: 8%; height: 11%; } .color label { border-radius: 50%; }
+.red { fill: #e0483e; background: #e0483e !important; } .blue { fill: #3274c9; background: #3274c9 !important; } .yellow { fill: #f2c230; background: #f2c230 !important; } .green { fill: #35975a; background: #35975a !important; } .black { background: #565d68 !important; }
+
+/* 引き出し: 青、黄、赤 */
+.drawer { transition: transform .5s; } .drawer rect { fill: #c99a5e; } .drawer .pull { fill: #1b2230; } .remote { opacity: 0; transition: opacity .3s .3s; } .remote rect { fill: #3b4352; } .remote path { stroke: #c9d3dc; } .redbutton { fill: #e0483e; }
+form:has(#c1-blue:checked):has(#c2-yellow:checked):has(#c3-red:checked) { & .drawer { transform: translateY(16px); } &:not(:has(#remote:checked)) { & .remote { opacity: 1; } & #at-remote { display: block; } } & .color { visibility: hidden; } }
+
+/* ドア: 議事録の数字と、カード */
+.door { fill: #a86b3c; transform-origin: 248px 160px; transition: transform .8s .2s; } .pane { fill: #cfe3ea; } .knob { fill: #f2c230; } .outside { fill: #fff6c9; } .sign rect { fill: #fff; } .lock { fill: #59616e; } .lamp { fill: #e0483e; } .slot { stroke-width: 5; } .inserted { opacity: 0; } .badge { fill: #7fc4a0; }
+form:has(#swipe:checked) .inserted { opacity: 1; }
+form:has(#d1-7:checked):has(#d2-0:checked):has(#d3-3:checked):has(#swipe:checked) { & .door { transform: scaleX(.16); } & .lamp { fill: #4fd07d; } & #at-out { display: block; } & .hint { display: none; } & .h10 { display: block; } }
+
+/* 電気と、映写機 */
+.plate { fill: #fff; } .switch { fill: #9fb4c0; transform-origin: 370px 156px; } .night { position: absolute; inset: 0; background: #0b1430; opacity: 0; transition: opacity .25s; pointer-events: none; } form:has(#dark:checked) { & .night { opacity: .62; } & .switch { transform: rotate(180deg); fill: #59616e; } }
+.cloth { fill: #fff; } .rail, .projector { fill: #c9d3dc; } .lens { fill: #1f3b54; } .power { fill: #7a2a25; } .ray { fill: #fff8c4; stroke: none; opacity: 0; } .minutes { opacity: 0; transition: opacity .4s; }
+form:has(#beam:checked) { & .minutes { opacity: .07; } & .ray { opacity: .12; } & .power { fill: #4fd07d; } } form:has(#beam:checked):has(#dark:checked) { & .minutes { opacity: 1; } & .ray { opacity: .5; } & .cloth { fill: #fffbe2; } &:has(#v2:checked) .night { opacity: .3; } }
+.board { fill: #fff; } .tray { stroke-width: 6; stroke: #9aa5ad; } .scrawl { transition: opacity .7s; } .scrawl path { stroke: #2d3c6b; stroke-width: 5; } .scrawl text { fill: #2d3c6b; } form:has(#erased:checked) .scrawl { opacity: 0; } .dots circle { stroke: none; } .desk { fill: #d9b27c; } .deskfront { fill: #b98d54; } .leg { stroke-width: 6; }
+
+/* 冷蔵庫、机 */
+.inside { fill: #f6fbff; } .fridge { fill: #b9d6dd; transform-origin: 36px 170px; transition: transform .5s; } .fridge path { stroke-width: 4; } .memo { fill: #ffe98a; stroke-width: 1; } .fridge .memo ~ text { font-size: 9px; } form:has(#fridge:checked) .fridge { transform: scaleX(.12); } .milk { fill: #fff; } .lunch { fill: #e58a7b; } .custard { fill: #ffd965; } .caramel { fill: #8a4a1f; } form:has(#pudding:checked) .pudding { opacity: 0; }
+.monitor { fill: #3b4352; } .glass { fill: #1d4e89; } .scene .update { fill: #fff; font-size: 10px; } .track { fill: #fff; } .load { fill: #4fd07d; stroke: none; transform-origin: 254px 0; animation: load 40s cubic-bezier(0, 1, .2, 1) infinite; } @keyframes load { from { transform: scaleX(0); } }
+
+/* 窓、木、犬 */
+.bin { fill: #9fb4c0; } .sky { fill: #a9dcf0; } .cloud { fill: #fff; stroke: none; animation: drift 46s linear infinite; } .late { animation-duration: 70s; animation-delay: -30s; } @keyframes drift { from { transform: translateX(-70px); } to { transform: translateX(170px); } } .city { fill: #9aa9bf; stroke: none; } .frame { stroke-width: 7; stroke: #fff; filter: drop-shadow(0 0 1.5px #1b2230); }
+.plant { transition: transform .6s; } .plant path { stroke: #2f8a55; stroke-width: 9; } .plant .pot { fill: #c9683f; stroke: #1b2230; stroke-width: 2; } form:has(#plant:checked) .plant { transform: translateX(70px); } .eraser rect, .e1 { fill: #4d6fb3; } form:has(#eraser:checked) .eraser { opacity: 0; } form:has(#plant:checked) label:has(#plant) { translate: 68% 0; }
+.cushion { fill: #c77fa0; } .dog { fill: #d9a05b; transition: transform 1s; } .tail { stroke-width: 7; transform-origin: 330px 228px; } .ear, .nose { fill: #6e4522; } .eye { stroke-width: 3; } .paw { stroke-width: 7; } .card { opacity: 0; } .happy { opacity: 0; } .sleep text { font-size: 17px; animation: snore 3s infinite; } .sleep text:nth-child(2) { animation-delay: .5s; } .sleep text:nth-child(3) { animation-delay: 1s; } @keyframes snore { 0%, 70%, 100% { opacity: 0; } 35% { opacity: 1; } }
+form:has(#fed:checked) { & .dog { transform: translate(66px, 14px); } & .tail { animation: wag .3s alternate infinite; } & .sleep { opacity: 0; } & .happy { opacity: 1; } &:not(:has(#card:checked)) .card { opacity: 1; } } .happy { transform: translateX(-98px); } @keyframes wag { to { transform: rotate(24deg); } }
+
+/* 時計の針も、かかった時間も、CSS が数える */
+.clock { fill: #fff; } .hour { stroke-width: 5; transform-origin: 90px 80px; rotate: 150deg; } .minute { stroke-width: 3; transform-origin: 90px 80px; animation: turn 3600s linear infinite; } .second { stroke: #e0483e; transform-origin: 90px 80px; animation: turn 60s steps(60) infinite; } @keyframes turn { to { rotate: 360deg; } }
+@property --sec { syntax: "<integer>"; inherits: true; initial-value: 0; } @property --min { syntax: "<integer>"; inherits: true; initial-value: 0; }
+@keyframes sec { to { --sec: 60; } } @keyframes min { to { --min: 60; } } form:has(#start:checked) { animation: sec 60s steps(60) infinite, min 3600s steps(60) forwards; } form:has(#out:checked) { animation-play-state: paused; }
+.sec { counter-reset: sec var(--sec); } .sec::before { content: counter(sec); } .min { counter-reset: min var(--min); } .min::before { content: counter(min); }
+
+.cover { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 16px; background: #1b2230; color: #fffdf6; text-align: center; font-size: clamp(1.15rem, 4cqi, 1.9rem); font-weight: 700; transition: opacity .6s, visibility .6s; } form:has(#start:checked) #opening { opacity: 0; visibility: hidden; } #ending { opacity: 0; visibility: hidden; } form:has(#out:checked) #ending { opacity: 1; visibility: visible; } .time { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.cover .button { position: relative; padding: 10px 30px; border: 2px solid #fffdf6; border-radius: 4px; background: #fffdf6; color: #1b2230; font-size: 1.2rem; }
+
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .turns { display: flex; gap: 8px; } .turns label { position: relative; display: grid; place-items: center; min-height: 46px; padding: 0 16px; border: 2px solid #1b2230; border-radius: 4px; font-weight: 700; } .turns label:hover { background: #ece7d8; } .turns label:has(:checked) { background: #1b2230; color: #fffdf6; } .under button { margin-left: auto; }
+.bag { display: flex; gap: 8px; min-height: 50px; margin: 0; padding: 0; list-style: none; } .bag li { display: none; width: 50px; border: 2px solid #1b2230; border-radius: 6px; background: #fff; padding: 3px; } .bag svg { stroke: #1b2230; stroke-width: 2; fill: none; } .r1 { fill: #3b4352; }
+form:has(#pudding:checked):not(:has(#fed:checked)) .i-pudding, form:has(#eraser:checked):not(:has(#erased:checked)) .i-eraser, form:has(#remote:checked) .i-remote, form:has(#card:checked):not(:has(#swipe:checked)) .i-card { display: block; }
+
+/* ヒントは、まだ終わっていない、いちばん最初のものだけ */
+summary { min-height: 46px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid #1b2230; border-radius: 4px; font-weight: 700; cursor: pointer; } .hint { display: none; margin-top: 8px; font-weight: 700; }
+form:not(:has(#pudding:checked)) .h1, form:has(#pudding:checked):not(:has(#fed:checked)) .h2, form:has(#fed:checked):not(:has(#card:checked)) .h3, form:has(#card:checked):not(:has(#eraser:checked)) .h4, form:has(#card:checked):has(#eraser:checked):not(:has(#erased:checked)) .h5, form:has(#card:checked):has(#erased:checked):not(:has(#remote:checked)) .h6, form:has(#card:checked):has(#remote:checked):not(:has(#beam:checked)) .h7, form:has(#card:checked):has(#beam:checked):not(:has(#dark:checked)) .h8, form:has(#card:checked):has(#beam:checked):has(#dark:checked) .h9 { display: block; }
+@media (max-width: 640px) { body { padding: 10px; } .turns label { padding: 0 12px; } .time { font-size: 1.7rem; } }
+@media (prefers-reduced-motion: reduce) { .cloud, .sleep text, .load { animation: none; } .scene * { transition: none !important; } }

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopdasshutsu</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+
+/* ここから下が、ゲームの全部。スクリプトは 1 行もない。
+   覚えておくことは、チェックボックスとラジオボタンが覚えている。:has() で、それを読む */
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 900px; margin: 0 auto; } details { min-height: 46px; } svg { display: block; }
+.scene { position: relative; aspect-ratio: 4 / 3; border: 2px solid #1b2230; border-radius: 6px; overflow: hidden; container-type: inline-size; } .scene svg { stroke: #1b2230; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; } .scene > section > svg { width: 100%; height: 100%; }
+.scene use { stroke: none; } .scene text { stroke: none; fill: #1b2230; font-size: 12px; font-weight: 700; text-anchor: middle; white-space: pre; } .scene .big { font-size: 15px; }
+.view { position: absolute; inset: 0; visibility: hidden; }
+form:has(#v1:checked) #north, form:has(#v2:checked) #east, form:has(#v3:checked) #south, form:has(#v4:checked) #west { visibility: visible; }
+
+/* さわれるところ */
+input { appearance: none; position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; outline: none; cursor: pointer; }
+.spot { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border-radius: 8px; cursor: pointer; } .spot:hover { background: rgb(255 210 63 / .22); } label:has(:focus-visible) { outline: 4px solid #1f5fd1; outline-offset: 1px; z-index: 2; }
+#at-swipe, #at-out, #at-erased, #at-beam, #at-pudding, #at-remote, #at-eraser, #at-fed, #at-card { display: none; }
+form:has(#fridge:checked):not(:has(#pudding:checked)) #at-pudding, form:has(#pudding:checked):not(:has(#fed:checked)) #at-fed, form:has(#fed:checked):not(:has(#card:checked)) #at-card, form:has(#card:checked):not(:has(#swipe:checked)) #at-swipe,
+form:has(#plant:checked):not(:has(#eraser:checked)) #at-eraser, form:has(#eraser:checked):not(:has(#erased:checked)) #at-erased, form:has(#remote:checked) #at-beam { display: block; }
+
+/* まわす番号。今の数の上に、次の数のラベルを重ねておく。押すと、1 つ進む */
+.wheel { position: absolute; left: var(--x); top: var(--y); width: 7.4%; height: 12.5%; } .wheel label { position: absolute; inset: 0; display: grid; place-items: center; border: 2px solid #1b2230; border-radius: 6px; background: #fffdf6; font-size: 5.4cqi; font-weight: 700; visibility: hidden; cursor: pointer; }
+.wheel label:has(:checked) + label, .wheel:has(label:last-child :checked) label:first-child { visibility: inherit; } .color { width: 8%; height: 11%; } .color label { border-radius: 50%; }
+.red { fill: #e0483e; background: #e0483e !important; } .blue { fill: #3274c9; background: #3274c9 !important; } .yellow { fill: #f2c230; background: #f2c230 !important; } .green { fill: #35975a; background: #35975a !important; } .black { background: #565d68 !important; }
+
+/* 引き出し: 青、黄、赤 */
+.drawer { transition: transform .5s; } .drawer rect { fill: #c99a5e; } .drawer .pull { fill: #1b2230; } .remote { opacity: 0; transition: opacity .3s .3s; } .remote rect { fill: #3b4352; } .remote path { stroke: #c9d3dc; } .redbutton { fill: #e0483e; }
+form:has(#c1-blue:checked):has(#c2-yellow:checked):has(#c3-red:checked) { & .drawer { transform: translateY(16px); } &:not(:has(#remote:checked)) { & .remote { opacity: 1; } & #at-remote { display: block; } } & .color { visibility: hidden; } }
+
+/* ドア: 議事録の数字と、カード */
+.door { fill: #a86b3c; transform-origin: 248px 160px; transition: transform .8s .2s; } .pane { fill: #cfe3ea; } .knob { fill: #f2c230; } .outside { fill: #fff6c9; } .sign rect { fill: #fff; } .lock { fill: #59616e; } .lamp { fill: #e0483e; } .slot { stroke-width: 5; } .inserted { opacity: 0; } .badge { fill: #7fc4a0; }
+form:has(#swipe:checked) .inserted { opacity: 1; }
+form:has(#d1-7:checked):has(#d2-0:checked):has(#d3-3:checked):has(#swipe:checked) { & .door { transform: scaleX(.16); } & .lamp { fill: #4fd07d; } & #at-out { display: block; } & .hint { display: none; } & .h10 { display: block; } }
+
+/* 電気と、映写機 */
+.plate { fill: #fff; } .switch { fill: #9fb4c0; transform-origin: 370px 156px; } .night { position: absolute; inset: 0; background: #0b1430; opacity: 0; transition: opacity .25s; pointer-events: none; } form:has(#dark:checked) { & .night { opacity: .62; } & .switch { transform: rotate(180deg); fill: #59616e; } }
+.cloth { fill: #fff; } .rail, .projector { fill: #c9d3dc; } .lens { fill: #1f3b54; } .power { fill: #7a2a25; } .ray { fill: #fff8c4; stroke: none; opacity: 0; } .minutes { opacity: 0; transition: opacity .4s; }
+form:has(#beam:checked) { & .minutes { opacity: .07; } & .ray { opacity: .12; } & .power { fill: #4fd07d; } } form:has(#beam:checked):has(#dark:checked) { & .minutes { opacity: 1; } & .ray { opacity: .5; } & .cloth { fill: #fffbe2; } &:has(#v2:checked) .night { opacity: .3; } }
+.board { fill: #fff; } .tray { stroke-width: 6; stroke: #9aa5ad; } .scrawl { transition: opacity .7s; } .scrawl path { stroke: #2d3c6b; stroke-width: 5; } .scrawl text { fill: #2d3c6b; } form:has(#erased:checked) .scrawl { opacity: 0; } .dots circle { stroke: none; } .desk { fill: #d9b27c; } .deskfront { fill: #b98d54; } .leg { stroke-width: 6; }
+
+/* 冷蔵庫、机 */
+.inside { fill: #f6fbff; } .fridge { fill: #b9d6dd; transform-origin: 36px 170px; transition: transform .5s; } .fridge path { stroke-width: 4; } .memo { fill: #ffe98a; stroke-width: 1; } .fridge .memo ~ text { font-size: 9px; } form:has(#fridge:checked) .fridge { transform: scaleX(.12); } .milk { fill: #fff; } .lunch { fill: #e58a7b; } .custard { fill: #ffd965; } .caramel { fill: #8a4a1f; } form:has(#pudding:checked) .pudding { opacity: 0; }
+.monitor { fill: #3b4352; } .glass { fill: #1d4e89; } .scene .update { fill: #fff; font-size: 10px; } .track { fill: #fff; } .load { fill: #4fd07d; stroke: none; transform-origin: 254px 0; animation: load 40s cubic-bezier(0, 1, .2, 1) infinite; } @keyframes load { from { transform: scaleX(0); } }
+
+/* 窓、木、犬 */
+.bin { fill: #9fb4c0; } .sky { fill: #a9dcf0; } .cloud { fill: #fff; stroke: none; animation: drift 46s linear infinite; } .late { animation-duration: 70s; animation-delay: -30s; } @keyframes drift { from { transform: translateX(-70px); } to { transform: translateX(170px); } } .city { fill: #9aa9bf; stroke: none; } .frame { stroke-width: 7; stroke: #fff; filter: drop-shadow(0 0 1.5px #1b2230); }
+.plant { transition: transform .6s; } .plant path { stroke: #2f8a55; stroke-width: 9; } .plant .pot { fill: #c9683f; stroke: #1b2230; stroke-width: 2; } form:has(#plant:checked) .plant { transform: translateX(70px); } .eraser rect, .e1 { fill: #4d6fb3; } form:has(#eraser:checked) .eraser { opacity: 0; } form:has(#plant:checked) label:has(#plant) { translate: 68% 0; }
+.cushion { fill: #c77fa0; } .dog { fill: #d9a05b; transition: transform 1s; } .tail { stroke-width: 7; transform-origin: 330px 228px; } .ear, .nose { fill: #6e4522; } .eye { stroke-width: 3; } .paw { stroke-width: 7; } .card { opacity: 0; } .happy { opacity: 0; } .sleep text { font-size: 17px; animation: snore 3s infinite; } .sleep text:nth-child(2) { animation-delay: .5s; } .sleep text:nth-child(3) { animation-delay: 1s; } @keyframes snore { 0%, 70%, 100% { opacity: 0; } 35% { opacity: 1; } }
+form:has(#fed:checked) { & .dog { transform: translate(66px, 14px); } & .tail { animation: wag .3s alternate infinite; } & .sleep { opacity: 0; } & .happy { opacity: 1; } &:not(:has(#card:checked)) .card { opacity: 1; } } .happy { transform: translateX(-98px); } @keyframes wag { to { transform: rotate(24deg); } }
+
+/* 時計の針も、かかった時間も、CSS が数える */
+.clock { fill: #fff; } .hour { stroke-width: 5; transform-origin: 90px 80px; rotate: 150deg; } .minute { stroke-width: 3; transform-origin: 90px 80px; animation: turn 3600s linear infinite; } .second { stroke: #e0483e; transform-origin: 90px 80px; animation: turn 60s steps(60) infinite; } @keyframes turn { to { rotate: 360deg; } }
+@property --sec { syntax: "<integer>"; inherits: true; initial-value: 0; } @property --min { syntax: "<integer>"; inherits: true; initial-value: 0; }
+@keyframes sec { to { --sec: 60; } } @keyframes min { to { --min: 60; } } form:has(#start:checked) { animation: sec 60s steps(60) infinite, min 3600s steps(60) forwards; } form:has(#out:checked) { animation-play-state: paused; }
+.sec { counter-reset: sec var(--sec); } .sec::before { content: counter(sec); } .min { counter-reset: min var(--min); } .min::before { content: counter(min); }
+
+.cover { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 16px; background: #1b2230; color: #fffdf6; text-align: center; font-size: clamp(1.15rem, 4cqi, 1.9rem); font-weight: 700; transition: opacity .6s, visibility .6s; } form:has(#start:checked) #opening { opacity: 0; visibility: hidden; } #ending { opacity: 0; visibility: hidden; } form:has(#out:checked) #ending { opacity: 1; visibility: visible; } .time { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.cover .button { position: relative; padding: 10px 30px; border: 2px solid #fffdf6; border-radius: 4px; background: #fffdf6; color: #1b2230; font-size: 1.2rem; }
+
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .turns { display: flex; gap: 8px; } .turns label { position: relative; display: grid; place-items: center; min-height: 46px; padding: 0 16px; border: 2px solid #1b2230; border-radius: 4px; font-weight: 700; } .turns label:hover { background: #ece7d8; } .turns label:has(:checked) { background: #1b2230; color: #fffdf6; } .under button { margin-left: auto; }
+.bag { display: flex; gap: 8px; min-height: 50px; margin: 0; padding: 0; list-style: none; } .bag li { display: none; width: 50px; border: 2px solid #1b2230; border-radius: 6px; background: #fff; padding: 3px; } .bag svg { stroke: #1b2230; stroke-width: 2; fill: none; } .r1 { fill: #3b4352; }
+form:has(#pudding:checked):not(:has(#fed:checked)) .i-pudding, form:has(#eraser:checked):not(:has(#erased:checked)) .i-eraser, form:has(#remote:checked) .i-remote, form:has(#card:checked):not(:has(#swipe:checked)) .i-card { display: block; }
+
+/* ヒントは、まだ終わっていない、いちばん最初のものだけ */
+summary { min-height: 46px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid #1b2230; border-radius: 4px; font-weight: 700; cursor: pointer; } .hint { display: none; margin-top: 8px; font-weight: 700; }
+form:not(:has(#pudding:checked)) .h1, form:has(#pudding:checked):not(:has(#fed:checked)) .h2, form:has(#fed:checked):not(:has(#card:checked)) .h3, form:has(#card:checked):not(:has(#eraser:checked)) .h4, form:has(#card:checked):has(#eraser:checked):not(:has(#erased:checked)) .h5, form:has(#card:checked):has(#erased:checked):not(:has(#remote:checked)) .h6, form:has(#card:checked):has(#remote:checked):not(:has(#beam:checked)) .h7, form:has(#card:checked):has(#beam:checked):not(:has(#dark:checked)) .h8, form:has(#card:checked):has(#beam:checked):has(#dark:checked) .h9 { display: block; }
+@media (max-width: 640px) { body { padding: 10px; } .turns label { padding: 0 12px; } .time { font-size: 1.7rem; } }
+@media (prefers-reduced-motion: reduce) { .cloud, .sleep text, .load { animation: none; } .scene * { transition: none !important; } }</style>
+</head>
+<body>
+<main>
+<form>
+  <div class="scene">
+    <section class="view" id="north" aria-label="ドアのある壁">
+      <svg viewBox="0 0 400 300" aria-hidden="true">
+        <use href="#wall" /><g class="sign"><rect x="245" y="34" width="100" height="22" rx="3" /><text x="295" y="50">会議室 B</text></g>
+        <g class="clock"><circle cx="90" cy="80" r="30" /><path d="M90 80V62" class="hour" /><path d="M90 80V56" class="minute" /><path d="M90 80V54" class="second" /></g>
+        <rect x="246" y="64" width="98" height="186" class="outside" /><g class="door"><rect x="248" y="66" width="94" height="184" /><rect x="262" y="82" width="66" height="60" class="pane" /><circle cx="330" cy="164" r="6" class="knob" /></g>
+        <rect x="124" y="122" width="108" height="96" rx="8" class="lock" /><circle cx="140" cy="206" r="5" class="lamp" /><path d="M156 206H218" class="slot" /><g class="inserted"><rect x="164" y="186" width="46" height="20" rx="3" class="badge" /></g>
+        <rect x="356" y="136" width="28" height="40" rx="4" class="plate" /><rect x="364" y="146" width="12" height="20" rx="3" class="switch" />
+        <rect x="30" y="196" width="70" height="54" class="bin" /><path d="M26 196H104" class="line" />
+      </svg>
+      <div class="wheel" style="--x:33.5%;--y:46%" role="group" aria-label="1 けため"><label><input type="radio" name="d1" id="d1-1" aria-label="1" checked>0</label><label><input type="radio" name="d1" id="d1-2" aria-label="2">1</label><label><input type="radio" name="d1" id="d1-3" aria-label="3">2</label><label><input type="radio" name="d1" id="d1-4" aria-label="4">3</label><label><input type="radio" name="d1" id="d1-5" aria-label="5">4</label><label><input type="radio" name="d1" id="d1-6" aria-label="6">5</label><label><input type="radio" name="d1" id="d1-7" aria-label="7">6</label><label><input type="radio" name="d1" id="d1-8" aria-label="8">7</label><label><input type="radio" name="d1" id="d1-9" aria-label="9">8</label><label><input type="radio" name="d1" id="d1-0" aria-label="0">9</label></div><div class="wheel" style="--x:41.5%;--y:46%" role="group" aria-label="2 けため"><label><input type="radio" name="d2" id="d2-1" aria-label="1" checked>0</label><label><input type="radio" name="d2" id="d2-2" aria-label="2">1</label><label><input type="radio" name="d2" id="d2-3" aria-label="3">2</label><label><input type="radio" name="d2" id="d2-4" aria-label="4">3</label><label><input type="radio" name="d2" id="d2-5" aria-label="5">4</label><label><input type="radio" name="d2" id="d2-6" aria-label="6">5</label><label><input type="radio" name="d2" id="d2-7" aria-label="7">6</label><label><input type="radio" name="d2" id="d2-8" aria-label="8">7</label><label><input type="radio" name="d2" id="d2-9" aria-label="9">8</label><label><input type="radio" name="d2" id="d2-0" aria-label="0">9</label></div><div class="wheel" style="--x:49.5%;--y:46%" role="group" aria-label="3 けため"><label><input type="radio" name="d3" id="d3-1" aria-label="1" checked>0</label><label><input type="radio" name="d3" id="d3-2" aria-label="2">1</label><label><input type="radio" name="d3" id="d3-3" aria-label="3">2</label><label><input type="radio" name="d3" id="d3-4" aria-label="4">3</label><label><input type="radio" name="d3" id="d3-5" aria-label="5">4</label><label><input type="radio" name="d3" id="d3-6" aria-label="6">5</label><label><input type="radio" name="d3" id="d3-7" aria-label="7">6</label><label><input type="radio" name="d3" id="d3-8" aria-label="8">7</label><label><input type="radio" name="d3" id="d3-9" aria-label="9">8</label><label><input type="radio" name="d3" id="d3-0" aria-label="0">9</label></div>
+      <label class="spot" id="at-swipe" style="--x:36%;--y:61%;--w:21%;--h:12%"><input type="checkbox" id="swipe" aria-label="カードを通す"></label>
+      <label class="spot" style="--x:87%;--y:43%;--w:12%;--h:18%"><input type="checkbox" id="dark" aria-label="電気を消す"></label>
+      <label class="spot" id="at-out" style="--x:61.5%;--y:21%;--w:24%;--h:62%"><input type="checkbox" id="out" aria-label="外に出る"></label>
+    </section>
+
+    <section class="view" id="east" aria-label="ホワイトボードのある壁">
+      <svg viewBox="0 0 400 300" aria-hidden="true">
+        <use href="#wall" /><rect x="22" y="48" width="168" height="112" rx="4" class="board" /><path d="M30 164H182" class="tray" />
+        <g class="dots"><circle cx="62" cy="120" r="13" class="blue" /><circle cx="106" cy="120" r="13" class="yellow" /><circle cx="150" cy="120" r="13" class="red" /></g>
+        <g class="scrawl"><text x="106" y="76">議題</text><text x="106" y="96" class="big">会議を減らす会議</text><path d="M44 112q20-12 40 6t40-4t44 8M40 126q22 12 46-6t40 10t46-10M46 104q26 30 60 20t60-22M48 138q30-30 64-20t56-4" /></g>
+        <rect x="222" y="36" width="156" height="8" rx="3" class="rail" /><rect x="228" y="44" width="144" height="108" class="cloth" />
+        <g class="minutes"><text x="300" y="66" class="big">議事録</text><text x="300" y="90">出た人　　　　　7 人</text><text x="300" y="112">決まったこと　　0 件</text><text x="300" y="134">次の会議　　　　3 回</text></g>
+        <path d="M236 218L228 152H372L252 218z" class="ray" />
+        <path d="M120 250L140 232H340L366 250z" class="desk" /><rect x="120" y="250" width="246" height="10" class="deskfront" /><path d="M136 260V290M350 260V290" class="leg" />
+        <rect x="212" y="214" width="62" height="26" rx="5" class="projector" /><circle cx="244" cy="216" r="8" class="lens" /><circle cx="264" cy="228" r="3" class="power" />
+      </svg>
+      <label class="spot" id="at-erased" style="--x:5%;--y:15%;--w:43%;--h:40%"><input type="checkbox" id="erased" aria-label="ホワイトボードを消す"></label>
+      <label class="spot" id="at-beam" style="--x:50%;--y:67%;--w:22%;--h:16%"><input type="checkbox" id="beam" aria-label="リモコンで、映写機をつける"></label>
+    </section>
+
+    <section class="view" id="south" aria-label="冷蔵庫と机のある壁">
+      <svg viewBox="0 0 400 300" aria-hidden="true">
+        <use href="#wall" /><rect x="36" y="84" width="104" height="172" rx="6" class="inside" /><path d="M40 138H136M40 196H136" class="line" />
+        <g class="milk"><rect x="52" y="106" width="20" height="32" /><path d="M52 106l10-9 10 9z" /><rect x="52" y="166" width="62" height="28" rx="3" class="lunch" /></g>
+        <g class="pudding"><path d="M88 138l6-24h26l6 24z" class="custard" /><path d="M93 120l2-8h24l2 8z" class="caramel" /></g>
+        <g class="fridge"><rect x="36" y="84" width="104" height="172" rx="6" /><path d="M36 136H140M126 98V126M126 148V190" /><rect x="52" y="150" width="46" height="34" class="memo" /><text x="75" y="164">名前を</text><text x="75" y="177">書くこと</text></g>
+        <rect x="186" y="158" width="190" height="10" class="desk" /><rect x="196" y="168" width="150" height="66" class="deskfront" /><path d="M200 234V272M366 168V272" class="leg" />
+        <rect x="238" y="84" width="100" height="62" rx="4" class="monitor" /><path d="M288 146V158M262 158H314" class="leg" /><rect x="244" y="90" width="88" height="50" class="glass" /><text x="288" y="112" class="update">更新しています</text><rect x="254" y="122" width="68" height="8" class="track" /><rect x="254" y="122" width="67" height="8" class="load" />
+        <g class="drawer"><rect x="200" y="176" width="142" height="52" /><rect x="258" y="216" width="26" height="6" rx="3" class="pull" /></g>
+        <g class="remote"><rect x="250" y="160" width="42" height="16" rx="5" /><circle cx="260" cy="168" r="3" class="redbutton" /><path d="M270 168h14" /></g>
+      </svg>
+      <div class="wheel color" style="--x:55%;--y:60%" role="group" aria-label="左の色"><label class="green"><input type="radio" name="c1" id="c1-black" aria-label="黒" checked></label><label class="black"><input type="radio" name="c1" id="c1-red" aria-label="赤"></label><label class="red"><input type="radio" name="c1" id="c1-blue" aria-label="青"></label><label class="blue"><input type="radio" name="c1" id="c1-yellow" aria-label="黄"></label><label class="yellow"><input type="radio" name="c1" id="c1-green" aria-label="緑"></label></div><div class="wheel color" style="--x:64%;--y:60%" role="group" aria-label="まん中の色"><label class="green"><input type="radio" name="c2" id="c2-black" aria-label="黒" checked></label><label class="black"><input type="radio" name="c2" id="c2-red" aria-label="赤"></label><label class="red"><input type="radio" name="c2" id="c2-blue" aria-label="青"></label><label class="blue"><input type="radio" name="c2" id="c2-yellow" aria-label="黄"></label><label class="yellow"><input type="radio" name="c2" id="c2-green" aria-label="緑"></label></div><div class="wheel color" style="--x:73%;--y:60%" role="group" aria-label="右の色"><label class="green"><input type="radio" name="c3" id="c3-black" aria-label="黒" checked></label><label class="black"><input type="radio" name="c3" id="c3-red" aria-label="赤"></label><label class="red"><input type="radio" name="c3" id="c3-blue" aria-label="青"></label><label class="blue"><input type="radio" name="c3" id="c3-yellow" aria-label="黄"></label><label class="yellow"><input type="radio" name="c3" id="c3-green" aria-label="緑"></label></div>
+      <label class="spot" style="--x:8%;--y:27%;--w:28%;--h:59%"><input type="checkbox" id="fridge" aria-label="冷蔵庫を開ける"></label>
+      <label class="spot" id="at-pudding" style="--x:20%;--y:35%;--w:14%;--h:13%"><input type="checkbox" id="pudding" aria-label="プリンを取る"></label>
+      <label class="spot" id="at-remote" style="--x:59%;--y:51%;--w:17%;--h:12%"><input type="checkbox" id="remote" aria-label="リモコンを取る"></label>
+    </section>
+
+    <section class="view" id="west" aria-label="窓のある壁">
+      <svg viewBox="0 0 400 300" aria-hidden="true">
+        <use href="#wall" /><rect x="130" y="40" width="150" height="110" class="sky" /><svg x="130" y="40" width="150" height="110"><g class="cloud"><ellipse cx="40" cy="36" rx="22" ry="9" /><ellipse cx="54" cy="29" rx="14" ry="9" /></g><g class="cloud late"><ellipse cx="20" cy="70" rx="18" ry="7" /></g><path d="M0 110V84h22V66h26v44zM70 110V58h28v52zM112 110V78h38v32z" class="city" /></svg><path d="M130 40H280V150H130zM205 40V150" class="frame" />
+        <g class="eraser"><rect x="52" y="234" width="40" height="18" rx="3" /><path d="M52 246h40" /></g>
+        <g class="plant"><path d="M70 196Q40 150 30 130M70 196Q66 140 74 104M70 196Q100 160 112 138M70 196Q50 176 22 176M70 196Q92 180 118 182" /><path d="M44 194H98L90 254H52z" class="pot" /></g>
+        <ellipse cx="282" cy="250" rx="82" ry="17" class="cushion" /><g class="card"><rect x="252" y="236" width="52" height="22" rx="3" class="badge" /></g>
+        <g class="dog"><path d="M330 228q26-4 20-26" class="tail" /><ellipse cx="288" cy="226" rx="56" ry="25" /><circle cx="236" cy="222" r="23" /><path d="M222 204q-14 6-12 30q12 4 16-16z" class="ear" /><circle cx="216" cy="226" r="4" class="nose" /><path d="M224 218q6 4 10 0" class="eye" /><path d="M256 250h18M316 250h18" class="paw" /></g>
+        <g class="sleep"><text x="206" y="196">z</text><text x="192" y="180">z</text><text x="176" y="160">z</text></g>
+        <g class="happy"><path d="M310 262l5-16h17l5 16z" class="custard" /></g>
+      </svg>
+      <label class="spot" style="--x:5%;--y:32%;--w:26%;--h:54%"><input type="checkbox" id="plant" aria-label="木を動かす"></label>
+      <label class="spot" id="at-eraser" style="--x:11%;--y:74%;--w:14%;--h:14%"><input type="checkbox" id="eraser" aria-label="ボード消しを取る"></label>
+      <label class="spot" id="at-fed" style="--x:50%;--y:63%;--w:38%;--h:25%"><input type="checkbox" id="fed" aria-label="犬に、プリンをあげる"></label>
+      <label class="spot" id="at-card" style="--x:61%;--y:75%;--w:17%;--h:14%"><input type="checkbox" id="card" aria-label="カードを取る"></label>
+    </section>
+
+    <div class="night"></div>
+    <section class="cover" id="opening"><p>会議が終わりました。<br>ドアが、開きません。</p><label class="button main"><input type="checkbox" id="start">始める</label></section>
+    <section class="cover" id="ending"><p class="end">外に出ました。<br>次の会議の部屋でした。</p><p class="time"><span class="min"></span> 分 <span class="sec"></span> 秒</p></section>
+  </div>
+
+  <div class="under">
+    <div class="turns" role="radiogroup" aria-label="向き"><label><input type="radio" name="view" id="v1" checked>ドア</label><label><input type="radio" name="view" id="v2">ボード</label><label><input type="radio" name="view" id="v3">冷蔵庫</label><label><input type="radio" name="view" id="v4">窓</label></div>
+    <ul class="bag" aria-label="持ち物"><li class="i-pudding"><svg viewBox="0 0 40 40" role="img" aria-label="プリン"><path d="M6 32l6-22h16l6 22z" class="custard" /><path d="M10 16l2-8h16l2 8z" class="caramel" /></svg></li><li class="i-eraser"><svg viewBox="0 0 40 40" role="img" aria-label="ボード消し"><rect x="4" y="13" width="32" height="16" rx="3" class="e1" /><path d="M4 24h32" /></svg></li><li class="i-remote"><svg viewBox="0 0 40 40" role="img" aria-label="リモコン"><rect x="4" y="13" width="32" height="14" rx="5" class="r1" /><circle cx="12" cy="20" r="3" class="redbutton" /></svg></li><li class="i-card"><svg viewBox="0 0 40 40" role="img" aria-label="カード"><rect x="4" y="10" width="32" height="20" rx="3" class="badge" /></svg></li></ul>
+    <button type="reset">最初から</button>
+  </div>
+  <details><summary>ヒント</summary><p class="hint h1">だれの名前もないプリンは、みんなのもの。</p><p class="hint h2">犬は、あまいものに弱い。</p><p class="hint h3">犬の下に、何かある。</p><p class="hint h4">木の後ろが、あやしい。</p><p class="hint h5">会議のあとは、ボードを消すのが決まり。</p><p class="hint h6">消えない色が、残っている。机の引き出しにも、色が 3 つ。</p><p class="hint h7">映写機には、リモコン。</p><p class="hint h8">明るいと、よく見えない。</p><p class="hint h9">議事録は、読むためにある。数字が 3 つと、カード。</p><p class="hint h10">開いている。</p></details>
+</form>
+</main>
+<svg width="0" height="0" aria-hidden="true"><defs><g id="wall"><rect width="400" height="256" fill="#efe6d2" /><path d="M0 256H400V300H0z" fill="#c5a87a" /><path d="M0 250H400V256H0z" fill="#a98b5c" /></g></defs></svg>
+</body>
+</html>

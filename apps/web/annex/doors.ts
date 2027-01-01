@@ -77,4 +77,6 @@ export const DOORS: Door[] = [
     art: ([[30, 26], [50, 26]] as const).map(([x, y]) => dot(x, y, 9, '#9aa5ad')).join('') + ([[20, 50], [40, 50], [60, 50]] as const).map(([x, y]) => dot(x, y, 9, '#cdc4b4')).join('') + ([[20, 74], [40, 74], [60, 74], [80, 74]] as const).map(([x, y], i) => dot(x, y, 9, i > 1 ? '#ffd23f' : '#a5b7a8')).join('') },
   { name: 'slopami', lang: 'Lua', title: '文で編む編みもの機', about: '決まりを 1 行直すと、模様が変わる。編み図も出る', wall: '#a8485f', live: true, words: '作る 編む 直す 保存',
     art: box(18, 12, 64, 76, '#efe7f2', 4) + [0, 1, 2, 3, 4, 5].map((y) => [0, 1, 2, 3, 4, 5].map((x) => line(`M${24 + x * 9} ${20 + y * 11}l4 7l4-7`, 4, (x + y) % 3 ? '#5b2a6e' : '#e0483e')).join('')).join('') },
+  { name: 'slopdasshutsu', lang: 'CSS', title: '会議室から出る', about: 'JavaScript を 1 行も使わない脱出ゲーム', wall: '#8a5228', live: true, words: '遊ぶ ゲーム 探す 考える',
+    art: box(28, 8, 44, 80, '#a86b3c', 2) + box(36, 18, 28, 24, '#cfe3ea') + dot(64, 54, 4, '#ffd23f') + box(4, 40, 18, 26, '#59616e') + [46, 54].map((y) => [9, 14].map((x) => box(x, y, 3, 3, paper, 0)).join('')).join('') },
 ];
