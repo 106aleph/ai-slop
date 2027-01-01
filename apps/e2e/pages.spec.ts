@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -117,6 +117,19 @@ test('自販機: 買うと缶が出て、スロップが読めて、お釣りが
   await expect(can).not.toContainText('読めません');
   await page.getByRole('button', { name: 'お金を返す' }).click();
   await expect(page.getByRole('heading', { name: /お財布/ })).toContainText('1,370 円');
+});
+
+test('筆跡鑑定: 学習が終わって、最後まで勝負できる', async ({ page }) => {
+  await page.goto('handwriting.html');
+  for (let i = 1; i <= 10; i++) {
+    await expect(page.getByText(`${i} 問目 / 10`)).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('group', { name: '書いた AI' }).getByRole('button').nth(i % 5).click();
+    await expect(page.getByText('モデルは')).toBeVisible();
+    await page.getByRole('button', { name: i === 10 ? '結果を見る' : '次の文' }).click();
+  }
+  await expect(page.getByRole('heading', { name: /勝ちです|引き分けです/ })).toBeVisible();
+  await page.getByLabel('あなたの文は').fill('念のため、確認しておきました。');
+  await expect(page.locator('.mine .bars li')).toHaveCount(5);
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
