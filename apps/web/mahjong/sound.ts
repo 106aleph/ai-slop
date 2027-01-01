@@ -291,6 +291,22 @@ export class Sound {
     this.balls(length, 18 + level * 12, at + land);
     if (level) this.siren(length - land, 0.04 + level * 0.008, at + land);
   }
+  /**
+   * 満貫、跳満、倍満と、段が上がる音。step は 0（満貫）から 4（役満）。上がるたびに、高くなって、楽器が増えて、長くなる。
+   * 0 から順に: 衝撃と和音とキュイン、きらきらとシンバル、地響きと太鼓の連打、サイレンと駆け上がる和音、全部。
+   */
+  promote(step: number, length: number, at = this.now) {
+    const up = step * 3;
+    this.impact(0.85 + step * 0.12, at);
+    this.clap(1 + step * 0.15, at);
+    this.kyuin(1 + step * 0.1, at + 0.03, up, 2 + step * 2);
+    this.stab([-12, 0, 4, 7, 12].map((note) => note + up), 0.6 + step * 0.3, 0.15, at);
+    if (step > 0) { this.pearl(0.7 + step * 0.12, at + 0.12, up); this.crash(0.7 + step * 0.12, at); }
+    if (step > 1) { this.drop(0.7 + step * 0.1, at); for (let t = 0.3, n = 0; t < length - 0.1; t += 0.11, n++) { this.kick(0.7, at + t); if (n % 2) this.clap(0.45, at + t); } }
+    if (step > 1) this.trill([15, 19, 22, 27].map((note) => note + up), length * 0.8, 0.045 + step * 0.008, at + 0.2);
+    if (step > 2) { this.siren(length, 0.07, at); for (let n = 1; n < 4; n++) this.stab([-12, 0, 4, 7, 12].map((note) => note + up + n * 2), 0.4, 0.13, at + n * length * 0.22); }
+    if (step > 3) { this.kyuin(1.3, at + length * 0.5, up + 5, 8); this.balls(length, 60, at); }
+  }
   boom(at = this.now, pan = 0) {
     this.#osc('sine', 110, 30, at, 0.6, this.#to(0.6, at, 0.6, { wet: 0.5, pan }), 0.25);
     this.#hiss(at, 0.5, this.#to(0.3, at, 0.5, { wet: 0.8, pan }), 'lowpass', 3000, 240);
