@@ -83,6 +83,11 @@ export class Game {
   /** 自分で 4 枚とも使っている牌は、待ちに数えない */
   #waits(hand: number[], melds: Meld[]) { const mine = countKinds([...hand, ...melds.flatMap(({ tiles }) => tiles)]); return waits(countKinds(hand), melds.length).filter((kind) => mine[kind]! < 4); }
   waitsOf(player: number) { const { hand, melds } = this.players[player]!; return this.#waits(hand, melds); }
+  /** 聴牌した手が、どの待ちでロンしても、少なくともいくらか。役のない待ちがあれば null。裏ドラと一発は、まだ分からないので数えない */
+  promised(player: number): Score | null {
+    const all = this.waitsOf(player).map((kind) => this.#win(player, kind * 4 + 1, false, { ippatsu: false, last: false, under: [] }));
+    return all.length && all.every((one) => one !== null) ? all.reduce((low, one) => one.basic < low.basic ? one : low) : null;
+  }
   furiten(player: number) {
     const { river, missed } = this.players[player]!;
     const mine = this.waitsOf(player);
