@@ -122,16 +122,17 @@ function paint(pen: Pen, cell: number) {
       circle(pen, cx, cy, 12, RED);
     } else for (const [x, y, color] of DOTS[n - 1]!) dot(pen, cx + x * 62, cy + y * 94, n > 7 ? 24 : n > 5 ? 26 : n === 2 ? 36 : 30, red ? RED : color);
   } else {
+    // 緑一色になる 2、3、4、6、8 は、緑だけで描く
     const put = (x: number, y: number, length: number, color = GREEN, turn = 0) => stick(pen, cx + x, cy + y, length, red ? RED : color, turn);
     if (n === 1) bird(pen);
-    else if (n === 2) { put(0, -56, 96); put(0, 56, 96, BLUE); }
-    else if (n === 3) { put(0, -56, 96); put(-38, 56, 96, BLUE); put(38, 56, 96, BLUE); }
-    else if (n === 4) for (const x of [-38, 38]) { put(x, -56, 96, x < 0 ? GREEN : BLUE); put(x, 56, 96, x < 0 ? BLUE : GREEN); }
-    else if (n === 5) { for (const x of [-50, 50]) { put(x, -56, 96, x < 0 ? GREEN : BLUE); put(x, 56, 96, x < 0 ? BLUE : GREEN); } put(0, 0, 96, RED); }
-    else if (n === 6) for (const x of [-50, 0, 50]) { put(x, -56, 96); put(x, 56, 96, BLUE); }
+    else if (n === 2) { put(0, -56, 96); put(0, 56, 96); }
+    else if (n === 3) { put(0, -56, 96); put(-38, 56, 96); put(38, 56, 96); }
+    else if (n === 4) for (const x of [-38, 38]) { put(x, -56, 96); put(x, 56, 96); }
+    else if (n === 5) { for (const x of [-50, 50]) { put(x, -56, 96); put(x, 56, 96); } put(0, 0, 96, RED); }
+    else if (n === 6) for (const x of [-50, 0, 50]) { put(x, -56, 96); put(x, 56, 96); }
     else if (n === 7) { put(0, -84, 68, RED); for (const x of [-50, 0, 50]) { put(x, -6, 72); put(x, 76, 72); } }
-    else if (n === 8) for (const [y, way] of [[-56, 1], [56, -1]] as const) { put(-62, y, 96, way > 0 ? GREEN : BLUE); put(62, y, 96, way > 0 ? GREEN : BLUE); put(-22, y, 92, way > 0 ? GREEN : BLUE, 0.55 * way); put(22, y, 92, way > 0 ? GREEN : BLUE, -0.55 * way); }
-    else for (const [x, color] of [[-52, GREEN], [0, RED], [52, BLUE]] as const) for (const y of [-78, 0, 78]) put(x, y, 68, color);
+    else if (n === 8) for (const [y, way] of [[-56, 1], [56, -1]] as const) { put(-62, y, 96); put(62, y, 96); put(-22, y, 92, GREEN, 0.55 * way); put(22, y, 92, GREEN, -0.55 * way); }
+    else for (const [x, color] of [[-52, GREEN], [0, RED], [52, GREEN]] as const) for (const y of [-78, 0, 78]) put(x, y, 68, color);
   }
 }
 
