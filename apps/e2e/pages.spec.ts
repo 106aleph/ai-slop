@@ -405,6 +405,12 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   await page.goto('mahjong.html');
   if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
   const hand = page.locator('#hand button');
+  await page.evaluate(() => localStorage.setItem('slop-mahjong-record', '[{"place":2,"score":28000,"winds":1}]'));
+  await page.reload();
+  await expect(page.locator('#record')).toContainText('これまで 1 戦。平均 2.00 位');
+  await page.getByRole('button', { name: '成績を消す' }).click();
+  await page.getByRole('button', { name: '本当に消す' }).click();
+  await expect(page.locator('#record')).toBeHidden();
   /** 決まった山で始めて、want が出るまで、いちばん右の牌を切り続ける */
   const deal = async (seed: number, want: ReturnType<typeof page.getByRole>, quiet: boolean) => {
     await page.goto('about:blank');
@@ -424,6 +430,9 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
 
   const riichi = page.getByRole('button', { name: '立直' });
   await deal(102, riichi, true);
+  await page.getByRole('button', { name: '助言' }).click();
+  await expect(page.locator('#note')).toHaveText(/^AI なら、.+/);
+  await page.getByRole('button', { name: '助言' }).click();
   await riichi.click();
   expect(await page.locator('#hand button:enabled').count()).toBeLessThan(14);
   await page.locator('#hand button:enabled').first().press('Enter');
