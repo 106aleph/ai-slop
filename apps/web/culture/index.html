@@ -18,8 +18,8 @@
     <h2 id="t">道具</h2><div id="tools" class="row" role="group" aria-labelledby="t"></div>
     <h2 id="r">育ち方</h2><div id="recipes" class="row" role="group" aria-labelledby="r"></div>
     <details><summary>自分で混ぜる</summary>
-      <label>えさの量 <output id="feed-out"></output><input id="feed" type="range" min="0.01" max="0.08" step="0.0005"></label>
-      <label>減りやすさ <output id="kill-out"></output><input id="kill" type="range" min="0.045" max="0.068" step="0.0001"></label>
+      <label for="feed">えさの量 <b id="feed-out"></b></label><input id="feed" type="range" min="0.01" max="0.08" step="0.0005">
+      <label for="kill">減りやすさ <b id="kill-out"></b></label><input id="kill" type="range" min="0.045" max="0.068" step="0.0001">
       <p>混ぜ方によっては、育たずに消えます。</p>
     </details>
     <label>速さ<input id="speed" type="range" min="1" max="16" value="8"></label>
@@ -29,7 +29,7 @@
       <button id="wipe" type="button">全部ふき取る</button>
       <button id="photo" type="button">写真を保存</button>
     </div>
-    <form id="letters"><label for="word">字の形に植える</label><div class="row"><input id="word" type="text" maxlength="8" value="念のため"><button>植える</button></div></form>
+    <form id="letters"><label for="word">字の形に植える</label><div class="row"><input id="word" type="text" maxlength="8" value="念のため"><button>植える</button></div><p id="told" role="status"></p></form>
     <p id="by" class="by" role="status"></p>
     <p><a href="https://github.com/106aleph/ai-slop">リポジトリ</a></p>
   </section>
