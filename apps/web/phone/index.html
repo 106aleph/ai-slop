@@ -10,12 +10,10 @@
 <body>
 <main>
   <header>
-    <a class="home" href="./">館内案内へ戻る</a>
-    <h1>スロップ糸電話</h1>
     <p>同じ Wi-Fi にいる 2 台を、じかにつなぎます。あいだにサーバーはありません。</p>
   </header>
   <svg id="scene" viewBox="0 0 1000 260" role="img" aria-label="2 つの紙コップと、あいだの糸">
-    <path id="string" fill="none" stroke="#c22b22" stroke-width="4" stroke-linecap="round"/>
+    <path id="string" fill="none" stroke="#1b2230" stroke-width="4" stroke-linecap="round"/>
     <g id="mine"><path d="M40 62h130l-16 146H56z" fill="#fff"/><path d="M45 104h120l-4 32H49z" fill="#d1342b"/><ellipse cx="105" cy="62" rx="65" ry="13" fill="#dfe7ec"/></g>
     <g id="yours"><path d="M830 62h130l-16 146h-98z" fill="#fff"/><path d="M835 104h120l-4 32H839z" fill="#1b5fa8"/><ellipse cx="895" cy="62" rx="65" ry="13" fill="#dfe7ec"/></g>
   </svg>
@@ -40,7 +38,7 @@
     <form id="send"><label for="words">糸に向かって言う</label><div><input id="words" maxlength="500" autocomplete="off"><button>言う</button></div></form>
     <div class="row"><button id="pull" type="button">糸を引く</button><button id="paint" type="button" aria-expanded="false" aria-controls="board">絵を描く</button><button id="voice" type="button" aria-pressed="false">声で話す</button><button id="keep" type="button">話したことを保存</button><button id="cut" type="button">糸を切る</button></div>
     <div id="board" hidden>
-      <svg id="pad" viewBox="0 0 1000 1000" role="img" aria-label="指かマウスで描くところ"><path fill="none" stroke="#c22b22" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg id="pad" viewBox="0 0 1000 1000" role="img" aria-label="指かマウスで描くところ"><path fill="none" stroke="#1b2230" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="row"><button id="give" type="button">この絵を送る</button><button id="wipe" type="button">描き直す</button></div>
     </div>
     <audio id="ear" autoplay></audio>
