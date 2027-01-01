@@ -32,6 +32,7 @@
 組み立て済みのものは、[リリース](https://github.com/106aleph/ai-slop/releases)に付いています。付くのは v2687.1.2.1 の次のリリースからです。Mac と Windows の分は、動くものだけです。
 | [slopwater](slopwater/README.md) | GLSL | さわれる水。インクを垂らして、岩を置いて、言葉を溶かす |
 | [slopcpu](slopcpu/README.md) | Verilog | 手作りの CPU。回路を部品 1 つずつに分けて、電気の流れを見せる |
+| [slopdrum](slopdrum/README.md) | Faust | リズムマシン。太鼓もベースも、録音を使わずに計算で鳴らす |
 
 どれも、次の 3 つがそろっています。
 

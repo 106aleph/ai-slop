@@ -51,4 +51,6 @@ export const DOORS: Door[] = [
     art: shape('M14 20h72v62q-36 12-72 0z', '#bfe9f2') + line('M50 34c-18 0-18 26 0 26s16-18 2-18s-10 10-2 10', 5, '#1f6fd1') + line('M20 30q8-6 16 0t16 0t16 0t12 0', 4) },
   { name: 'slopcpu', lang: 'Verilog', title: '手作りの CPU', about: '800 個の小さな部品に、電気が流れるのが見える', wall: '#2d5d46', live: true, words: '作る 調べる 直す',
     art: line('M30 8v80M50 8v80M70 8v80M8 30h84M8 50h84M8 70h84', 4, '#ffd23f') + box(22, 20, 56, 56, '#1b2230') + [34, 50, 66].map((y) => [36, 50, 64].map((x) => dot(x, y, 4, (x + y) % 3 ? '#4fd07d' : paper)).join('')).join('') },
+  { name: 'slopdrum', lang: 'Faust', title: 'リズムマシン', about: 'マスを押すと太鼓が鳴る。録音は使っていない', wall: '#e8793f', live: true, words: '遊ぶ 作る 音 聞く',
+    art: box(10, 16, 80, 64, '#3b4352', 6) + [28, 44, 60].map((y, r) => [20, 36, 52, 68].map((x, c) => box(x, y, 12, 11, (r * 5 + c * 3) % 4 ? '#8b93a3' : '#ffd23f', 2)).join('')).join('') },
 ];
