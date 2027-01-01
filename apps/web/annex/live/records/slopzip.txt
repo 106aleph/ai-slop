@@ -1,0 +1,9 @@
+$ wc -c memo.txt
+29815 memo.txt
+$ slopzip -k -9 memo.txt && wc -c memo.txt.gz
+memo.txt: 29815 → 9861 バイト（33.1%）
+9861 memo.txt.gz
+$ gzip -t memo.txt.gz && echo 本物の gzip でも開けました
+本物の gzip でも開けました
+$ slopzip -d -c memo.txt.gz | cmp - memo.txt && echo 元に戻りました
+元に戻りました
