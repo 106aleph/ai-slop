@@ -3,7 +3,7 @@ import { fixFor } from './fix.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compile } from './wasm.ts';
-import { judge, paint, toHits } from './judge.ts';
+import { certificate, judge, paint, toHits } from './judge.ts';
 
 const { binary, glue } = await compile();
 const { instantiate } = await import(`data:text/javascript,${encodeURIComponent(glue)}`);
@@ -23,6 +23,16 @@ test('言葉を種類ごとに見つけ、場所が合っている', () => {
   assert.deepEqual(count(text).kinds, [2, 1, 1, 2, 1]);
   assert.deepEqual(toHits(places()).map(({ from, length }) => text.slice(from, from + length)), ['たぶん', '完璧', '申し訳', 'TODO', '念のため', 'あとで', 'かもしれません']);
   assert.equal(paint(text, toHits(places())).map((piece) => piece.text).join(''), text);
+});
+
+test('診断書に、点数と、多い言葉と、皇紀の日付が載る', () => {
+  const text = 'たぶん完璧です。たぶん、念のためです。';
+  const report = judge(examine(text));
+  const sheet = certificate(report, toHits(places()).map(({ from, length, kind }) => ({ word: text.slice(from, from + length), kind })), new Date(2027, 0, 1));
+  assert.match(sheet, new RegExp(`スロップ度は ${report.score} です`));
+  assert.match(sheet, /見つかった言葉: たぶん（2）、完璧（1）、念のため（1）\n/);
+  assert.match(sheet, /皇紀 2687 年 1 月 1 日/);
+  assert.equal(sheet.match(/^\| .+ \| [A-D] \|$/gm)!.length, report.items.length);
 });
 
 test('同じ文を見つける。短い文は数えない', () => {
