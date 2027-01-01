@@ -8,19 +8,21 @@
 <title>CI とコードの図（全部）</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; }
-  #view { position: fixed; inset: var(--sill) 0 0; overflow: hidden; touch-action: none; cursor: grab; }
+  #view { position: fixed; inset: var(--sill) 0 0; overflow: hidden; touch-action: none; cursor: grab; background: #fffdf6; }
   #view:active { cursor: grabbing; }
   #view svg { display: block; position: absolute; }
   nav.tabs, nav.zoom { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; }
   nav.tabs { left: 16px; right: auto; bottom: 16px; }
-  .tabs a { display: flex; align-items: center; min-height: 46px; padding: 0 14px; border: 1px solid #8b949e; border-radius: 4px; background: #1b2230; color: #fff; font: 600 16px system-ui, sans-serif; text-decoration: none; }
-  .tabs a[aria-current] { background: #fff; color: #0d1117; }
-  .tabs a:focus-visible { outline: 3px solid #79c0ff; }
+  .tabs a { display: flex; align-items: center; min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: #1b2230; font: 600 16px system-ui, sans-serif; text-decoration: none; }
+  .tabs a[aria-current] { background: #1b2230; color: #fffdf6; }
+  .tabs a:focus-visible { outline: 3px solid #1268d6; }
+  #view .wire:not(.fine) { stroke-width: var(--line); }
+  #view .wire.thick, #view .pick .wire.on { stroke-width: var(--thick); }
   #view [data-n] { cursor: pointer; }
   @media (max-width: 520px) { nav.tabs { bottom: 72px; } }
-  button { min-width: 48px; height: 48px; padding: 0 14px; border: 1px solid #8b949e; border-radius: 4px;
-    background: #1b2230; color: #fff; font: 600 18px system-ui, sans-serif; touch-action: manipulation; }
-  button:focus-visible { outline: 3px solid #79c0ff; }
+  button { min-width: 48px; height: 48px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px;
+    background: #fffdf6; color: #1b2230; font: 600 18px system-ui, sans-serif; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid #1268d6; }
 </style>
 <style id="room">:root { --ink: #1b2230; --paper: #fffdf6; --sun: #ffe9a8; --sill: 64px; }
 html[data-floor] body { background: var(--wall); color: var(--on); }
@@ -77,15 +79,20 @@ function pick(box) {
   svg.classList.add('pick');
 }
 
-const fitScale = () => Math.min(innerWidth / width, innerHeight / height);
+// 下のボタンに隠れないところの高さ
+const room = () => document.querySelector('nav.tabs').offsetTop - view.offsetTop - 8;
+const fitScale = () => Math.min(view.clientWidth / width, room() / height);
 function draw() {
   // 少なくとも画面の中央には図があるようにして、行方不明を防ぐ
-  x = Math.min(innerWidth / 2, Math.max(innerWidth / 2 - width * scale, x));
-  y = Math.min(innerHeight / 2, Math.max(innerHeight / 2 - height * scale, y));
+  x = Math.min(view.clientWidth / 2, Math.max(view.clientWidth / 2 - width * scale, x));
+  y = Math.min(view.clientHeight / 2, Math.max(view.clientHeight / 2 - height * scale, y));
   // transform で拡大すると文字がぼやけることがあるので、図そのものの大きさを変える
   Object.assign(svg.style, { left: `${x}px`, top: `${y}px`, width: `${width * scale}px`, height: `${height * scale}px` });
+  // 縮めても線の色が見えるように、画面の上での細さに下限を付ける。隣の線とくっつくほどには太くしない
+  svg.style.setProperty('--line', `${Math.min(7, Math.max(2.2, 0.8 / scale))}px`);
+  svg.style.setProperty('--thick', `${Math.min(12, Math.max(4.5, 1.6 / scale))}px`);
 }
-function zoom(factor, cx = innerWidth / 2, cy = innerHeight / 2) {
+function zoom(factor, cx = view.clientWidth / 2, cy = view.clientHeight / 2) {
   const next = Math.min(2, Math.max(fitScale(), scale * factor));
   x = cx - ((cx - x) * next) / scale;
   y = cy - ((cy - y) * next) / scale;
@@ -94,8 +101,8 @@ function zoom(factor, cx = innerWidth / 2, cy = innerHeight / 2) {
 }
 function fit() {
   scale = fitScale();
-  x = (innerWidth - width * scale) / 2;
-  y = (innerHeight - height * scale) / 2;
+  x = (view.clientWidth - width * scale) / 2;
+  y = (room() - height * scale) / 2;
   draw();
 }
 
@@ -110,13 +117,13 @@ const middle = () => {
 view.addEventListener('pointerdown', (event) => {
   if (fingers.size === 2) return;
   view.setPointerCapture(event.pointerId);
-  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY - view.offsetTop });
   moved = 0;
 });
 view.addEventListener('pointermove', (event) => {
   if (!fingers.has(event.pointerId)) return;
   const before = middle();
-  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY - view.offsetTop });
   const after = middle();
   moved += Math.abs(after.cx - before.cx) + Math.abs(after.cy - before.cy);
   x += after.cx - before.cx;
@@ -130,10 +137,10 @@ view.addEventListener('click', (event) => {
   if (moved > 6 || event.detail > 1) return;
   pick(document.elementsFromPoint(event.clientX, event.clientY).find((one) => one.dataset?.n));
 });
-view.addEventListener('dblclick', (event) => zoom(2.5, event.clientX, event.clientY));
+view.addEventListener('dblclick', (event) => zoom(2.5, event.clientX, event.clientY - view.offsetTop));
 view.addEventListener('wheel', (event) => {
   event.preventDefault();
-  zoom(Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
+  zoom(Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY - view.offsetTop);
 }, { passive: false });
 document.getElementById('in').onclick = () => zoom(1.6);
 document.getElementById('out').onclick = () => zoom(1 / 1.6);

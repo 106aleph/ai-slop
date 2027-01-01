@@ -16,6 +16,18 @@ const NAME = process.argv[2] === 'deps' ? 'deps' : 'ci';
 const TITLE = { ci: 'CI の処理フロー（全部）', deps: 'コードの依存関係（全部）' }[NAME];
 const graph = JSON.parse(execFileSync('dot', ['-Tdot_json', path(`docs/${NAME}.dot`)], { encoding: 'utf8', maxBuffer: 1024 ** 3 }));
 
+// 色は .dot に 1 つだけ書く。枠の地の色は、その色を紙に薄く混ぜて作る。奥の枠ほど濃い
+const PAPER = '#fffdf6';
+const INK = '#1b2230';
+const GRAY = '#5b6675';
+const mix = (color, part) => `#${[1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * part + parseInt(PAPER.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, '0')).join('')}`;
+const ground = (cluster) => mix(cluster.color, 0.1 + 0.08 * depth(cluster));
+// いちばん外の枠の見出しは、全体を見ているときの目印になるので、色で塗って大きく書く
+const SIGN = { ci: 64, deps: 40 }[NAME];
+const LINE = { ci: 2.2, deps: 2.4 }[NAME];
+const heading = (cluster) => (depth(cluster) ? Math.max(17, 30 - 6 * (depth(cluster) - 1)) : SIGN);
+const headingHeight = (cluster) => heading(cluster) + (depth(cluster) ? 16 : 34);
+
 const SEED = Number(process.env.SEED ?? 1);
 const PER_ROW = 5; // Relay の走者を 1 段に並べる人数
 const lines = (text) => (text ? text.split('\\n') : []);
@@ -73,7 +85,7 @@ const seat = (index) => {
   const column = row % 2 ? PER_ROW - 1 - (index % PER_ROW) : index % PER_ROW;
   return { row, column };
 };
-const runnersSize = { width: cell.width * PER_ROW + 20, height: cell.height * Math.ceil(track.length / PER_ROW) + 44 };
+const runnersSize = { width: cell.width * PER_ROW + 20, height: cell.height * Math.ceil(track.length / PER_ROW) + 54 };
 
 const edges = graph.edges.filter((edge) => {
   if (edge.style === 'invis') return false;
@@ -115,10 +127,10 @@ const build = (parent) => [
         };
       }
       return { id: `n${item._gvid}`, children: build(item._gvid), layoutOptions: {
-        'elk.padding': `[top=${item.when ? 60 : 40},left=18,bottom=18,right=18]`,
-        // 見出しより細い枠にしない
+        'elk.padding': `[top=${headingHeight(item) + (item.when ? 32 : 10)},left=18,bottom=18,right=18]`,
+        // 見出しより細い枠にしない。上から下へ並べるとき、ELK は枠の最小の幅と高さを入れ替えて読むので、高さの側に書く
         'elk.nodeSize.constraints': 'MINIMUM_SIZE',
-        'elk.nodeSize.minimum': `(${Math.ceil(Math.max(measure(item.label, 17), item.when ? measure(`きっかけ: ${item.when}`, 12) : 0)) + 32},0)`,
+        'elk.nodeSize.minimum': `(0,${Math.ceil(Math.max(measure(item.label, heading(item)), item.when ? measure(`きっかけ: ${item.when}`, 15) : 0)) + 48})`,
       } };
     }),
   ...[...boxes]
@@ -200,19 +212,22 @@ const frames = [];
 const wires = [];
 const shapes = [];
 const texts = [];
-const text = (x, y, body, { size, color = '#ffffff', bold = false, anchor = 'middle' }) =>
+const text = (x, y, body, { size, color = INK, bold = false, anchor = 'middle' }) =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}"${bold ? ' font-weight="700"' : ''}>${escape(body)}</text>`;
 
 function drawBox(id, x, y, width, height) {
   const { object, name, desc, size, diamond } = boxes.get(id);
-  const paint = `fill="${object.fillcolor ?? '#21262d'}" stroke="${object.color ?? '#8b949e'}" stroke-width="${object.penwidth ?? 1.2}"${object.style === 'dashed' ? ' stroke-dasharray="6 4"' : ''}`;
+  // solid は、流れの目印になる箱。全体を見ているときも見つかるように、色で塗る
+  const color = object.color ?? GRAY;
+  const solid = object.solid === 'true';
+  const paint = `fill="${solid ? color : '#ffffff'}" stroke="${color}" stroke-width="${object.penwidth ?? 1.8}"${object.style === 'dashed' ? ' stroke-dasharray="6 4"' : ''}`;
   const mark = `data-n="${id}"`;
   shapes.push(diamond
     ? `<path ${mark} d="M${x} ${y + height / 2}L${x + width / 2} ${y}L${x + width} ${y + height / 2}L${x + width / 2} ${y + height}Z" ${paint}/>`
     : `<rect ${mark} x="${x}" y="${y}" width="${width}" height="${height}" rx="9" ${paint}/>`);
   let line = y + (height - name.length * (size + 3) - desc.length * 14) / 2;
-  for (const row of name) texts.push(text(x + width / 2, (line += size + 3) - 3, row, { size, bold: true }));
-  for (const row of desc) texts.push(text(x + width / 2, (line += 14) - 2, row, { size: 11, color: '#d0d7de' }));
+  for (const row of name) texts.push(text(x + width / 2, (line += size + 3) - 3, row, { size, bold: true, color: solid ? '#ffffff' : INK }));
+  for (const row of desc) texts.push(text(x + width / 2, (line += 14) - 2, row, { size: 11, color: solid ? '#ffffff' : '#3d4657' }));
 }
 
 // 線の角を少しだけ丸める
@@ -233,7 +248,8 @@ const heads = new Set();
 const CHAIN = '18 4 2 4'; // 一点鎖線
 function drawWire(points, edge) {
   const ends = `data-a="${edge.tail}" data-b="${edge.head}"`;
-  const color = edge.color ?? '#c9d1d9';
+  // 使い回しの線は、どこから出ても同じ色にする。灰色だと、検査の結果に見える
+  const color = edge.borrow ? INK : edge.color ?? GRAY;
   // 破線は短く、一点鎖線は長くして、線の途中だけを見ても区別できるようにする
   const dash = edge.style === 'dashed' ? ' stroke-dasharray="7 4"' : '';
   const ring = `url(#o${color.slice(1)})`;
@@ -241,22 +257,31 @@ function drawWire(points, edge) {
   const head = edge.dir === 'none' ? '' : ` marker-end="url(#${{ まだ: 'yet', 済み: 'done' }[edge.check] ?? `h${color.slice(1)}`})"`;
   heads.add(color);
   if (edge.borrow) {
-    wires.push(`<path class="wire" ${ends} d="${route(points)}" stroke="${color}" stroke-width="1.3" stroke-dasharray="${CHAIN}" marker-start="${ring}" marker-end="${ring}"/>`);
+    wires.push(`<path class="wire" ${ends} d="${route(points)}" stroke="${color}" stroke-width="${LINE}" stroke-dasharray="${CHAIN}" marker-start="${ring}" marker-end="${ring}"/>`);
     return;
   }
-  wires.push(`<path class="wire" ${ends} d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
+  // 太さの組。全体を見ているときに消えないよう、ci.html が組ごとに太らせる
+  const weight = edge.penwidth ? (edge.penwidth < 1 ? ' fine' : ' thick') : '';
+  wires.push(`<path class="wire${weight}" ${ends} d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ? edge.penwidth * 2 : LINE}"${dash}${head}/>`);
 }
 
 for (const item of clusters.filter((one) => one !== legend).sort((a, b) => depth(a) - depth(b))) {
   const { x, y, width, height } = place.get(`n${item._gvid}`);
-  frames.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="12" fill="${item.fillcolor}" stroke="${item.color}"/>`);
-  // 見出しの上を線が通ることがあるので、地の色を敷いて読めるようにする
-  texts.push(`<rect x="${x + 9}" y="${y + 7}" width="${Math.ceil(measure(item.label, 17)) + 10}" height="24" rx="4" fill="${item.fillcolor}"/>`);
-  texts.push(text(x + 14, y + 25, item.label, { size: 17, color: item.fontcolor ?? '#ffffff', bold: true, anchor: 'start' }));
+  const size = heading(item);
+  const top = depth(item) === 0;
+  frames.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="12" fill="${ground(item)}" stroke="${item.color}" stroke-width="${top ? 4 : 1.5}"/>`);
+  // 見出しの上を線が通ることがあるので、地を塗って読めるようにする
+  const plate = Math.ceil(measure(item.label, size));
+  if (top && plate + 40 > width) throw new Error(`見出しが枠からはみ出します: ${item.label}`);
+  texts.push(top
+    ? `<rect x="${x}" y="${y}" width="${plate + 40}" height="${size + 22}" rx="12" fill="${item.color}"/>`
+    : `<rect x="${x + 9}" y="${y + 7}" width="${plate + 10}" height="${size + 8}" rx="4" fill="${ground(item)}"/>`);
+  texts.push(text(x + (top ? 20 : 14), y + size + (top ? 5 : 8), item.label, { size, color: top ? '#ffffff' : item.color, bold: true, anchor: 'start' }));
   // when は、そのワークフローを動かすきっかけ。線が長くても、行き先だけ見て分かるように書く
   if (item.when) {
-    texts.push(`<rect x="${x + 9}" y="${y + 31}" width="${Math.ceil(measure(`きっかけ: ${item.when}`, 12)) + 10}" height="18" rx="4" fill="${item.fillcolor}"/>`);
-    texts.push(text(x + 14, y + 44, `きっかけ: ${item.when}`, { size: 12, color: '#ffffff', anchor: 'start' }));
+    const line = y + headingHeight(item);
+    texts.push(`<rect x="${x + 9}" y="${line}" width="${Math.ceil(measure(`きっかけ: ${item.when}`, 15)) + 10}" height="22" rx="4" fill="${ground(item)}"/>`);
+    texts.push(text(x + 14, line + 16, `きっかけ: ${item.when}`, { size: 15, anchor: 'start' }));
   }
 }
 for (const [id, box] of boxes) {
@@ -267,7 +292,7 @@ for (const [id, box] of boxes) {
     const base = place.get(`n${runners._gvid}`);
     const left = base.x + (base.width - cell.width * PER_ROW) / 2;
     box.x = left + column * cell.width + (cell.width - box.width) / 2;
-    box.y = base.y + 40 + row * cell.height;
+    box.y = base.y + 50 + row * cell.height;
     drawBox(id, box.x, box.y, box.width, box.height);
   }
 }
@@ -290,8 +315,8 @@ for (const edge of edges) {
   routes.push({ name: `${objects[edge.tail].name} -> ${objects[edge.head].name}`, ends: [holder(edge.tail), holder(edge.head)], points });
   drawWire(points, edge);
   for (const label of found.labels ?? []) {
-    texts.push(`<rect x="${label.x}" y="${label.y}" width="${label.width}" height="${label.height}" rx="4" fill="#0d1117"/>`);
-    texts.push(text(label.x + label.width / 2, label.y + 13, label.text, { size: 12, color: edge.fontcolor ?? '#ffffff' }));
+    texts.push(`<rect x="${label.x}" y="${label.y}" width="${label.width}" height="${label.height}" rx="4" fill="${PAPER}"/>`);
+    texts.push(text(label.x + label.width / 2, label.y + 13, label.text, { size: 12, bold: true, color: edge.color ?? GRAY }));
   }
 }
 
@@ -334,58 +359,60 @@ if (problems.length > 0) {
   process.exit();
 }
 
-// 凡例は左上。図が大きいので、中身より大きく描く
-const LEGEND_SCALE = 1.8;
+// 凡例は左上
 const rows = Map.groupBy([...boxes.values()].map(({ object }) => object).filter((object) => inside(object._gvid, legend)), (object) => object.row);
-const CHECK = '<circle cx="7" cy="7" r="7" fill="#ffffff"/><path d="M3.6 7.2L6.1 9.7L10.4 4.6" fill="none" stroke="#0d1117" stroke-width="2"/>';
+const CHECK = `<circle cx="7" cy="7" r="7" fill="${INK}"/><path d="M3.6 7.2L6.1 9.7L10.4 4.6" fill="none" stroke="#ffffff" stroke-width="2"/>`;
 const samples = {
-  color: (x, y, color) => `<path d="M${x} ${y}h48" stroke="${color}" stroke-width="3"/>`,
-  thick: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="3"/>`,
-  thin: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.3"/>`,
-  dashed: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="7 4"/>`,
-  borrow: (x, y) => `<path d="M${x + 4} ${y}h42" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="${CHAIN}"/>${[4, 46].map((dx) => `<circle cx="${x + dx}" cy="${y}" r="4" fill="#0d1117" stroke="#ffffff" stroke-width="1.6"/>`).join('')}`,
-  yet: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>`,
-  done: (x, y) => `<path d="M${x} ${y}h48" stroke="#ffffff" stroke-width="1.3"/><g transform="translate(${x + 38} ${y - 7})">${CHECK}</g>`,
-  box: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
-  dashedbox: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#0d1117" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="6 4"/>`,
-  diamond: (x, y) => `<path d="M${x} ${y}l17 -10l17 10l-17 10Z" fill="#0d1117" stroke="#ffffff" stroke-width="1.3"/>`,
+  frame: (x, y, color) => `<rect x="${x}" y="${y - 11}" width="48" height="22" rx="5" fill="${mix(color, 0.18)}" stroke="${color}" stroke-width="2"/><path d="M${x} ${y - 6}a5 5 0 0 1 5 -5h22v9h-27Z" fill="${color}"/>`,
+  color: (x, y, color) => `<path d="M${x} ${y}h48" stroke="${color}" stroke-width="7"/>`,
+  thick: (x, y) => `<path d="M${x} ${y}h48" stroke="${INK}" stroke-width="3"/>`,
+  thin: (x, y) => `<path d="M${x} ${y}h48" stroke="${INK}" stroke-width="1.6"/>`,
+  dashed: (x, y) => `<path d="M${x} ${y}h48" stroke="${INK}" stroke-width="1.6" stroke-dasharray="7 4"/>`,
+  borrow: (x, y) => `<path d="M${x + 4} ${y}h42" stroke="${INK}" stroke-width="1.6" stroke-dasharray="${CHAIN}"/>${[4, 46].map((dx) => `<circle cx="${x + dx}" cy="${y}" r="4" fill="#ffffff" stroke="${INK}" stroke-width="1.6"/>`).join('')}`,
+  yet: (x, y) => `<path d="M${x} ${y}h48" stroke="${INK}" stroke-width="1.6" marker-end="url(#yet)"/>`,
+  done: (x, y) => `<path d="M${x} ${y}h48" stroke="${INK}" stroke-width="1.6"/><g transform="translate(${x + 38} ${y - 7})">${CHECK}</g>`,
+  box: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#ffffff" stroke="${INK}" stroke-width="1.6"/>`,
+  dashedbox: (x, y) => `<rect x="${x + 1}" y="${y - 9}" width="32" height="18" rx="5" fill="#ffffff" stroke="${INK}" stroke-width="1.6" stroke-dasharray="6 4"/>`,
+  diamond: (x, y) => `<path d="M${x} ${y}l17 -10l17 10l-17 10Z" fill="#ffffff" stroke="${INK}" stroke-width="1.6"/>`,
 };
 const legendItems = [];
 let legendWidth = 0;
 let y = 28;
 for (const [row, items] of rows) {
-  legendItems.push(text(18, y + 5, row, { size: 15, color: '#ffffff', bold: true, anchor: 'start' }));
-  let x = 104;
+  legendItems.push(text(18, y + 5, row, { size: 15, bold: true, anchor: 'start' }));
+  let x = 112;
   for (const object of items) {
-    legendItems.push(samples[object.sample](x, y, object.fontcolor));
-    legendItems.push(text(x + 58, y + 5, object.label, { size: 15, color: object.fontcolor, anchor: 'start' }));
+    legendItems.push(samples[object.sample](x, y, object.color));
+    legendItems.push(text(x + 58, y + 5, object.label, { size: 15, anchor: 'start' }));
     x += 86 + measure(object.label, 15);
   }
   legendWidth = Math.max(legendWidth, x);
   y += 34;
 }
 const legendHeight = y - 6;
-legendItems.unshift(`<rect width="${legendWidth}" height="${legendHeight}" rx="10" fill="#161b22" stroke="#6e7681"/>`);
+legendItems.unshift(`<rect width="${legendWidth}" height="${legendHeight}" rx="10" fill="#ffffff" stroke="${INK}"/>`);
 
+// 図が大きいので、凡例は図の幅に合わせて大きく描く
+const LEGEND_SCALE = Math.min(4, (layout.width - 60) / legendWidth);
 const TOP = Math.ceil(legendHeight * LEGEND_SCALE + 30);
 const width = Math.ceil(Math.max(layout.width, legendWidth * LEGEND_SCALE + 60));
 const height = Math.ceil(layout.height + TOP);
 writeFileSync(path(`docs/${NAME}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" data-overlaps="${new Set(problems).size}" data-source="${createHash('sha256').update(readFileSync(path(`docs/${NAME}.dot`))).digest('hex')}" role="img" aria-labelledby="title">
 <title id="title">${TITLE}</title>
 <defs>
-${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker><marker id="o${color.slice(1)}" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#0d1117" stroke="${color}" stroke-width="1.8"/></marker>`).join('\n')}
-<marker id="yet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="#ffffff" stroke-width="2"/></marker>
+${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker><marker id="o${color.slice(1)}" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#ffffff" stroke="${color}" stroke-width="1.8"/></marker>`).join('\n')}
+<marker id="yet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="${INK}" stroke-width="2"/></marker>
 <marker id="done" viewBox="0 0 14 14" refX="7" refY="14" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse">${CHECK}</marker>
 </defs>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
 .wire { fill: none; }
 .pick .wire:not(.on) { opacity: .06; }
-.pick .wire.on { stroke-width: 4; }
+.pick .wire.on { stroke-width: 5; }
 .pick [data-n]:not(.on) { opacity: .35; }
-.pick [data-n].at { stroke: #ffffff; stroke-width: 5; }
+.pick [data-n].at { stroke: ${INK}; stroke-width: 6; }
 </style>
-<rect width="${width}" height="${height}" fill="#0d1117"/>
+<rect width="${width}" height="${height}" fill="${PAPER}"/>
 <g transform="translate(30 24) scale(${LEGEND_SCALE})">
 ${legendItems.join('\n')}
 </g>

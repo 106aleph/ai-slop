@@ -150,7 +150,7 @@ README の看板は、階を増やしたら `npm run banner` で撮り直しま�
 
 ### 4.9 .github/
 
-流れは `docs/ci.svg` にあります。GitHub Pages の `docs/ci.html` では、拡大や移動ができます。README から載せるのはやめて、入口のページから開くようにしました。直すときは `docs/ci.dot` を書き換えて、`scripts/ci-figure.mjs` を実行します（使い方はファイルの先頭）。
+流れは `docs/ci.svg` にあります。GitHub Pages の `docs/ci.html` では、拡大や移動ができます。README から載せるのはやめて、入口のページから開くようにしました。直すときは `docs/ci.dot` を書き換えて、`scripts/ci-figure.mjs` を実行します（使い方はファイルの先頭）。色は 1 つの箱や枠に 1 つだけ書きます。地の色は、そこから作ります。`solid=true` を付けた箱は、遠くからでも見つかるように塗りつぶします。
 
 | ワークフロー | やること |
 |---|---|
