@@ -189,7 +189,7 @@ test('CI の図に、すべてのワークフローと Job が載っている', 
   for (const kind of ['太い実線', '細い実線', '破線', '一点鎖線', '先が ✕ の線', '先が ✓ の線', '実線の箱', '破線の箱', 'ひし形']) {
     assert.ok(figure.includes(`>${kind}: `), `docs/ci.svg の凡例に ${kind} の意味がない`);
   }
-  assert.match(read('docs/ci.html'), /fetch\('ci\.svg'\)/);
+  assert.match(read('docs/ci.html'), /fetch\(`\$\{name\}\.svg`\)/);
   for (const file of readdirSync(join(ROOT, '.github', 'workflows'))) {
     const [, name] = read(join('.github', 'workflows', file)).match(/^name: (.+)$/m);
     assert.ok(figure.includes(`>${name}</text>`), `docs/ci.svg に ${name} がない`);
@@ -405,4 +405,11 @@ test('CI の図の元に、ワークフローの手順が 1 つ残らず、そ�
     const want = [...new Set([...text.matchAll(/^ {6}- name: (.+)$/gm)].map(([, name]) => name))].sort();
     assert.deepEqual([...new Set(frames.get(workflows[i]) ?? [])].sort(), want, `${workflows[i]}: 手順を変えたら docs/ci.dot の step も直す`);
   }
+});
+
+test('コードの依存関係の図が、今のコードと合っている', () => {
+  const figure = read('docs/deps.svg');
+  assert.match(figure, /data-overlaps="0"/, 'docs/deps.svg の線が重なっている');
+  // 直したら `node scripts/deps.mjs` と `node scripts/ci-figure.mjs deps` で作り直す
+  execFileSync(process.execPath, [join(ROOT, 'scripts', 'deps.mjs'), '--check'], { stdio: ['ignore', 'ignore', 'inherit'] });
 });
