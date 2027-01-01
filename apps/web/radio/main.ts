@@ -2,7 +2,7 @@ import './style.css';
 import * as Tone from 'tone';
 import { listCommits, type Commit } from '../shared/github.ts';
 import { toMidi } from './midi.ts';
-import { compose, PARTS, when, type Kind, type Measure } from './score.ts';
+import { compose, kindOf, PARTS, when, type Kind, type Measure } from './score.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const dial = $<HTMLInputElement>('dial');
@@ -34,6 +34,15 @@ function build() {
   };
 }
 
+// 流す種類。押して外したものは、飛ばす
+const wanted = new Set(Object.keys(PARTS) as Kind[]);
+const kinds: Kind[] = [];
+/** from から way のほうへ、流す種類のコミットを探す。なければ -1 */
+function seek(from: number, way: 1 | -1): number {
+  for (let i = from; i >= 0 && i < commits.length; i += way) if (wanted.has(kinds[i]!)) return i;
+  return -1;
+}
+
 const transport = Tone.getTransport();
 let step = 0;
 /** 最後まで流した。止まるまでの間に、もう 1 小節始めない */
@@ -59,9 +68,10 @@ function tick(time: number) {
   }
   step = (step + 1) % 8;
   if (step !== 0) return;
-  ended = at === commits.length - 1;
-  if (ended) Tone.getDraw().schedule(() => { stop(); at = 0; $('part').textContent = '以上で、本日の放送を終わります。続きは、まだコミットされていません。'; }, time + beat / 2);
-  else at += 1;
+  const following = seek(at + 1, 1);
+  ended = following < 0;
+  if (ended) Tone.getDraw().schedule(() => { stop(); at = Math.max(0, seek(0, 1)); $('part').textContent = '以上で、本日の放送を終わります。続きは、まだコミットされていません。'; }, time + beat / 2);
+  else at = following;
 }
 
 function speak(title: string) {
@@ -112,8 +122,8 @@ function jump(index: number) {
 function setVolume() { if (studio) { const value = Number($<HTMLInputElement>('volume').value); studio.out.mute = value === 0; studio.out.volume.value = (value - 100) * 0.4; } }
 
 $('play').onclick = () => { if (playing) { stop(); at = Number(dial.value); } else void play(); };
-$('back').onclick = () => jump(Number(dial.value) - 1);
-$('on').onclick = () => jump(Number(dial.value) + 1);
+$('back').onclick = () => { const to = seek(Number(dial.value) - 1, -1); if (to >= 0) jump(to); };
+$('on').onclick = () => { const to = seek(Number(dial.value) + 1, 1); if (to >= 0) jump(to); };
 $('midi').onclick = () => {
   const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([toMidi(commits, Number(dial.value), 32, transport.bpm.value)], { type: 'audio/midi' })), download: 'slop-radio.mid' });
   link.click();
@@ -128,8 +138,19 @@ transport.bpm.value = 112;
 for (const [kind, { name }] of Object.entries(PARTS) as [Kind, { name: string }][]) {
   const item = document.createElement('li');
   item.dataset.kind = kind;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-pressed', 'true');
   const count = document.createElement('b');
-  item.append(name, count);
+  button.append(name, ' ', count);
+  button.onclick = () => {
+    // 全部は外せない。何も流れなくなる
+    if (wanted.has(kind) && wanted.size > 1) wanted.delete(kind); else wanted.add(kind);
+    button.setAttribute('aria-pressed', String(wanted.has(kind)));
+    const now = Number(dial.value);
+    if (!wanted.has(kinds[now]!)) { const to = seek(now, 1) >= 0 ? seek(now, 1) : seek(now, -1); if (to >= 0) jump(to); }
+  };
+  item.append(button);
   $('parts').append(item);
 }
 
@@ -157,8 +178,9 @@ frame();
 
 try {
   commits = await listCommits(4);
+  kinds.push(...commits.map(({ title }) => kindOf(title)));
   dial.max = String(commits.length - 1);
-  for (const item of document.querySelectorAll<HTMLElement>('#parts li')) item.querySelector('b')!.textContent = `${commits.filter(({ title }, i) => compose({ sha: '', title, date: '' }, i).kind === item.dataset.kind).length}`;
+  for (const item of document.querySelectorAll<HTMLElement>('#parts li')) item.querySelector('b')!.textContent = String(kinds.filter((kind) => kind === item.dataset.kind).length);
   for (const id of ['play', 'back', 'on', 'midi', 'dial']) $<HTMLButtonElement>(id).disabled = false;
   show(0);
 } catch (error) {
