@@ -311,6 +311,10 @@ test('水族館: 魚を呼ぶとコミットがわかり、エサを食べ、た
   await page.getByRole('button', { name: '1 匹呼ぶ' }).click();
   await expect(page.locator('#title')).toHaveText(/^(docs: 説明を書く|fix: 直す|feat: 作る)$/);
   await expect(page.getByRole('link', { name: 'コミットを見る' })).toHaveAttribute('href', /\/commit\/[345]{40}$/);
+  await page.getByRole('button', { name: '修正 は フグ' }).click();
+  await expect(status).toHaveText('フグは 1 匹います。');
+  await page.getByRole('button', { name: '修正 は フグ' }).click();
+  await expect(status).toHaveText('みんな見えるようにしました。');
   await page.getByLabel('言葉で探す').fill('直す');
   await page.getByRole('button', { name: '探す', exact: true }).click();
   await expect(page.locator('#title')).toHaveText('fix: 直す');

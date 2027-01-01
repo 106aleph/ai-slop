@@ -12,7 +12,9 @@ a { color: inherit; }
 :focus-visible { outline: 4px solid #ffcf3f; outline-offset: 3px; }
 .home { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 h1 { margin: 0 0 4px; font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; }
-#kinds { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .9rem; }
+#kinds button { min-height: 32px; padding: 0 8px; border: 1px solid #5f8ba0; font-weight: 400; }
+#kinds button[aria-pressed=true] { background: #fff; color: #06283a; }
+#kinds { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .9rem; }
 #kinds i { display: inline-block; width: 18px; height: 10px; margin-right: 6px; border-radius: 50%; }
 #card { position: absolute; right: clamp(14px, 3vw, 34px); bottom: 14px; width: min(400px, calc(100% - 28px)); padding: 14px 18px; background: #fff; color: #06283a; }
 #card h2 { margin: 2px 0 4px; font-size: 1.15rem; line-height: 1.5; overflow-wrap: anywhere; }
@@ -23,4 +25,4 @@ button { min-height: 46px; padding: 0 16px; border: 2px solid #fff; border-radiu
 #search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 #search label { font-weight: 700; } #search input { width: 170px; min-height: 46px; padding: 0 10px; border: 0; font: inherit; }
 #feed { border-color: #ffcf3f; background: #ffcf3f; color: #06283a; }
-@media (max-width: 520px) { #kinds { display: none; } footer div { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } button { padding: 0 6px; } }
+@media (max-width: 520px) { #kinds { flex-wrap: nowrap; overflow-x: auto; } #kinds li { flex: none; } footer div { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } button { padding: 0 6px; } }
