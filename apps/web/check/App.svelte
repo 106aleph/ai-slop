@@ -39,14 +39,13 @@
   const fixes = $derived(examined && examined.text === text ? examined.hits.flatMap(({ from, length }) => fixFor(text, from, from + length) ?? []) : []);
   let before = $state<string | null>(null);
   let repaired = $state('');
-  function repair() {
-    before ??= text;
-    repaired = `${fixes.length} か所を消しました。`;
-    let next = text;
-    for (const { from, to, text: after } of fixes.toReversed()) next = next.slice(0, from) + after + next.slice(to);
-    text = next;
+  /** 0 なら消す、1 なら戻す */
+  function repair(行き先 = 0, 手 = fixes.length, next = text) {
+    if (行き先 === 1) { if (before !== null) text = before; before = null; repaired = '元に戻しました。'; return; }
+    if (行き先 === 0) { before ??= text; repaired = `${手} か所を消しました。`; return repair(2, 手, next); }
+    if (!手) { text = next; return; }
+    repair(2, 手 - 1, next.slice(0, fixes[手 - 1]!.from) + fixes[手 - 1]!.text + next.slice(fixes[手 - 1]!.to));
   }
-  function undo() { if (before !== null) text = before; before = null; repaired = '元に戻しました。'; }
 
   function certify() {
     if (!report || !examined) return;
@@ -94,8 +93,8 @@
       {#if text}<button type="button" onclick={() => { text = ''; before = null; repaired = ''; }}>捨てる</button>{/if}
     </div>
     <div class="buttons">
-      <button type="button" disabled={fixes.length === 0} onclick={repair}>消せるスロップを消す{fixes.length ? `（${fixes.length} か所）` : ''}</button>
-      {#if before !== null}<button type="button" onclick={undo}>元に戻す</button>{/if}
+      <button type="button" disabled={fixes.length === 0} onclick={() => repair()}>消せるスロップを消す{fixes.length ? `（${fixes.length} か所）` : ''}</button>
+      {#if before !== null}<button type="button" onclick={() => repair(1)}>元に戻す</button>{/if}
       <span role="status">{repaired}</span>
     </div>
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
