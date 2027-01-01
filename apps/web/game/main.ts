@@ -9,6 +9,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 let game: Game;
 let aim = WIDTH / 2;
+let resting = false;
 let bursts: (Merge & { age: number })[] = [];
 let best = 0;
 try { best = Number(localStorage.getItem('slop-game-best')) || 0; } catch { /* 覚えられなくても遊べる */ }
@@ -24,6 +25,7 @@ function begin() {
   };
   $('score').textContent = '0';
   $('over').hidden = true;
+  rest(false);
   showNext();
 }
 
@@ -111,9 +113,28 @@ function paint() {
     draw.fillText(`+${points}`, x, top);
     draw.globalAlpha = 1;
   }
+  if (resting) {
+    draw.fillStyle = '#0d3a2fb0';
+    draw.fillRect(0, 0, WIDTH, HEIGHT);
+    draw.fillStyle = '#fff';
+    draw.font = `800 34px ${FONT}`;
+    draw.textAlign = 'center';
+    draw.fillText('休んでいます', WIDTH / 2, HEIGHT / 2);
+  }
 }
 
-function drop() { if (game.drop(aim)) showNext(); }
+/** 休んでいる間は、落ちも動きもしない */
+function rest(on: boolean) {
+  resting = on && !game.over;
+  $('rest').textContent = resting ? '続ける' : '休む';
+  $('rest').setAttribute('aria-pressed', String(resting));
+  if (resting) $('news').textContent = '休んでいます';
+}
+$('rest').onclick = () => { rest(!resting); if (!resting) canvas.focus({ preventScroll: true }); };
+// 窓を離れたら、勝手に休む
+document.addEventListener('visibilitychange', () => { if (document.hidden && game.papers.size) rest(true); });
+
+function drop() { if (resting) { rest(false); return; } if (game.drop(aim)) showNext(); }
 const held = new Set<string>();
 const at = (event: PointerEvent) => { const { left, width } = canvas.getBoundingClientRect(); aim = ((event.clientX - left) * WIDTH) / width; };
 canvas.addEventListener('pointermove', at);
@@ -122,6 +143,7 @@ canvas.addEventListener('pointerup', (event) => { at(event); drop(); });
 // 箱を選んでいなくても、ボタンやリンクの上でなければ動かせる
 document.addEventListener('keydown', (event) => {
   if (event.target !== canvas && event.target !== document.body) return;
+  if (event.key.toLowerCase() === 'p' && !event.repeat) { rest(!resting); return; }
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { held.add(event.key); event.preventDefault(); }
   if ((event.key === ' ' || event.key === 'ArrowDown' || event.key === 'Enter') && !event.repeat) { event.preventDefault(); drop(); }
 });
@@ -150,7 +172,7 @@ function frame(now: number) {
   last = now;
   if (held.has('ArrowLeft')) aim = game.place(aim) - ms * 0.3;
   if (held.has('ArrowRight')) aim = game.place(aim) + ms * 0.3;
-  game.advance(ms);
+  if (!resting) game.advance(ms);
   bursts = bursts.map((burst) => ({ ...burst, age: burst.age + ms / 600 })).filter(({ age }) => age < 1);
   paint();
   if (game.over && $('over').hidden) {
