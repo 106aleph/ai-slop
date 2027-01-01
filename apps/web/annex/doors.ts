@@ -69,4 +69,6 @@ export const DOORS: Door[] = [
     art: `<ellipse cx="50" cy="50" rx="27" ry="22" fill="#8fc46f" stroke="${ink}" stroke-width="3"/>` + dot(84, 50, 9, '#c9e29b') + dot(32, 28, 7, '#c9e29b') + dot(66, 28, 7, '#c9e29b') + dot(32, 72, 7, '#c9e29b') + dot(66, 72, 7, '#c9e29b') + line('M50 30L36 50L50 70L64 50z', 3) + dot(87, 47, 2, ink) },
   { name: 'slopsuiri', lang: 'Prolog', title: 'プリンを食べたのはだれ', about: '手がかりから犯人を当てる。わけも教えてくれる', wall: '#7450a0', live: true, words: '遊ぶ 考える 探す',
     art: shape('M28 58l7-32h30l7 32z', '#ffd965') + shape('M33 34l2-10h30l2 10z', '#8a4a1f') + box(18, 58, 64, 7) + dot(66, 62, 15, '#dff3ff') + line('M77 73L90 86', 8) },
+  { name: 'slopji', lang: 'AssemblyScript', title: '自分の字をフォントに', about: '指で書いた字が、そのまま使えるフォントになる', wall: '#efe6cf', live: true, words: '作る 書く 描く 印刷',
+    art: box(12, 10, 76, 76, '#ffffff') + line('M50 14v68M16 48h68', 2, '#c9c2b0') + letter('あ', 50, 66, 50) + `<g transform="rotate(40 78 70)">${box(73, 46, 10, 34, '#d9363e')}</g>` },
 ];
