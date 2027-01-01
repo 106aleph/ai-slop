@@ -1,5 +1,9 @@
 $ ./slopdns --check zones/slop.zone
-zones/slop.zone: 9 個の名前。おかしなところはありません
+zones/slop.zone: 13 個の名前。おかしなところはありません
+$ ./slopdns ask @127.0.0.1:5353 12*3+4.計算.slop TXT
+12*3+4.計算.slop.	0	TXT	40
+$ ./slopdns ask @127.0.0.1:5353 おみくじ.slop TXT
+おみくじ.slop.	0	TXT	大吉。たぶん
 $ dig @127.0.0.1 -p 5353 +short www.slop A
 ns1.slop.
 127.0.0.1

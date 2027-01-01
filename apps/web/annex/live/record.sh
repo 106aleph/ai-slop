@@ -22,6 +22,10 @@ show_slopgit() {
   run 'slopgit blame memo.txt'
   run 'slopgit tag v0.0.0.1 && slopgit log --oneline'
   run 'git log --oneline   # 本物の git でも読める'
+  # 2 人が同じ行を直す
+  (slopgit branch たぶん && slopgit checkout たぶん && echo 'たぶん、動く' > memo.txt && slopgit add . && slopgit commit -m "たぶん直した"
+   slopgit checkout main && echo 'きっと、動く' > memo.txt && slopgit add . && slopgit commit -m "きっと直した") > /dev/null 2>&1
+  run 'slopgit merge たぶん; cat memo.txt'
 }
 show_slopsql() {
   cargo build -q --release; cp target/release/slopsql "$work/bin"; cd "$work"
@@ -29,6 +33,8 @@ show_slopsql() {
   run "slopsql shop.db \"INSERT INTO 言い訳 (中身, 回数) VALUES ('手元では動いた', 12), ('仕様です', 30), ('たぶん DNS', 7)\""
   run "slopsql shop.db \"SELECT 中身, 回数 FROM 言い訳 WHERE 回数 > 10 ORDER BY 回数 DESC\""
   run "slopsql shop.db \"SELECT COUNT(*), SUM(回数) FROM 言い訳\""
+  run "slopsql shop.db \"SELECT 中身 FROM 言い訳 WHERE 回数 = (SELECT MAX(回数) FROM 言い訳)\""
+  run "slopsql shop.db \"CREATE INDEX よく使う ON 言い訳 (回数); EXPLAIN SELECT * FROM 言い訳 WHERE 回数 > 20\""
   run "echo '.export 言い訳 iiwake.csv' | slopsql shop.db && cat iiwake.csv"
 }
 show_slopzip() {
@@ -38,21 +44,27 @@ show_slopzip() {
   run 'slopzip -l memo.txt.gz'
   run 'gzip -t memo.txt.gz && echo 本物の gzip でも開けました'
   run 'slopzip -d -c memo.txt.gz | cmp - memo.txt && echo 元に戻りました'
+  mkdir -p 提出; echo 'たぶん' > 提出/報告.txt; echo '最終版の最終版' > 提出/報告_最終_2.txt
+  run 'slopzip -z 提出.zip 提出 && slopzip -l 提出.zip'
+  run 'python3 -m zipfile -t 提出.zip   # 本物の道具でも調べる'
 }
 show_slopreversi() {
   run './slopreversi watch 6 2 | tail -12'
+  run './slopreversi review d3c3c4c5b3'
 }
 show_slopssg() {
   cd "$work"; PATH=$work/p/slopssg:$PATH
   run 'slopssg new diary'
   run 'slopssg build diary'
   run 'find diary/public -type f | sort | head -12'
+  run 'slopssg post diary 今日のスロップ && tail -3 diary/posts/*今日のスロップ.md'
 }
 show_slopgpt() {
   [ -e slop.npz ] || cp "${SLOPGPT:-/nonexistent}" slop.npz 2> /dev/null || python3 -m slopgpt train data/slop.txt > /dev/null
   run 'python3 -m slopgpt write "念のため" --seed 1'
   printf '念のため、確認しました。\n今朝、犬が海で泳いだ。\n' > memo.txt
   run 'python3 -m slopgpt smell memo.txt   # 数が小さいほど、スロップ'
+  run 'python3 -m slopgpt write "念のため" --many 3 --until 。 --again 1.3 --seed 2'
 }
 show_slopproxy() {
   go build -o "$work/bin/slopproxy" .
@@ -90,6 +102,8 @@ c = join("遅刻"); say("遅刻", c, "JOIN #スロップ"); hear(c); say("遅刻
 for line in hear(c).strip().splitlines(): print("遅刻 <", line)
 hear(a); hear(b)
 say("アレフ", a, "TOPIC #スロップ :人間募集中"); print("たぶん <", hear(b).strip())
+hear(a); hear(c); say("アレフ", a, "PRIVMSG #スロップ :!投票 お昼 / カレー / たぶんカレー"); print("たぶん <", hear(b).strip())
+hear(a); hear(c); say("たぶん", b, "PRIVMSG #スロップ :!しりとり"); print("アレフ <", hear(a).strip())
 PY
 }
 show_slopregex() {
@@ -97,26 +111,35 @@ show_slopregex() {
   run "slopregex -n '念のため|たぶん' memo.txt"
   run "slopregex -n -C 1 '^たぶん' memo.txt"
   run "slopregex -r '' '念のため、|たぶん、' memo.txt"
+  run "slopregex --same '(a|b)*' '(a*b*)*'"
+  run "slopregex --example '(念のため|たぶん)、(確認|大丈夫)(します|でした)。'"
   run "time slopregex -c '(a*)*b' <(head -c 100000 /dev/zero | tr '\\\\0' a)"
 }
 show_slopwiki() {
   SLOPWIKI_DB=$work/wiki.sqlite php -S 127.0.0.1:8123 -t public public/index.php > /dev/null 2>&1 &
   wait_for 127.0.0.1:8123/recent
-  for body in 'スロップは、[[AI]] が書いた文章です。' 'スロップは、[[AI]] が念のため書いた文章です。'; do
-    token=$(curl -s -b "$work/jar" -c "$work/jar" "http://127.0.0.1:8123/page/slop/edit" | tee "$work/form" | sed -n 's/.*name="token" value="\([0-9a-f]*\)".*/\1/p')
-    base=$(sed -n 's/.*name="base" value="\([0-9]*\)".*/\1/p' "$work/form")
-    curl -s -b "$work/jar" -o /dev/null "http://127.0.0.1:8123/page/slop/edit" --data-urlencode "body=$body" -d "token=$token&base=$base"
-  done
+  # 直す画面を開いて、合言葉と前の版をもらってから、書きこむ
+  put() {
+    curl -s -b "$work/jar" -c "$work/jar" -o "$work/form" "http://127.0.0.1:8123/page/$1/edit"
+    token=$(sed -n 's/.*name="token" value="\([0-9a-f]*\)".*/\1/p' "$work/form" | head -1)
+    base=$(sed -n 's/.*name="base" value="\([0-9]*\)".*/\1/p' "$work/form" | head -1)
+    curl -s -b "$work/jar" -o /dev/null "http://127.0.0.1:8123/page/$1/edit" --data-urlencode "body=$2" -d "token=$token&base=$base"
+  }
+  put slop 'スロップは、[[AI]] が書いた文章です。'
+  put slop 'スロップは、[[AI]] が念のため書いた文章です。'
   # shellcheck disable=SC2317,SC2329  # run の中から呼ぶ
   text() { python3 -c 'import html, re, sys; t = re.sub(r"<(script|style|nav|header|footer)[^>]*>.*?</\1>", "", sys.stdin.read(), flags=re.S); print("\n".join(x.strip() for x in html.unescape(re.sub(r"<[^>]+>", " ", t)).splitlines() if x.strip()))'; }
   run 'curl -s localhost:8123/page/slop | text | tail -4'
   run 'curl -s localhost:8123/page/slop/history | text | tail -8'
+  put ひな形の見本 'たぶん、世界でいちばん速い。{{要出典}}'
+  echo '# {{要出典}} と書いてみる'; run 'curl -s localhost:8123/page/ひな形の見本 | text | tail -4'
 }
 show_slopqueue() {
   export ELIXIR_ERL_OPTIONS=+fnu MIX_ENV=prod SLOPQUEUE_FILE=$work/queue.log SLOPQUEUE_PORT=4000; mix compile > /dev/null 2>&1
   mix run --no-halt > "$work/log" 2>&1 & wait_for 127.0.0.1:4000/counts
   run "curl -s localhost:4000/jobs -d '{\"name\": \"メモ\", \"args\": {\"text\": \"あとでやった\"}, \"in\": 1000}'"; echo
   run "curl -s localhost:4000/jobs -d '{\"name\": \"たぶんできる\"}'"; echo
+  run "curl -s localhost:4000/jobs -d '{\"name\": \"メモ\", \"args\": {\"text\": \"片付け\"}, \"in\": \"いつか\"}'"; echo
   run 'curl -s localhost:4000/counts'; echo
   sleep 2.5
   echo '# 2 秒後'; run 'curl -s localhost:4000/counts'; echo
@@ -125,6 +148,8 @@ show_slopdns() {
   run './slopdns --check zones/slop.zone'
   perl slopdns --port 5353 --quiet zones/slop.zone > /dev/null 2>&1 & sleep 1
   ask() { dig @127.0.0.1 -p 5353 +short "$(perl -Ilib -Mutf8 -MSlopdns::Name=to_ascii -e 'use open ":std", ":utf8"; use Encode; print to_ascii(decode("UTF-8", $ARGV[0]))' "$1")" "${2:-A}" | perl -pe 's/\\(\d{3})/chr $1/ge'; }
+  run './slopdns ask @127.0.0.1:5353 12*3+4.計算.slop TXT'
+  run './slopdns ask @127.0.0.1:5353 おみくじ.slop TXT'
   for q in 'www.slop A' '皇紀.slop TXT' 'あした直す.たぶん.slop TXT' 'slop MX'; do printf '$ dig @127.0.0.1 -p 5353 +short %s\n' "$q"; read -r name kind <<< "$q"; ask "$name" "$kind"; done
 }
 show_slopedit() {
@@ -140,7 +165,7 @@ def read(seconds=.5):
     end = time.time() + seconds
     while time.time() < end:
         if select.select([fd], [], [], .05)[0]: stream.feed(os.read(fd, 65536))
-read(); os.write(fd, b"\x1b[B\x1b[B" + "本番では、まだ見ていません。".encode()); read(); os.write(fd, b"\x13"); read()
+read(); os.write(fd, b"\x1b[B\x1b[B" + "本番では、まだ見ていません。".encode()); read(); os.write(fd, b"\r\x05"); read(1); os.write(fd, b"\x1b[H"); read(); os.write(fd, b"\x13"); read()
 print("$ slopedit メモ.txt")
 for line in screen.display:
     print("".join(line).rstrip())
@@ -152,7 +177,7 @@ show_action() {
 const { addedLines } = await import(`${process.argv[2]}/src/diff.mjs`), { rules, inspect, score } = await import(`${process.argv[2]}/src/rules.mjs`), { report } = await import(`${process.argv[2]}/src/report.mjs`);
 const patch = '@@ -1,1 +1,4 @@\n # 説明\n+念のため、確認しました。たぶん大丈夫です。\n+いかがでしたか？\n+速くなりました。';
 const added = addedLines(patch, "# 説明\n念のため、確認しました。たぶん大丈夫です。\nいかがでしたか？\n速くなりました。\n"), { hits, letters } = inspect(added, rules());
-console.log(report({ files: [{ path: 'README.md', hits }], points: score(hits, letters), letters }).replace(/<!--.*-->\n/, ''));
+console.log(report({ files: [{ path: 'README.md', hits }], points: score(hits, letters), letters }).replace(/<!--.*-->\n/g, ''));
 JS
   printf '# PR で、README.md に 3 行足したときに付くコメント\n'; node "$work/a.mjs" "$PWD"
 }

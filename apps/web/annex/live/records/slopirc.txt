@@ -6,7 +6,15 @@
 アレフ < :たぶん!たぶん@127.0.0.1 PRIVMSG #スロップ :CI がしました
 遅刻 > JOIN #スロップ
 遅刻 > PRIVMSG #スロップ :!さっき
-遅刻 < :irc.slop.test NOTICE #スロップ :18:52 アレフ: だれか動作確認した？
-遅刻 < :irc.slop.test NOTICE #スロップ :18:52 たぶん: CI がしました
+遅刻 < :irc.slop.test NOTICE #スロップ :02:18 アレフ: だれか動作確認した？
+遅刻 < :irc.slop.test NOTICE #スロップ :02:18 たぶん: CI がしました
 アレフ > TOPIC #スロップ :人間募集中
 たぶん < :アレフ!アレフ@127.0.0.1 TOPIC #スロップ 人間募集中
+アレフ > PRIVMSG #スロップ :!投票 お昼 / カレー / たぶんカレー
+たぶん < :アレフ!アレフ@127.0.0.1 PRIVMSG #スロップ :!投票 お昼 / カレー / たぶんカレー
+:irc.slop.test NOTICE #スロップ :投票「お昼」 0 票
+:irc.slop.test NOTICE #スロップ :!1 カレー  0
+:irc.slop.test NOTICE #スロップ :!2 たぶんカレー  0
+たぶん > PRIVMSG #スロップ :!しりとり
+アレフ < :たぶん!たぶん@127.0.0.1 PRIVMSG #スロップ !しりとり
+:irc.slop.test NOTICE #スロップ しりとりを始めます。ひらがなかカタカナだけで言ってください。しりとりの「り」から
