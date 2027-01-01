@@ -99,6 +99,7 @@ show_slopwiki() {
     base=$(sed -n 's/.*name="base" value="\([0-9]*\)".*/\1/p' "$work/form")
     curl -s -b "$work/jar" -o /dev/null "http://127.0.0.1:8123/page/slop/edit" --data-urlencode "body=$body" -d "token=$token&base=$base"
   done
+  # shellcheck disable=SC2317  # run の中から呼ぶ
   text() { python3 -c 'import html, re, sys; t = re.sub(r"<(script|style|nav|header|footer)[^>]*>.*?</\1>", "", sys.stdin.read(), flags=re.S); print("\n".join(x.strip() for x in html.unescape(re.sub(r"<[^>]+>", " ", t)).splitlines() if x.strip()))'; }
   run 'curl -s localhost:8123/page/slop | text | tail -4'
   run 'curl -s localhost:8123/page/slop/history | text | tail -8'
@@ -115,7 +116,7 @@ show_slopqueue() {
 show_slopdns() {
   perl slopdns --port 5353 --quiet zones/slop.zone > /dev/null 2>&1 & sleep 1
   ask() { dig @127.0.0.1 -p 5353 +short "$(perl -Ilib -Mutf8 -MSlopdns::Name=to_ascii -e 'use open ":std", ":utf8"; use Encode; print to_ascii(decode("UTF-8", $ARGV[0]))' "$1")" "${2:-A}" | perl -pe 's/\\(\d{3})/chr $1/ge'; }
-  for q in 'www.slop A' '皇紀.slop TXT' 'あした直す.たぶん.slop TXT' 'slop MX'; do printf '$ dig @127.0.0.1 -p 5353 +short %s\n' "$q"; ask ${q}; done
+  for q in 'www.slop A' '皇紀.slop TXT' 'あした直す.たぶん.slop TXT' 'slop MX'; do printf '$ dig @127.0.0.1 -p 5353 +short %s\n' "$q"; read -r name kind <<< "$q"; ask "$name" "$kind"; done
 }
 show_slopedit() {
   cargo build -q --release; python3 - <<'PY'
@@ -165,6 +166,6 @@ declare -A how=([slop-action]=action [slop-vscode]=vscode)
 all=(slopgit slopsql slopzip slopreversi slopssg slopgpt slopproxy slopirc slopregex slopwiki slopqueue slopdns slopedit slop-action slop-vscode)
 for name in "${@:-${all[@]}}"; do
   rm -rf "$work"/{diary,memo.txt,memo.txt.gz}
-  (cd "$work/p/$name"; export EDITOR_BIN=$work/p/slopedit/target/release/slopedit; "show_${how[$name]:-$name}"; kill $(jobs -p) 2> /dev/null || true) 2>&1 | grep -v '^Picked up\|VM warning' | sed -e "s#$work#~#g" -e 's/[[:space:]]*$//' > "$here/records/$name.txt"
+  (cd "$work/p/$name"; export EDITOR_BIN=$work/p/slopedit/target/release/slopedit; "show_${how[$name]:-$name}"; jobs -p | xargs -r kill 2> /dev/null || true) 2>&1 | grep -v '^Picked up\|VM warning' | sed -e "s#$work#~#g" -e 's/[[:space:]]*$//' > "$here/records/$name.txt"
   echo "$name $(wc -l < "$here/records/$name.txt") 行"
 done

@@ -280,7 +280,7 @@ test('満貫確定: どの待ちでも満貫に届くときだけ。裏ドラは
   // 立直だけでは届かず、裏ドラがあっても、確定とは言わない
   assert.equal(set('234m345p67s555s88p'.replace('67s555s', '67555s'), 1, '9m', '7p')?.title, '');
   // 役のない待ちがある
-  assert.equal(set('123m456p789s1155z', 0, '1m'), null);
+  assert.equal(set('123m456p78922s44z', 0, '1m'), null);
   // まだ聴牌していない
   assert.equal(set('147m258p369s1234z', 0, '1m'), null);
 });
