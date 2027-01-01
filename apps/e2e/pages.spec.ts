@@ -68,6 +68,12 @@ test('診断: 健康な文章と、スロップを見分ける', async ({ page }
   await page.getByRole('button', { name: 'Muse' }).click();
   await expect(page.getByText('スロップです', { exact: true })).toBeVisible();
   await expect(page.locator('.text mark').first()).toBeVisible();
+  await page.getByLabel('検体').fill('たぶん、念のため雨です。革新的です。');
+  await page.getByRole('button', { name: '消せるスロップを消す（2 か所）' }).click();
+  await expect(page.getByLabel('検体')).toHaveValue('雨です。革新的です。');
+  await expect(page.getByRole('button', { name: '消せるスロップを消す' })).toBeDisabled();
+  await page.getByRole('button', { name: '元に戻す' }).click();
+  await expect(page.getByLabel('検体')).toHaveValue('たぶん、念のため雨です。革新的です。');
   await page.getByRole('button', { name: '捨てる' }).click();
   await expect(page.getByText('検体をお待ちしています')).toBeVisible();
 });
