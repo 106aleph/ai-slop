@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23fae6a3' stroke='%23fff' stroke-width='1.5'/%3E%3Ccircle cx='6' cy='7' r='2.4' fill='%235c0d38'/%3E%3Ccircle cx='10.5' cy='10' r='1.6' fill='%235c0d38'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23fae6a3' stroke='%23fff' stroke-width='1.5'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%238fccb3' stroke='%23338c85' stroke-width='1.6'/%3E%3C/svg%3E">
 <title>スロップ培養</title>
 </head>
 <body>
 <main>
   <div class="glass"><canvas id="dish" role="img" aria-label="模様の育つ皿"></canvas></div>
   <section>
-    <p>皿をなぞると、そこからスロップが育ちます。放っておいても増えます。</p>
+    <p>皿をなぞると、そこからスロップが育ちます。放っておいても広がります。</p>
     <p class="grown">広がり <b id="grown">0.0%</b></p>
     <h2 id="t">道具</h2><div id="tools" class="row" role="group" aria-labelledby="t"></div>
     <h2 id="r">育ち方</h2><div id="recipes" class="row" role="group" aria-labelledby="r"></div>
     <details><summary>自分で混ぜる</summary>
-      <label for="feed">えさの量 <b id="feed-out"></b></label><input id="feed" type="range" min="0.01" max="0.08" step="0.0005">
-      <label for="kill">減りやすさ <b id="kill-out"></b></label><input id="kill" type="range" min="0.045" max="0.068" step="0.0001">
-      <p>混ぜ方によっては、育たずに消えます。</p>
+      <label for="mix-speed">広がる速さ <b id="speed-out"></b></label><input id="mix-speed" type="range" min="0" max="5" step="0.1">
+      <label for="mix-bands">帯の細かさ <b id="bands-out"></b></label><input id="mix-bands" type="range" min="0.2" max="1.2" step="0.01">
+      <label for="mix-sway">ゆがみ <b id="sway-out"></b></label><input id="mix-sway" type="range" min="0" max="0.95" step="0.05">
     </details>
     <label>速さ<input id="speed" type="range" min="1" max="16" value="8"></label>
     <div class="row">

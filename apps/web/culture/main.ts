@@ -1,11 +1,11 @@
 import './style.css';
 import { cpuDish, gpuDish, type Dish } from './dish.ts';
-import { plant, RECIPES, seed, type Touch } from './recipe.ts';
+import { plant, RECIPES, seed, type Recipe, type Touch } from './recipe.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let canvas = $<HTMLCanvasElement>('dish');
 let dish: Dish;
-let recipe: { name: string; file: string; feed: number; kill: number } = RECIPES[0];
+let recipe: Recipe & { name: string; file: string } = RECIPES[0];
 let tool: 1 | 2 = 1;
 let running = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let touch: Touch = { x: 0, y: 0, radius: 0, kind: 0 };
@@ -51,8 +51,8 @@ $<HTMLFormElement>('letters').onsubmit = (event) => {
     case 5: 高 = Math.min((dish.size * 0.84) / 高, dish.size * 0.5); 筆.font = `900 ${高}px "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif`; 筆.textAlign = 'center'; 筆.textBaseline = 'middle'; 手 = 束.length; 行き先 = 6; break;
     case 6: if (手--) 筆.fillText(束[手], dish.size / 2, dish.size / 2 + (手 - (束.length - 1) / 2) * 高 * 1.1, dish.size * 0.88); else 行き先 = 7; break;
     case 7: 束 = 筆.getImageData(0, 0, dish.size, dish.size).data; dish.fill(plant(Array.from({ length: dish.size ** 2 }, (_, i) => Number(束[i * 4 + 3] > 127)), dish.size)); pending.length = 0; 行き先 = 8; break;
-    // すぐに育てると、読む前に崩れる
-    case 8: running = false; label(); $('told').textContent = '植えました。「育てる」を押すと、字が崩れていきます。'; 行き先 = 0; break;
+    // すぐに育てると、読む前に広がる
+    case 8: running = false; label(); $('told').textContent = '植えました。「育てる」を押すと、字のまわりに、輪が広がります。'; 行き先 = 0; break;
   }
 };
 
@@ -77,20 +77,21 @@ const group = <T>(id: string, items: readonly T[], name: (item: T) => string, pi
   });
   $(id).append(...buttons);
 };
-const [feed, kill] = [$<HTMLInputElement>('feed'), $<HTMLInputElement>('kill')];
+const knobs = ['speed', 'bands', 'sway'] as const;
+const knob = (name: (typeof knobs)[number]) => $<HTMLInputElement>(`mix-${name}`);
 /** 0 はつまみから皿へ、1 は皿からつまみへ。どちらも、最後は同じところを通る */
 function 混ぜる(行き先: number, item?: typeof recipe): void {
   for (;;) switch (行き先) {
-    case 0: recipe = { name: '自分の', file: 'mine', feed: Number(feed.value), kill: Number(kill.value) }; 行き先 = 3; break;
+    case 0: recipe = { name: '自分の', file: 'mine', speed: Number(knob('speed').value), bands: Number(knob('bands').value), sway: Number(knob('sway').value) }; 行き先 = 3; break;
     case 1: recipe = item!; 行き先 = 2; break;
-    case 2: [feed.value, kill.value] = [`${recipe.feed}`, `${recipe.kill}`]; 行き先 = 4; break;
+    case 2: for (const 名 of knobs) knob(名).value = `${recipe[名]}`; 行き先 = 4; break;
     case 3: for (const 一 of $('recipes').children) 一.setAttribute('aria-pressed', 'false'); 行き先 = 4; break;
-    case 4: for (const 名 of ['feed', 'kill'] as const) $(`${名}-out`).textContent = recipe[名].toFixed(4); return;
+    case 4: for (const 名 of knobs) $(`${名}-out`).textContent = recipe[名].toFixed(2); return;
   }
 }
 group('recipes', RECIPES, ({ name }) => name, (item) => 混ぜる(1, item));
 混ぜる(1, RECIPES[0]);
-feed.oninput = kill.oninput = () => 混ぜる(0);
+for (const name of knobs) knob(name).oninput = () => 混ぜる(0);
 group('tools', [1, 2] as const, (kind) => kind === 1 ? '植える' : 'ふき取る', (kind) => { tool = kind; });
 const label = () => { $('run').textContent = running ? '止める' : '育てる'; };
 $('run').onclick = () => { running = !running; $('told').textContent = ''; label(); };

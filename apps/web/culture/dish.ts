@@ -15,7 +15,7 @@ export async function gpuDish(canvas: HTMLCanvasElement, size: number, onLost: (
   context.configure({ device, format, alphaMode: 'opaque' });
   const bytes = size * size * 8;
   const plates = [0, 1].map(() => device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC }));
-  const uniform = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const uniform = device.createBuffer({ size: 40, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const copy = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
   device.pushErrorScope('validation');
   const grow = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: SHADER }), entryPoint: 'grow' } });
@@ -31,11 +31,11 @@ export async function gpuDish(canvas: HTMLCanvasElement, size: number, onLost: (
   return {
     name: 'WebGPU', size,
     fill(cells) { device.queue.writeBuffer(plates[now]!, 0, cells); },
-    frame(steps, { feed, kill }, { x, y, radius, kind }) {
+    frame(steps, { speed, bands, sway }, { x, y, radius, kind }) {
       if (broken) return;
-      const data = new ArrayBuffer(32);
+      const data = new ArrayBuffer(40);
       new Uint32Array(data, 0, 2).fill(size);
-      new Float32Array(data, 8).set([feed, kill, x, y, radius, kind]);
+      new Float32Array(data, 8).set([speed, bands, x, y, radius, kind, sway]);
       device.queue.writeBuffer(uniform, 0, data);
       const encoder = device.createCommandEncoder();
       // 止めているときでも、植えたりふき取ったりはできるように、1 回だけ進める
@@ -74,7 +74,6 @@ export function cpuDish(canvas: HTMLCanvasElement, size: number): Dish {
   const context = canvas.getContext('2d')!;
   canvas.width = canvas.height = size;
   const image = context.createImageData(size, size);
-  const table = Array.from({ length: 256 }, (_, i) => color(i / 511));
   let now = new Float32Array(size * size * 2);
   let next = new Float32Array(size * size * 2);
   return {
@@ -83,7 +82,7 @@ export function cpuDish(canvas: HTMLCanvasElement, size: number): Dish {
     frame(steps, recipe, touch) {
       dab(now, size, size, touch);
       for (let i = 0; i < steps; i++) { step(now, next, size, size, recipe); [now, next] = [next, now]; }
-      for (let i = 0; i < size * size; i++) { const [r, g, b] = table[Math.min(255, Math.round(now[i * 2 + 1]! * 511))]!; image.data.set([r, g, b, 255], i * 4); }
+      for (let i = 0; i < size * size; i++) { const [r, g, b] = color(now[i * 2]!, now[i * 2 + 1]!, recipe.bands); image.data.set([r, g, b, 255], i * 4); }
       context.putImageData(image, 0, 0);
     },
     measure: async () => grown(now),
