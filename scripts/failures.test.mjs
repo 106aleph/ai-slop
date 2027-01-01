@@ -36,3 +36,22 @@ test('集めて、探せて、直ったところもわかる。2 回集めても
   const [{ step, fixed_sha: sha, at, fixed_at: fixed }] = find('');
   assert.deepEqual([step, sha, took(at, fixed)], ['中身を試す', 'bbb', '20 分']);
 });
+
+test('やり直した実行は、前に落ちた分も残す。1 つも始まらなかった実行も、数に入れる', async () => {
+  const db = await open(':memory:');
+  const run = { id: 7, name: 'Web', head_branch: 'a', head_sha: 'aaa', created_at: '2026-12-31T15:00:00Z', updated_at: '2026-12-31T15:30:00Z', display_title: '題', event: 'push', run_attempt: 2, html_url: 'https://example.com/7' };
+  const job = (id) => ({ id, name: 'web', conclusion: 'failure', completed_at: '2026-12-31T15:10:00Z', html_url: 'https://example.com', steps: [] });
+  const jobs = { 7: [job(70)], 8: [] };
+  const read = [];
+  const ask = async (path) => { if (path.endsWith('/logs')) { read.push(path); return TEST; } const id = path.match(/runs\/(\d+)/)[1]; return path.includes('/jobs') ? { jobs: jobs[id] } : { ...run, conclusion: 'success' }; };
+  const empty = { ...run, id: 8, run_attempt: 1, conclusion: 'failure' };
+  const list = async function* (filter) { if (filter === 'status=failure') yield empty; };
+  assert.equal(await collect(db, { ask, list, also: ['7'] }), 2);
+  // もう一度やり直して、また落ちた
+  jobs[7].push(job(71));
+  const again = async function* (filter) { if (filter === 'status=failure') { yield empty; yield { ...run, run_attempt: 3, conclusion: 'failure' }; } };
+  assert.equal(await collect(db, { ask, list: again }), 1);
+  assert.equal(read.length, 2, '同じログは、2 回読まない');
+  const { sql, values } = query('');
+  assert.deepEqual(db.prepare(sql).all(...values).map(({ job: id, kind }) => [id, kind]).sort(([a], [b]) => a - b), [[-8, '始まらない'], [70, 'テスト'], [71, 'テスト']]);
+});
