@@ -89,6 +89,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 - `lines.mjs`: リポジトリ全体の行数の推移を SVG にします。README のグラフはこれです
 - `ci-figure.mjs`: `docs/ci.dot` から CI の図を、`docs/deps.dot` からコードの依存関係の図を作ります。線が重なったら、作り直します
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
+- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
 
 ### 4.5 api/ と auth/
@@ -141,6 +142,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/marker/` | スロップに線を引く。ここで試して、拡張機能としてブラウザーに入れられる。公開先は `docs/marker.html` | CSS Custom Highlight API、WebAssembly |
 | `web/mahjong/` | 3D の卓で、AI 3 人と東風戦を打つ。役、符、フリテン、槓、流局まで本物のルールで進む。公開先は `docs/mahjong.html` | Three.js、Web Audio |
 | `web/annex/` | 別館の 20 室を見て回る。5 室は、`projects/` のものを WebAssembly にして、その場で動かす。公開先は `docs/annex.html` | WebAssembly（Emscripten）、Web Audio |
+| `web/failures/` | CI が落ちた理由を探す。`ci-failures` ブランチの SQLite のファイルを、ブラウザーの中の本物の SQLite で開く。公開先は `docs/failures.html` | SQLite（公式の WebAssembly 版、FTS5） |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。
@@ -159,6 +161,7 @@ README の看板は、階を増やしたら `npm run banner` で撮り直しま�
 | MicroVM | VM を立てて、スロップを出して、電源を切る |
 | Package | リリースを公開したら、コンテナを ghcr.io に配布する |
 | Lines | 行数のグラフを描き直して `stats` ブランチに置く |
+| Failures | CI が落ちるたびに、理由を `ci-failures` ブランチの SQLite に書き足す。1 日 1 回、直ったかどうかも見直す |
 | Relay | 35 言語で 0 を手渡しして、0 のまま届くか確認する |
 | Compose / Lint / Policy | 設定の文法と、守るべき掟を確認する |
 | Web | `apps/` の型とテストを確認し、公開ページがソースと同じか確かめる。3 種類のブラウザーで触ってみる |
