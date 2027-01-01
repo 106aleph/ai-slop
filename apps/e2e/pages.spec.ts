@@ -142,6 +142,8 @@ test('培養: 植えると広がり、ふき取ると消える', async ({ page }
   expect((await photo).suggestedFilename()).toBe('slop-dots.png');
   await page.getByRole('button', { name: '全部ふき取る' }).click();
   await expect.poll(spread, { timeout: 20_000 }).toBe(0);
+  // スマホの幅では、ボタンを押しに行った間に、皿が画面の外へ出ている
+  await page.locator('#dish').scrollIntoViewIfNeeded();
   const box = (await page.locator('#dish').boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
   await page.mouse.down();
