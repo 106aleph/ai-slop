@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- README の看板（docs/banner.webp）の下絵。3D の街を 1 周させて撮った絵を、右から差し込んで作った -->
+<!-- README の看板（docs/banner-*.webp）の下絵。階と街は、shoot.ts が本物から取って入れる -->
 <html lang="ja">
 <meta charset="utf-8">
 <title>看板</title>
@@ -10,17 +10,14 @@ body { position: relative; width: 1200px; height: 680px; overflow: hidden; backg
 .board { position: absolute; inset: 0 auto 0 0; width: 560px; padding: 34px 44px 0; background: #3a2a20; border-right: 12px solid #f3c969; }
 h1 { font-size: 112px; line-height: 1.05; letter-spacing: -.03em; white-space: nowrap; }
 ul { margin-top: 20px; padding: 0; list-style: none; border-bottom: 3px solid #f3c969; }
-li { display: flex; align-items: center; height: 50px; border-top: 3px solid #f3c969; font-size: 30px; font-weight: 700; }
-li b { width: 84px; font-size: 34px; color: #f3c969; }
+li { --h: min(58px, calc(470px / var(--floors, 9))); display: flex; align-items: center; height: var(--h); border-top: 3px solid #f3c969; font-size: calc(var(--h) * .6); font-weight: 700; }
+li b { width: 92px; font-size: calc(var(--h) * .68); color: #f3c969; }
 .enter { position: absolute; right: 36px; bottom: 34px; padding: 20px 40px; background: #d8281c; color: #fff; font-size: 52px; font-weight: 800; line-height: 1.2; }
 </style>
 <img id="city" alt="">
 <div class="board">
   <h1>館内案内</h1>
-  <ul>
-    <li><b>9F</b>スロップ自販機</li><li><b>8F</b>スロップ放送局</li><li><b>7F</b>スロップ落とし</li><li><b>6F</b>スロップの街</li><li><b>5F</b>スロップ診断</li><li><b>4F</b>スロップ検索</li>
-    <li><b>3F</b>CI の図</li><li><b>2F</b>監視盤</li><li><b>1F</b>動作確認の予約</li>
-  </ul>
+  <ul></ul>
 </div>
 <div class="enter">ここから入れます</div>
 </html>
