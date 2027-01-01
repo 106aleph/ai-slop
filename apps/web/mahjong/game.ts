@@ -22,7 +22,7 @@ export interface Brain {
   turn(game: Game, me: number, options: TurnOptions): Turn | Promise<Turn>;
   call(game: Game, me: number, options: CallOptions): Call | Promise<Call>;
 }
-export interface Winner { player: number; tile: number; hand: number[]; melds: Meld[]; score: Score; points: number }
+export interface Winner { player: number; tile: number; hand: number[]; melds: Meld[]; score: Score; points: number; /** 大三元か大四喜を、最後に鳴かせた人（包） */ liable?: number }
 export interface Result {
   title: string;
   winners: Winner[];
@@ -52,6 +52,8 @@ export class Game {
   kans = 0;
   shown = 0;
   over = false;
+  /** 山をどこから取るかを決める、2 つのサイコロ */
+  dice: [number, number] = [1, 1];
   current = 0;
   #hidden = 0;
   #quiet = true;
@@ -78,7 +80,9 @@ export class Game {
   closed(player: number) { return this.players[player]!.melds.every(({ type }) => type === 'ankan'); }
   /** ツモった牌も入れた、今の手 */
   held(player: number) { const { hand, drawn } = this.players[player]!; return drawn === null ? hand : [...hand, drawn]; }
-  waitsOf(player: number) { const { hand, melds } = this.players[player]!; return waits(countKinds(hand), melds.length); }
+  /** 自分で 4 枚とも使っている牌は、待ちに数えない */
+  #waits(hand: number[], melds: Meld[]) { const mine = countKinds([...hand, ...melds.flatMap(({ tiles }) => tiles)]); return waits(countKinds(hand), melds.length).filter((kind) => mine[kind]! < 4); }
+  waitsOf(player: number) { const { hand, melds } = this.players[player]!; return this.#waits(hand, melds); }
   furiten(player: number) {
     const { river, missed } = this.players[player]!;
     const mine = this.waitsOf(player);
@@ -120,6 +124,7 @@ export class Game {
   #deal() {
     this.wall = Array.from({ length: 136 }, (_, tile) => tile);
     for (let i = 135; i > 0; i--) { const j = Math.floor(this.#random() * (i + 1)); [this.wall[i], this.wall[j]] = [this.wall[j]!, this.wall[i]!]; }
+    this.dice = [1 + Math.floor(this.#random() * 6), 1 + Math.floor(this.#random() * 6)];
     this.players = SEATS.map(() => ({ hand: [], drawn: null, melds: [], river: [], riichi: 0, ippatsu: false, missed: false }));
     this.next = 0;
     this.kans = 0;
@@ -156,7 +161,7 @@ export class Game {
       return String(waits(after, me.melds.length + 1)) === String(this.waitsOf(player));
     }) : [];
     const riichi = !me.riichi && me.drawn !== null && this.closed(player) && this.scores[player]! >= 1000 && this.left >= 4
-      ? held.filter((tile) => waits(countKinds(held.filter((t) => t !== tile)), me.melds.length).length > 0) : [];
+      ? held.filter((tile) => this.#waits(held.filter((t) => t !== tile), me.melds).length > 0) : [];
     return {
       tsumo: me.drawn !== null && Boolean(this.#win(player, me.drawn, true, { rinshan })),
       riichi, ankan,
@@ -308,7 +313,7 @@ export class Game {
     });
     const answers = await Promise.all(can.map(async (player) => (await this.#brains[player]!.call(this, player, { tile, from, ron: true, pon: [], chi: [], kan: false, ...(more.chankan ? {} : this.#callable(player, tile, from)) })).type === 'ron'));
     const winners = can.filter((_, i) => answers[i]);
-    if (!winners.length && !orphansOnly) for (const [i, one] of this.players.entries()) if (i !== from && this.waitsOf(i).includes(kindOf(tile))) one.missed = true;
+    if (!winners.length) for (const [i, one] of this.players.entries()) if (i !== from && (orphansOnly ? can.includes(i) : this.waitsOf(i).includes(kindOf(tile)))) one.missed = true;
     for (const player of winners) await this.#tell({ type: 'say', player, word: 'ロン' });
     return winners;
   }
@@ -352,24 +357,42 @@ export class Game {
     return { title: streams.length ? '流し満貫' : '流局', winners: [], from: null, tenpai, deltas, again: tenpai[this.dealer]!, aborted: false };
   }
 
+  /** 三元牌の 3 つ目か、風牌の 4 つ目を鳴かせた人。自分でそろえたなら、いない */
+  #liable(player: number, { yaku }: Score): number | undefined {
+    const name = ['大三元', '大四喜'].find((one) => yaku.some((found) => found.name === one));
+    if (!name) return undefined;
+    const kinds = name === '大三元' ? [31, 32, 33] : [27, 28, 29, 30];
+    const sets = this.players[player]!.melds.filter(({ tiles }) => kinds.includes(kindOf(tiles[0]!)));
+    return sets.length === kinds.length ? sets.at(-1)!.from : undefined;
+  }
+
   #won(winners: number[], from: number | null, tile: number, more: Partial<Win> = {}): Result {
     const deltas = [0, 0, 0, 0];
     const list = winners.map((player, i): Winner => {
       const me = this.players[player]!;
       const score = this.#win(player, tile, from === null, more)!;
       const dealer = player === this.dealer;
-      const pay = payments(score.basic, dealer, from === null);
+      // 包の人がいたら、その役満の分だけ、別に払う。ツモなら 1 人で全部、ロンなら振り込んだ人と半分ずつ
+      const liable = this.#liable(player, score);
+      const owed = liable === undefined ? 0 : dealer ? 48000 : 32000;
+      const pay = payments(score.basic - (owed ? 8000 : 0), dealer, from === null);
       // 積み棒は、近い人だけがもらう
       const honba = i ? 0 : this.honba;
       let points = 0;
       for (const other of SEATS) {
         if (other === player || (from !== null && other !== from)) continue;
-        const one = from !== null ? pay.ron + honba * 300 : (other === this.dealer ? pay.dealer : pay.others) + honba * 100;
+        // 包のツモは、積み棒も包の人が払う
+        const one = from !== null ? pay.ron + honba * 300 : (other === this.dealer ? pay.dealer : pay.others) + (owed ? 0 : honba * 100);
         deltas[other]! -= one;
         points += one;
       }
+      if (owed) {
+        if (from === null) deltas[liable!]! -= owed + honba * 300;
+        else for (const other of [liable!, from]) deltas[other]! -= owed / 2;
+        points += owed + (from === null ? honba * 300 : 0);
+      }
       deltas[player]! += points + (i ? 0 : this.sticks * 1000);
-      return { player, tile, hand: [...me.hand], melds: me.melds, score, points };
+      return { player, tile, hand: [...me.hand], melds: me.melds, score, points, ...(owed ? { liable: liable! } : {}) };
     });
     return { title: from === null ? 'ツモ' : 'ロン', winners: list, from, tenpai: [false, false, false, false], deltas, again: winners.includes(this.dealer), aborted: false };
   }

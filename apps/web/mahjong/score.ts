@@ -101,7 +101,7 @@ export function evaluate(win: Win): Score | null {
       const [, basic, title] = limit ?? (plain >= 2000 ? [0, 2000, '満貫'] : [0, plain, '']);
       score = { yaku: list, han, fu, yakuman: 0, basic, title };
     }
-    if (!best || score.basic > best.basic || (score.basic === best.basic && (score.han > best.han || (score.han === best.han && score.fu > best.fu)))) best = score;
+    if (!best || score.basic > best.basic || (score.basic === best.basic && !best.yakuman && (score.yakuman || score.han > best.han || (score.han === best.han && score.fu > best.fu)))) best = score;
   };
 
   if (closed && !win.melds.length) {
@@ -167,6 +167,14 @@ export function evaluate(win: Win): Score | null {
     }
   }
   return best;
+}
+
+/** 最後の成績。30,000 点を引いて、五捨六入する。端数と、はじめに預けた 20 は、トップのもの */
+export function finals(scores: readonly number[]): number[] {
+  const top = scores.indexOf(Math.max(...scores));
+  const list = scores.map((score) => Math.sign(score - 30000) * Math.floor((Math.abs(score - 30000) / 100 + 4) / 10));
+  list[top] = -list.reduce((sum, one, seat) => seat === top ? sum : sum + one, 0);
+  return list;
 }
 
 const up = (points: number) => Math.ceil(points / 100) * 100;

@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
 import type { Game, Result } from './game.ts';
-import { WINDS } from './tiles.ts';
+import { lay, WINDS } from './tiles.ts';
 
 const W = 1;
 const H = 1.36;
@@ -196,6 +196,33 @@ export class Table {
   #handTop() { const { double, wide } = this.#handSize(); return wide * 1.4 * (double ? 2 : 1) + 18; }
 
   /** 今の局面のとおりに、牌の行き先を決める */
+  /** 山の i 番目の場所。サイコロの目だけ右から数えた所で分けて、上から見て時計回りに取っていく */
+  #slot(game: Game, i: number): [seat: number, x: number, y: number, z: number] {
+    const dice = game.dice[0] + game.dice[1];
+    const stack = dice + (i >> 1);
+    return [(game.dealer + dice - 1 + 3 * Math.floor(stack / 17)) % 4, -6.7 + (16 - stack % 17) * GAP, i % 2 ? D / 2 : D * 1.5 + 0.01, 8];
+  }
+  /** 全自動卓のように、牌を卓の中へ落として、積んだ山をせり上げる。動きを減らす設定なら、何もしない */
+  async wash(game: Game, wait: (ms: number) => Promise<unknown>) {
+    if (this.#still) return;
+    const pose = (at: Vector3, way: Quaternion): Pose => ({ at, turn: way, size: 1, held: false });
+    if (this.#goal.length) {
+      for (const stick of this.#sticks) stick.visible = false;
+      this.#goal = this.#now.map(({ at }) => pose(new Vector3(at.x * 0.25, -3, Math.min(at.z, 8) * 0.25), DOWN));
+      this.#busy = true;
+      await wait(450);
+    }
+    for (const [i, tile] of game.wall.entries()) {
+      const [seat, x, y, z] = this.#slot(game, i);
+      const way = SEATS[seat]!.clone().multiply(DOWN);
+      this.#now[tile] = pose(new Vector3(x, y - 2.6, z).applyQuaternion(SEATS[seat]!), way);
+      this.#goal[tile] = pose(new Vector3(x, y, z).applyQuaternion(SEATS[seat]!), way);
+      this.#table.paint(tile, WHITE);
+    }
+    this.#busy = true;
+    await wait(700);
+  }
+
   show(game: Game | null, result: Result | null = null, jump = false) {
     this.#game = game;
     this.#result = result;
@@ -206,36 +233,36 @@ export class Table {
       goal[tile] = { at: new Vector3(x, y, z).applyQuaternion(SEATS[seat]!), turn: SEATS[seat]!.clone().multiply(way), size: 1, held: false };
     };
 
-    // 山。17 列の 2 段を 4 つ、風車のように置く
+    // 山。17 列の 2 段を 4 つ
     const gone = new Set([134, 135, 132, 133].slice(0, game.kans));
     for (let i = 0; i < 136; i++) {
       if (i < game.next || gone.has(i)) continue;
-      const stack = i >> 1;
       const shown = i >= 122 && i % 2 === 0 && (130 - i) / 2 >= 0 && (130 - i) / 2 < game.shown;
-      put((game.dealer + 3 * Math.floor(stack / 17)) % 4, game.wall[i]!, -6.7 + (stack % 17) * GAP, i % 2 ? D / 2 : D * 1.5 + 0.01, 8, shown ? UP : DOWN);
+      const [seat, x, y, z] = this.#slot(game, i);
+      put(seat, game.wall[i]!, x, y, z, shown ? UP : DOWN);
     }
 
     for (const [seat, player] of game.players.entries()) {
-      // 河。6 枚で折り返し、3 段目はそのまま伸ばす
+      // 河。6 枚で折り返し、3 段目はそのまま伸ばす。立直の牌が鳴かれたら、次に切った牌を横にする
+      let side = false;
       let x = -2.6;
       let row = 0;
       let inRow = 0;
       for (const { tile, riichi, called } of player.river) {
+        side ||= riichi;
         if (called) continue;
         if (inRow === 6 && row < 2) { row++; inRow = 0; x = -2.6; }
-        const wide = riichi ? H : W;
-        put(seat, tile, x + (wide - W) / 2, D / 2, 3.75 + row * (H + 0.06), riichi ? SIDE : UP);
+        const wide = side ? H : W;
+        put(seat, tile, x + (wide - W) / 2, D / 2, 3.75 + row * (H + 0.06), side ? SIDE : UP);
+        side = false;
         x += wide + 0.03;
         inRow++;
       }
       // 鳴いた牌は、右の端から左へ
       let right = HALF - 0.9;
-      for (const { type, tiles, called, from } of player.melds) {
-        // 鳴いた牌は、捨てた人のほうに横向きで置く
-        const rest = tiles.filter((tile) => tile !== called);
-        const added = type === 'kakan' ? rest.pop()! : -1;
-        const order = [...rest];
-        if (called !== undefined) order.splice([0, rest.length, 1, 0][(from! - seat + 4) % 4]!, 0, called);
+      for (const meld of player.melds) {
+        const { type, called } = meld;
+        const { row: order, added } = lay(meld, seat);
         let side = 0;
         for (const tile of [...order].reverse()) {
           const wide = tile === called ? H : W;
