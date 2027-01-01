@@ -243,6 +243,9 @@ test('スタンプラリー: 触った階にだけ、印が押される', async 
   await expect(page.getByRole('link', { name: /動作確認の予約、押しました/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /スロップ落とし、押しました/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /スロップ検索、まだです/ })).toBeVisible();
+  await page.getByRole('button', { name: 'まだの階へ、適当に行く' }).click();
+  await expect(page).not.toHaveURL(/stamps|reserve|game/);
+  await page.goto('stamps.html');
   await page.getByRole('button', { name: '新しい台紙にする' }).click();
   await page.getByRole('button', { name: '消す', exact: true }).click();
   await expect(page.getByText('まだ 1 つも押していません')).toBeVisible();
