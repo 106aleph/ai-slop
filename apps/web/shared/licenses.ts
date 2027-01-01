@@ -19,10 +19,11 @@ const BUILT: Record<string, Omit<Part, 'name' | 'version' | 'rooms' | 'text'> & 
   'libc++ / libc++abi': { license: 'Apache-2.0 WITH LLVM-exception', url: 'https://libcxx.llvm.org/', file: '../licenses/libcxx.txt' },
   Zig: { license: 'MIT', url: 'https://ziglang.org/', file: '../licenses/zig.txt' },
   Fable: { license: 'MIT', url: 'https://fable.io/', file: '../licenses/fable.txt' },
+  Dart: { license: 'BSD-3-Clause', url: 'https://dart.dev/', file: '../licenses/dart.txt' },
 };
 
 /** 別館の、自分のページを持つ部屋（projects/ で組み立てたもの）に入っている部品 */
-const ANNEX = ['Zig', 'Fable'];
+const ANNEX = ['Zig', 'Fable', 'Dart'];
 
 /** npm のフォルダに許諾文が入っていない部品。配布元の原文を置いてある */
 const SPARE: Record<string, string> = {

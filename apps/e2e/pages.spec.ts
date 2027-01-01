@@ -738,6 +738,14 @@ test('別館の部屋: 文で作る立体', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: スロップ電鉄', async ({ page }) => {
+  const room = await enter(page, 'sloptrain');
+  await room.getByLabel('ここから').selectOption({ index: 1 });
+  await room.getByLabel('ここまで').selectOption({ index: 7 });
+  await expect(room.locator('#found li').first()).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

@@ -55,4 +55,6 @@ export const DOORS: Door[] = [
     art: box(10, 16, 80, 64, '#3b4352', 6) + [28, 44, 60].map((y, r) => [20, 36, 52, 68].map((x, c) => box(x, y, 12, 11, (r * 5 + c * 3) % 4 ? '#8b93a3' : '#ffd23f', 2)).join('')).join('') },
   { name: 'slopcad', lang: 'F#', title: '文で作る立体', about: '文を書くと湯のみや歯車になる。3D プリンターで出せる', wall: '#b5c7d6', live: true, words: '作る 印刷 立体',
     art: shape('M50 12L84 30V66L50 84L16 66V30z', '#ffd23f') + shape('M50 12L84 30L50 48L16 30z', '#fff1b8') + line('M50 48v36', 3) },
+  { name: 'sloptrain', lang: 'Dart', title: 'スロップ電鉄', about: '駅を 2 つ押すと行き方が出る。列車にも乗れる', wall: '#7fb56a', live: true, words: '調べる 遊ぶ 時間 電車',
+    art: line('M8 84L34 60M92 84L66 60', 5) + box(26, 10, 48, 56, '#e0483e', 10) + box(33, 20, 15, 18, '#bfe3ff') + box(52, 20, 15, 18, '#bfe3ff') + dot(36, 54, 5, '#ffd23f') + dot(64, 54, 5, '#ffd23f') + line('M28 46h44', 4, paper) },
 ];
