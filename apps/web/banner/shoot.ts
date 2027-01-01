@@ -9,10 +9,14 @@ import { execFileSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const FRAMES = 48;
+// 1 度に見せる階の数と、1 枚を見せるコマの数（1 コマ 160 ミリ秒）
+const ROWS = 5;
+const HOLD = 13;
 const SIZE = { width: 1040, height: 680 };
 
 const floors = [...readFileSync(`${root}docs/index.html`, 'utf8').matchAll(/<b>(\d+F)<\/b><span>(.+?)<\/span>/g)].map(([, floor, name]) => ({ floor: floor!, name: name! }));
+const pages = Math.ceil(floors.length / ROWS);
+const FRAMES = pages * HOLD;
 const tree = execFileSync('git', ['-C', root, 'ls-files'], { encoding: 'utf8', maxBuffer: 1e7 }).trim().split('\n')
   .map((path) => ({ path, type: 'blob', size: statSync(root + path, { throwIfNoEntry: false })?.size ?? 0 }));
 
@@ -36,14 +40,16 @@ await city.mouse.up();
 const sign = await context.newPage();
 await sign.setViewportSize({ width: 1200, height: 680 });
 await sign.setContent(readFileSync(new URL('sign.html', import.meta.url), 'utf8'));
-await sign.evaluate((floors) => {
-  const list = document.querySelector('ul')!;
-  for (const { floor, name } of floors) { const item = document.createElement('li'); item.append(Object.assign(document.createElement('b'), { textContent: floor }), name); list.append(item); }
-  document.body.style.setProperty('--floors', String(floors.length));
-}, floors);
+// 最後の 1 枚が余白だらけにならないよう、下の 5 階をまとめて見せる
+const turn = (page: number) => sign.evaluate(({ floors, all }) => {
+  document.querySelector('ul')!.replaceChildren(...floors.map(({ floor, name }) => { const item = document.createElement('li'); item.append(Object.assign(document.createElement('b'), { textContent: floor }), name); return item; }));
+  document.querySelector('.all')!.textContent = `全 ${all} 階`;
+  for (const item of document.querySelectorAll('li')) if (item.scrollWidth > item.clientWidth) throw new Error(`看板に入りません: ${item.textContent}`);
+}, { floors: floors.slice(Math.max(0, Math.min(page * ROWS, floors.length - ROWS))).slice(0, ROWS), all: floors.length });
 
 const shots: Buffer[] = [];
 for (let i = 0; i < FRAMES; i++) {
+  if (i % HOLD === 0) await turn(i / HOLD);
   await city.waitForTimeout(140);
   const view = `data:image/png;base64,${(await city.screenshot()).toString('base64')}`;
   await sign.evaluate(async (view) => { const city = document.querySelector<HTMLImageElement>('#city')!; city.src = view; await city.decode(); }, view);
@@ -62,7 +68,7 @@ const save = (kind: string, image: Buffer) => {
   writeFileSync(`${root}docs/${name}`, image);
   return name;
 };
-const moving = save('banner', await sharp(shots, { join: { animated: true } }).webp({ quality: 70, effort: 6, loop: 0, delay: shots.map(() => 110) }).toBuffer());
+const moving = save('banner', await sharp(shots, { join: { animated: true } }).webp({ quality: 70, effort: 6, loop: 0, delay: shots.map(() => 160) }).toBuffer());
 const still = save('banner-still', await sharp(shots[0]!).webp({ quality: 82 }).toBuffer());
 
 const readme = readFileSync(`${root}README.md`, 'utf8')
