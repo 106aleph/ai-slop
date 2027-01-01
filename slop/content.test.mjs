@@ -407,9 +407,9 @@ test('CI の図の元に、ワークフローの手順が 1 つ残らず、そ�
   }
 });
 
-test('コードの依存関係の図が、今のコードと合っている', () => {
-  const figure = read('docs/deps.svg');
-  assert.match(figure, /data-overlaps="0"/, 'docs/deps.svg の線が重なっている');
-  // 直したら `node scripts/deps.mjs` と `node scripts/ci-figure.mjs deps` で作り直す
-  execFileSync(process.execPath, [join(ROOT, 'scripts', 'deps.mjs'), '--check'], { stdio: ['ignore', 'ignore', 'inherit'] });
+test('コードの依存関係の図に、重なった線がない', () => {
+  // 今のコードと合っているかは、git がいるので、Lint が `node scripts/deps.mjs --check` で確かめる
+  assert.match(read('docs/deps.svg'), /data-overlaps="0"/);
+  const hash = (name) => createHash('sha256').update(read(`docs/${name}.dot`)).digest('hex');
+  for (const name of ['ci', 'deps']) assert.ok(read(`docs/${name}.svg`).includes(`data-source="${hash(name)}"`), `docs/${name}.svg が古い`);
 });

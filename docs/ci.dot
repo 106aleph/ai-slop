@@ -76,8 +76,8 @@ digraph ci {
       c1 [step="Validate root compose|Validate junk compose", label="compose.yaml を検査", desc="書式が正しいか。junk/ の分も見る"]; c2 [step="Count components", label="部品を数える", desc="サービスの数を表示する"]; c3 [step="いい感じを管理できるか確認する", label="「いい感じ」を管理", desc="PostgreSQL で試験してから\nREADME を「いい感じ」にする"]; c4 [step="後片付け", label="後片付け", desc="データベースごと消す"]
       c1 -> c2 -> c3 -> c4 }
     subgraph cluster_lint { label="Lint"; when="PR、main"; color="#79c0ff"; fillcolor="#17304f"
-      l1 [step="Node syntax check", label="Node", desc="全 .mjs の文法を見る"]; l2 [step="Shell check", label="ShellCheck", desc="全シェルスクリプトの\n危ない書き方を探す"]; l3 [step="Python syntax check", label="Python", desc="全 .py の文法を見る"]; l4 [step="Go check", label="gofmt / vet", desc="slop.go の書式と怪しい所を見る"]; l5 [step="Django check", label="Django", desc="台帳の設定と、\nマイグレーション忘れを見る"]; l6 [step="Help output", label="--help", desc="集計の使い方が表示できるか"]
-      l1 -> l2 -> l3 -> l4 -> l5 -> l6 }
+      l1 [step="Node syntax check", label="Node", desc="全 .mjs の文法を見る"]; l7 [step="Dependency figure check", label="依存関係の図", desc="コードを直したのに、図が\n古いままになっていないか"]; l2 [step="Shell check", label="ShellCheck", desc="全シェルスクリプトの\n危ない書き方を探す"]; l3 [step="Python syntax check", label="Python", desc="全 .py の文法を見る"]; l4 [step="Go check", label="gofmt / vet", desc="slop.go の書式と怪しい所を見る"]; l5 [step="Django check", label="Django", desc="台帳の設定と、\nマイグレーション忘れを見る"]; l6 [step="Help output", label="--help", desc="集計の使い方が表示できるか"]
+      l1 -> l7 -> l2 -> l3 -> l4 -> l5 -> l6 }
     subgraph cluster_policy { label="Policy"; when="PR、main"; color="#79c0ff"; fillcolor="#17304f"
       p1 [step="README must stay thin", label="README は薄いか", desc="20 行以内、表なし、中央揃えなし"]; p2 [step="Removed accounts must stay removed", label="消えたアカウントが\n戻っていないか", desc="消したはずの AI の名前を\n全ファイルから探す"]; p3 [step="ROSTER must contain only default co-author accounts", label="ROSTER は本物か", desc="集計の名簿が、決めた\n12 アカウントと同じか"]
       p1 -> p2 -> p3 }
