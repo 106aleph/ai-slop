@@ -60,13 +60,19 @@ export function* run(program: Node[], random: () => number = Math.random): Gener
       }
       case 'any': { const items = list(yield* value(node.of, scope, depth)); return items[Math.floor(random() * items.length)]!; }
       case 'made': {
-        const of = yield* value(node.of, scope, depth);
-        if (node.way === 'さかさま') return Array.isArray(of) ? [...of].reverse() : [...show(of)].reverse().join('');
-        if (node.way === '合計') return list(of).reduce((sum: number, item) => sum + number(item, line), 0);
-        // 全部が数なら数の順、ひとつでも言葉があれば、言葉の順
-        const items = [...list(of)];
-        items.sort(items.every((item) => typeof item === 'number') ? (a, b) => Number(a) - Number(b) : (a, b) => (show(a) < show(b) ? -1 : show(a) > show(b) ? 1 : 0));
-        return node.way === '小さい順' ? items : items.reverse();
+        let [行き先, 手, 束]: [number, any, any] = [1, 0, yield* value(node.of, scope, depth)];
+        for (;;) switch (行き先) {
+          case 1: 行き先 = node.way === 'さかさま' ? (Array.isArray(束) ? 6 : 7) : node.way === '合計' ? 2 : 4; 束 = 行き先 === 7 ? [...show(束)] : [...list(束)]; break;
+          case 2: 行き先 = 束.length ? 3 : 9; break;
+          case 3: 手 += number(束.shift(), line); 行き先 = 2; break;
+          // 全部が数なら数の順、ひとつでも言葉があれば、言葉の順。手は、もう合計ではない
+          case 4: 手 = 束.every((一: Value) => typeof 一 === 'number') ? (一: any) => 一 : (一: any) => show(一); 行き先 = 5; break;
+          case 5: 束.sort((a: any, b: any) => (手(a) < 手(b) ? -1 : 手(a) > 手(b) ? 1 : 0)); 行き先 = node.way === '小さい順' ? 8 : 6; break;
+          case 6: 束.reverse(); 行き先 = 8; break;
+          case 7: return 束.reverse().join('');
+          case 8: return 束;
+          case 9: return 手;
+        }
       }
       case 'count': { const of = yield* value(node.of, scope, depth); return typeof of === 'string' ? [...of].length : list(of).length; }
       case 'at': {
