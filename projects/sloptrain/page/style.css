@@ -1,0 +1,45 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button, select, input { min-height: 46px; padding: 0 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
+button, select { cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.desk { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.clock { justify-content: space-between; }
+#clock { padding: 0 12px; border-radius: 4px; background: #1b2230; color: #ffc94d; font: 700 2rem/1.5 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+svg { display: block; width: 100%; margin: 10px 0; }
+.rail { fill: none; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round; }
+.dim .rail { opacity: .22; }
+.way { fill: none; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
+.stop { cursor: pointer; outline: none; }
+.stop .hit { fill: transparent; }
+.stop .dot { fill: #fffdf6; stroke: #1b2230; stroke-width: 6; }
+.stop:hover .dot { fill: #ffe9a8; } .stop.end .dot { fill: #d9363e; stroke-width: 7; }
+.stop:focus-visible .dot { stroke: #1f5fd1; stroke-width: 11; }
+.stop text { font-size: 33px; font-weight: 700; text-anchor: middle; fill: #1b2230; paint-order: stroke; stroke: #fffdf6; stroke-width: 9; stroke-linejoin: round; }
+.stop.end text { font-size: 38px; }
+.train { stroke: #1b2230; stroke-width: 4; }
+#me { pointer-events: none; } #me circle, #me path { fill: #ffe9a8; stroke: #1b2230; stroke-width: 5; }
+#lines button { min-height: 40px; padding: 0 10px; font-size: .9rem; } #lines i { display: inline-block; width: 15px; height: 15px; margin-right: 6px; border-radius: 3px; background: var(--c); vertical-align: -2px; }
+#lines .late { background: #a01721; color: #fff; } #lines .late:hover { background: #7f0f18 !important; }
+#news { min-height: 1.6em; margin-top: 6px; font-weight: 700; }
+.ends { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); gap: 8px; align-items: end; margin-bottom: 10px; }
+.ends label { font-weight: 700; } .ends select { width: 100%; } #swap { padding: 0; font-size: 1.3rem; }
+#found { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+#found > li { border: 2px solid #1b2230; border-radius: 6px; background: #fff; overflow: hidden; }
+#found > .none { padding: 12px; font-weight: 700; }
+.pick { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 0; background: #fff; text-align: left; }
+button.pick[aria-expanded="true"] { background: #ffe9a8; }
+.pick b { font-size: 1.35rem; font-variant-numeric: tabular-nums; } .pick span { display: block; font-size: .93rem; font-weight: 400; }
+.bar { display: flex !important; height: 12px; margin: 4px 0; border-radius: 3px; background: #dcd8ca; overflow: hidden; } .bar i { position: relative; }
+.trip { padding: 10px 14px 14px; } .trip ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.trip li { position: relative; padding-left: 74px; font-weight: 700; } .trip li time { position: absolute; left: 0; font-variant-numeric: tabular-nums; }
+.trip .by { margin-left: 62px; padding: 6px 0 6px 12px; border-left: 8px solid var(--c); font-weight: 400; } .trip .wait { color: #5b5648; font-weight: 400; font-size: .93rem; }
+summary { font-weight: 700; cursor: pointer; min-height: 46px; line-height: 46px; }
+textarea { display: block; width: 100%; padding: 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: inherit; font: 15px/1.6 ui-monospace, Menlo, Consolas, "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace; resize: vertical; white-space: pre; }
+#said { min-height: 1.6em; color: #a01721; font-weight: 700; }
+@media (max-width: 720px) { .desk { grid-template-columns: minmax(0, 1fr); } body { padding: 10px; } }

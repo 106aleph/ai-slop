@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>sloptrain</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="desk">
+    <div class="left">
+      <div class="row clock"><output id="clock"></output><div class="row" id="speeds" role="group" aria-label="時計の速さ"></div></div>
+      <svg id="map" viewBox="-20 -60 980 860" role="group" aria-label="路線図。駅を 2 つ押すと、行き方を探す"></svg>
+      <div class="row" id="lines" role="group" aria-label="遅らせる路線"></div>
+      <p id="news" role="status"></p>
+    </div>
+    <div class="right">
+      <div class="ends">
+        <label>ここから<select id="from"></select></label>
+        <button type="button" id="swap" aria-label="行きと帰りを入れかえる">⇅</button>
+        <label>ここまで<select id="to"></select></label>
+      </div>
+      <div class="row"><input type="time" id="time" aria-label="時刻" required><div class="row" id="modes" role="group" aria-label="探し方"></div></div>
+      <ol id="found" aria-live="polite"></ol>
+    </div>
+  </div>
+  <details><summary>路線図を、自分の町に直す</summary>
+    <textarea id="source" rows="16" spellcheck="false" autocapitalize="off" aria-label="駅と路線"></textarea>
+    <p id="said" role="status"></p>
+  </details>
+</main>
+<script type="text/plain" id="text">/*lines*/</script>
+<script>
+/*dart*/
+</script>
+<script type="module">
+/*main*/
+</script>
+</body>
+</html>

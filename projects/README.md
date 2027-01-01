@@ -34,6 +34,7 @@
 | [slopcpu](slopcpu/README.md) | Verilog | 手作りの CPU。回路を部品 1 つずつに分けて、電気の流れを見せる |
 | [slopdrum](slopdrum/README.md) | Faust | リズムマシン。太鼓もベースも、録音を使わずに計算で鳴らす |
 | [slopcad](slopcad/README.md) | F# | 文で作る立体。湯のみも歯車も、STL にして本当に印刷できる |
+| [sloptrain](sloptrain/README.md) | Dart | スロップ電鉄の乗換案内。走っている列車に、そのまま乗れる |
 
 どれも、次の 3 つがそろっています。
 
