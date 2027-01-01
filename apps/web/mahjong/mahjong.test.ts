@@ -115,7 +115,10 @@ test('AI どうしで東風戦を打っても、牌も点もなくならない',
       for (const { hand, drawn, melds } of game.players) assert.ok([13, 14].includes(hand.length + (drawn === null ? 0 : 1) + melds.length * 3));
       if (event.type === 'say') say(event.word);
       if (event.type === 'result') {
-        const { deltas, winners, title } = event.result;
+        const { deltas, flows, winners, title } = event.result;
+        // 矢印を足し合わせると、リーチ棒のほかは、点の動きと同じになる
+        const moved = [0, 1, 2, 3].map((seat) => flows.reduce((sum, { from, to, points }) => sum + (to === seat ? points : 0) - (from === seat ? points : 0), 0));
+        assert.deepEqual(moved.map((sum, seat) => deltas[seat]! - sum), [0, 1, 2, 3].map((seat) => seat === winners[0]?.player ? game.sticks * 1000 : 0));
         assert.equal(deltas.reduce((a, b) => a + b), winners.length ? game.sticks * 1000 : 0);
         say('局');
         say(title);

@@ -23,6 +23,8 @@ export interface Brain {
   call(game: Game, me: number, options: CallOptions): Call | Promise<Call>;
 }
 export interface Winner { player: number; tile: number; hand: number[]; melds: Meld[]; score: Score; points: number; /** 大三元か大四喜を、最後に鳴かせた人（包） */ liable?: number }
+/** 点の支払い 1 つ。リーチ棒は、前に出してあるので入らない */
+export interface Flow { from: number; to: number; points: number }
 export interface Result {
   title: string;
   winners: Winner[];
@@ -30,6 +32,8 @@ export interface Result {
   /** 流局したときに、手を開ける人 */
   tenpai: boolean[];
   deltas: number[];
+  /** 誰が誰に払ったか */
+  flows: Flow[];
   /** 親が続く */
   again: boolean;
   aborted: boolean;
@@ -342,10 +346,11 @@ export class Game {
     if (this.kans === 4 && !this.players.some(({ melds }) => melds.filter(isKan).length === 4)) return '四槓散了';
     return null;
   }
-  #abort(title: string): Result { return { title, winners: [], from: null, tenpai: this.players.map(({ riichi }) => riichi > 0), deltas: [0, 0, 0, 0], again: true, aborted: true }; }
+  #abort(title: string): Result { return { title, winners: [], from: null, tenpai: this.players.map(({ riichi }) => riichi > 0), deltas: [0, 0, 0, 0], flows: [], again: true, aborted: true }; }
 
   #exhausted(): Result {
     const deltas = [0, 0, 0, 0];
+    const flows: Flow[] = [];
     const tenpai = SEATS.map((seat) => this.waitsOf(seat).length > 0);
     // 流し満貫: 捨てた牌が全部、端の牌か字牌で、1 枚も鳴かれていない
     const streams = SEATS.filter((seat) => this.players[seat]!.river.every(({ tile, called }) => !called && isEnd(kindOf(tile))));
@@ -354,12 +359,17 @@ export class Game {
         const pay = seat === this.dealer || other === this.dealer ? 4000 : 2000;
         deltas[seat]! += pay;
         deltas[other]! -= pay;
+        flows.push({ from: other, to: seat, points: pay });
       }
     } else {
       const count = tenpai.filter(Boolean).length;
       if (count > 0 && count < 4) for (const seat of SEATS) deltas[seat] = tenpai[seat] ? 3000 / count : -3000 / (4 - count);
+      // 2 人ずつなら、1 人が 1 人に 1,500 点。ほかは、1,000 点ずつ
+      const [ready, late] = [SEATS.filter((seat) => tenpai[seat]), SEATS.filter((seat) => !tenpai[seat])];
+      if (count === 2) late.forEach((from, i) => flows.push({ from, to: ready[i]!, points: 1500 }));
+      else for (const from of late) for (const to of ready) flows.push({ from, to, points: 1000 });
     }
-    return { title: streams.length ? '流し満貫' : '流局', winners: [], from: null, tenpai, deltas, again: tenpai[this.dealer]!, aborted: false };
+    return { title: streams.length ? '流し満貫' : '流局', winners: [], from: null, tenpai, deltas, flows, again: tenpai[this.dealer]!, aborted: false };
   }
 
   /** 三元牌の 3 つ目か、風牌の 4 つ目を鳴かせた人。自分でそろえたなら、いない */
@@ -373,6 +383,12 @@ export class Game {
 
   #won(winners: number[], from: number | null, tile: number, more: Partial<Win> = {}): Result {
     const deltas = [0, 0, 0, 0];
+    const flows: Flow[] = [];
+    const give = (from: number, to: number, points: number) => {
+      deltas[from]! -= points;
+      const same = flows.find((flow) => flow.from === from && flow.to === to);
+      if (same) same.points += points; else flows.push({ from, to, points });
+    };
     const list = winners.map((player, i): Winner => {
       const me = this.players[player]!;
       const score = this.#win(player, tile, from === null, more)!;
@@ -388,17 +404,17 @@ export class Game {
         if (other === player || (from !== null && other !== from)) continue;
         // 包のツモは、積み棒も包の人が払う
         const one = from !== null ? pay.ron + honba * 300 : (other === this.dealer ? pay.dealer : pay.others) + (owed ? 0 : honba * 100);
-        deltas[other]! -= one;
+        if (one) give(other, player, one);
         points += one;
       }
       if (owed) {
-        if (from === null) deltas[liable!]! -= owed + honba * 300;
-        else for (const other of [liable!, from]) deltas[other]! -= owed / 2;
+        if (from === null) give(liable!, player, owed + honba * 300);
+        else for (const other of [liable!, from]) give(other, player, owed / 2);
         points += owed + (from === null ? honba * 300 : 0);
       }
       deltas[player]! += points + (i ? 0 : this.sticks * 1000);
       return { player, tile, hand: [...me.hand], melds: me.melds, score, points, ...(owed ? { liable: liable! } : {}) };
     });
-    return { title: from === null ? 'ツモ' : 'ロン', winners: list, from, tenpai: [false, false, false, false], deltas, again: winners.includes(this.dealer), aborted: false };
+    return { title: from === null ? 'ツモ' : 'ロン', winners: list, from, tenpai: [false, false, false, false], deltas, flows, again: winners.includes(this.dealer), aborted: false };
   }
 }
