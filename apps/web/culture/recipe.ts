@@ -23,6 +23,13 @@ export function seed(width: number, height: number, random: () => number, spots 
   return cells;
 }
 
+/** 形のとおりに種をまく。mask は 1 マスに 1 つで、0 でなければ植える */
+export function plant(mask: ArrayLike<number>, size: number): Float32Array<ArrayBuffer> {
+  const cells = new Float32Array(size * size * 2);
+  for (let i = 0; i < size * size; i++) { const on = Boolean(mask[i]); cells[i * 2] = on ? 0.5 : 1; cells[i * 2 + 1] = on ? 0.25 : 0; }
+  return cells;
+}
+
 export function dab(cells: Float32Array, width: number, height: number, { x, y, radius, kind }: Touch) {
   if (!kind) return;
   for (let py = Math.max(0, Math.floor(y - radius)); py <= Math.min(height - 1, Math.ceil(y + radius)); py++) {

@@ -209,6 +209,11 @@ test('培養: 植えると広がり、ふき取ると消える', async ({ page }
   await page.getByRole('button', { name: '皿を替える' }).click();
   await page.getByRole('button', { name: '全部ふき取る' }).click();
   await expect.poll(spread, { timeout: 20_000 }).toBe(0);
+  await page.getByLabel('字の形に植える').fill('一');
+  await page.getByRole('button', { name: '植える' }).last().click();
+  await expect.poll(spread, { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.getByRole('button', { name: '全部ふき取る' }).click();
+  await expect.poll(spread, { timeout: 20_000 }).toBe(0);
   // スマホの幅では、ボタンを押しに行った間に、皿が画面の外へ出ている
   await page.locator('#dish').scrollIntoViewIfNeeded();
   const box = (await page.locator('#dish').boundingBox())!;
