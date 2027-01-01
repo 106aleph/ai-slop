@@ -44,8 +44,15 @@ export function App() {
   const tallest = useMemo(() => city ? [...city.buildings].sort((a, b) => b.size - a.size).slice(0, 5) : [], [city]);
   const [word, setWord] = useState('');
   const found = useMemo(() => {
-    const words = word.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
-    return city && words.length ? city.buildings.filter(({ path }) => words.every((one) => path.toLowerCase().includes(one))).sort((a, b) => a.path.length - b.path.length || (a.path < b.path ? -1 : 1)) : [];
+    let [行き先, 手, 束]: [number, any, Building[]] = [city ? 1 : 9, null, []];
+    for (;;) switch (行き先) {
+      case 1: 手 = word.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean); 束 = city!.buildings; 行き先 = 手.length ? 2 : 8; break;
+      // 言葉を 1 つずつ使って、街を小さくしていく
+      case 2: 束 = 束.filter(((一: string) => ({ path }: Building) => path.toLowerCase().includes(一))(手.pop())); 行き先 = 手.length ? 2 : 3; break;
+      case 3: 束.sort((a, b) => a.path.length - b.path.length || (a.path < b.path ? -1 : 1)); 行き先 = 9; break;
+      case 8: 束 = []; 行き先 = 9; break;
+      case 9: return 束;
+    }
   }, [city, word]);
   const counts = useMemo(() => KINDS.map((_, i) => city?.buildings.filter((building) => building.kind === i).length ?? 0), [city]);
 
