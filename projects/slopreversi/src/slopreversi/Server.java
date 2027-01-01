@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 /** ブラウザーで遊ぶためのサーバー。対局は、置いた手の並びとして、ブラウザーが覚えておく。 */
 public final class Server {
@@ -81,7 +82,7 @@ public final class Server {
             switch (parts.length == 2 ? parts[0] : "") {
                 case "moves" -> moves = parts[1];
                 case "at" -> at = parts[1];
-                case "level" -> level = Math.clamp(Integer.parseInt(parts[1]), 1, 60);
+                case "level" -> level = Math.clamp(Integer.parseInt(parts[1]), 0, 60);
                 default -> { }
             }
         }
@@ -89,7 +90,16 @@ public final class Server {
         return switch (exchange.getRequestURI().getPath()) {
             case "/api/game" -> game.json("");
             case "/api/play" -> game.play(Board.parse(at)).json("");
+            case "/api/rate" -> {
+                Brain.Rates all = new Brain().rate(game.board(), Math.max(level, 1), 200);
+                String rates = all.rates().stream().map(r -> "\"%s\":%d".formatted(Board.name(r.move()), r.value())).collect(Collectors.joining(","));
+                yield game.json(",\"rates\":{%s},\"depth\":%d,\"exact\":%b".formatted(rates, all.depth(), all.exact()));
+            }
             case "/api/think" -> {
+                if (level == 0 && !game.board().over()) {
+                    int at0 = new Brain().please(game.board());
+                    yield game.play(at0).json(",\"at\":\"%s\"".formatted(Board.name(at0)));
+                }
                 Brain.Answer a = new Brain().think(game.board(), level, 2000);
                 if (a.move() < 0) {
                     throw new IllegalArgumentException("もう終わっています");

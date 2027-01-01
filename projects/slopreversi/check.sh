@@ -20,3 +20,8 @@ printf 'hint\nd3\nundo\nundo\nquit\n' | ./slopreversi play 2 > out/play.txt
 grep -q 'がよさそうです' out/play.txt
 grep -q '最初の盤です' out/play.txt
 diff <(sed -n 3,11p out/play.txt) <(tail -10 out/play.txt | head -9)
+# 後手でも遊べる。接待は、強さを言わない
+printf 'quit\n' | ./slopreversi play 0 white | grep -q 'いやあ、お強い'
+./slopreversi review d3c3c4c5b3 > out/review.txt
+test "$(grep -c '█' out/review.txt)" = 5
+grep -q '個の損\|大きな間違いはありません' out/review.txt

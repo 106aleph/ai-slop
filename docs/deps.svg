@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="9968" height="6080" viewBox="0 0 9968 6080" data-overlaps="0" data-source="cd4b725bf50cd473ed352211c86808f25dda5c0cb9c951f78091f94880619ae9" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="9968" height="6080" viewBox="0 0 9968 6080" data-overlaps="0" data-source="1ac6ed03c08e13d7685169b09301ad5234f8f295966968028970d0417485f9f5" role="img" aria-labelledby="title">
 <title id="title">コードの依存関係（全部）</title>
 <defs>
 <marker id="h85512f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#85512f"/></marker><marker id="o85512f" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#ffffff" stroke="#85512f" stroke-width="1.8"/></marker>
@@ -56,7 +56,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="170" y="101" font-size="15" fill="#1b2230" text-anchor="start">互いに読み込んで、輪になっている</text>
 </g>
 <g transform="translate(0 526)">
-<rect x="6267.335714285714" y="4612" width="598" height="316" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
+<rect x="5670.335714285714" y="4612" width="598" height="316" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="511" y="1699.2727272727273" width="496.66666666666663" height="280" rx="12" fill="#f3ece2" stroke="#85512f" stroke-width="4"/>
 <rect x="3980" y="1576" width="735" height="506" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
 <rect x="5810" y="4406" width="922" height="146" rx="12" fill="#efeee9" stroke="#5b6675" stroke-width="4"/>
@@ -84,7 +84,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="625.5" y="5286" width="1417" height="234" rx="12" fill="#f3e8f2" stroke="#8b2fc9" stroke-width="4"/>
 <rect x="5325" y="4406" width="371" height="146" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
 <rect x="3993" y="2280" width="2075.083333333333" height="1168" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
-<rect x="6925.335714285714" y="4612" width="353" height="302" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
+<rect x="6921.335714285714" y="4612" width="353" height="302" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="8085" y="1699" width="321" height="260" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
 <rect x="9162" y="1653" width="417" height="352" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
 <rect x="2404" y="2916.8" width="358.6666666666667" height="372" rx="12" fill="#e7eef3" stroke="#1268d6" stroke-width="4"/>
@@ -99,16 +99,16 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="4809.335714285714" y="4612" width="801" height="322" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="30" y="30" width="2298" height="190" rx="12" fill="#efeee9" stroke="#5b6675" stroke-width="4"/>
 <rect x="1318.1690476190474" y="4612" width="664.5" height="518" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
-<rect x="5670.335714285714" y="4612" width="537" height="320" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
+<rect x="6328.335714285714" y="4612" width="533" height="306" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="2733.6690476190474" y="4612" width="574" height="368" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="5140" y="3766" width="1891.9166666666665" height="490" rx="12" fill="#fbe6e9" stroke="#d6186f" stroke-width="4"/>
-<rect x="9074.335714285713" y="4612" width="378" height="274" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
-<rect x="7776.335714285714" y="4612" width="750" height="280" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
+<rect x="9070.335714285713" y="4612" width="378" height="274" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
+<rect x="7772.335714285714" y="4612" width="750" height="280" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="4271.669047619047" y="4612" width="477.6666666666667" height="352" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="1291" y="2280" width="531" height="306" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
-<rect x="8586.335714285713" y="4612" width="428" height="274" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
+<rect x="8582.335714285713" y="4612" width="428" height="274" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="2796" y="2280" width="719" height="216" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
-<rect x="7338.335714285714" y="4612" width="378" height="290" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
+<rect x="7334.335714285714" y="4612" width="378" height="290" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="30" y="5286" width="535.5" height="238" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="3367.6690476190474" y="4612" width="455" height="364" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
 <rect x="3882.6690476190474" y="4612" width="329" height="356" rx="12" fill="#fbeddd" stroke="#d95f00" stroke-width="4"/>
@@ -403,14 +403,14 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" data-a="224" data-b="225" d="M5545.083333333333 4009L5545.1 4041Q5545.083333333333 4046 5540.1 4046L5450.5 4046Q5445.5 4046 5445.5 4051L5445.5 4194" stroke="#d6186f" stroke-width="2.4" marker-end="url(#hd6186f)"/>
 <path class="wire" data-a="224" data-b="226" d="M5620.416666666667 4009L5620.416666666667 4056" stroke="#d6186f" stroke-width="2.4" marker-end="url(#hd6186f)"/>
 <path class="wire" data-a="226" data-b="225" d="M5691.416666666667 4114L5691.4 4119Q5691.416666666667 4124 5686.4 4124L5477 4124Q5472 4124 5472 4129L5472 4194" stroke="#d6186f" stroke-width="2.4" marker-end="url(#hd6186f)"/>
-<path class="wire" data-a="229" data-b="227" d="M7917.835714285714 4726L7917.835714285714 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="229" data-b="228" d="M7942.035714285714 4726L7942 4751Q7942.035714285714 4756 7947 4756L8128.8 4756Q8133.835714285714 4756 8133.8 4761L8133.835714285714 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="229" data-b="230" d="M7966.235714285714 4726L7966.2 4741Q7966.235714285714 4746 7971.2 4746L8356.8 4746Q8361.835714285713 4746 8361.8 4751L8361.835714285713 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="229" data-b="231" d="M7990.435714285714 4726L7990.4 4731Q7990.435714285714 4736 7995.4 4736L8502.3 4736Q8507.335714285713 4736 8507.3 4741L8507.3 4815Q8507.335714285713 4820 8502.3 4820L8416.2 4820Q8411.169047619047 4820 8411.2 4825L8411.169047619047 4830" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="230" data-b="231" d="M8361.835714285713 4810L8361.835714285713 4830" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="232" data-b="234" d="M8710.335714285713 4804L8710.335714285713 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="233" data-b="232" d="M8710.335714285713 4740L8710.335714285713 4760" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="233" data-b="234" d="M8659.335714285713 4740L8659.3 4745Q8659.335714285713 4750 8654.3 4750L8647.8 4750Q8642.835714285713 4750 8642.8 4755L8642.8 4809Q8642.835714285713 4814 8647.8 4814L8652.3 4814Q8657.335714285713 4814 8657.3 4819L8657.335714285713 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="229" data-b="227" d="M7913.835714285714 4726L7913.835714285714 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="229" data-b="228" d="M7938.035714285714 4726L7938 4751Q7938.035714285714 4756 7943 4756L8124.8 4756Q8129.835714285714 4756 8129.8 4761L8129.835714285714 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="229" data-b="230" d="M7962.235714285714 4726L7962.2 4741Q7962.235714285714 4746 7967.2 4746L8352.8 4746Q8357.835714285713 4746 8357.8 4751L8357.835714285713 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="229" data-b="231" d="M7986.435714285714 4726L7986.4 4731Q7986.435714285714 4736 7991.4 4736L8498.3 4736Q8503.335714285713 4736 8503.3 4741L8503.3 4815Q8503.335714285713 4820 8498.3 4820L8412.2 4820Q8407.169047619047 4820 8407.2 4825L8407.169047619047 4830" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="230" data-b="231" d="M8357.835714285713 4810L8357.835714285713 4830" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="232" data-b="234" d="M8706.335714285713 4804L8706.335714285713 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="233" data-b="232" d="M8706.335714285713 4740L8706.335714285713 4760" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="233" data-b="234" d="M8655.335714285713 4740L8655.3 4745Q8655.335714285713 4750 8650.3 4750L8643.8 4750Q8638.835714285713 4750 8638.8 4755L8638.8 4809Q8638.835714285713 4814 8643.8 4814L8648.3 4814Q8653.335714285713 4814 8653.3 4819L8653.335714285713 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="235" data-b="239" d="M2979.5 2408L2979.5 2413Q2979.5 2418 2984.5 2418L3087.4 2418Q3092.3571428571427 2418 3092.4 2423L3092.3571428571427 2448" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="236" data-b="239" d="M2862.5 2408L2862.5 2423Q2862.5 2428 2867.5 2428L3071.2 2428Q3076.214285714286 2428 3076.2 2433L3076.214285714286 2448" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="237" data-b="239" d="M3108.5 2408L3108.5 2448" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
@@ -455,10 +455,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" data-a="258" data-b="255" d="M1005.1690476190477 4944L1005.1690476190477 5104" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
 <path class="wire" data-a="258" data-b="256" d="M982.0261904761905 4944L982 4959Q982.0261904761905 4964 977 4964L831.9 4964Q826.8833333333333 4964 826.9 4969L826.8833333333333 5044" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
 <path class="wire" data-a="258" data-b="257" d="M993.597619047619 4944L993.6 4969Q993.597619047619 4974 988.6 4974L917.7 4974Q912.6833333333334 4974 912.7 4979L912.6833333333334 4984" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
-<path class="wire" data-a="259" data-b="260" d="M6375.669047619047 4740L6375.669047619047 4838" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="259" data-b="261" d="M6435.002380952381 4740L6435 4745Q6435.002380952381 4750 6440 4750L6681.3 4750Q6686.335714285714 4750 6686.3 4755L6686.335714285714 4760" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="261" data-b="260" d="M6660.835714285714 4818L6660.8 4823Q6660.835714285714 4828 6655.8 4828L6471 4828Q6466.002380952381 4828 6466 4833L6466.002380952381 4838" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="261" data-b="262" d="M6711.835714285714 4818L6711.835714285714 4838" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="259" data-b="260" d="M5778.669047619047 4740L5778.669047619047 4838" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="259" data-b="261" d="M5838.002380952381 4740L5838 4745Q5838.002380952381 4750 5843 4750L6084.3 4750Q6089.335714285714 4750 6089.3 4755L6089.335714285714 4760" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="261" data-b="260" d="M6063.835714285714 4818L6063.8 4823Q6063.835714285714 4828 6058.8 4828L5874 4828Q5869.002380952381 4828 5869 4833L5869.002380952381 4838" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="261" data-b="262" d="M6114.835714285714 4818L6114.835714285714 4838" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="263" data-b="264" d="M4062.1690476190474 4886L4062.2 4891Q4062.1690476190474 4896 4067.2 4896L4112.8 4896Q4117.835714285714 4896 4117.8 4891L4117.8 4791Q4117.835714285714 4786 4112.8 4786L4067.2 4786Q4062.1690476190474 4786 4062.2 4791L4062.1690476190474 4796" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
 <path class="wire" data-a="263" data-b="266" d="M4016.502380952381 4886L4016.502380952381 4906" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="264" data-b="263" d="M4062.1690476190474 4826L4062.1690476190474 4856" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
@@ -467,13 +467,13 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" data-a="267" data-b="263" d="M3965.1690476190474 4776L3965.2 4841Q3965.1690476190474 4846 3970.2 4846L4011.5 4846Q4016.502380952381 4846 4016.5 4851L4016.502380952381 4856" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="267" data-b="264" d="M3997.4190476190474 4776L3997.4 4781Q3997.4190476190474 4786 4002.4 4786L4014.2 4786Q4019.1690476190474 4786 4019.2 4791L4019.1690476190474 4796" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="267" data-b="266" d="M3932.9190476190474 4776L3932.9 4781Q3932.9190476190474 4786 3937.9 4786L3943 4786Q3948.002380952381 4786 3948 4791L3948.002380952381 4906" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="268" data-b="271" d="M7508.752380952381 4824L7508.752380952381 4844" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
-<path class="wire" data-a="269" data-b="268" d="M7533.002380952381 4764L7533.002380952381 4794" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="269" data-b="271" d="M7608.669047619047 4764L7608.7 4829Q7608.669047619047 4834 7603.7 4834L7536 4834Q7531.002380952381 4834 7531 4839L7531.002380952381 4844" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="270" data-b="268" d="M7410.335714285714 4764L7410.3 4769Q7410.335714285714 4774 7415.3 4774L7503.8 4774Q7508.752380952381 4774 7508.8 4779L7508.752380952381 4794" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
-<path class="wire" data-a="270" data-b="271" d="M7383.335714285714 4764L7383.3 4829Q7383.335714285714 4834 7388.3 4834L7481.5 4834Q7486.502380952381 4834 7486.5 4839L7486.502380952381 4844" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
-<path class="wire" data-a="271" data-b="268" d="M7493.919047619047 4874L7493.9 4879Q7493.919047619047 4884 7488.9 4884L7378.3 4884Q7373.335714285714 4884 7373.3 4879L7373.3 4789Q7373.335714285714 4784 7378.3 4784L7479.5 4784Q7484.502380952381 4784 7484.5 4789L7484.502380952381 4794" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
-<path class="wire" data-a="271" data-b="270" d="M7523.585714285714 4874L7523.6 4879Q7523.585714285714 4884 7528.6 4884L7689.3 4884Q7694.335714285714 4884 7694.3 4879L7694.3 4701Q7694.335714285714 4696 7689.3 4696L7401.8 4696Q7396.835714285714 4696 7396.8 4701L7396.835714285714 4734" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
+<path class="wire" data-a="268" data-b="271" d="M7504.752380952381 4824L7504.752380952381 4844" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
+<path class="wire" data-a="269" data-b="268" d="M7529.002380952381 4764L7529.002380952381 4794" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="269" data-b="271" d="M7604.669047619047 4764L7604.7 4829Q7604.669047619047 4834 7599.7 4834L7532 4834Q7527.002380952381 4834 7527 4839L7527.002380952381 4844" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="270" data-b="268" d="M7406.335714285714 4764L7406.3 4769Q7406.335714285714 4774 7411.3 4774L7499.8 4774Q7504.752380952381 4774 7504.8 4779L7504.752380952381 4794" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
+<path class="wire" data-a="270" data-b="271" d="M7379.335714285714 4764L7379.3 4829Q7379.335714285714 4834 7384.3 4834L7477.5 4834Q7482.502380952381 4834 7482.5 4839L7482.502380952381 4844" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
+<path class="wire" data-a="271" data-b="268" d="M7489.919047619047 4874L7489.9 4879Q7489.919047619047 4884 7484.9 4884L7374.3 4884Q7369.335714285714 4884 7369.3 4879L7369.3 4789Q7369.335714285714 4784 7374.3 4784L7475.5 4784Q7480.502380952381 4784 7480.5 4789L7480.502380952381 4794" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
+<path class="wire" data-a="271" data-b="270" d="M7519.585714285714 4874L7519.6 4879Q7519.585714285714 4884 7524.6 4884L7685.3 4884Q7690.335714285714 4884 7690.3 4879L7690.3 4701Q7690.335714285714 4696 7685.3 4696L7397.8 4696Q7392.835714285714 4696 7392.8 4701L7392.835714285714 4734" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
 <path class="wire" data-a="272" data-b="276" d="M4638.335714285714 4786L4638.335714285714 4866" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="272" data-b="277" d="M4575.835714285714 4786L4575.8 4801Q4575.835714285714 4806 4570.8 4806L4422.7 4806Q4417.669047619047 4806 4417.7 4811L4417.669047619047 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="272" data-b="278" d="M4513.335714285714 4786L4513.3 4791Q4513.335714285714 4796 4508.3 4796L4445.8 4796Q4440.835714285714 4796 4440.8 4791L4440.8 4701Q4440.835714285714 4696 4445.8 4696L4570.8 4696Q4575.835714285714 4696 4575.8 4701L4575.835714285714 4706" stroke="#d92b1c" stroke-width="2.4" marker-end="url(#hd92b1c)"/>
@@ -489,15 +489,15 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" data-a="284" data-b="286" d="M1589.2 2468L1589.2 2488" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="285" data-b="286" d="M1436.2 2468L1436.2 2473Q1436.2 2478 1441.2 2478L1552 2478Q1556.95 2478 1557 2483L1556.95 2488" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="286" data-b="281" d="M1589.2 2518L1589.2 2538" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="287" data-b="289" d="M9219.335714285713 4804L9219.335714285713 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="288" data-b="287" d="M9219.335714285713 4726L9219.335714285713 4746" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="288" data-b="289" d="M9181.669047619047 4726L9181.7 4731Q9181.669047619047 4736 9176.7 4736L9097.3 4736Q9092.335714285713 4736 9092.3 4741L9092.3 4809Q9092.335714285713 4814 9097.3 4814L9157.7 4814Q9162.669047619047 4814 9162.7 4819L9162.669047619047 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="291" data-b="290" d="M6070.335714285714 4850L6070.3 4855Q6070.335714285714 4860 6065.3 4860L6003.8 4860Q5998.835714285714 4860 5998.8 4865L5998.835714285714 4870" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="292" data-b="290" d="M5865.835714285714 4726L5865.8 4741Q5865.835714285714 4746 5870.8 4746L5935.3 4746Q5940.335714285714 4746 5940.3 4751L5940.335714285714 4870" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="292" data-b="291" d="M5922.335714285714 4726L5922.3 4731Q5922.335714285714 4736 5927.3 4736L6105 4736Q6110.002380952381 4736 6110 4741L6110.002380952381 4806" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="292" data-b="293" d="M5809.335714285714 4726L5809.335714285714 4756" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="293" data-b="290" d="M5769.002380952381 4786L5769 4855Q5769.002380952381 4860 5774 4860L5876.8 4860Q5881.835714285714 4860 5881.8 4865L5881.835714285714 4870" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="293" data-b="291" d="M5849.669047619047 4786L5849.7 4791Q5849.669047619047 4796 5854.7 4796L6025.7 4796Q6030.669047619047 4796 6030.7 4801L6030.669047619047 4806" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="287" data-b="289" d="M9215.335714285713 4804L9215.335714285713 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="288" data-b="287" d="M9215.335714285713 4726L9215.335714285713 4746" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="288" data-b="289" d="M9177.669047619047 4726L9177.7 4731Q9177.669047619047 4736 9172.7 4736L9093.3 4736Q9088.335714285713 4736 9088.3 4741L9088.3 4809Q9088.335714285713 4814 9093.3 4814L9153.7 4814Q9158.669047619047 4814 9158.7 4819L9158.669047619047 4824" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="291" data-b="290" d="M6726.335714285714 4836L6726.3 4841Q6726.335714285714 4846 6721.3 4846L6661.8 4846Q6656.835714285714 4846 6656.8 4851L6656.835714285714 4856" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="292" data-b="290" d="M6523.835714285714 4726L6523.8 4741Q6523.835714285714 4746 6528.8 4746L6593.3 4746Q6598.335714285714 4746 6598.3 4751L6598.335714285714 4856" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="292" data-b="291" d="M6580.335714285714 4726L6580.3 4731Q6580.335714285714 4736 6585.3 4736L6760.3 4736Q6765.335714285714 4736 6765.3 4741L6765.335714285714 4806" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="292" data-b="293" d="M6467.335714285714 4726L6467.335714285714 4756" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="293" data-b="290" d="M6427.002380952381 4786L6427 4841Q6427.002380952381 4846 6432 4846L6534.8 4846Q6539.835714285714 4846 6539.8 4851L6539.835714285714 4856" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="293" data-b="291" d="M6507.669047619047 4786L6507.7 4791Q6507.669047619047 4796 6512.7 4796L6682.3 4796Q6687.335714285714 4796 6687.3 4801L6687.335714285714 4806" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="294" data-b="299" d="M2900.6690476190474 4834L2900.6690476190474 4854" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="298" data-b="294" d="M3131.502380952381 4726L3131.5 4751Q3131.502380952381 4756 3126.5 4756L2905.7 4756Q2900.6690476190474 4756 2900.7 4761L2900.6690476190474 4776" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="298" data-b="295" d="M3169.1690476190474 4726L3169.1690476190474 4776" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
@@ -550,14 +550,14 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" data-a="323" data-b="326" d="M2179.335714285714 4726L2179.3 4751Q2179.335714285714 4756 2184.3 4756L2405.7 4756Q2410.6690476190474 4756 2410.7 4761L2410.6690476190474 4854" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="324" data-b="322" d="M2168.6690476190474 4829.333333333333L2168.7 4839Q2168.6690476190474 4844 2173.7 4844L2185.7 4844Q2190.6690476190474 4844 2190.7 4849L2190.6690476190474 4858.666666666667" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="324" data-b="325" d="M2114.6690476190474 4829.333333333333L2114.7 4917Q2114.6690476190474 4922 2119.7 4922L2192.4 4922Q2197.3690476190473 4922 2197.4 4927L2197.3690476190473 4942" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="327" data-b="328" d="M7014.269047619047 4726L7014.3 4751Q7014.269047619047 4756 7019.3 4756L7069.3 4756Q7074.335714285714 4756 7074.3 4761L7074.335714285714 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="327" data-b="329" d="M6983.669047619047 4726L6983.669047619047 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="327" data-b="330" d="M7075.469047619047 4726L7075.5 4731Q7075.469047619047 4736 7080.5 4736L7219.3 4736Q7224.335714285714 4736 7224.3 4741L7224.3 4851Q7224.335714285714 4856 7219.3 4856L7189.1 4856Q7184.085714285714 4856 7184.1 4861L7184.085714285714 4866" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="327" data-b="331" d="M7044.869047619048 4726L7044.9 4741Q7044.869047619048 4746 7049.9 4746L7166.3 4746Q7171.335714285714 4746 7171.3 4751L7171.335714285714 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="328" data-b="329" d="M7046.085714285714 4796L7046.1 4801Q7046.085714285714 4806 7041.1 4806L7029 4806Q7024.002380952381 4806 7024 4811L7024.002380952381 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="328" data-b="330" d="M7074.335714285714 4796L7074.3 4851Q7074.335714285714 4856 7079.3 4856L7110.6 4856Q7115.585714285714 4856 7115.6 4861L7115.585714285714 4866" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="328" data-b="331" d="M7102.585714285714 4796L7102.6 4801Q7102.585714285714 4806 7107.6 4806L7123.3 4806Q7128.335714285714 4806 7128.3 4811L7128.335714285714 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
-<path class="wire" data-a="331" data-b="330" d="M7149.835714285714 4846L7149.835714285714 4866" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="327" data-b="328" d="M7010.269047619047 4726L7010.3 4751Q7010.269047619047 4756 7015.3 4756L7065.3 4756Q7070.335714285714 4756 7070.3 4761L7070.335714285714 4766" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="327" data-b="329" d="M6979.669047619047 4726L6979.669047619047 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="327" data-b="330" d="M7071.469047619047 4726L7071.5 4731Q7071.469047619047 4736 7076.5 4736L7215.3 4736Q7220.335714285714 4736 7220.3 4741L7220.3 4851Q7220.335714285714 4856 7215.3 4856L7185.1 4856Q7180.085714285714 4856 7180.1 4861L7180.085714285714 4866" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="327" data-b="331" d="M7040.869047619048 4726L7040.9 4741Q7040.869047619048 4746 7045.9 4746L7162.3 4746Q7167.335714285714 4746 7167.3 4751L7167.335714285714 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="328" data-b="329" d="M7042.085714285714 4796L7042.1 4801Q7042.085714285714 4806 7037.1 4806L7025 4806Q7020.002380952381 4806 7020 4811L7020.002380952381 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="328" data-b="330" d="M7070.335714285714 4796L7070.3 4851Q7070.335714285714 4856 7075.3 4856L7106.6 4856Q7111.585714285714 4856 7111.6 4861L7111.585714285714 4866" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="328" data-b="331" d="M7098.585714285714 4796L7098.6 4801Q7098.585714285714 4806 7103.6 4806L7119.3 4806Q7124.335714285714 4806 7124.3 4811L7124.335714285714 4816" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
+<path class="wire" data-a="331" data-b="330" d="M7145.835714285714 4846L7145.835714285714 4866" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="333" data-b="332" d="M185.13333333333333 5046L185.1 5129Q185.13333333333333 5134 180.1 5134L116.6 5134Q111.6 5134 111.6 5139L111.6 5164" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="333" data-b="335" d="M279.46666666666664 5046L279.5 5051Q279.46666666666664 5056 284.5 5056L311.1 5056Q316.05 5056 316.1 5061L316.05 5066" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
 <path class="wire" data-a="334" data-b="333" d="M432.4666666666667 4958L432.5 4963Q432.4666666666667 4968 427.5 4968L308.1 4968Q303.05 4968 303.1 4973L303.05 4988" stroke="#d95f00" stroke-width="2.4" marker-end="url(#hd95f00)"/>
@@ -755,14 +755,14 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect data-n="224" x="5469.75" y="3965" width="226" height="44" rx="9" fill="#ffffff" stroke="#d6186f" stroke-width="1.8"/>
 <rect data-n="225" x="5405.75" y="4194" width="159" height="44" rx="9" fill="#ffffff" stroke="#d6186f" stroke-width="1.8"/>
 <rect data-n="226" x="5584.916666666667" y="4056" width="213" height="58" rx="9" fill="#ffffff" stroke="#d6186f" stroke-width="1.8"/>
-<rect data-n="227" x="7794.335714285714" y="4766" width="247" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="228" x="8061.335714285714" y="4766" width="145" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="229" x="7893.635714285714" y="4696" width="121" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="230" x="8226.335714285713" y="4766" width="271" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="231" x="8312.502380952381" y="4830" width="148" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="232" x="8653.835714285713" y="4760" width="113" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="233" x="8608.335714285713" y="4696" width="153" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="234" x="8604.335714285713" y="4824" width="159" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="227" x="7790.335714285714" y="4766" width="247" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="228" x="8057.335714285714" y="4766" width="145" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="229" x="7889.635714285714" y="4696" width="121" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="230" x="8222.335714285713" y="4766" width="271" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="231" x="8308.502380952381" y="4830" width="148" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="232" x="8649.835714285713" y="4760" width="113" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="233" x="8604.335714285713" y="4696" width="153" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="234" x="8600.335714285713" y="4824" width="159" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="235" x="2931" y="2364" width="97" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="236" x="2814" y="2378" width="97" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="237" x="3048" y="2378" width="121" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
@@ -787,19 +787,19 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect data-n="256" x="772.8833333333333" y="5044" width="81" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
 <rect data-n="257" x="847.8833333333333" y="4984" width="81" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
 <rect data-n="258" x="958.8833333333333" y="4914" width="81" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
-<rect data-n="259" x="6316.335714285714" y="4696" width="178" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="260" x="6285.335714285714" y="4838" width="271" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="261" x="6609.835714285714" y="4760" width="153" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="262" x="6576.335714285714" y="4838" width="271" height="72" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="259" x="5719.335714285714" y="4696" width="178" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="260" x="5688.335714285714" y="4838" width="271" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="261" x="6012.835714285714" y="4760" width="153" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="262" x="5979.335714285714" y="4838" width="271" height="72" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="263" x="3970.835714285714" y="4856" width="137" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
 <rect data-n="264" x="3976.1690476190474" y="4796" width="129" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
 <rect data-n="265" x="3908.6690476190474" y="4696" width="113" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="266" x="3913.752380952381" y="4906" width="137" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="267" x="3900.6690476190474" y="4746" width="129" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="268" x="7460.252380952381" y="4794" width="97" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
-<rect data-n="269" x="7457.335714285714" y="4706" width="227" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="270" x="7356.335714285714" y="4734" width="81" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
-<rect data-n="271" x="7464.252380952381" y="4844" width="89" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
+<rect data-n="268" x="7456.252380952381" y="4794" width="97" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
+<rect data-n="269" x="7453.335714285714" y="4706" width="227" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="270" x="7352.335714285714" y="4734" width="81" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
+<rect data-n="271" x="7460.252380952381" y="4844" width="89" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
 <rect data-n="272" x="4450.835714285714" y="4756" width="250" height="30" rx="9" fill="#ffffff" stroke="#d92b1c" stroke-width="2"/>
 <rect data-n="273" x="4545.335714285714" y="4916" width="186" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="274" x="4289.669047619047" y="4866" width="194" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
@@ -815,13 +815,13 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect data-n="284" x="1520.7" y="2438" width="137" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="285" x="1371.7" y="2438" width="129" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="286" x="1524.7" y="2488" width="129" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="287" x="9103.335714285713" y="4746" width="232" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="288" x="9144.00238095238" y="4696" width="113" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="289" x="9106.00238095238" y="4824" width="170" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="290" x="5823.335714285714" y="4870" width="234" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="291" x="5951.335714285714" y="4806" width="238" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="292" x="5752.835714285714" y="4696" width="226" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="293" x="5688.335714285714" y="4756" width="242" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="287" x="9099.335714285713" y="4746" width="232" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="288" x="9140.00238095238" y="4696" width="113" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="289" x="9102.00238095238" y="4824" width="170" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="290" x="6481.335714285714" y="4856" width="234" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="291" x="6609.335714285714" y="4806" width="234" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="292" x="6410.835714285714" y="4696" width="226" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="293" x="6346.335714285714" y="4756" width="242" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="294" x="2773.6690476190474" y="4776" width="254" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="295" x="3048.6690476190474" y="4776" width="241" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="296" x="2769.002380952381" y="4918" width="137" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
@@ -855,11 +855,11 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect data-n="324" x="2060.6690476190474" y="4785.333333333333" width="162" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="325" x="2171.5690476190475" y="4942" width="129" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="326" x="2340.6690476190474" y="4854" width="210" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="327" x="6953.0690476190475" y="4696" width="153" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="328" x="7017.835714285714" y="4766" width="113" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="329" x="6943.335714285714" y="4816" width="121" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="330" x="7081.335714285714" y="4866" width="137" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
-<rect data-n="331" x="7085.335714285714" y="4816" width="129" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="327" x="6949.0690476190475" y="4696" width="153" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="328" x="7013.835714285714" y="4766" width="113" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="329" x="6939.335714285714" y="4816" width="121" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="330" x="7077.335714285714" y="4866" width="137" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
+<rect data-n="331" x="7081.335714285714" y="4816" width="129" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="332" x="48" y="5164" width="159" height="44" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="333" x="90.8" y="4988" width="283" height="58" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
 <rect data-n="334" x="394.8" y="4928" width="113" height="30" rx="9" fill="#ffffff" stroke="#d95f00" stroke-width="1.8"/>
@@ -881,8 +881,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect data-n="350" x="6164" y="4490" width="94" height="44" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="351" x="6392" y="4490" width="94" height="44" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
 <rect data-n="352" x="5942" y="4490" width="202" height="44" rx="9" fill="#ffffff" stroke="#5b6675" stroke-width="1.8"/>
-<rect x="6267.335714285714" y="4612" width="321" height="62" rx="12" fill="#d95f00"/>
-<text x="6287.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopgpt</text>
+<rect x="5670.335714285714" y="4612" width="321" height="62" rx="12" fill="#d95f00"/>
+<text x="5690.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopgpt</text>
 <rect x="511" y="1699.2727272727273" width="164" height="62" rx="12" fill="#85512f"/>
 <text x="531" y="1744.2727272727273" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">admin</text>
 <rect x="3980" y="1576" width="288" height="62" rx="12" fill="#1268d6"/>
@@ -937,8 +937,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="5345" y="4451" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">licenses.html</text>
 <rect x="3993" y="2280" width="338" height="62" rx="12" fill="#1268d6"/>
 <text x="4013" y="2325" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">mahjong.html</text>
-<rect x="6925.335714285714" y="4612" width="345" height="62" rx="12" fill="#d95f00"/>
-<text x="6945.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopwiki</text>
+<rect x="6921.335714285714" y="4612" width="345" height="62" rx="12" fill="#d95f00"/>
+<text x="6941.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopwiki</text>
 <rect x="8085" y="1699" width="313" height="62" rx="12" fill="#1268d6"/>
 <text x="8105" y="1744" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">marker.html</text>
 <rect x="9162" y="1653" width="288" height="62" rx="12" fill="#1268d6"/>
@@ -967,26 +967,26 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="50" y="75" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">ワークフロー</text>
 <rect x="1318.1690476190474" y="4612" width="321" height="62" rx="12" fill="#d95f00"/>
 <text x="1338.1690476190474" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopsql</text>
-<rect x="5670.335714285714" y="4612" width="420" height="62" rx="12" fill="#d95f00"/>
-<text x="5690.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopreversi</text>
+<rect x="6328.335714285714" y="4612" width="420" height="62" rx="12" fill="#d95f00"/>
+<text x="6348.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopreversi</text>
 <rect x="2733.6690476190474" y="4612" width="370" height="62" rx="12" fill="#d95f00"/>
 <text x="2753.6690476190474" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopsheet</text>
 <rect x="5140" y="3766" width="122" height="62" rx="12" fill="#d6186f"/>
 <text x="5160" y="3811" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">共用</text>
-<rect x="9074.335714285713" y="4612" width="370" height="62" rx="12" fill="#d95f00"/>
-<text x="9094.335714285713" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopregex</text>
-<rect x="7776.335714285714" y="4612" width="420" height="62" rx="12" fill="#d95f00"/>
-<text x="7796.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slop-action</text>
+<rect x="9070.335714285713" y="4612" width="370" height="62" rx="12" fill="#d95f00"/>
+<text x="9090.335714285713" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopregex</text>
+<rect x="7772.335714285714" y="4612" width="420" height="62" rx="12" fill="#d95f00"/>
+<text x="7792.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slop-action</text>
 <rect x="4271.669047619047" y="4612" width="370" height="62" rx="12" fill="#d95f00"/>
 <text x="4291.669047619047" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopqueue</text>
 <rect x="1291" y="2280" width="321" height="62" rx="12" fill="#d95f00"/>
 <text x="1311" y="2325" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopray</text>
-<rect x="8586.335714285713" y="4612" width="420" height="62" rx="12" fill="#d95f00"/>
-<text x="8606.335714285713" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slop-vscode</text>
+<rect x="8582.335714285713" y="4612" width="420" height="62" rx="12" fill="#d95f00"/>
+<text x="8602.335714285713" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slop-vscode</text>
 <rect x="2796" y="2280" width="271" height="62" rx="12" fill="#d95f00"/>
 <text x="2816" y="2325" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slop8</text>
-<rect x="7338.335714285714" y="4612" width="370" height="62" rx="12" fill="#d95f00"/>
-<text x="7358.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopproxy</text>
+<rect x="7334.335714285714" y="4612" width="370" height="62" rx="12" fill="#d95f00"/>
+<text x="7354.335714285714" y="4657" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopproxy</text>
 <rect x="30" y="5286" width="321" height="62" rx="12" fill="#d95f00"/>
 <text x="50" y="5331" font-size="40" fill="#ffffff" text-anchor="start" font-weight="700">別館 slopdns</text>
 <rect x="3367.6690476190474" y="4612" width="345" height="62" rx="12" fill="#d95f00"/>
@@ -1368,21 +1368,21 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="5691.416666666667" y="4076" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">sill.ts</text>
 <text x="5691.416666666667" y="4091" font-size="11" fill="#3d4657" text-anchor="middle">どの部屋の上にも置く、看板の 1 段</text>
 <text x="5691.416666666667" y="4105" font-size="11" fill="#3d4657" text-anchor="middle">外: room.css</text>
-<text x="7917.835714285714" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/diff.mjs</text>
-<text x="7917.835714285714" y="4801" font-size="11" fill="#3d4657" text-anchor="middle">PR の差分から、足された行だけを取り出す</text>
-<text x="8133.835714285714" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/github.mjs</text>
-<text x="8133.835714285714" y="4801" font-size="11" fill="#3d4657" text-anchor="middle">GitHub の REST API</text>
-<text x="7954.135714285714" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/main.mjs</text>
-<text x="8361.835714285713" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/report.mjs</text>
-<text x="8361.835714285713" y="4801" font-size="11" fill="#3d4657" text-anchor="middle">自分が書いたコメントを、次に見つけるための印</text>
-<text x="8386.502380952381" y="4850" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/rules.mjs</text>
-<text x="8386.502380952381" y="4865" font-size="11" fill="#3d4657" text-anchor="middle">どんな言葉がスロップか</text>
-<text x="8710.335714285713" y="4780" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/core.ts</text>
-<text x="8710.335714285713" y="4795" font-size="11" fill="#3d4657" text-anchor="middle">文章を調べる</text>
-<text x="8684.835714285713" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/extension.ts</text>
-<text x="8684.835714285713" y="4731" font-size="11" fill="#3d4657" text-anchor="middle">外: vscode</text>
-<text x="8683.835714285713" y="4844" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/rules.ts</text>
-<text x="8683.835714285713" y="4859" font-size="11" fill="#3d4657" text-anchor="middle">スロップな言葉と、直し方</text>
+<text x="7913.835714285714" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/diff.mjs</text>
+<text x="7913.835714285714" y="4801" font-size="11" fill="#3d4657" text-anchor="middle">PR の差分から、足された行だけを取り出す</text>
+<text x="8129.835714285714" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/github.mjs</text>
+<text x="8129.835714285714" y="4801" font-size="11" fill="#3d4657" text-anchor="middle">GitHub の REST API</text>
+<text x="7950.135714285714" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/main.mjs</text>
+<text x="8357.835714285713" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/report.mjs</text>
+<text x="8357.835714285713" y="4801" font-size="11" fill="#3d4657" text-anchor="middle">自分が書いたコメントを、次に見つけるための印</text>
+<text x="8382.502380952381" y="4850" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/rules.mjs</text>
+<text x="8382.502380952381" y="4865" font-size="11" fill="#3d4657" text-anchor="middle">どんな言葉がスロップか</text>
+<text x="8706.335714285713" y="4780" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/core.ts</text>
+<text x="8706.335714285713" y="4795" font-size="11" fill="#3d4657" text-anchor="middle">文章を調べる</text>
+<text x="8680.835714285713" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/extension.ts</text>
+<text x="8680.835714285713" y="4731" font-size="11" fill="#3d4657" text-anchor="middle">外: vscode</text>
+<text x="8679.835714285713" y="4844" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/rules.ts</text>
+<text x="8679.835714285713" y="4859" font-size="11" fill="#3d4657" text-anchor="middle">スロップな言葉と、直し方</text>
 <text x="2979.5" y="2384" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/asm.c</text>
 <text x="2979.5" y="2399" font-size="11" fill="#3d4657" text-anchor="middle">アセンブラー</text>
 <text x="2862.5" y="2398" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/cpu.c</text>
@@ -1422,30 +1422,30 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="813.3833333333333" y="5064" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">pack.go</text>
 <text x="888.3833333333333" y="5004" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">refs.go</text>
 <text x="999.3833333333333" y="4934" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">work.go</text>
-<text x="6405.335714285714" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/__main__.py</text>
-<text x="6405.335714285714" y="4731" font-size="11" fill="#3d4657" text-anchor="middle">外: numpy</text>
-<text x="6420.835714285714" y="4858" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/bpe.py</text>
-<text x="6420.835714285714" y="4873" font-size="11" fill="#3d4657" text-anchor="middle">よく隣り合うものをくっつけて、言葉の部品を作</text>
-<text x="6420.835714285714" y="4887" font-size="11" fill="#3d4657" text-anchor="middle">る（BPE）</text>
-<text x="6686.335714285714" y="4780" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/model.py</text>
-<text x="6686.335714285714" y="4795" font-size="11" fill="#3d4657" text-anchor="middle">GPT 本体</text>
-<text x="6686.335714285714" y="4809" font-size="11" fill="#3d4657" text-anchor="middle">外: numpy</text>
-<text x="6711.835714285714" y="4858" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/tensor.py</text>
-<text x="6711.835714285714" y="4873" font-size="11" fill="#3d4657" text-anchor="middle">計算をしながら、逆にたどる道を覚えておく配列</text>
-<text x="6711.835714285714" y="4887" font-size="11" fill="#3d4657" text-anchor="middle">（自動微分）</text>
-<text x="6711.835714285714" y="4901" font-size="11" fill="#3d4657" text-anchor="middle">外: numpy</text>
+<text x="5808.335714285714" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/__main__.py</text>
+<text x="5808.335714285714" y="4731" font-size="11" fill="#3d4657" text-anchor="middle">外: numpy</text>
+<text x="5823.835714285714" y="4858" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/bpe.py</text>
+<text x="5823.835714285714" y="4873" font-size="11" fill="#3d4657" text-anchor="middle">よく隣り合うものをくっつけて、言葉の部品を作</text>
+<text x="5823.835714285714" y="4887" font-size="11" fill="#3d4657" text-anchor="middle">る（BPE）</text>
+<text x="6089.335714285714" y="4780" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/model.py</text>
+<text x="6089.335714285714" y="4795" font-size="11" fill="#3d4657" text-anchor="middle">GPT 本体</text>
+<text x="6089.335714285714" y="4809" font-size="11" fill="#3d4657" text-anchor="middle">外: numpy</text>
+<text x="6114.835714285714" y="4858" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">slopgpt/tensor.py</text>
+<text x="6114.835714285714" y="4873" font-size="11" fill="#3d4657" text-anchor="middle">計算をしながら、逆にたどる道を覚えておく配列</text>
+<text x="6114.835714285714" y="4887" font-size="11" fill="#3d4657" text-anchor="middle">（自動微分）</text>
+<text x="6114.835714285714" y="4901" font-size="11" fill="#3d4657" text-anchor="middle">外: numpy</text>
 <text x="4039.335714285714" y="4876" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Channel.kt</text>
 <text x="4040.6690476190474" y="4816" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Client.kt</text>
 <text x="3965.1690476190474" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Main.kt</text>
 <text x="3982.252380952381" y="4926" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Message.kt</text>
 <text x="3982.252380952381" y="4941" font-size="11" fill="#3d4657" text-anchor="middle">1 行分</text>
 <text x="3965.1690476190474" y="4766" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Server.kt</text>
-<text x="7508.752380952381" y="4814" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">config.go</text>
-<text x="7570.835714285714" y="4726" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">main.go</text>
-<text x="7570.835714285714" y="4741" font-size="11" fill="#3d4657" text-anchor="middle">slopproxy は、何台かのサーバーに頼</text>
-<text x="7570.835714285714" y="4755" font-size="11" fill="#3d4657" text-anchor="middle">みを振り分けるリバースプロキシ</text>
-<text x="7396.835714285714" y="4754" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">pool.go</text>
-<text x="7508.752380952381" y="4864" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">proxy.go</text>
+<text x="7504.752380952381" y="4814" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">config.go</text>
+<text x="7566.835714285714" y="4726" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">main.go</text>
+<text x="7566.835714285714" y="4741" font-size="11" fill="#3d4657" text-anchor="middle">slopproxy は、何台かのサーバーに頼</text>
+<text x="7566.835714285714" y="4755" font-size="11" fill="#3d4657" text-anchor="middle">みを振り分けるリバースプロキシ</text>
+<text x="7392.835714285714" y="4754" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">pool.go</text>
+<text x="7504.752380952381" y="4864" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">proxy.go</text>
 <text x="4575.835714285714" y="4776" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">lib/slopqueue/application.ex</text>
 <text x="4638.335714285714" y="4936" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">lib/slopqueue/job.ex</text>
 <text x="4386.669047619047" y="4886" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">lib/slopqueue/json.ex</text>
@@ -1462,18 +1462,17 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="1589.2" y="2458" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/render.hpp</text>
 <text x="1436.2" y="2458" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/scene.cpp</text>
 <text x="1589.2" y="2508" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/scene.hpp</text>
-<text x="9219.335714285713" y="4766" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/automaton.ml</text>
-<text x="9219.335714285713" y="4781" font-size="11" fill="#3d4657" text-anchor="middle">木を NFA にして、DFA にして、状態を</text>
-<text x="9219.335714285713" y="4795" font-size="11" fill="#3d4657" text-anchor="middle">減らす</text>
-<text x="9200.50238095238" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/main.ml</text>
-<text x="9191.00238095238" y="4844" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/syntax.ml</text>
-<text x="9191.00238095238" y="4859" font-size="11" fill="#3d4657" text-anchor="middle">正規表現を読んで、木にする</text>
-<text x="5940.335714285714" y="4890" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Board.java</text>
-<text x="5940.335714285714" y="4905" font-size="11" fill="#3d4657" text-anchor="middle">盤</text>
-<text x="6070.335714285714" y="4826" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Brain.java</text>
-<text x="6070.335714285714" y="4841" font-size="11" fill="#3d4657" text-anchor="middle">先を読んで、いちばんよさそうな手を選ぶ</text>
-<text x="5865.835714285714" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Main.java</text>
-<text x="5809.335714285714" y="4776" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Server.java</text>
+<text x="9215.335714285713" y="4766" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/automaton.ml</text>
+<text x="9215.335714285713" y="4781" font-size="11" fill="#3d4657" text-anchor="middle">木を NFA にして、DFA にして、状態を</text>
+<text x="9215.335714285713" y="4795" font-size="11" fill="#3d4657" text-anchor="middle">減らす</text>
+<text x="9196.50238095238" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/main.ml</text>
+<text x="9187.00238095238" y="4844" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/syntax.ml</text>
+<text x="9187.00238095238" y="4859" font-size="11" fill="#3d4657" text-anchor="middle">正規表現を読んで、木にする</text>
+<text x="6598.335714285714" y="4876" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Board.java</text>
+<text x="6598.335714285714" y="4891" font-size="11" fill="#3d4657" text-anchor="middle">盤</text>
+<text x="6726.335714285714" y="4826" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Brain.java</text>
+<text x="6523.835714285714" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Main.java</text>
+<text x="6467.335714285714" y="4776" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/slopreversi/Server.java</text>
 <text x="2900.6690476190474" y="4796" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/chart.ts</text>
 <text x="2900.6690476190474" y="4811" font-size="11" fill="#3d4657" text-anchor="middle">選んだ範囲を、グラフの絵（SVG の文字）に</text>
 <text x="2900.6690476190474" y="4825" font-size="11" fill="#3d4657" text-anchor="middle">する</text>
@@ -1528,11 +1527,11 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="2445.6690476190474" y="4874" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Wasm.hs</text>
 <text x="2445.6690476190474" y="4889" font-size="11" fill="#3d4657" text-anchor="middle">| WebAssembly の命令と、その並</text>
 <text x="2445.6690476190474" y="4903" font-size="11" fill="#3d4657" text-anchor="middle">べ方（バイナリの形）</text>
-<text x="7029.5690476190475" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">public/index.php</text>
-<text x="7074.335714285714" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/App.php</text>
-<text x="7003.835714285714" y="4836" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Diff.php</text>
-<text x="7149.835714285714" y="4886" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Markup.php</text>
-<text x="7149.835714285714" y="4836" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Store.php</text>
+<text x="7025.5690476190475" y="4716" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">public/index.php</text>
+<text x="7070.335714285714" y="4786" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/App.php</text>
+<text x="6999.835714285714" y="4836" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Diff.php</text>
+<text x="7145.835714285714" y="4886" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Markup.php</text>
+<text x="7145.835714285714" y="4836" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/Store.php</text>
 <text x="127.5" y="5184" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/bits.rs</text>
 <text x="127.5" y="5199" font-size="11" fill="#3d4657" text-anchor="middle">下のビットから詰めていく</text>
 <text x="232.3" y="5008" font-size="13" fill="#1b2230" text-anchor="middle" font-weight="700">src/deflate.rs</text>

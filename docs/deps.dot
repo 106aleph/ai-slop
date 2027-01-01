@@ -329,7 +329,7 @@ digraph deps {
   }
   subgraph cluster_a46 { label="別館 slopreversi"; style="rounded,filled"; color="#d95f00"; node [color="#d95f00"]
     "projects/slopreversi/src/slopreversi/Board.java" [label="src/slopreversi/Board.java", desc="盤"]
-    "projects/slopreversi/src/slopreversi/Brain.java" [label="src/slopreversi/Brain.java", desc="先を読んで、いちばんよさそうな手を選ぶ"]
+    "projects/slopreversi/src/slopreversi/Brain.java" [label="src/slopreversi/Brain.java"]
     "projects/slopreversi/src/slopreversi/Main.java" [label="src/slopreversi/Main.java"]
     "projects/slopreversi/src/slopreversi/Server.java" [label="src/slopreversi/Server.java"]
   }
