@@ -15,20 +15,18 @@ export function App() {
   const [night, setNight] = useState(false);
 
   // 選んだ建物を、アドレスに残す。そのまま人に渡せる
-  const pick = (building: Building | null) => {
+  const pick = (building: Building | null | string): void => {
+    // 文字で呼ばれたら、リンクから来た。そうでなければ、リンクを作る
+    if (typeof building === 'string') { try { building = decodeURIComponent(building); } catch { return; } if (building) setPicked(city?.buildings.find(({ path }) => path === building) ?? null); return; }
     setPicked(building);
     window.history.replaceState(null, '', building ? `#${building.path.split('/').map(encodeURIComponent).join('/')}` : location.pathname);
   };
   useEffect(() => {
     if (!city) return;
-    const arrive = () => {
-      let path = '';
-      try { path = decodeURIComponent(location.hash.slice(1)); } catch { /* 壊れたリンク */ }
-      if (path) setPicked(city.buildings.find((building) => building.path === path) ?? null);
-    };
-    arrive();
-    addEventListener('hashchange', arrive);
-    return () => removeEventListener('hashchange', arrive);
+    const 来た = () => pick(location.hash.slice(1));
+    来た();
+    addEventListener('hashchange', 来た);
+    return () => removeEventListener('hashchange', 来た);
   }, [city]);
 
   useEffect(() => {
