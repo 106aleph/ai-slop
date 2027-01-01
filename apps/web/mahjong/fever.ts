@@ -157,7 +157,7 @@ export class Fever {
     if (!win) { this.#play((sound) => { sound.bell(7, 0.5, 0.16); sound.bell(14, 0.7, 0.16, sound.now + 0.09); }); return; }
     this.#dark(1300);
     this.#show(this.#next(OMENS), 1300);
-    this.#play((sound) => { sound.kyuin('先バレ', 0.2); sound.heart(0.8, sound.now + 0.45); });
+    this.#play((sound) => { sound.kyuin('先バレ', 0.45); sound.heart(0.8, sound.now + 0.6); });
     this.#jolt(20);
   }
 
@@ -185,7 +185,7 @@ export class Fever {
     const life = 1300 + (tier - 2) * 320;
     this.#dark(life);
     this.#show(this.#next(SURES), life, { text: `${title}確定`, sub: 'あなた', n: tier });
-    this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.35, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.heart(1, sound.now + land + 0.5); });
+    this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.55, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.heart(1, sound.now + land + 0.5); });
     await this.#ground.wait(life - 100);
   }
 
