@@ -69,9 +69,12 @@ export class Game {
   #random: () => number;
   /** 1 なら東風戦、2 なら半荘戦 */
   readonly winds: 1 | 2;
+  /** 起家の席。遠隔対戦では、起家を抽選するのと、画面ごとに自分を 0 番の席に回すのに使う */
+  spin: number;
 
-  constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random, winds: 1 | 2 = 1) {
+  constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random, winds: 1 | 2 = 1, spin = 0) {
     this.winds = winds;
+    this.spin = spin;
     this.seats = brains.length === 3 ? 3 : 4;
     this.scores = this.#each(() => this.seats === 3 ? 35000 : 25000);
     this.#brains = brains;
@@ -82,7 +85,9 @@ export class Game {
   #each<T>(make: (seat: number) => T): T[] { return Array.from({ length: this.seats }, (_, seat) => make(seat)); }
   /** その人から見た、残りの人。下家から順に */
   #others(from: number) { return this.#each((i) => (from + i) % this.seats).slice(1); }
-  get dealer() { return this.round % this.seats; }
+  get dealer() { return (this.round + this.spin) % this.seats; }
+  /** 順位の順に並べた席。同じ点なら、起家に近いほうが上 */
+  ranking(): number[] { const far = (seat: number) => (seat - this.spin + this.seats) % this.seats; return [...this.scores.keys()].sort((a, b) => this.scores[b]! - this.scores[a]! || far(a) - far(b)); }
   windOf(player: number) { return (player - this.dealer + this.seats) % this.seats; }
   get roundWind() { return Math.floor(this.round / this.seats); }
   /** 東 1 局の「1」 */
@@ -134,7 +139,7 @@ export class Game {
       // 手は、今の局。終わるなら -1
       case 1: 行き先 = this.scores.some((score) => score < 0) ? 5 : result.aborted || 手 < this.winds * this.seats - 1 || top < (this.seats === 3 ? 40000 : 30000) ? 3 : 2; break;
       // 最後の局（4 人なら東 4 局か南 4 局）からは、30,000 点（3 人なら 40,000 点）に届いた人がいれば終わり。親が続くときは、親がトップのときだけ
-      case 2: 行き先 = !result.again || (this.scores[this.dealer] === top && this.scores.indexOf(top) === this.dealer) ? 5 : 3; break;
+      case 2: 行き先 = !result.again || (this.scores[this.dealer] === top && this.ranking()[0] === this.dealer) ? 5 : 3; break;
       case 3: 行き先 = 手 + Number(!result.again) >= (this.winds + 1) * this.seats ? 5 : 4; break;
       case 5: 手 = -1; 行き先 = 4; break;
       case 4: this.honba = result.again || !result.winners.length ? this.honba + 1 : 0; this.round += Number(!result.again); 行き先 = 0; break;
@@ -142,7 +147,7 @@ export class Game {
     if (手 < 0) {
       this.over = true;
       // 残った供託は、トップの人がもらう
-      this.scores[this.scores.indexOf(Math.max(...this.scores))]! += this.sticks * 1000;
+      this.scores[this.ranking()[0]!]! += this.sticks * 1000;
       this.sticks = 0;
     }
   }

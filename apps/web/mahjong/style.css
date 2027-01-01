@@ -123,6 +123,24 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
 @media (max-height: 480px) { #actions button { min-height: 44px; } }
 @media (max-width: 420px) { .yaku.two { column-gap: 16px; font-size: .92rem; } }
 @media (prefers-reduced-motion: reduce) { #says b, .sheet > div { animation: none; } }
+/* 遠隔対戦。合言葉を入れるところと、待ち合わせと、卓の上の名札 */
+.go svg, #share svg, #members svg, #tags svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#friends { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+#door label { display: block; margin-top: 14px; color: var(--soft); font-size: .95rem; } #door label span { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+#door input { width: 100%; min-width: 0; min-height: 54px; padding: 0 16px; border: 2px solid var(--line); border-radius: 15px; background: #fff; color: var(--ink); font: inherit; font-size: 1.15rem; font-weight: 700; } #door input::placeholder { color: #6b717b; font-weight: 400; }
+#any { border: 0; border-radius: 15px; background: #eceff3; color: var(--ink); } #door p { margin-top: 14px; color: var(--soft); font-size: .95rem; }
+#pass { font-size: clamp(1.4rem, 7vw, 2rem); font-weight: 700; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
+#share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; border: 0; border-radius: 15px; background: #eceff3; color: var(--ink); }
+#members { display: grid; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; } #members li { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border: 2px solid #1fa45c; border-radius: 15px; background: #e9f8ef; font-weight: 700; } #members i { line-height: 0; } #members small { margin-left: auto; color: var(--soft); font-weight: 400; }
+#members .ai { border-color: var(--line); background: #fff; color: var(--soft); font-weight: 400; } #state { min-height: 1.6em; margin-top: 12px; color: var(--soft); text-align: center; }
+#lobby .go { margin-top: 10px; } #open[hidden] + #leave { grid-column: 1 / -1; } #over > div { text-align: center; } #over .main { width: 100%; }
+#tags b { position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 4px; max-width: 9.5em; padding: 1px 10px; border-radius: 12px; background: rgb(10 22 31 / .88); font-size: .88rem; white-space: nowrap; pointer-events: none; translate: -50% -50%; } #tags .gone { color: #c3cad3; } #tags i { line-height: 0; } #tags svg { width: 18px; height: 18px; }
+body:has(#start:not([hidden])) #tags { visibility: hidden; }
+@media (max-width: 700px) { #tags [data-seat='1'], #tags [data-seat='3'] { padding: 8px 1px; line-height: 1.35; writing-mode: vertical-rl; } }
+#line { position: absolute; z-index: 3; top: 12px; left: 50%; padding: 6px 18px; border-radius: 18px; background: #ffe9a8; color: #1b2230; font-weight: 700; white-space: nowrap; translate: -50%; }
+/* 残り 15 秒 */
+#clock { position: absolute; z-index: 3; left: 14px; right: 14px; height: 8px; margin-bottom: -11px; border-radius: 4px; background: #c9201a; transform-origin: 0 50%; animation: drain var(--time) linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
 /* ドラは、金のふちが付いて、ときどき虹の帯が走る */
 .dora { position: relative; display: inline-flex; overflow: hidden; border-radius: 5px; line-height: 0; }
 .dora::after { position: absolute; inset: 0; border: 2px solid #ffae00; border-radius: inherit; background: linear-gradient(115deg, transparent 38%, #ff5b7a99 43%, #ffe14db3 48%, #fff 50%, #5be0a0b3 53%, #5aa8ff99 58%, transparent 63%) 130% 0 / 300% 100% no-repeat; content: ''; animation: glint 2.8s ease-in-out infinite; }

@@ -70,6 +70,7 @@
   - サーバー: slopproxy のおわびのページ、slopdns の間違い探し（`--check`）、slopqueue のくり返し、slopirc の `!さっき`、slopwiki の更新情報と「どれか」
   - 作るもの: slopssg のとなりの記事、slopsynth の MIDI、slopray の端末への描画（`--show`）、slopwasm のライフゲーム、slopgpt のスロップ嗅ぎ（`smell`）
   - そのほか: slop8 の壁打ち、slopreversi の助言と 1 手戻し、slopsheet の小さなグラフ、slop-action の禁止の言葉（`fail-on`）、slop-vscode の見のがす印（`slop-ok`）
+- 麻雀で、離れた場所にいる友だちと打てます（#609）。同じ合言葉を入れた人が、同じ卓につきます。足りない席と、途中でいなくなった人の席は、AI が打ちます。無料の公開中継を借りているので、中継が止まると遊べません
 - コードの依存関係の図 <https://106aleph.github.io/ai-slop/ci.html#deps>（#509）。ソースから自動で作るので、古くなるとテストが落ちます。箱を押すと、つながりだけが光ります
 - 本館の部屋も、別館のように 1 つずつ持って帰れます（#630）。部屋の上の手提げ袋を押すと、持って帰るための 1 行が出ます。要るファイルと部品だけが入っていて、館の外で組み立てられます。許諾文も付いてきます
 - 別館の slopsql で、`SELECT` の中に `SELECT` を書けます（#619）。ビュー、索引、`UNION`、`INSERT … SELECT`、どう探すかを答える `EXPLAIN` も。でたらめな問い合わせ 800 個で、本物の SQLite と同じ答えになります

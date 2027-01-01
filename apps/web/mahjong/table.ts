@@ -271,6 +271,11 @@ export class Table {
     await wait(700);
   }
 
+  /** 2 枚の居場所を入れ替える。遠くの卓で、伏せてあった牌の中身がわかったとき、そこから動き出すように */
+  swap(a: number, b: number) {
+    for (const poses of [this.#now, this.#goal]) if (poses[a] && poses[b]) [poses[a], poses[b]] = [poses[b]!, poses[a]!];
+  }
+
   show(game: Game | null, result: Result | null = null, jump = false) {
     this.#game = game;
     this.#result = result;
@@ -420,8 +425,8 @@ export class Table {
   }
 
   /** その席の前が、画面のどこか。掛け声を出す場所に使う */
-  front(seat: number): { x: number; y: number } {
-    const point = new Vector3(0, 1, 6.2).applyQuaternion(SEATS[this.#side(seat)]!).project(this.#camera);
+  front(seat: number, far = 6.2): { x: number; y: number } {
+    const point = new Vector3(0, 1, far).applyQuaternion(SEATS[this.#side(seat)]!).project(this.#camera);
     return { x: ((point.x + 1) / 2) * this.#host.clientWidth, y: ((1 - point.y) / 2) * this.#host.clientHeight };
   }
 

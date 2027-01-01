@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' wss://broker.emqx.io:8084 wss://test.mosquitto.org:8081; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='0' width='12' height='16' rx='2' fill='%23fbf6e9' stroke='%23e39a1f' stroke-width='1.5'/%3E%3Cpath d='M5 5h6v4H5zM8 3v10' fill='none' stroke='%23c9201a' stroke-width='1.6'/%3E%3C/svg%3E">
 <title>3D麻雀</title>
 </head>
@@ -16,8 +16,11 @@
 <main id="stage">
   <div id="table" aria-hidden="true"></div>
   <div id="says"></div>
+  <div id="tags"></div>
+  <p id="line" role="status" hidden>つなぎ直しています</p>
   <p id="note" class="hush" role="status"></p>
   <div id="waits" aria-hidden="true" hidden></div>
+  <div id="clock" aria-hidden="true" hidden></div>
   <div id="actions" role="group" aria-label="できること"></div>
   <div id="hand" role="group" aria-label="手牌"></div>
 </main>
@@ -25,22 +28,38 @@
 <section id="start" class="sheet">
   <div>
     <h2>3D麻雀</h2>
+    <div id="solo">
     <fieldset><legend>人数</legend><label><input type="radio" name="seats" value="4" checked><span>4 人</span></label><label><input type="radio" name="seats" value="3"><span>3 人</span></label></fieldset>
     <fieldset><legend>長さ</legend><label><input type="radio" name="winds" value="1" checked><span>東風</span></label><label><input type="radio" name="winds" value="2"><span>半荘</span></label></fieldset>
     <p class="kinds" aria-hidden="true"><b>Miai</b><small>強い・51 MB</small></p>
     <fieldset class="rival"><legend>下家</legend><b aria-hidden="true">下家</b><label><input type="radio" name="rival1" value="C"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/></svg>逃げ</span></label><label><input type="radio" name="rival1" value="B" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M4 7h16M4 7l-2.5 6a2.6 2.6 0 0 0 5 0zM20 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></svg>バランス</span></label><label><input type="radio" name="rival1" value="A"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M4 15l-1-9 5 4 4-6 4 6 5-4-1 9z"/></svg>トップ</span></label><label><input type="radio" name="rival1" value="robot"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C11 4 6 8 6 15l-2 5M6 15h6c5 0 8-5 8-11M6 15l8-6"/></svg>軽い AI</span></label></fieldset>
     <fieldset id="across" class="rival"><legend>対面</legend><b aria-hidden="true">対面</b><label><input type="radio" name="rival2" value="C"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/></svg>逃げ</span></label><label><input type="radio" name="rival2" value="B" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M4 7h16M4 7l-2.5 6a2.6 2.6 0 0 0 5 0zM20 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></svg>バランス</span></label><label><input type="radio" name="rival2" value="A"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M4 15l-1-9 5 4 4-6 4 6 5-4-1 9z"/></svg>トップ</span></label><label><input type="radio" name="rival2" value="robot"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C11 4 6 8 6 15l-2 5M6 15h6c5 0 8-5 8-11M6 15l8-6"/></svg>軽い AI</span></label></fieldset>
     <fieldset class="rival"><legend>上家</legend><b aria-hidden="true">上家</b><label><input type="radio" name="rival3" value="C"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/></svg>逃げ</span></label><label><input type="radio" name="rival3" value="B" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M4 7h16M4 7l-2.5 6a2.6 2.6 0 0 0 5 0zM20 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></svg>バランス</span></label><label><input type="radio" name="rival3" value="A"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M4 15l-1-9 5 4 4-6 4 6 5-4-1 9z"/></svg>トップ</span></label><label><input type="radio" name="rival3" value="robot"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C11 4 6 8 6 15l-2 5M6 15h6c5 0 8-5 8-11M6 15l8-6"/></svg>軽い AI</span></label></fieldset>
-    <div class="go"><button id="begin" class="main" type="button">打つ</button><button id="watch" class="main plain" type="button">観る</button></div>
+    <div class="go"><button id="begin" class="main" type="button">打つ</button><button id="watch" class="main plain" type="button">観る</button><button id="friends" class="main plain" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M1.5 20c0-4 2.6-6.5 6.5-6.5s6.5 2.5 6.5 6.5M16 14c3.8 0 6.5 2 6.5 5.5"/></svg>友だちと打つ</button></div>
+    </div>
+    <form id="door" hidden>
+      <label>合言葉<span><input id="word" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" required><button id="any" type="button">おまかせ</button></span></label>
+      <label>名前<input id="name" maxlength="8" autocomplete="nickname" placeholder="友だち"></label>
+      <p>同じ合言葉の人と、同じ卓につきます。</p>
+      <div class="go"><button id="sit" class="main" type="submit">卓につく</button><button id="back" class="main plain" type="button">戻る</button></div>
+    </form>
+    <div id="lobby" hidden>
+      <p id="pass"></p>
+      <button id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8"/></svg><span>友だちに送る</span></button>
+      <ol id="members" aria-label="席"></ol>
+      <p id="state" role="status"></p>
+      <div class="go"><button id="open" class="main" type="button">始める</button><button id="leave" class="main plain" type="button">出る</button></div>
+    </div>
     <progress id="loading" max="1" value="0" aria-label="Miai の読み込み" hidden></progress>
     <p id="trouble" role="status" hidden></p>
     <p id="record" hidden><span></span><button id="forget" type="button">消す</button></p>
     <details><summary>ルールと、AI について</summary>
-      <ul><li>25,000 点持ち、30,000 点返し。赤 3 枚</li><li>3 人なら、二萬から八萬とチーはなし。35,000 点持ち、40,000 点返し。赤 2 枚</li><li>3 人の北は、抜くとドラ。ツモのときは、いない 1 人の分だけ安い</li><li>喰いタン、後付け、一発、裏ドラあり</li><li>指では、1 回目で牌を選んで、2 回目で切る</li><li>逃げはラスを避け、トップは 1 位を狙う</li><li>Miai は、4 人用と 3 人用のそれぞれで、初回だけ 51 MB を読む。<a href="https://riichi.miai.moe/">Miai Mahjong by nanomena</a>（<a href="https://github.com/106aleph/ai-slop/blob/models/MODEL-LICENSE.txt">許諾</a>）</li><li>曲の楽器は FluidR3 GM by Frank Wen（<a href="band/LICENSE-FluidR3.txt">許諾</a>）</li></ul>
+      <ul><li>25,000 点持ち、30,000 点返し。赤 3 枚</li><li>3 人なら、二萬から八萬とチーはなし。35,000 点持ち、40,000 点返し。赤 2 枚</li><li>3 人の北は、抜くとドラ。ツモのときは、いない 1 人の分だけ安い</li><li>喰いタン、後付け、一発、裏ドラあり</li><li>指では、1 回目で牌を選んで、2 回目で切る</li><li>逃げはラスを避け、トップは 1 位を狙う</li><li>Miai は、4 人用と 3 人用のそれぞれで、初回だけ 51 MB を読む。<a href="https://riichi.miai.moe/">Miai Mahjong by nanomena</a>（<a href="https://github.com/106aleph/ai-slop/blob/models/MODEL-LICENSE.txt">許諾</a>）</li><li>友だちと打つときは、暗号にした通信が、公開の中継（<a href="https://www.emqx.com/en/mqtt/public-mqtt5-broker">EMQX</a> と <a href="https://test.mosquitto.org/">Mosquitto</a>）を通る</li><li>曲の楽器は FluidR3 GM by Frank Wen（<a href="band/LICENSE-FluidR3.txt">許諾</a>）</li></ul>
     </details>
   </div>
 </section>
 <section id="result" class="sheet" hidden aria-labelledby="title"><div><h2 id="title"></h2><div id="detail"></div><div class="board"><svg id="flow"></svg><table><tbody id="points"></tbody></table></div><button id="go" class="main" type="button">次へ</button></div></section>
+<section id="over" class="sheet" hidden><div><h2 role="alert"></h2><button id="again" class="main" type="button">はじめに戻る</button></div></section>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>

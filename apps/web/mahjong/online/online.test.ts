@@ -1,0 +1,225 @@
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
+import { robot } from '../ai.ts';
+import { Game, type Call, type Happening, type Turn } from '../game.ts';
+import { kindOf } from '../tiles.ts';
+import { Cutter, hello, post, read, type Connect } from './mqtt.ts';
+import { Room, nameFor, type Item, type News } from './room.ts';
+import { anyWord, between, open, seal, tidy, whoami } from './secret.ts';
+import { Mirror, readCall, readTurn, tellOf, viewOf } from './view.ts';
+
+test('中継の言葉を、切れ目がずれても読める', () => {
+  const one = post('a/b', new Uint8Array(300).fill(7));
+  const all = new Uint8Array([...one, ...hello('x'), ...one]);
+  const cutter = new Cutter();
+  const found = Array.from({ length: Math.ceil(all.length / 11) }, (_, i) => cutter.add(all.slice(i * 11, i * 11 + 11))).flat();
+  assert.deepEqual(found.map(({ kind }) => kind), [3, 1, 3]);
+  assert.equal(read(found[2]!.body).topic, 'a/b');
+  assert.equal(read(found[2]!.body).data.length, 300);
+  assert.throws(() => new Cutter().add(Uint8Array.of(0x30, 255, 255, 255, 127)));
+});
+
+test('合言葉は、口で伝えても同じになる', () => {
+  assert.equal(tidy(' ネギ・たぬき　４８２ '), 'ねぎたぬき482');
+  const words = Array.from({ length: 300 }, anyWord);
+  assert.ok(new Set(words).size > 295);
+  for (const word of words) assert.match(word, /^[ぁ-ん]{4,10}\d{3}$/);
+  assert.equal(nameFor('　\u202eあいうえおかきくけこ\n'), 'あいうえおかきく');
+});
+
+test('2 人だけの鍵は、ほかの人には開かない', async () => {
+  const [a, b, c] = await Promise.all([whoami(null), whoami(null), whoami(null)]);
+  const box = await seal(await between(a!, b!.pub), 't', { ok: 1 });
+  assert.deepEqual(await open(await between(b!, a!.pub), 't', box), { ok: 1 });
+  assert.equal(await open(await between(c!, a!.pub), 't', box), null);
+  assert.equal(await open(await between(b!, a!.pub), 'u', box), null, '別の場所へ流し直しても、開かない');
+});
+
+const wire = <T>(one: T) => JSON.parse(JSON.stringify(one)) as T;
+let seed = 7;
+const random = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 2 ** 32; };
+
+test('遠くの卓は、元の卓と同じに見えて、見えない牌は送らない', async () => {
+  for (const [seats, me] of [[4, 1], [4, 2], [4, 3], [3, 1], [3, 2]] as const) {
+    const mirror = new Mirror(seats);
+    const turn = <T>(list: T[]) => list.map((_, i) => list[(i + me) % seats]!);
+    const game: Game = new Game(Array.from({ length: seats }, () => robot), (event) => {
+      const result = event.type === 'result' ? event.result : null;
+      const view = wire(viewOf(game, me, result));
+      mirror.take(view, me);
+      const shown = new Set(view.open.map(([, tile]) => tile));
+      assert.equal(new Set(mirror.wall).size, game.size);
+      assert.deepEqual(mirror.scores, turn(game.scores));
+      assert.deepEqual(mirror.held(0), game.held(me));
+      assert.deepEqual(mirror.indicators, game.indicators);
+      assert.equal(mirror.dealer, (game.dealer - me + seats) % seats);
+      assert.equal(mirror.left, game.left);
+      assert.deepEqual(mirror.players.map(({ norths }) => norths), turn(game.players).map(({ norths }) => norths));
+      assert.deepEqual(mirror.players.map(({ river }) => river), turn(game.players).map(({ river }) => river));
+      assert.deepEqual(mirror.players.map(({ melds }) => melds.map(({ tiles }) => tiles)), turn(game.players).map(({ melds }) => melds.map(({ tiles }) => tiles)));
+      for (const [i, one] of game.players.entries()) if (i !== me && !result) for (const tile of game.held(i)) assert.ok(!shown.has(tile), '手牌');
+      if (!result) for (const tile of game.wall.slice(game.next, game.size - 14)) assert.ok(!shown.has(tile), '山');
+      const heard = mirror.hear(wire(tellOf(game, event)));
+      if (event.type === 'discard') assert.equal((heard as { tile: number }).tile, event.tile);
+      if (heard.type === 'result' && result) {
+        assert.deepEqual(heard.result.winners.map(({ hand, tile }) => [...hand, tile]), result.winners.map(({ hand, tile }) => [...hand, tile]));
+        assert.deepEqual(heard.result.deltas, turn(result.deltas));
+        if (result.winners.some(({ player }) => game.players[player]!.riichi)) assert.deepEqual(mirror.under, game.under);
+      }
+    }, random, 1, 2);
+    await game.play();
+    assert.equal(mirror.ranking().map((seat) => (seat + me) % seats).join(), game.ranking().join());
+  }
+});
+
+test('形のおかしい答えは、読まない', () => {
+  const game = new Game([robot, robot, robot, robot]);
+  for (const bad of [null, 1, 'ron', {}, { type: 'ankan' }, { type: 'chi', use: [1] }, { type: 'pon', use: ['a', 'b'] }]) { assert.equal(readTurn(game, bad), null); assert.equal(readCall(game, bad), null); }
+});
+
+/** 作り物の中継。lose が true を返したものは、届かない */
+function relay(lose: () => boolean): { connect: Connect } {
+  const all = new Set<{ topics: readonly string[]; hear(topic: string, data: Uint8Array): void }>();
+  return { connect: (topics, hear) => {
+    const me = { topics, hear };
+    all.add(me);
+    return { up: true, close: () => { all.delete(me); }, send: (topic, data) => { for (const one of all) if (one.topics.some((want) => want === topic || (want.endsWith('/+') && topic.startsWith(want.slice(0, -1)))) && !lose()) setTimeout(() => one.hear(topic, data), Math.random() * 3); } };
+  } };
+}
+const SECOND = 12;
+const until = async (ok: () => unknown, what: string) => { for (let i = 0; i < 2000; i++) { if (ok()) return; await new Promise((done) => setTimeout(done, 5)); } assert.fail(what); };
+
+/** 2 人分の番号。卓が 2 つできても、先の人が持つ */
+const pair = async () => (await Promise.all([whoami(null), whoami(null)])).sort((a, b) => a.pub < b.pub ? -1 : 1).map((me) => Promise.resolve(me));
+/** 遠くの人。届いたものから卓を組み立てて、軽い AI と同じ手を返す */
+const rooms: Room[] = [];
+// 途中で失敗しても、時計を残さない。残すと、失敗が出ずに止まって見える
+afterEach(() => { for (const room of rooms.splice(0)) room.leave(); });
+async function friend(word: string, name: string, connect: Connect, me = whoami(null), seats: 3 | 4 = 4) {
+  const news: News[] = [];
+  const mirror = new Mirror(seats);
+  const events: Happening['type'][] = [];
+  const state = { you: 0, asks: 0, quiet: false };
+  const hear = (item: Item) => {
+    if (item.kind === 'members') state.you = item.you;
+    if (item.kind === 'sync') mirror.take(item.view, state.you);
+    if (item.kind === 'event') { mirror.take(item.view, state.you); events.push(item.event.type); }
+    if (item.kind === 'ask' && !state.quiet) {
+      state.asks++;
+      const ask = mirror.asked(item.ask);
+      const answer = ask.kind === 'turn' ? robot.turn(mirror, 0, ask.options) : robot.call(mirror, 0, ask.options);
+      room.reply(item.q, mirror.reply(answer as Turn | Call));
+    }
+  };
+  const room: Room = await Room.enter(word, name, await me, seats, (one) => { news.push(one); if (one.type === 'item') hear(one.item); }, connect, SECOND);
+  rooms.push(room);
+  return { room, news, mirror, events, state, has: (type: News['type']) => news.some((one) => one.type === type) };
+}
+
+test('同じ合言葉で集まって、落としながらでも、最後まで打てる', async () => {
+  const { connect } = relay(() => Math.random() < 0.1);
+  const [stranger, ...trio] = await Promise.all([friend('ちくわ', '他人', connect), friend('ねぎたぬき', '主', connect), friend('ネギ タヌキ', 'あ', connect), friend('ねぎたぬき', 'い', connect)]);
+  // 声が落ちるので、誰が卓を持つかは、決まっていない
+  await until(() => trio.filter(({ room }) => room.role === 'guest').length === 2 && trio.some(({ room }) => room.role === 'host' && room.names.filter(Boolean).length === 3), '席につく');
+  const host = trio.find(({ room }) => room.role === 'host')!;
+  const [a, b] = trio.filter((one) => one !== host) as [typeof host, typeof host];
+  await until(() => stranger.has('host'), '違う合言葉なら、別の部屋');
+  assert.deepEqual([...host.room.names].sort(), ['あ', 'い', null, '主'].sort());
+  host.room.start();
+  const all = [1, 2, 3].map(() => host.room.brain(robot));
+  const game: Game = new Game([robot, ...all], (event) => host.room.tell(game, event), random, 1, 3);
+  await game.play();
+  // 遅いマシンでは、いなくなったことにされることもある。そのあいだの出来事は、届かなくてよい
+  const whole = !host.news.some((one) => one.type === 'members' && one.gone.some(Boolean));
+  for (const one of [a, b]) {
+    await until(() => one.events.at(-1) === 'end', '最後まで届く');
+    assert.ok(one.state.asks > 5);
+    assert.deepEqual(one.mirror.scores, game.scores.map((_, i) => game.scores[(i + one.state.you) % 4]!));
+    if (whole) assert.equal(one.events.filter((type) => type === 'deal').length, one.events.filter((type) => type === 'result').length);
+  }
+  host.room.leave();
+  await until(() => a.has('closed') || b.has('closed'), '卓を持つ人が帰ると、終わる');
+  for (const one of [a, b, stranger]) one.room.leave();
+});
+
+test('途中でいなくなったら AI が打ち、戻ってきたら同じ席に座る', async () => {
+  const { connect } = relay(() => false);
+  const [owner, second] = await pair();
+  const host = await friend('こたつみかん', '主', connect, owner);
+  await until(() => host.has('host'), '卓を出す');
+  const first = await friend('こたつみかん', 'あ', connect, second);
+  await until(() => first.has('guest'), '席につく');
+  first.state.quiet = true;
+  host.room.start();
+  let hands = 0;
+  const game: Game = new Game([robot, host.room.brain(robot), robot, robot], async (event) => { host.room.tell(game, event); if (event.type === 'deal') hands++; if (event.type === 'draw') await new Promise((done) => setTimeout(done, 1)); }, random, 2);
+  const over = game.play();
+  await new Promise((done) => setTimeout(done, 100));
+  first.room.leave();
+  await until(() => hands > 1, 'AI が代わりに打って、次の局へ進む');
+  const again = await friend('こたつみかん', 'あ', connect, second);
+  await until(() => again.state.asks > 0, '戻ってきて、また打つ');
+  assert.equal(again.state.you, 1);
+  await over;
+  await until(() => again.events.at(-1) === 'end', '最後まで届く');
+  assert.deepEqual(again.mirror.players[0]!.hand.map(kindOf), game.players[1]!.hand.map(kindOf));
+  host.room.leave();
+  again.room.leave();
+});
+
+test('同時に来ても、卓は 1 つ。4 人の次は、入れない', async () => {
+  const { connect } = relay(() => false);
+  const all = await Promise.all(['1', '2', '3', '4'].map((name) => friend('やかんいるか', name, connect)));
+  await until(() => all.filter(({ room }) => room.role === 'host').length === 1 && all.filter(({ room }) => room.role === 'guest').length === 3, '1 人が持って、3 人がつく');
+  await until(() => all.some(({ room }) => room.role === 'host' && room.names.every(Boolean)), '席が埋まる');
+  const fifth = await friend('やかんいるか', '5', connect);
+  await until(() => fifth.has('full'), '断られる');
+  for (const { room } of all) room.leave();
+});
+
+test('3 人でも、北を抜いて、最後まで打てる', async () => {
+  const { connect } = relay(() => false);
+  const [first, second] = await pair();
+  const host = await friend('ふとんくじら', '主', connect, first, 3);
+  await until(() => host.has('host'), '卓を出す');
+  const guest = await friend('ふとんくじら', 'あ', connect, second, 3);
+  await until(() => guest.has('guest'), '席につく');
+  assert.equal(host.room.names.length, 3);
+  host.room.start();
+  const game: Game = new Game([robot, host.room.brain(robot), robot], (event) => host.room.tell(game, event), random, 1, 1);
+  await game.play();
+  await until(() => guest.events.at(-1) === 'end', '最後まで届く');
+  assert.ok(guest.events.includes('north'));
+  assert.deepEqual(guest.mirror.scores, [1, 2, 0].map((seat) => game.scores[seat]!));
+  host.room.leave();
+  guest.room.leave();
+});
+
+test('切れているあいだに終わっても、終局が届き、次の対局の席にもつける', async () => {
+  const { connect } = relay(() => false);
+  let cut = false;
+  const weak: Connect = (topics, hear) => { const net = connect(topics, (topic, data) => { if (!cut) hear(topic, data); }); return { up: true, close: net.close, send: (topic, data) => { if (!cut) net.send(topic, data); } }; };
+  const [first, second] = await pair();
+  const host = await friend('みかんやかん', '主', connect, first);
+  await until(() => host.has('host'), '卓を出す');
+  const guest = await friend('みかんやかん', 'あ', weak, second);
+  await until(() => guest.has('guest'), '席につく');
+  host.room.start();
+  const game: Game = new Game([robot, host.room.brain(robot), robot, robot], (event) => { if (event.type === 'end') cut = true; host.room.tell(game, event); }, random, 1);
+  await game.play();
+  const gone = () => host.news.findLast((one) => one.type === 'members')?.gone[1];
+  await until(gone, 'いなくなる');
+  cut = false;
+  await until(() => guest.events.at(-1) === 'end', '終局が届く');
+  cut = true;
+  await until(gone, 'また、いなくなる');
+  host.room.finish();
+  assert.equal(host.room.names[1], null);
+  cut = false;
+  await until(() => host.room.names[1] === 'あ', 'つき直す');
+  const before = guest.events.length;
+  host.room.start();
+  const next: Game = new Game([robot, host.room.brain(robot), robot, robot], (event) => host.room.tell(next, event), random, 1);
+  await next.play();
+  await until(() => guest.events.length > before + 1 && guest.events.at(-1) === 'end', '次の対局も、最後まで届く');
+});
