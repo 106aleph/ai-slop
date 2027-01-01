@@ -1,8 +1,9 @@
 // 糸。文字はデータチャネルで、声は、つながったあとで同じ糸の上に足す。
 import { expand, read, shrink } from './code.ts';
+import { readInk, type Ink } from './ink.ts';
 
-export type News = { type: 'open' } | { type: 'closed' } | { type: 'text'; text: string } | { type: 'pull' } | { type: 'voice'; stream: MediaStream } | { type: 'quiet' };
-type Mail = { text: string } | { pull: true } | { quiet: true } | { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit };
+export type News = { type: 'open' } | { type: 'closed' } | { type: 'text'; text: string } | { type: 'ink'; ink: Ink } | { type: 'pull' } | { type: 'voice'; stream: MediaStream } | { type: 'quiet' };
+type Mail = { text: string } | { ink: unknown } | { pull: true } | { quiet: true } | { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit };
 
 const LONG = 500;
 
@@ -75,6 +76,7 @@ export class Line {
   async #read(data: string) {
     const mail = JSON.parse(data) as Mail;
     if ('text' in mail && typeof mail.text === 'string') this.#tell({ type: 'text', text: mail.text.slice(0, LONG) });
+    else if ('ink' in mail) { const ink = readInk(mail.ink); if (ink) this.#tell({ type: 'ink', ink }); }
     else if ('pull' in mail) this.#tell({ type: 'pull' });
     else if ('quiet' in mail) this.#tell({ type: 'quiet' });
     else if ('description' in mail) {
@@ -87,6 +89,7 @@ export class Line {
   }
 
   say(text: string) { this.#send({ text: text.slice(0, LONG) }); }
+  draw(ink: Ink) { this.#send({ ink }); }
   pull() { this.#send({ pull: true }); }
   speak(stream: MediaStream) { for (const track of stream.getAudioTracks()) this.#voices.push(this.#peer.addTrack(track, stream)); }
   hush() { for (const sender of this.#voices.splice(0)) { sender.track?.stop(); this.#peer.removeTrack(sender); } this.#send({ quiet: true }); }

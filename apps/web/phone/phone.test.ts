@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { add, MOST, pathOf, readInk } from './ink.ts';
 import jsQR from 'jsqr';
 import qrcode from 'qrcode-generator';
 import { expand, read, shrink } from './code.ts';
@@ -33,4 +34,13 @@ test('画面に出した QR コードを、カメラの側で読める', () => {
     if (row >= 0 && column >= 0 && row < qr.getModuleCount() && column < qr.getModuleCount() && qr.isDark(row, column)) picture.fill(0, (y * size + x) * 4, (y * size + x) * 4 + 3);
   }
   assert.equal(jsQR(picture, size, size)?.data, link);
+});
+
+test('絵は、形のおかしいものを受け取らない', () => {
+  assert.deepEqual(readInk([[0, 0, 1000, 1000], [5, 5]]), [[0, 0, 1000, 1000], [5, 5]]);
+  for (const bad of [null, [], {}, 'M0 0', [[]], [[1]], [[1, 2, 3]], [[0, 1001]], [[0, -1]], [[0.5, 1]], [['"/><script>', 1]], [Array(MOST * 2 + 2).fill(1)]]) assert.equal(readInk(bad), null, JSON.stringify(bad)?.slice(0, 40));
+  assert.equal(pathOf([[1, 2], [3, 4, 5, 6]]), 'M1 2 1 2M3 4 5 6');
+  const line: number[] = [];
+  assert.deepEqual([add(line, -5, 10.4), add(line, 1, 11), add(line, 2000, 11)], [true, false, true]);
+  assert.deepEqual(line, [0, 10, 1000, 11]);
 });

@@ -38,7 +38,11 @@
   <section id="talk" hidden>
     <ol id="said" aria-label="話したこと" tabindex="0"></ol>
     <form id="send"><label for="words">糸に向かって言う</label><div><input id="words" maxlength="500" autocomplete="off"><button>言う</button></div></form>
-    <div class="row"><button id="pull" type="button">糸を引く</button><button id="voice" type="button" aria-pressed="false">声で話す</button><button id="cut" type="button">糸を切る</button></div>
+    <div class="row"><button id="pull" type="button">糸を引く</button><button id="paint" type="button" aria-expanded="false" aria-controls="board">絵を描く</button><button id="voice" type="button" aria-pressed="false">声で話す</button><button id="cut" type="button">糸を切る</button></div>
+    <div id="board" hidden>
+      <svg id="pad" viewBox="0 0 1000 1000" role="img" aria-label="指かマウスで描くところ"><path fill="none" stroke="#c22b22" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="row"><button id="give" type="button">この絵を送る</button><button id="wipe" type="button">描き直す</button></div>
+    </div>
     <audio id="ear" autoplay></audio>
   </section>
   <footer><p>話したことは、どこにも残りません。切ると消えます。</p><a href="https://github.com/106aleph/ai-slop/tree/main/apps/web/phone">ソース</a></footer>
