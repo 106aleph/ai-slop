@@ -10,7 +10,7 @@ let tab = 0;
 let hits: Hit[] = [];
 let found: Hit[] = [];
 // 線を引く種類。この窓を閉じるまで覚えている
-const wanted = new Set<number>(KINDS.keys());
+let wanted = 31;
 
 async function inPage<A extends unknown[], R>(func: (...args: A) => R, ...args: A): Promise<R> {
   const [answer] = await chrome.scripting.executeScript({ target: { tabId: tab }, func, args });
@@ -30,7 +30,7 @@ async function look() {
   const { examine, places } = await engine;
   const { score, verdict } = judge(examine(text));
   found = toHits(places());
-  hits = found.filter(({ kind }) => wanted.has(kind));
+  hits = found.filter(({ kind }) => wanted >> kind & 1);
   const marked = await inPage((found) => slopMarker.mark(found), hits);
   $('score').textContent = String(score);
   $('verdict').textContent = verdict;
@@ -39,8 +39,8 @@ async function look() {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.style.background = COLORS[kind]!;
-    chip.setAttribute('aria-pressed', String(wanted.has(kind)));
-    chip.onclick = () => { if (!wanted.delete(kind)) wanted.add(kind); void look(); };
+    chip.setAttribute('aria-pressed', `${!!(wanted >> kind & 1)}`);
+    chip.onclick = () => { wanted ^= 1 << kind; void look(); };
     chip.textContent = name;
     row.append(chip, ` ${found.filter((hit) => hit.kind === kind).length} か所`);
     return row;
