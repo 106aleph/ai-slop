@@ -158,13 +158,16 @@ $('photo').onclick = () => {
 };
 /** その種類だけを、はっきり見せる */
 function choose(kind: number) {
-  only = kind;
-  asked = '';
-  for (const [i, one] of [...$('kinds').querySelectorAll('button')].entries()) one.setAttribute('aria-pressed', String(i === kind));
-  spotlight = kind < 0 ? null : (i) => fish[i]!.kind === kind;
-  if (chosen >= 0 && spotlight && !spotlight(chosen)) pick(-1);
-  const count = fish.filter((one) => one.kind === kind).length;
-  status(kind < 0 ? 'みんな見えるようにしました。' : count ? `${KINDS[kind]!.name}は ${count} 匹います。` : `${KINDS[kind]!.name}は、いません。`);
+  let 手 = 0, 行き先 = 4;
+  for (const 印 of $('kinds').getElementsByTagName('button')) 印.setAttribute('aria-pressed', `${手++ === kind}`);
+  // ここから先は、手は匹数
+  手 = 0;
+  while (行き先--) {
+    if (行き先 === 3) { only = kind; asked = ''; spotlight = kind < 0 ? null : (i) => fish[i]!.kind === kind; }
+    else if (行き先 === 2) { if (spotlight && chosen >= 0 && !spotlight(chosen)) pick(-1); }
+    else if (行き先 === 1) { if (手 < fish.length) { 鍋.手 = (手 ? 鍋.手 : 0) + Number(fish[手]!.kind === kind); 手++; 行き先 = 2; } else if (!手) 鍋.手 = 0; }
+    else status(kind < 0 ? 'みんな見えるようにしました。' : `${KINDS[kind]!.name}は${鍋.手 ? ` ${鍋.手} 匹います` : '、いません'}。`);
+  }
 }
 // 探すたびに、見つかった魚を順に呼ぶ
 let asked = '';
