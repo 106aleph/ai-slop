@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopwater</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button, select, input { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
+button { cursor: pointer; } button:hover:not(:disabled, [aria-pressed="true"]) { background: #ffe9a8; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+label { font-weight: 700; } input { width: 9em; }
+canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border: 4px solid #1b2230; border-radius: 10px; background: #fbf9f0; cursor: crosshair; touch-action: none; }
+.tall canvas { aspect-ratio: 4 / 5; }
+.inks { display: flex; flex-wrap: wrap; gap: 8px; }
+.inks button { width: 50px; height: 50px; padding: 0; border-radius: 50%; background: var(--c); } .inks .tool { width: auto; padding: 0 16px; border-radius: 25px; background: #fffdf6; }
+.inks [aria-checked="true"] { box-shadow: 0 0 0 4px #fffdf6, 0 0 0 8px #1b2230; }
+#said:empty { display: none; }</style>
+</head>
+<body>
+<main>
+  <div class="row" role="group" aria-label="水の種類">
+    <button type="button" data-scene="ink" aria-pressed="true">水そう</button>
+    <button type="button" data-scene="river" aria-pressed="false">川</button>
+    <button type="button" data-scene="steam" aria-pressed="false">湯気</button>
+  </div>
+  <canvas id="water" tabindex="0" role="img" aria-label="さわれる水。矢印キーでも、かき混ぜられる"></canvas>
+  <div class="row">
+    <div class="inks" role="radiogroup" aria-label="指につけるもの" id="inks"></div>
+  </div>
+  <form class="row" id="words">
+    <label>言葉 <input id="word" maxlength="8" value="たぶん" autocomplete="off"></label>
+    <button type="submit" class="main">溶かす</button>
+    <button type="button" id="rock">岩にする</button>
+  </form>
+  <div class="row">
+    <label>見るもの <select id="kind"><option value="0">インク</option><option value="1">速さ</option><option value="2">渦</option><option value="3">押し合い</option></select></label>
+    <button type="button" id="pause">止める</button>
+    <button type="button" id="clear">入れ替える</button>
+    <button type="button" id="save">絵にして保存</button>
+  </div>
+  <p id="said" role="status"></p>
+</main>
+<script type="application/json" id="sources">{"advect":"#version 300 es\n// 流れに乗って、運ばれてくる。少し前にどこにいたかを逆にたどる\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D flow, what, wall;\nuniform vec2 cell; // 1 マスの大きさ\nuniform float dt, keep; // keep: 1 秒後に残る割合\n// 速さは、マスの左の辺（横）と、下の辺（縦）で持っている\nvec2 speed(vec2 p) { return vec2(texture(flow, p + vec2(0.5 * cell.x, 0.0)).x, texture(flow, p + vec2(0.0, 0.5 * cell.y)).y) * cell; }\nvoid main() {\n  if (texture(wall, uv).r > 0.5) { color = vec4(0.0); return; }\n  // 途中の流れも見ると、渦がつぶれにくい\n  color = texture(what, uv - dt * speed(uv - 0.5 * dt * speed(uv))) * pow(keep, dt);\n}","carry":"#version 300 es\n// 流れが、流れに乗って運ばれてくる\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D flow;\nuniform vec2 cell;\nuniform float dt, keep;\nvec2 speed(vec2 p) { return vec2(texture(flow, p + vec2(0.5 * cell.x, 0.0)).x, texture(flow, p + vec2(0.0, 0.5 * cell.y)).y) * cell; }\nvec2 back(vec2 p) { return p - dt * speed(p - 0.5 * dt * speed(p)); }\nvoid main() {\n  // 横の速さは左の辺、縦の速さは下の辺にある。たどる始まりも、そこから\n  float x = texture(flow, back(uv - vec2(0.5 * cell.x, 0.0)) + vec2(0.5 * cell.x, 0.0)).x;\n  float y = texture(flow, back(uv - vec2(0.0, 0.5 * cell.y)) + vec2(0.0, 0.5 * cell.y)).y;\n  color = vec4(vec2(x, y) * pow(keep, dt), 0.0, 0.0);\n}","curl":"#version 300 es\n// どれだけ回っているか。マスの左下の角で見る\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D flow;\nuniform vec2 cell;\nvoid main() {\n  vec2 here = texture(flow, uv).xy;\n  color = vec4(here.y - texture(flow, uv - vec2(cell.x, 0.0)).y - here.x + texture(flow, uv - vec2(0.0, cell.y)).x, 0.0, 0.0, 0.0);\n}","divergence":"#version 300 es\n// わき出している量。水は縮まないので、0 でないといけない\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D flow;\nuniform vec2 cell;\nvoid main() {\n  // 右と上の外側は、壁なので 0。川の出口のマスは、押し合いのほうで 0 に決めている\n  vec2 here = texture(flow, uv).xy;\n  float r = uv.x + cell.x > 1.0 ? 0.0 : texture(flow, uv + vec2(cell.x, 0.0)).x;\n  float u = uv.y + cell.y > 1.0 ? 0.0 : texture(flow, uv + vec2(0.0, cell.y)).y;\n  color = vec4(r - here.x + u - here.y, 0.0, 0.0, 0.0);\n}","force":"#version 300 es\n// 渦を少し強め、温かいところを持ち上げ、川なら左から押し、壁では止める\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D flow, spin, ink, wall;\nuniform vec2 cell;\nuniform float dt, swirl, lift, river, time;\nfloat around(vec2 p) { return abs(texture(spin, p).r); }\nvoid main() {\n  vec2 v = texture(flow, uv).xy, x = vec2(cell.x, 0.0), y = vec2(0.0, cell.y);\n  vec2 slope = vec2(around(uv + x) - around(uv - x), around(uv + y) - around(uv - y));\n  slope /= length(slope) + 1e-2;\n  v += dt * swirl * texture(spin, uv).r * vec2(slope.y, -slope.x);\n  v.y += dt * lift * 0.5 * (texture(ink, uv).a + texture(ink, uv - y).a);\n  // まっすぐすぎると、渦がいつまでも始まらない\n  if (river > 0.0 && uv.x < 2.0 * cell.x) v = vec2(river, river * 0.1 * sin(time * 2.1 + uv.y * 9.0));\n  bool stone = texture(wall, uv).r > 0.5;\n  if (stone || texture(wall, uv - x).r > 0.5 || (river <= 0.0 && uv.x < cell.x)) v.x = 0.0;\n  if (stone || texture(wall, uv - y).r > 0.5 || uv.y < cell.y) v.y = 0.0;\n  color = vec4(clamp(v, -900.0, 900.0), 0.0, 0.0);\n}","pressure":"#version 300 es\n// 押し合いの強さ。まわりの平均に近づけるのを、何度もくり返す\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D push, leak, wall;\nuniform vec2 cell;\nuniform float river;\nfloat here;\nfloat at(vec2 p) { return any(lessThan(p, vec2(0.0))) || any(greaterThan(p, vec2(1.0))) || texture(wall, p).r > 0.5 ? here : texture(push, p).r; }\nvoid main() {\n  here = texture(push, uv).r;\n  vec2 x = vec2(cell.x, 0.0), y = vec2(0.0, cell.y);\n  float next = 0.25 * (at(uv - x) + at(uv + x) + at(uv - y) + at(uv + y) - texture(leak, uv).r);\n  // 一気に寄せると、市松もように揺れ続ける。8 割だけ寄せる。川の出口は、だれも押し返さない\n  color = vec4(river > 0.0 && uv.x + cell.x > 1.0 ? 0.0 : mix(here, next, 0.8), 0.0, 0.0, 0.0);\n}","project":"#version 300 es\n// 押し合いの分だけ流れを直して、縮まない流れにする\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D flow, push, wall;\nuniform vec2 cell;\nuniform float river;\nvoid main() {\n  vec2 v = texture(flow, uv).xy, x = vec2(cell.x, 0.0), y = vec2(0.0, cell.y);\n  float here = texture(push, uv).r;\n  bool stone = texture(wall, uv).r > 0.5;\n  if (stone || texture(wall, uv - x).r > 0.5) v.x = 0.0;\n  else if (uv.x > cell.x) v.x -= here - texture(push, uv - x).r;\n  else if (river <= 0.0) v.x = 0.0;\n  if (stone || texture(wall, uv - y).r > 0.5 || uv.y < cell.y) v.y = 0.0;\n  else v.y -= here - texture(push, uv - y).r;\n  color = vec4(v, 0.0, 0.0);\n}","quad":"#version 300 es\n// 画面いっぱいの三角形。計算は全部、点を塗るほうでする\nout vec2 uv;\nvoid main() {\n  uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);\n  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);\n}","resize":"#version 300 es\n// 細かさを変えて写す。粗くするときは 4 マス分を足すので、times を 4 にする\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D what;\nuniform float times;\nvoid main() { color = texture(what, uv) * times; }","splat":"#version 300 es\n// 指の通ったところに足す。前の場所から今の場所まで、線でつなぐ\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D what, wall;\nuniform vec2 a, b;\nuniform float aspect, radius;\nuniform vec4 add;\nuniform float limit;\nvoid main() {\n  vec2 p = (uv - a) * vec2(aspect, 1.0), d = (b - a) * vec2(aspect, 1.0);\n  float along = clamp(dot(p, d) / max(dot(d, d), 1e-8), 0.0, 1.0);\n  vec2 off = p - d * along;\n  float much = exp(-dot(off, off) / (radius * radius)) * (1.0 - step(0.5, texture(wall, uv).r));\n  color = clamp(texture(what, uv) + add * much, -limit, limit);\n}","stone":"#version 300 es\n// 岩を置く、どける\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D wall;\nuniform vec2 a, b;\nuniform float aspect, radius, put;\nvoid main() {\n  vec2 p = (uv - a) * vec2(aspect, 1.0), d = (b - a) * vec2(aspect, 1.0);\n  vec2 off = p - d * clamp(dot(p, d) / max(dot(d, d), 1e-8), 0.0, 1.0);\n  float before = texture(wall, uv).r;\n  color = vec4(length(off) < radius ? put : before, 0.0, 0.0, 1.0);\n}","view":"#version 300 es\n// 見せるところ。インクは光を吸うので、重なるほど濃くなる\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D ink, flow, push, spin, wall;\nuniform vec2 dot_size;\nuniform int kind;\nconst vec3 PAPER = vec3(0.985, 0.975, 0.94);\nvec3 ramp(float t) { return clamp(vec3(1.5 - abs(4.0 * t - 3.0), 1.5 - abs(4.0 * t - 2.0), 1.5 - abs(4.0 * t - 1.0)), 0.0, 1.0); }\nvec3 both(float v) { return v > 0.0 ? mix(PAPER, vec3(0.85, 0.16, 0.16), min(1.0, v)) : mix(PAPER, vec3(0.1, 0.36, 0.78), min(1.0, -v)); }\nvoid main() {\n  vec3 seen;\n  if (kind == 0) {\n    vec4 here = texture(ink, uv);\n    // 濃さの坂を、斜めの光で照らす。水に厚みがあるように見える\n    float r = dot(texture(ink, uv + vec2(dot_size.x, 0.0)).rgb, vec3(1.0)), l = dot(texture(ink, uv - vec2(dot_size.x, 0.0)).rgb, vec3(1.0));\n    float u = dot(texture(ink, uv + vec2(0.0, dot_size.y)).rgb, vec3(1.0)), d = dot(texture(ink, uv - vec2(0.0, dot_size.y)).rgb, vec3(1.0));\n    float shade = clamp(1.0 + 0.55 * (l - r + d - u), 0.72, 1.28);\n    seen = PAPER * exp(-max(here.rgb, 0.0)) * shade;\n  } else if (kind == 1) seen = ramp(clamp(length(texture(flow, uv).xy) / 220.0, 0.0, 1.0));\n  else if (kind == 2) seen = both(texture(spin, uv).r / 40.0);\n  else seen = both(texture(push, uv).r / 90.0);\n  float stone = texture(wall, uv).r;\n  if (stone > 0.02) {\n    float lit = texture(wall, uv + dot_size * vec2(3.0, -3.0)).r - texture(wall, uv + dot_size * vec2(-3.0, 3.0)).r;\n    seen = mix(seen, vec3(0.24, 0.27, 0.34) + 0.22 * lit, smoothstep(0.35, 0.65, stone));\n  }\n  color = vec4(seen, 1.0);\n}","word":"#version 300 es\n// 書いた言葉の形に、インクを置く\nprecision highp float;\nprecision highp sampler2D;\nin vec2 uv;\nout vec4 color;\nuniform sampler2D what, shape;\nuniform vec4 add;\nvoid main() { color = texture(what, uv) + add * texture(shape, vec2(uv.x, 1.0 - uv.y)).a; }"}</script>
+<script type="module">
+// 水そのもの。GLSL の部品を、決まった順に動かす
+/** 指のまわり。縦の長さを 1 とする */
+const FINGER = 0.035;
+
+function pour(canvas, sources, height = 176) {
+  height = Math.round(height / 8) * 8;
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+  if (!gl) return null;
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
+
+  const shader = (kind, source) => {
+    const one = gl.createShader(kind);
+    gl.shaderSource(one, source);
+    gl.compileShader(one);
+    if (!gl.getShaderParameter(one, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(one));
+    return one;
+  };
+  let programs, fields, levels;
+  const aspect = canvas.width / canvas.height;
+  const small = [Math.round(height * aspect / 8) * 8, height], big = [canvas.width, canvas.height];
+  const cell = [1 / small[0], 1 / small[1]];
+
+  const field = ([width, high], inside = gl.RGBA16F, type = gl.HALF_FLOAT, smooth = gl.LINEAR) => {
+    const make = () => {
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, smooth], [gl.TEXTURE_MAG_FILTER, smooth], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+      gl.texImage2D(gl.TEXTURE_2D, 0, inside, width, high, 0, gl.RGBA, type, null);
+      const frame = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      return { texture, frame };
+    };
+    return { now: make(), next: make(), width, high };
+  };
+  /** 1 つの部品を、`into` に向けて動かす。`into` がなければ、画面に出す */
+  const run = (name, into, given) => {
+    const { program, spots } = programs[name];
+    gl.useProgram(program);
+    let unit = 0;
+    for (const [key, value] of Object.entries(given)) {
+      const spot = spots[key];
+      if (!spot) continue;
+      if (value.now) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, value.now.texture); gl.uniform1i(spot, unit++); }
+      else if (value instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, value); gl.uniform1i(spot, unit++); }
+      else if (key === 'kind') gl.uniform1i(spot, value);
+      else if (Array.isArray(value)) gl[`uniform${value.length}f`](spot, ...value);
+      else gl.uniform1f(spot, value);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into ? into.next.frame : null);
+    gl.viewport(0, 0, into ? into.width : canvas.width, into ? into.high : canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (into) [into.now, into.next] = [into.next, into.now];
+  };
+
+  const begin = () => {
+    gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float');
+    gl.bindVertexArray(gl.createVertexArray());
+    programs = Object.fromEntries(Object.entries(sources).filter(([name]) => name !== 'quad').map(([name, source]) => {
+      const program = gl.createProgram();
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, sources.quad));
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, source));
+      gl.linkProgram(program);
+      const spots = Object.fromEntries(Array.from({ length: gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) ?? 0 }, (_, i) => gl.getActiveUniform(program, i).name).map((each) => [each, gl.getUniformLocation(program, each)]));
+      return [name, { program, spots }];
+    }));
+    fields = { flow: field(small), spin: field(small), ink: field(big), wall: field(big, gl.RGBA8, gl.UNSIGNED_BYTE) };
+    // 押し合いは、粗いマスから順に解く。遠くまで押し合うのを、細かいマスだけで解くと、何百回もかかる
+    const exact = gl.getExtension('EXT_color_buffer_float') && gl.getExtension('OES_texture_float_linear');
+    // 差がほしいので、できるだけ細かい数で持つ
+    const fine = (size) => exact ? field(size, gl.RGBA32F, gl.FLOAT) : field(size);
+    levels = [1, 2, 4, 8].map((part) => { const size = small.map((one) => one / part); return { push: fine(size), leak: fine(size), cell: size.map((one) => 1 / one) }; });
+    Object.assign(fields, { push: levels[0].push, leak: levels[0].leak });
+  };
+  begin();
+  let time = 0;
+  const water = {
+    aspect, small, river: 0, lift: 0, swirl: 9, fade: 0.97, rounds: 14,
+    clear() { begin(); time = 0; },
+    step(dt) {
+      const { flow, push, leak, spin, ink, wall } = fields, { river, lift, swirl } = water;
+      time += dt;
+      run('carry', flow, { flow, cell, dt, keep: 0.9 });
+      run('curl', spin, { flow, cell });
+      run('force', flow, { flow, spin, ink, wall, cell, dt, swirl, lift, river, time });
+      run('divergence', leak, { flow, cell });
+      for (let i = 1; i < levels.length; i++) run('resize', levels[i].leak, { what: levels[i - 1].leak, times: 4 });
+      for (let i = levels.length - 1; i >= 0; i--) {
+        const level = levels[i];
+        const above = levels[i + 1];
+        run('resize', level.push, { what: (above ?? level).push, times: above ? 1 : 0 });
+        for (let round = 0; round < water.rounds; round++) run('pressure', level.push, { ...level, wall, river });
+      }
+      run('project', flow, { flow, push, wall, cell, river });
+      run('advect', ink, { flow, what: ink, wall, cell, dt, keep: water.fade });
+    },
+    /** 流れを足す。速さは、1 秒に何マス進むか */
+    stir(a, b, speed, radius = FINGER) { run('splat', fields.flow, { what: fields.flow, wall: fields.wall, a, b, aspect, radius, add: [...speed, 0, 0], limit: 900 }); },
+    drip(a, b, color, heat = 0, radius = FINGER) { run('splat', fields.ink, { what: fields.ink, wall: fields.wall, a, b, aspect, radius, add: [...color, heat], limit: 6 }); },
+    stone(a, b, put = 1, radius = 0.03) { run('stone', fields.wall, { wall: fields.wall, a, b, aspect, radius, put }); },
+    /** 絵の、不透明なところを、インクか岩にする */
+    stamp(picture, color) {
+      const shape = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, shape);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+      const into = color ? fields.ink : fields.wall;
+      run('word', into, { what: into, shape, add: color ? [...color, 0] : [1, 0, 0, 0] });
+      gl.deleteTexture(shape);
+    },
+    show(kind = 0) { run('view', null, { ...fields, dot_size: [1 / canvas.width, 1 / canvas.height], kind }); },
+    /** 中身の数を読む。テスト用 */
+    read(name) {
+      const { now, width, high } = fields[name], out = new Float32Array(width * high * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, now.frame);
+      if (name === 'wall') { const bytes = new Uint8Array(out.length); gl.readPixels(0, 0, width, high, gl.RGBA, gl.UNSIGNED_BYTE, bytes); return Float32Array.from(bytes, (one) => one / 255); }
+      gl.readPixels(0, 0, width, high, gl.RGBA, gl.FLOAT, out);
+      return out;
+    },
+  };
+  return water;
+}
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('water');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 細長い画面では、縦長の水そうにする
+const tall = innerWidth < 560;
+document.body.classList.toggle('tall', tall);
+[canvas.width, canvas.height] = tall ? [640, 800] : [1120, 630];
+
+/** インクが吸う光。赤、緑、青の順 */
+const INKS = [['赤', '#d9363e', [0.25, 2.1, 1.7]], ['青', '#1f5fd1', [2.4, 1.1, 0.15]], ['黄', '#f2b705', [0.05, 0.4, 2.6]], ['緑', '#2d9d5f', [2.0, 0.35, 1.3]], ['墨', '#1b2230', [2.2, 2.1, 1.9]]];
+const water = pour(canvas, JSON.parse($('sources').textContent), tall ? 200 : 160);
+if (!water) { $('said').textContent = 'この画面では、水が出ません（WebGL 2 が使えません）。'; for (const one of document.querySelectorAll('button, input, select')) one.disabled = true; }
+else start();
+
+function start() {
+  let scene = 'ink', tool = 0, paused = false, last = 0, touched = false, used = 0, frame = 0;
+  const choices = [...INKS.map(([name, color], i) => ({ name, color, tool: i })), { name: '岩', tool: 'rock' }, { name: 'けしゴム', tool: 'wipe' }];
+  const buttons = choices.map((one) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: one.color ? '' : 'tool', textContent: one.color ? '' : one.name });
+    button.setAttribute('role', 'radio'); button.setAttribute('aria-label', one.name); button.style.setProperty('--c', one.color ?? '');
+    button.addEventListener('click', () => pick(one.tool));
+    button.addEventListener('keydown', (event) => { const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]; if (!step) return; event.preventDefault(); const next = (choices.indexOf(one) + step + choices.length) % choices.length; pick(choices[next].tool); buttons[next].focus(); });
+    return button;
+  });
+  $('inks').append(...buttons);
+  const pick = (next) => { tool = next; for (const [i, button] of buttons.entries()) { const on = choices[i].tool === tool; button.setAttribute('aria-checked', String(on)); button.tabIndex = on ? 0 : -1; } };
+  pick(0);
+
+  const spot = ({ clientX, clientY }) => { const box = canvas.getBoundingClientRect(); return [(clientX - box.left) / box.width, 1 - (clientY - box.top) / box.height]; };
+  const fingers = new Map();
+  /** 前の場所から今の場所まで、なぞる。speed は 1 秒に何マスか */
+  const draw = (a, b, seconds, kind) => {
+    if (kind === 'rock' || kind === 'wipe') { water.stone(a, b, kind === 'rock' ? 1 : 0); return; }
+    const pace = [0, 1].map((i) => Math.max(-500, Math.min(500, (b[i] - a[i]) * water.small[i] / seconds)));
+    water.stir(a, b, pace.map((one) => one * 0.5));
+    water.drip(a, b, INKS[kind][2].map((one) => one * (scene === 'river' ? 0.5 : 0.3)), 0, 0.028);
+  };
+  canvas.addEventListener('pointerdown', (event) => { canvas.setPointerCapture(event.pointerId); touched = true; const at = spot(event); fingers.set(event.pointerId, { at, time: event.timeStamp }); draw(at, at, 1, tool); });
+  canvas.addEventListener('pointermove', (event) => {
+    const finger = fingers.get(event.pointerId);
+    if (!finger) return;
+    const at = spot(event), seconds = Math.max(0.008, (event.timeStamp - finger.time) / 1000);
+    draw(finger.at, at, seconds, tool);
+    Object.assign(finger, { at, time: event.timeStamp });
+  });
+  for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, (event) => fingers.delete(event.pointerId));
+  // キーボードでは、真ん中から見えない指を動かす
+  let hand = [0.5, 0.5];
+  canvas.addEventListener('keydown', (event) => {
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+    if (!way) return;
+    event.preventDefault(); touched = true;
+    const next = hand.map((one, i) => Math.max(0.04, Math.min(0.96, one + way[i] * 0.05)));
+    draw(hand, next, 0.05, tool); hand = next;
+  });
+
+  /** 言葉を絵にする。水そうの幅に合わせる */
+  const write = (text, part = 0.8, y = 0.5) => {
+    const paper = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), pen = paper.getContext('2d');
+    const font = (size) => { pen.font = `900 ${size}px "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif`; };
+    font(100);
+    font(Math.min(paper.height * 0.5, 100 * paper.width * part / pen.measureText(text).width));
+    pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText(text, paper.width / 2, paper.height * y);
+    return paper;
+  };
+  const word = () => $('word').value.trim() || '（無言）';
+  $('words').addEventListener('submit', (event) => { event.preventDefault(); touched = true; water.stamp(write(word()), INKS[used++ % INKS.length][2].map((one) => one * 0.9)); });
+  $('rock').addEventListener('click', () => { touched = true; water.stamp(write(word(), 0.5), null); });
+
+  const SCENES = {
+    ink: { river: 0, lift: 0, swirl: 9, fade: 0.975, open() { water.stamp(write('スロップ', 0.84), INKS[1][2].map((one) => one * 0.9)); } },
+    river: { river: 130, lift: 0, swirl: 1, fade: 0.96, open() { const r = tall ? 0.05 : 0.07; for (const [x, y] of [[0.3, 0.5], [0.52, 0.73], [0.54, 0.25]]) water.stone([x, y], [x, y], 1, r); } },
+    steam: { river: 0, lift: 150, swirl: 16, fade: 0.72, open() { water.stone([0.38, 0.55], [0.62, 0.55], 1, 0.025); } },
+  };
+  const enter = (name) => {
+    scene = name; water.clear();
+    const { open, ...rest } = SCENES[name];
+    Object.assign(water, rest); open(); age = 0;
+    for (const button of document.querySelectorAll('[data-scene]')) button.setAttribute('aria-pressed', String(button.dataset.scene === name));
+  };
+  let age = 0;
+  for (const button of document.querySelectorAll('[data-scene]')) button.addEventListener('click', () => enter(button.dataset.scene));
+  $('clear').addEventListener('click', () => enter(scene));
+  $('pause').addEventListener('click', () => { paused = !paused; $('pause').textContent = paused ? '動かす' : '止める'; });
+  $('save').addEventListener('click', () => canvas.toBlob((blob) => { const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'slopwater.png' }); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }));
+
+  const feed = (dt) => {
+    age += dt;
+    // 川は色の帯が流れ、湯気は下から立つ
+    if (scene === 'river') for (let i = 0; i < 7; i++) water.drip([0.005, (i + 0.5) / 7], [0.02, (i + 0.5) / 7], INKS[[0, 2, 1, 3, 1, 2, 0][i]][2].map((one) => one * dt * 2.4), 0, 0.022);
+    if (scene === 'steam') { const x = 0.5 + 0.03 * Math.sin(age * 1.7); water.drip([x - 0.06, 0.05], [x + 0.06, 0.05], [1.5, 1.2, 0.8].map((one) => one * dt * 3), dt * 7, 0.04); }
+    // だれも触らないうちは、見えない指が、ゆっくりかき混ぜる
+    if (scene === 'ink' && !touched && !calm && age > 1) { const turn = (t) => [0.5 + 0.36 * Math.sin(t * 0.9), 0.5 + 0.3 * Math.sin(t * 1.37 + 1)]; draw(turn(age - dt), turn(age), dt, Math.floor(age / 4) % 4); }
+  };
+  const tick = (now) => {
+    frame = requestAnimationFrame(tick);
+    const dt = Math.min(1 / 30, (now - last) / 1000 || 1 / 60);
+    last = now;
+    if (!paused) { feed(dt); water.step(dt); }
+    water.show(Number($('kind').value));
+  };
+  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); });
+  canvas.addEventListener('webglcontextrestored', () => { enter(scene); frame = requestAnimationFrame(tick); });
+  enter('ink');
+  frame = requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
