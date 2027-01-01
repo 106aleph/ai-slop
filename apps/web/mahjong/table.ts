@@ -1,0 +1,364 @@
+// 卓を 3D で見せる。牌の置き場所を決めて、そこへ動かすだけで、進行は知らない。
+import {
+  BoxGeometry, BufferAttribute, CanvasTexture, Color, DirectionalLight, Euler, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
+  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
+} from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
+import type { Game, Result } from './game.ts';
+import { WINDS } from './tiles.ts';
+
+const W = 1;
+const H = 1.36;
+const D = 0.8;
+const GAP = 1.03;
+const HALF = 13.4;
+const WHITE = new Color(0xffffff);
+const DIM = new Color(0x8b8f9c);
+const MARK = new Color(0x9fd0ff);
+
+const turn = (x: number, y = 0, z = 0) => new Quaternion().setFromEuler(new Euler(x, y, z));
+const STAND = turn(0);
+const UP = turn(-Math.PI / 2);
+const DOWN = turn(Math.PI / 2);
+const SIDE = turn(0, Math.PI / 2).multiply(UP);
+const SEATS = [0, 1, 2, 3].map((seat) => turn(0, (seat * Math.PI) / 2));
+
+interface Pose { at: Vector3; turn: Quaternion; size: number; held: boolean }
+
+/** 牌の形を 136 個分まとめて描く。手に持っている分は、影を落とさない別の組にする */
+class Tiles {
+  body: InstancedMesh;
+  face: InstancedMesh;
+  constructor(scene: Scene, map: CanvasTexture, shadow: boolean) {
+    // 白い面と、色の付いた背中を重ねて 1 枚にする
+    const part = (depth: number, z: number, color: number) => {
+      const shape = new RoundedBoxGeometry(W, H, depth, 3, 0.09);
+      shape.translate(0, 0, z);
+      const tint = new Color(color);
+      const colors = new Float32Array(shape.getAttribute('position').count * 3);
+      for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
+      shape.setAttribute('color', new BufferAttribute(colors, 3));
+      return shape;
+    };
+    const shape = mergeGeometries([part(0.56, D / 2 - 0.28, 0xfbf6e9), part(0.34, -D / 2 + 0.17, 0xe39a1f)]);
+    this.body = new InstancedMesh(shape, new MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }), 136);
+    const plane = new PlaneGeometry(W * 0.86, H * 0.88).translate(0, 0, D / 2 + 0.002);
+    const cells = new Float32Array(136 * 2);
+    for (let tile = 0; tile < 136; tile++) { const cell = cellOf(tile); cells[tile * 2] = cell % COLUMNS; cells[tile * 2 + 1] = ROWS - 1 - Math.floor(cell / COLUMNS); }
+    plane.setAttribute('cell', new InstancedBufferAttribute(cells, 2));
+    const skin = new MeshStandardMaterial({ map, roughness: 0.9 });
+    skin.onBeforeCompile = (shader) => {
+      shader.vertexShader = `attribute vec2 cell;\n${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (uv * 0.98 + 0.01 + cell) / vec2(${COLUMNS}.0, ${ROWS}.0);`);
+    };
+    this.face = new InstancedMesh(plane, skin, 136);
+    for (const mesh of [this.body, this.face]) {
+      mesh.frustumCulled = false;
+      for (let i = 0; i < 136; i++) mesh.setColorAt(i, WHITE);
+      scene.add(mesh);
+    }
+    this.body.castShadow = shadow;
+    this.body.receiveShadow = this.face.receiveShadow = shadow;
+  }
+  set(tile: number, matrix: Matrix4) { this.body.setMatrixAt(tile, matrix); this.face.setMatrixAt(tile, matrix); }
+  paint(tile: number, color: Color) { this.body.setColorAt(tile, color); this.face.setColorAt(tile, color); }
+  done() { for (const mesh of [this.body, this.face]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; } }
+}
+
+export interface Spot { tile: number; x: number; y: number; width: number; height: number }
+
+export class Table {
+  readonly art = atlas();
+  /** 自分の手牌が、画面のどこにあるか */
+  spots: Spot[] = [];
+  lifted = -1;
+  hovered = -1;
+  dimmed = new Set<number>();
+  #renderer: WebGLRenderer;
+  #scene = new Scene();
+  #camera = new PerspectiveCamera(34, 1, 0.5, 200);
+  #table: Tiles;
+  #hand: Tiles;
+  #now: Pose[] = [];
+  #goal: Pose[] = [];
+  #sticks: Mesh[] = [];
+  #panel = document.createElement('canvas');
+  #paper: CanvasTexture;
+  #host: HTMLElement;
+  #still: boolean;
+  #busy = true;
+  #last = 0;
+  #game: Game | null = null;
+  #result: Result | null = null;
+  onMove: () => void = () => {};
+
+  constructor(host: HTMLElement, still: boolean) {
+    this.#host = host;
+    this.#still = still;
+    this.#renderer = new WebGLRenderer({ antialias: true });
+    this.#renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    this.#renderer.shadowMap.enabled = true;
+    this.#renderer.shadowMap.type = PCFSoftShadowMap;
+    host.append(this.#renderer.domElement);
+    this.#scene.background = new Color(0x10202c);
+
+    const cloth = new Mesh(new BoxGeometry(HALF * 2, 0.6, HALF * 2), new MeshStandardMaterial({ color: 0x1b6b57, roughness: 0.95 }));
+    cloth.position.y = -0.3;
+    cloth.receiveShadow = true;
+    this.#scene.add(cloth);
+    const wood = new MeshStandardMaterial({ color: 0x6b3d22, roughness: 0.6 });
+    for (const seat of SEATS) {
+      const rail = new Mesh(new RoundedBoxGeometry(HALF * 2 + 1.6, 1.1, 0.8, 2, 0.2), wood);
+      rail.position.set(0, -0.2, HALF + 0.4).applyQuaternion(seat);
+      rail.quaternion.copy(seat);
+      rail.castShadow = rail.receiveShadow = true;
+      this.#scene.add(rail);
+      const stick = new Mesh(new RoundedBoxGeometry(3.6, 0.14, 0.26, 2, 0.06), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+      const spot = new Mesh(new BoxGeometry(0.2, 0.02, 0.2), new MeshStandardMaterial({ color: 0xd42a1e }));
+      spot.position.y = 0.07;
+      stick.add(spot);
+      stick.position.set(0, 0.1, 2.85).applyQuaternion(seat);
+      stick.quaternion.copy(seat);
+      stick.castShadow = true;
+      stick.visible = false;
+      this.#sticks.push(stick);
+      this.#scene.add(stick);
+    }
+    this.#panel.width = this.#panel.height = 768;
+    this.#paper = new CanvasTexture(this.#panel);
+    this.#paper.colorSpace = SRGBColorSpace;
+    this.#paper.anisotropy = 8;
+    const center = new Mesh(new PlaneGeometry(5.2, 5.2), new MeshStandardMaterial({ map: this.#paper, roughness: 0.7 }));
+    center.rotation.x = -Math.PI / 2;
+    center.position.y = 0.02;
+    center.receiveShadow = true;
+    this.#scene.add(center);
+
+    this.#scene.add(new HemisphereLight(0xffffff, 0x8fa39b, 1.6));
+    const lamp = new DirectionalLight(0xfff3dc, 2.1);
+    lamp.position.set(-9, 24, 7);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(2048, 2048);
+    Object.assign(lamp.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 5, far: 50 });
+    lamp.shadow.bias = -0.0008;
+    lamp.shadow.normalBias = 0.03;
+    this.#scene.add(lamp);
+
+    const map = new CanvasTexture(this.art);
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 8;
+    this.#table = new Tiles(this.#scene, map, true);
+    this.#hand = new Tiles(this.#scene, map, false);
+    for (let i = 0; i < 136; i++) this.#now.push({ at: new Vector3(0, -3, 0), turn: new Quaternion(), size: 0, held: false });
+    new ResizeObserver(() => { this.#fit(); this.show(this.#game, this.#result, true); }).observe(host);
+    this.#fit();
+    requestAnimationFrame((time) => this.#draw(time));
+  }
+
+  /** 卓の全体が、手牌の上に収まる場所までカメラを引く */
+  #fit() {
+    const { clientWidth: width, clientHeight: height } = this.#host;
+    if (!width || !height) return;
+    this.#renderer.setSize(width, height);
+    this.#camera.aspect = width / height;
+    this.#camera.updateProjectionMatrix();
+    const floor = -1 + (2 * (this.#handTop() + 14)) / height;
+    const roof = 1 - 12 / height;
+    const pitch = width < height ? 1.3 : 0.92;
+    const edge = HALF + 0.9;
+    const corners = [-1, 1].flatMap((x) => [-edge, edge - 1.6].map((z) => new Vector3(x * edge, 0, z)));
+    const place = (far: number, z: number) => {
+      this.#camera.position.set(0, Math.sin(pitch) * far, z + Math.cos(pitch) * far);
+      this.#camera.lookAt(0, 0, z);
+      this.#camera.updateMatrixWorld();
+      const seen = corners.map((corner) => corner.clone().project(this.#camera));
+      return { side: Math.max(...seen.map(({ x }) => Math.abs(x))), top: Math.max(...seen.map(({ y }) => y)), low: Math.min(...seen.map(({ y }) => y)) };
+    };
+    let z = 0;
+    let far = 60;
+    for (let lap = 0; lap < 30; lap++) {
+      let [near, wide] = [15, 160];
+      for (let i = 0; i < 24; i++) { far = (near + wide) / 2; const { side, top, low } = place(far, z); if (side > 1 || top - low > roof - floor) near = far; else wide = far; }
+      const { top, low } = place(far, z);
+      z -= ((top + low) / 2 - (roof + floor) / 2) * far * 0.3;
+    }
+    place(far, z);
+    this.#busy = true;
+  }
+
+  /** 手牌の 1 枚の幅。狭い画面では 2 段にする */
+  #handSize() {
+    const { clientWidth: width, clientHeight: height } = this.#host;
+    const double = width < 620;
+    return { double, wide: Math.min(double ? 48 : 62, (width - 20) / (double ? 7.6 : 15), height * 0.1) };
+  }
+  #handTop() { const { double, wide } = this.#handSize(); return wide * 1.4 * (double ? 2 : 1) + 18; }
+
+  /** 今の局面のとおりに、牌の行き先を決める */
+  show(game: Game | null, result: Result | null = null, jump = false) {
+    this.#game = game;
+    this.#result = result;
+    this.#busy = true;
+    if (!game?.players.length) return;
+    const goal: Pose[] = [];
+    const put = (seat: number, tile: number, x: number, y: number, z: number, way: Quaternion) => {
+      goal[tile] = { at: new Vector3(x, y, z).applyQuaternion(SEATS[seat]!), turn: SEATS[seat]!.clone().multiply(way), size: 1, held: false };
+    };
+
+    // 山。17 列の 2 段を 4 つ、風車のように置く
+    const gone = new Set([134, 135, 132, 133].slice(0, game.kans));
+    for (let i = 0; i < 136; i++) {
+      if (i < game.next || gone.has(i)) continue;
+      const stack = i >> 1;
+      const shown = i >= 122 && i % 2 === 0 && (130 - i) / 2 >= 0 && (130 - i) / 2 < game.shown;
+      put((game.dealer + 3 * Math.floor(stack / 17)) % 4, game.wall[i]!, -6.7 + (stack % 17) * GAP, i % 2 ? D / 2 : D * 1.5 + 0.01, 8, shown ? UP : DOWN);
+    }
+
+    for (const [seat, player] of game.players.entries()) {
+      // 河。6 枚で折り返し、3 段目はそのまま伸ばす
+      let x = -2.6;
+      let row = 0;
+      let inRow = 0;
+      for (const { tile, riichi, called } of player.river) {
+        if (called) continue;
+        if (inRow === 6 && row < 2) { row++; inRow = 0; x = -2.6; }
+        const wide = riichi ? H : W;
+        put(seat, tile, x + (wide - W) / 2, D / 2, 3.75 + row * (H + 0.06), riichi ? SIDE : UP);
+        x += wide + 0.03;
+        inRow++;
+      }
+      // 鳴いた牌は、右の端から左へ
+      let right = HALF - 0.9;
+      for (const { type, tiles, called, from } of player.melds) {
+        // 鳴いた牌は、捨てた人のほうに横向きで置く
+        const rest = tiles.filter((tile) => tile !== called);
+        const added = type === 'kakan' ? rest.pop()! : -1;
+        const order = [...rest];
+        if (called !== undefined) order.splice([0, rest.length, 1, 0][(from! - seat + 4) % 4]!, 0, called);
+        let side = 0;
+        for (const tile of [...order].reverse()) {
+          const wide = tile === called ? H : W;
+          const back = type === 'ankan' && (tile === order[0] || tile === order[3]);
+          put(seat, tile, right - wide / 2, D / 2, 10.5 + (tile === called ? (H - W) / 2 : 0), tile === called ? SIDE : back ? DOWN : UP);
+          if (tile === called) side = right - wide / 2;
+          right -= wide + 0.02;
+        }
+        if (added >= 0) put(seat, added, side, D / 2, 10.5 + (H - W) / 2 - W - 0.02, SIDE);
+        right -= 0.2;
+      }
+      const winner = result?.winners.find((one) => one.player === seat);
+      const open = Boolean(winner || result?.tenpai[seat]);
+      if (seat === 0) { this.#hold(goal, player.hand, player.drawn); continue; }
+      const line = player.drawn === null ? player.hand : [...player.hand, player.drawn];
+      for (const [i, tile] of line.entries()) put(seat, tile, -6.6 + i * GAP + (tile === player.drawn ? 0.4 : 0), open ? D / 2 : H / 2, 10.5, open ? UP : STAND);
+    }
+    this.#goal = goal;
+    for (let i = 0; i < 136; i++) {
+      // 行き先のない牌（あがり牌など）は、今の場所に残す
+      const to = goal[i] ?? this.#now[i]!;
+      this.#goal[i] = to;
+      const color = this.dimmed.has(i) ? DIM : this.hovered >= 0 && i >> 2 === this.hovered >> 2 && to.size && this.#open(i) ? MARK : WHITE;
+      this.#table.paint(i, color);
+      this.#hand.paint(i, color);
+      if (jump || this.#still) this.#now[i] = { at: to.at.clone(), turn: to.turn.clone(), size: to.size, held: to.held };
+    }
+    for (const [seat, stick] of this.#sticks.entries()) stick.visible = game.players[seat]!.riichi > 0;
+    this.#write(game);
+    this.onMove();
+  }
+  /** 自分に見えている牌か */
+  #open(tile: number) { const game = this.#game!; return game.players[0]!.hand.includes(tile) || game.players[0]!.drawn === tile || game.indicators.includes(tile) || game.players.some(({ river, melds }) => river.some((one) => one.tile === tile) || melds.some(({ tiles }) => tiles.includes(tile))); }
+
+  /** 自分の手牌は、画面の下にくっつけて大きく見せる */
+  #hold(goal: Pose[], hand: number[], drawn: number | null) {
+    const { clientWidth: width, clientHeight: height } = this.#host;
+    const { double, wide } = this.#handSize();
+    const tall = wide * H;
+    const far = 9;
+    const unit = (2 * far * Math.tan((this.#camera.fov * Math.PI) / 360)) / height;
+    const axis = (x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(this.#camera.quaternion);
+    const [right, up, ahead] = [axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, -1)];
+    const way = this.#camera.quaternion.clone().multiply(turn(-0.16));
+    const all = drawn === null ? hand : [...hand, drawn];
+    const first = double ? Math.min(7, Math.ceil(all.length / 2)) : all.length;
+    this.spots = all.map((tile, i) => {
+      const row = i < first ? 0 : 1;
+      const column = row ? i - first : i;
+      const length = row ? all.length - first : first;
+      const extra = tile === drawn ? wide * 0.35 : 0;
+      const start = (width - Math.max(length, double ? 7 : 13) * (wide + 2)) / 2 - (double ? wide * 0.15 : wide * 0.3);
+      const x = Math.max(4, start) + column * (wide + 2) + wide / 2 + extra;
+      const lift = tile === this.lifted ? wide * 0.3 : 0;
+      const y = height - 12 - tall / 2 - (double && !row ? tall * 1.06 : 0) - lift;
+      goal[tile] = {
+        at: this.#camera.position.clone().addScaledVector(ahead, far).addScaledVector(right, (x - width / 2) * unit).addScaledVector(up, (height / 2 - y) * unit),
+        turn: way.clone(), size: wide * unit, held: true,
+      };
+      return { tile, x: x - wide / 2, y: y - tall / 2 + lift, width: wide, height: tall };
+    });
+  }
+
+  #write(game: Game) {
+    const pen = this.#panel.getContext('2d')!;
+    pen.fillStyle = '#0d2a33';
+    pen.fillRect(0, 0, 768, 768);
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    const font = (size: number) => { pen.font = `800 ${size}px "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif`; };
+    pen.fillStyle = '#ffffff';
+    font(96);
+    pen.fillText(`${WINDS[game.roundWind]}${game.round % 4 + 1}局`, 384, 338);
+    font(50);
+    pen.fillStyle = '#b9d6dd';
+    pen.fillText(`${game.honba} 本場　残り ${Math.max(0, game.left)}`, 384, 434);
+    for (let seat = 0; seat < 4; seat++) {
+      pen.save();
+      pen.translate(384, 384);
+      pen.rotate((-seat * Math.PI) / 2);
+      if (game.current === seat && !this.#result) { pen.fillStyle = '#e8a11d'; pen.fillRect(-250, 246, 500, 112); }
+      pen.fillStyle = game.current === seat && !this.#result ? '#0d2a33' : seat === game.dealer ? '#ff8f7d' : '#ffffff';
+      font(78);
+      pen.fillText(`${WINDS[game.windOf(seat)]} ${game.scores[seat]!.toLocaleString()}`, 0, 306);
+      pen.restore();
+    }
+    this.#paper.needsUpdate = true;
+  }
+
+  /** その席の前が、画面のどこか。掛け声を出す場所に使う */
+  front(seat: number): { x: number; y: number } {
+    const point = new Vector3(0, 1, 6.2).applyQuaternion(SEATS[seat]!).project(this.#camera);
+    return { x: ((point.x + 1) / 2) * this.#host.clientWidth, y: ((1 - point.y) / 2) * this.#host.clientHeight };
+  }
+
+  #draw(time: number) {
+    requestAnimationFrame((next) => this.#draw(next));
+    const dt = Math.min(0.1, (time - this.#last) / 1000);
+    this.#last = time;
+    // 何も動いていなければ、描き直さない
+    if (!this.#busy || !this.#goal.length && !this.#game) { if (!this.#busy) return; }
+    const speed = this.#still ? 1 : 1 - Math.exp(-dt * 15);
+    let moving = false;
+    const matrix = new Matrix4();
+    const none = new Matrix4().makeScale(0, 0, 0);
+    const size = new Vector3();
+    for (let i = 0; i < 136; i++) {
+      const now = this.#now[i]!;
+      const to = this.#goal[i] ?? now;
+      if (now.at.distanceToSquared(to.at) > 1e-5 || Math.abs(now.size - to.size) > 1e-4 || now.turn.angleTo(to.turn) > 1e-3) {
+        moving = true;
+        now.at.lerp(to.at, speed);
+        now.turn.slerp(to.turn, speed);
+        now.size += (to.size - now.size) * speed;
+      }
+      now.held = to.held;
+      matrix.compose(now.at, now.turn, size.setScalar(now.size));
+      this.#table.set(i, now.held ? none : matrix);
+      this.#hand.set(i, now.held ? matrix : none);
+    }
+    this.#table.done();
+    this.#hand.done();
+    this.#renderer.render(this.#scene, this.#camera);
+    this.#busy = moving;
+  }
+}
