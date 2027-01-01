@@ -250,7 +250,14 @@ export class Fever {
       for (let left = plan.charge; left > 0 && !gone(); left -= 500) { this.#gather(player); await wait(Math.min(500, left)); }
       if (gone()) break;
 
-      // 3. 1 文字ずつ叩きつけてから、全部
+      // 3. あがり牌を、真ん中に大きく叩きつける。そのあと、1 文字ずつ叩きつけてから、全部
+      const proof = 620 + tier * 60;
+      this.#proof(sprite(tile), proof + 80);
+      this.#jolt(14 + tier * 5);
+      this.#ring(...center, '#ffd93b', 700);
+      this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.8); sound.bell(24, 1, 0.16); });
+      await wait(proof);
+      if (gone()) break;
       const word = tsumo ? 'ツモ' : 'ロン';
       if (plan.slams) for (const letter of word) {
         this.#effects = this.#effects.slice(-1);
@@ -801,6 +808,37 @@ export class Fever {
   }
   #put(bit: Bit) { this.#bits.push(bit); if (this.#bits.length > 700) this.#bits.splice(0, this.#bits.length - 700); }
 
+  /** あがり牌だけを、大きく見せる。金のふちと、ゆっくり回る光 */
+  #proof(sprite: HTMLCanvasElement, life: number) {
+    this.#add(life, (age, part) => {
+      const pen = this.#pen;
+      const still = this.#ground.still;
+      const tall = Math.min(this.#h * 0.46, this.#w * 0.7);
+      const wide = tall / 1.375;
+      const pop = still ? 1 : 1 + 1.4 * (1 - ease(age / 190));
+      pen.save();
+      pen.globalAlpha = Math.min(1, (1 - part) * 7);
+      pen.translate(this.#w / 2, this.#h * 0.44);
+      pen.fillStyle = 'rgb(255 217 59 / .3)';
+      for (let i = 0; i < 12; i++) { const at = (i / 12) * Math.PI * 2 + (still ? 0 : age / 1800); pen.beginPath(); pen.moveTo(0, 0); pen.arc(0, 0, tall * 1.05, at, at + 0.24); pen.fill(); }
+      pen.scale(pop, pop);
+      this.#gilt(-wide / 2, -tall / 2, wide, tall);
+      pen.drawImage(sprite, -wide / 2, -tall / 2, wide, tall);
+      pen.restore();
+    });
+  }
+  /** あがり牌のまわりの、金のふち */
+  #gilt(x: number, y: number, wide: number, tall: number) {
+    const pen = this.#pen;
+    const edge = Math.max(4, wide * 0.055);
+    pen.save();
+    pen.shadowColor = '#ffb300';
+    pen.shadowBlur = wide * 0.3;
+    pen.fillStyle = '#ffc21a';
+    pen.beginPath(); pen.roundRect(x - edge, y - edge, wide + edge * 2, tall + edge * 2, edge * 2); pen.fill();
+    pen.restore();
+  }
+
   /** あがった手、役、翻、点を並べた板 */
   #board({ tiles: sprites, laid, yaku, han, stamp, total, born, hit: struck, grand: big }: Board) {
     const age = performance.now() - born;
@@ -819,14 +857,17 @@ export class Fever {
     for (const y of [h / 2 - (tall / 2) * open, h / 2 + (tall / 2) * open - 6]) pen.fillRect(0, y, w, 6);
     if (open < 0.9) { pen.restore(); return; }
 
-    const one = Math.min(58, (wide - 40) / (sprites.length + 0.6));
-    const left = w / 2 - (one * (sprites.length + 0.4)) / 2;
+    const one = Math.min(58, (wide - 40) / (sprites.length + 1.2));
+    const left = w / 2 - (one * (sprites.length + 1)) / 2;
     for (const [i, sprite] of sprites.entries()) {
       if (i >= laid) break;
       const last = i === sprites.length - 1;
-      pen.drawImage(sprite, left + i * one + (last ? one * 0.4 : 0), top + 22 - (last && !still ? Math.abs(Math.sin(age / 260)) * 8 : 0), one - 3, (one - 3) * 1.375);
+      // あがり牌は、離して、大きく、金のふちを付ける
+      const [x, y, size] = last ? [left + i * one + one * 0.45, top + 16 - (still ? 0 : Math.abs(Math.sin(age / 260)) * 6), one * 1.28] : [left + i * one, top + 22 + one * 0.3, one - 3];
+      if (last) this.#gilt(x, y, size, size * 1.375);
+      pen.drawImage(sprite, x, y, size, size * 1.375);
     }
-    const list = top + 22 + one * 1.375 + 16;
+    const list = top + 22 + one * 1.78 + 14;
     const room = tall - (list - top) - Math.min(190, tall * 0.4);
     const two = yaku.length > 4 || room < 150;
     const rows = Math.ceil(Math.max(yaku.length, two ? 6 : 4) / (two ? 2 : 1));
