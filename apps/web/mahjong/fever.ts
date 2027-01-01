@@ -67,7 +67,7 @@ export const planOf = (tier: number) => ({
   /** 出し物。群れ、稲妻、竜 */
   acts: tier > 4 ? ['群れ', '稲妻', '竜'] : tier > 3 ? ['群れ', '稲妻'] : tier > 2 ? ['群れ'] : [],
   roll: 10 + tier * 6,
-  /** ファンファーレを何回りするか。花火は、鳴り終わるまで上がる */
+  /** 花火を、曲に合わせて何回り上げるか */
   laps: [0, 1, 1, 2, 2, 3, 4][tier]!,
   gap: 420 - tier * 42,
   power: 0.55 + tier * 0.13,
@@ -362,10 +362,10 @@ export class Fever {
       if (tier) this.#flash();
       this.#jolt(16 + tier * 10);
 
-      // 9. ファンファーレが鳴り終わるまで、花火
+      // 9. 勝ちの曲が始まって、花火。曲は、結果を見ているあいだも続く
       let long = 900;
-      this.#play((sound) => { sound.impact(power + 0.2); if (plan.laps) long = sound.fanfare(tier, sound.now, plan.laps) * 1000; else sound.stab([0, 4, 7, 12], 1, 0.16); });
-      if (plan.laps) long = Math.max(long, plan.laps * 3080 + 1800);
+      this.#play((sound) => { sound.impact(power + 0.2); sound.song(tier); });
+      if (plan.laps) long = plan.laps * 3080 + 1800;
       for (let spent = 0, n = 0; spent < long && !gone(); spent += plan.gap, n++) {
         if (tier && spent < long - 900) {
           const [sx, sy] = [this.#w * (0.1 + Math.random() * 0.8), this.#h * (0.1 + Math.random() * 0.6)];
@@ -434,7 +434,7 @@ export class Fever {
     this.#cutin('優勝', 'rainbow', { sub: `${name}　${score.toLocaleString()} 点`, life: 2800, size: 1.7 });
     this.#jolt(40);
     this.#burst(this.#w / 2, this.#h / 2, 220, PAINTS.rainbow, 1000);
-    this.#play((sound) => { sound.impact(1.2); sound.fanfare(5); });
+    this.#play((sound) => { sound.impact(1.2); sound.crash(1); sound.pearl(1); sound.song(6); });
     await this.#ground.wait(2700);
   }
 
