@@ -15,6 +15,7 @@
 |---|---|---|
 | API | `main` に push する | 5 章 |
 | コンテナ（ghcr.io） | リリースを公開する | 6 章 |
+| GitHub の wiki | `wiki/` を直して `main` に入れる。最初の 1 ページだけは、GitHub の画面で作る | [wiki/](wiki/Home.md) |
 | Kubernetes | `bash k8s/run.sh` | 7 章 |
 | PostgreSQL、Kubernetes、MicroVM | `tofu -chdir=infra apply` | 8 章 |
 | 画面だけ全部 | `bash admin/open.sh` | [auth/](auth/README.md) |
