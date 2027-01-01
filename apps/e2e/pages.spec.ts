@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -249,6 +249,20 @@ test('水族館: 魚を呼ぶとコミットがわかり、エサを食べ、た
     await page.getByRole('button', { name: 'エサをまく' }).click();
     await expect(status).toHaveText(/エサを \d+ 粒食べました。/, { timeout: 4000 });
   }).toPass();
+});
+
+test('蛍光ペン: 線を引いて、消して、元に戻せる', async ({ page }) => {
+  await page.goto('marker.html');
+  const status = page.locator('#status');
+  const last = page.locator('#paper p').last();
+  await page.getByRole('button', { name: '線を引く' }).click();
+  await expect(status).toHaveText('16 か所に引きました。スロップ度は 67 です。');
+  await page.getByRole('button', { name: '消せるものを消す' }).click();
+  await expect(last).toHaveText('包括的なソリューションが実現できた。');
+  await page.getByRole('button', { name: '元に戻す' }).click();
+  await expect(last).toHaveText('まとめると、包括的なソリューションが実現できたと言えるでしょう。');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'slop-marker.zip' }).click()]);
+  expect(download.suggestedFilename()).toBe('slop-marker.zip');
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
