@@ -21,7 +21,7 @@ export class Sound {
     this.box = box;
     // 重ねても割れないように、最後でまとめて押さえる
     const limit = new DynamicsCompressorNode(box, { threshold: -9, knee: 4, ratio: 16, attack: 0.002, release: 0.12 });
-    this.#out = new GainNode(box, { gain: 1.35 });
+    this.#out = new GainNode(box, { gain: 1.5 });
     // それでも飛び出した山は、角を丸めて 1 の中に収める
     const soft = new WaveShaperNode(box, { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i - 512) / 512 * 1.25) * 0.97) });
     this.#out.connect(limit).connect(soft).connect(box.destination);
@@ -198,10 +198,10 @@ export class Sound {
     const { gain } = this.#out;
     for (const type of ['square', 'sawtooth'] as const) this.#osc(type, 2400, 45, at, 0.12, this.#to(0.5, at, 0.12, { wet: 0, attack: 0.001 }), 0.1);
     this.#hiss(at, 0.06, this.#to(0.8, at, 0.06, { wet: 0, attack: 0.001 }), 'highpass', 3000);
-    gain.setValueAtTime(1.35, at + 0.13);
+    gain.setValueAtTime(1.5, at + 0.13);
     gain.linearRampToValueAtTime(0, at + 0.15);
     gain.setValueAtTime(0, at + length);
-    gain.linearRampToValueAtTime(1.35, at + length + 0.01);
+    gain.linearRampToValueAtTime(1.5, at + length + 0.01);
   }
   /** 鉄の玉が、じゃらじゃら出てくる */
   balls(length = 1, rate = 30, at = this.now) {
@@ -220,20 +220,57 @@ export class Sound {
     voice.connect(cut);
     for (const one of [voice, sway]) { one.start(at); one.stop(at + length + 0.03); }
   }
-  /** 確定。キュイーンをいちばん前に出して、伸びたところへ、衝撃と、鳴りやまないベルと、駆け上がる和音。level は 0（満貫）から 4（役満） */
+  /** きらきらと駆け上がって、降りてくる。鐘を、細かく、左右に散らして並べる */
+  pearl(power = 1, at = this.now, up = 0) {
+    const scale = [0, 2, 4, 7, 9];
+    for (let i = 0; i < 44; i++) {
+      const step = i < 24 ? i : 46 - i;
+      const note = 3 + scale[step % 5]! + 12 * Math.floor(step / 5) + up;
+      this.bell(Math.min(50, note), 0.55, 0.1 * power, at + i * 0.021, Math.sin(i * 1.7) * 0.9);
+    }
+    this.#hiss(at, 1.5, this.#to(0.2 * power, at, 1.5, { wet: 0.9, attack: 0.3 }), 'highpass', 6500);
+  }
+  /** シンバル */
+  crash(power = 1, at = this.now, into: AudioNode = this.#out) {
+    for (const [f, pan] of [[5200, -0.5], [8200, 0.5]] as const) this.#hiss(at, 1.8, this.#to(0.34 * power, at, 1.8, { wet: 0.5, pan, into }), 'highpass', f);
+  }
+  /** ピロリロリロ。四角い波で、和音を細かく往復する */
+  trill(notes: readonly number[], length: number, gain = 0.1, at = this.now) {
+    for (let t = 0, i = 0; t < length; t += 0.034, i++) {
+      const note = notes[i % notes.length]! + 12 * (Math.floor(i / notes.length) % 2);
+      this.#osc('square', hertz(note), hertz(note), at + t, 0.05, this.#to(gain, at + t, 0.05, { wet: 0.18, pan: i % 2 ? 0.55 : -0.55, attack: 0.002 }));
+    }
+  }
+  /** 地面が抜けるような、長くて低い音 */
+  drop(power = 1, at = this.now) {
+    this.#osc('sine', 165, 24, at, 2.2, this.#to(1.25 * power, at, 2.2, { wet: 0.12 }), 1.5);
+    this.#osc('triangle', 82, 31, at, 1.4, this.#to(0.5 * power, at, 1.4, { wet: 0.2 }), 1);
+  }
+  /**
+   * 確定。キュイーンをいちばん前に出して、伸びたところで全部が鳴りだす。level は 0（満貫）から 4（役満）。
+   * 前から順に: キュイン、衝撃とシンバル、きらきら、走る低音と太鼓、上がっていく和音、ピロリロ、玉、灯。
+   */
   jackpot(level: number, length: number, at = this.now) {
     const chirps = 3 + level;
     const land = chirps * 0.088 + 0.12;
     this.clap(0.9, at);
-    this.kyuin(1.25, at, 0, chirps);
-    this.impact(0.8 + level * 0.1, at + land);
-    // 高い手では、途中でもう一度、高い音で鳴く
-    for (let t = land + 1.25, i = 1; t < length - 0.7; t += 1.35, i++) this.kyuin(1.05, at + t, i * 2, 3);
-    // 2 つの高さを行ったり来たりするベルが、半音ずつ上がっていく
-    for (let t = land + 0.25, i = 0; t < length - 0.15; t += 0.062, i++) this.bell((i % 2 ? 31 : 24) + Math.min(7, Math.floor(t / 0.75)), 0.1, 0.085, at + t, i % 2 ? 0.5 : -0.5);
+    this.kyuin(1.35, at, 0, chirps);
+    this.impact(0.9 + level * 0.1, at + land);
+    this.drop(0.8 + level * 0.1, at + land);
+    this.crash(1, at + land);
+    this.pearl(1, at + land + 0.08, level);
+    for (let t = land + 1.25, i = 1; t < length - 0.7; t += 1.35, i++) { this.kyuin(1.15, at + t, i * 2, 3); this.pearl(0.8, at + t + 0.4, i * 2); this.crash(0.7, at + t + 0.38); }
     const beat = 60 / 176;
-    for (let t = land, i = 0; t < length - 0.2; t += beat, i++) { this.kick(0.8, at + t); if (i % 2) this.clap(0.5, at + t); this.stab([0, 4, 7, 12].map((note) => note - 5 + Math.floor(i / 2) * 2), beat * 0.9, 0.07, at + t); }
-    this.balls(length, 14 + level * 9, at + land);
+    for (let t = land, i = 0; t < length - 0.15; t += beat / 2, i++) {
+      const up = Math.floor(i / 4) * 2;
+      const now = at + t;
+      // 低音は 8 分で走る。太鼓は 4 つ打ちで、裏にシンバル
+      this.#osc('sawtooth', hertz(-21 + up), hertz(-21 + up), now, beat * 0.45, this.#to(0.3, now, beat * 0.45, { wet: 0 }));
+      if (i % 2) this.hat(1.6, now); else this.kick(0.95, now);
+      if (i % 4 === 2) this.clap(0.7, now);
+      if (i % 4 === 0) { this.stab([-9, 3, 7, 10, 15].map((note) => note + up), beat * 1.7, 0.1, now); this.trill([15, 19, 22, 27].map((note) => note + up), beat * 1.8, 0.045 + level * 0.006, now); }
+    }
+    this.balls(length, 18 + level * 12, at + land);
     if (level) this.siren(length - land, 0.04 + level * 0.008, at + land);
   }
   boom(at = this.now, pan = 0) {
