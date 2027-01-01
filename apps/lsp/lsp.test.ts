@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { createMessageConnection, StreamMessageReader, StreamMessageWriter } from 'vscode-jsonrpc/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import type { CodeAction, Diagnostic } from 'vscode-languageserver';
+import type { CodeAction, Diagnostic, DocumentSymbol } from 'vscode-languageserver';
 
 // エディターのふりをして話しかける
 const server = spawn(process.execPath, [fileURLToPath(new URL('server.ts', import.meta.url))], { stdio: ['pipe', 'pipe', 'inherit'] });
@@ -49,6 +49,19 @@ test('ファイルの先頭にスロップ度が出て、言葉に合わせる�
   const hover = await editor.sendRequest<{ contents: { value: string } }>('textDocument/hover', { textDocument: { uri }, position: { line: 1, character: 1 } });
   assert.match(hover.contents.value, /逃げ/);
   assert.equal(await editor.sendRequest('textDocument/hover', { textDocument: { uri }, position: { line: 0, character: 0 } }), null);
+});
+
+test('目次に、見出しごとのスロップ度が出る', async () => {
+  const book = 'file:///book.md';
+  const found = next();
+  await editor.sendNotification('textDocument/didOpen', { textDocument: { uri: book, languageId: 'markdown', version: 1, text: '# 題\n## 一\nたぶん完璧です。申し訳ありません。\n### 細かい話\n```\n# 偽物\n```\n## 二\n雨です。\n' } });
+  await found;
+  const [top, ...more] = await editor.sendRequest<DocumentSymbol[]>('textDocument/documentSymbol', { textDocument: { uri: book } });
+  assert.equal(more.length, 0);
+  assert.deepEqual(top!.children!.map(({ name, children }) => [name, children!.map((one) => one.name)]), [['一', ['細かい話']], ['二', []]]);
+  const score = (one: DocumentSymbol) => Number(one.detail!.match(/^スロップ度 (\d+)$/)![1]);
+  assert.ok(score(top!.children![0]!) > 0 && score(top!.children![1]!) === 0);
+  assert.deepEqual(top!.children![0]!.range, { start: { line: 1, character: 0 }, end: { line: 7, character: 0 } });
 });
 
 test('書き換えると、指摘も変わる', async () => {

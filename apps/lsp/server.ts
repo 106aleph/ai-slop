@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // エディターの中でスロップを見つける言語サーバー。標準入出力で話すので、LSP に対応したエディターならどれでも使える。
-import { createConnection, TextDocuments, ProposedFeatures, TextDocumentSyncKind, CodeActionKind, DiagnosticSeverity, CodeActionTriggerKind, type CodeAction, type TextEdit } from 'vscode-languageserver/node';
+import { createConnection, TextDocuments, ProposedFeatures, TextDocumentSyncKind, CodeActionKind, DiagnosticSeverity, CodeActionTriggerKind, SymbolKind, type CodeAction, type DocumentSymbol, type TextEdit } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import type { Fix } from '../web/check/fix.ts';
-import { inspect } from './rules.ts';
+import { inspect, outline, type Chapter } from './rules.ts';
 
 const connection = createConnection(ProposedFeatures.all, process.stdin, process.stdout);
 const documents = new TextDocuments(TextDocument);
@@ -16,6 +16,7 @@ connection.onInitialize(() => ({
     codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix, CodeActionKind.SourceFixAll] },
     codeLensProvider: {},
     hoverProvider: true,
+    documentSymbolProvider: true,
   },
 }));
 
@@ -62,6 +63,14 @@ connection.onHover(async ({ textDocument, position }) => {
   const at = document.offsetAt(position);
   const found = (await inspect(document.getText())).findings.find(({ from, to }) => from <= at && at < to);
   return found ? { contents: { kind: 'markdown', value: `**${found.kind}**\n\n${found.message}` } } : null;
+});
+
+connection.onDocumentSymbol(async ({ textDocument }) => {
+  const document = documents.get(textDocument.uri);
+  if (!document) return [];
+  const at = (from: number, to: number) => ({ start: document.positionAt(from), end: document.positionAt(to) });
+  const symbol = ({ title, from, to, titleTo, score, children }: Chapter): DocumentSymbol => ({ name: title, detail: `スロップ度 ${score}`, kind: SymbolKind.String, range: at(from, to), selectionRange: at(from, titleTo), children: children.map(symbol) });
+  return (await outline(document.getText())).map(symbol);
 });
 
 documents.listen(connection);
