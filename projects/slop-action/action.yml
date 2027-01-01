@@ -24,6 +24,9 @@ inputs:
   fail-above:
     description: 点数がこれより高ければ、失敗にする（0 から 100。空なら失敗にしない）
     default: ''
+  fail-on:
+    description: 1 つでも足したら失敗にする言葉（1 行に 1 つ）
+    default: ''
   comment:
     description: コメントを書くか（true か false）
     default: 'true'
