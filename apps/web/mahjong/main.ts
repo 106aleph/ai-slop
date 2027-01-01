@@ -385,7 +385,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     fever.discard(event.player, now.left);
     status();
     if (!event.player) {
-      // 満貫より上に届いたら、ひと目でわかるように。同じ高さでは、2 度言わない
+      // 満貫より上に届いたら、ひと目でわかるように。同じ高さでは、2 度言わない。自分の手だけで、ほかの人の手は調べもしない
       const sure = now.promised(0);
       const near = now.waitsOf(0).length > 0;
       if (sure?.title && sure.basic > told) { told = sure.basic; await fever.promise(sure.yakuman ? '役満' : sure.title); }

@@ -161,7 +161,7 @@ export class Fever {
   /** 自分の手が、あと 1 枚になった */
   ready() { this.#play((sound) => { for (const [i, note] of [0, 7, 12].entries()) sound.bell(note, 0.6, 0.11, sound.now + i * 0.07); }); }
 
-  /** 聴牌した手が、どの待ちでもこの点に届く。届いたとたんに、止めて見せる */
+  /** 自分の聴牌した手が、どの待ちでもこの点に届く。ほかの人の分は出さない。手の高さがばれるため */
   async promise(title: string) {
     const tier = ['満貫', '跳満', '倍満', '三倍満'].includes(title) ? ['満貫', '跳満', '倍満', '三倍満'].indexOf(title) + 2 : 6;
     const life = 1300 + (tier - 2) * 320;
@@ -169,7 +169,7 @@ export class Fever {
     this.#flash();
     this.#lamps = tier;
     if (tier > 3) this.#beams(life, PAINTS.rainbow);
-    this.#cutin(`${title}確定`, tier > 3 ? 'rainbow' : tier > 2 ? 'fire' : 'gold', { seat: 0, life, size: 1.25 + tier * 0.08 });
+    this.#cutin(`${title}確定`, tier > 3 ? 'rainbow' : tier > 2 ? 'fire' : 'gold', { sub: 'あなた', seat: 0, life, size: 1.25 + tier * 0.08 });
     this.#jolt(18 + tier * 6);
     this.#burst(this.#w / 2, this.#h * 0.5, 30 + tier * 22, tier > 3 ? PAINTS.rainbow : PAINTS.gold, 700);
     this.#play((sound) => { sound.kyuin(1.2, sound.now, tier - 2, 1 + tier); sound.impact(0.5 + tier * 0.1, sound.now + 0.2 + tier * 0.088); });
