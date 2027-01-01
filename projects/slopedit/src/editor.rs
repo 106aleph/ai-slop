@@ -52,7 +52,7 @@ pub struct Editor {
 /// スロップな言葉。出てくると、色がつく
 const SLOP: &[&str] = &["念のため", "なお、", "以上です", "たぶん", "重要なのは", "いかがでしたか", "包括的", "シームレス", "と言えるでしょう", "ことが重要です"];
 
-const HELP: &str = "^S 保存 ^Q 終わる ^F 探す ^R 入れかえる ^G 行へ ^Z 戻す ^Y やり直す ^Space 選ぶ ^C 写す ^X 切る ^V はる";
+const HELP: &str = "^S 保存 ^Q 終わる ^F 探す ^R 入れかえる ^G 行へ ^L 次のスロップ ^Z 戻す ^Y やり直す ^Space 選ぶ ^C 写す ^X 切る ^V はる";
 
 impl Editor {
     pub fn new(text: &str, path: Option<PathBuf>, size: (usize, usize)) -> Editor {
@@ -177,6 +177,7 @@ impl Editor {
             Key::Ctrl('f') => self.ask = Some((Ask::Find { from: self.at }, String::new())),
             Key::Ctrl('n') => self.find(&self.last.clone(), self.at + 1),
             Key::Ctrl('r') => self.ask = Some((Ask::Replace { old: None }, String::new())),
+            Key::Ctrl('l') => self.next_slop(),
             Key::Ctrl('g') => self.ask = Some((Ask::Goto, String::new())),
             Key::Ctrl('s') if self.path.is_none() => self.ask = Some((Ask::SaveAs, String::new())),
             Key::Ctrl('s') => self.save(),
@@ -250,6 +251,19 @@ impl Editor {
             None => self.message = format!("「{text}」は、ありません"),
         }
         self.last = text.into();
+    }
+
+    /// 次のスロップへ飛んで、選ぶ。そのまま Delete で消せる。終わりまで来たら、頭に戻る
+    fn next_slop(&mut self) {
+        let nearest = |from: usize| SLOP.iter().filter_map(|word| self.buffer.find(word, from).filter(|at| *at >= from).map(|at| (at, word.chars().count()))).min();
+        match nearest(self.at.min(self.buffer.len())).or_else(|| nearest(0)) {
+            Some((at, size)) => {
+                let all: usize = SLOP.iter().map(|word| self.buffer.text().matches(word).count()).sum();
+                (self.anchor, self.at) = (Some(at), at + size);
+                self.message = format!("スロップは、全部で {all} か所です");
+            }
+            None => self.message = "スロップは、もうありません".into(),
+        }
     }
 
     fn save(&mut self) {
@@ -458,6 +472,21 @@ mod tests {
         assert_eq!(e.buffer.text(), "x");
         e.press(Key::Paste("a\r\nb\rc".into()));
         assert_eq!(e.buffer.text(), "xa\nb\nc");
+    }
+
+    #[test]
+    fn 次のスロップへ飛んで_消せる() {
+        let mut e = editor("はい。たぶん、\nなお、念のため書く");
+        for (from, to) in [(3, 6), (8, 11), (11, 15), (3, 6)] {
+            e.press(Key::Ctrl('l'));
+            assert_eq!(e.selection(), Some((from, to)));
+        }
+        assert_eq!(e.message, "スロップは、全部で 3 か所です");
+        for _ in 0..3 {
+            e.press(Key::Delete);
+            e.press(Key::Ctrl('l'));
+        }
+        assert_eq!((e.buffer.text().as_str(), e.message.as_str()), ("はい。、\n書く", "スロップは、もうありません"));
     }
 
     #[test]
