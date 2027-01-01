@@ -1,0 +1,56 @@
+# slop-action
+
+PR で足された文章が、どのくらいスロップかを調べて、コメントで知らせる GitHub Action です。JavaScript だけで書いていて、ほかに何も入れません。
+
+## 使い方
+
+```yaml
+name: スロップ
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  slop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: 106aleph/ai-slop/projects/slop-action@main
+        with:
+          fail-above: 60
+```
+
+PR には、こんなコメントがつきます。直して push すると、同じコメントが書き直されます。
+
+> ### ███████░░░ 71 点
+>
+> とてもスロップです。（足された 41 文字の中に 1 か所）
+>
+> | 場所 | 言葉 | ひとこと |
+> |---|---|---|
+> | README.md:12 | いかがでしたか | 読んだ人が決めます |
+
+## 設定
+
+| 名前 | 意味 | なければ |
+|---|---|---|
+| `paths` | 調べるファイル。`!` で始めると除く | Markdown と `.txt`（`CHANGELOG.md` を除く） |
+| `words` | 足したい言葉。`言葉 = 理由` とも書ける | |
+| `allow` | 見のがす言葉 | |
+| `fail-above` | 点数がこれより高ければ、失敗にする | 失敗にしない |
+| `comment` | コメントを書くか | `true` |
+
+`score`（点数）と `count`（見つけた数）が、次の手順で使えます。
+
+## 気をつけること
+
+- 点数は、言葉を数えただけです。中身が正しいかどうかは見ていません
+- 見るのは足された行だけです。コードの中と、リンクの先は見ません
+- フォークから来た PR では、コメントを書く権限がもらえません。結果は、実行のまとめに出ます
+
+## テスト
+
+```bash
+bash check.sh
+```
+
+GitHub のふりをするサーバーを立てて、本当に 1 回ずつ動かします。
