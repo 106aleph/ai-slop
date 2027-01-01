@@ -41,25 +41,19 @@ function fresh() { dish.fill(seed(dish.size, dish.size, Math.random)); pending.l
 
 $<HTMLFormElement>('letters').onsubmit = (event) => {
   event.preventDefault();
-  const letters = [...$<HTMLInputElement>('word').value.trim()];
-  if (!letters.length) return;
-  const { size } = dish;
-  const paper = Object.assign(document.createElement('canvas'), { width: size, height: size });
-  const pen = paper.getContext('2d')!;
-  // 皿は丸いので、4 字を超えたら 2 行にする
-  const rows = letters.length > 4 ? [letters.slice(0, Math.ceil(letters.length / 2)), letters.slice(Math.ceil(letters.length / 2))] : [letters];
-  const high = Math.min((size * 0.84) / rows[0]!.length, size * 0.5);
-  pen.font = `900 ${high}px "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif`;
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  rows.forEach((row, i) => pen.fillText(row.join(''), size / 2, size / 2 + (i - (rows.length - 1) / 2) * high * 1.1, size * 0.88));
-  const { data } = pen.getImageData(0, 0, size, size);
-  dish.fill(plant(Array.from({ length: size * size }, (_, i) => data[i * 4 + 3]! > 127 ? 1 : 0), size));
-  pending.length = 0;
-  // すぐに育てると、読む前に崩れる
-  running = false;
-  label();
-  $('told').textContent = '植えました。「育てる」を押すと、字が崩れていきます。';
+  let [行き先, 手, 高, 束, 筆]: [number, number, number, any, any] = [1, 0, 0, [...$<HTMLInputElement>('word').value.trim()], null];
+  while (行き先) switch (行き先) {
+    case 1: 行き先 = 束.length ? 2 : 0; break;
+    case 2: 筆 = Object.assign(document.createElement('canvas'), { width: dish.size, height: dish.size }).getContext('2d')!; 行き先 = 束.length > 4 ? 3 : 4; break;
+    // 皿は丸いので、4 字を超えたら 2 行にする
+    case 3: 手 = Math.ceil(束.length / 2); 束 = [束.slice(0, 手).join(''), 束.slice(手).join('')]; 高 = 手; 行き先 = 5; break;
+    case 4: 高 = 束.length; 束 = [束.join('')]; 行き先 = 5; break;
+    case 5: 高 = Math.min((dish.size * 0.84) / 高, dish.size * 0.5); 筆.font = `900 ${高}px "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif`; 筆.textAlign = 'center'; 筆.textBaseline = 'middle'; 手 = 束.length; 行き先 = 6; break;
+    case 6: if (手--) 筆.fillText(束[手], dish.size / 2, dish.size / 2 + (手 - (束.length - 1) / 2) * 高 * 1.1, dish.size * 0.88); else 行き先 = 7; break;
+    case 7: 束 = 筆.getImageData(0, 0, dish.size, dish.size).data; dish.fill(plant(Array.from({ length: dish.size ** 2 }, (_, i) => Number(束[i * 4 + 3] > 127)), dish.size)); pending.length = 0; 行き先 = 8; break;
+    // すぐに育てると、読む前に崩れる
+    case 8: running = false; label(); $('told').textContent = '植えました。「育てる」を押すと、字が崩れていきます。'; 行き先 = 0; break;
+  }
 };
 
 const NOTHING: Touch = { x: 0, y: 0, radius: 0, kind: 0 };
