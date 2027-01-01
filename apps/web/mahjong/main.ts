@@ -1,4 +1,4 @@
-import { robot, visible } from './ai.ts';
+import { respond, robot, think, visible } from './ai.ts';
 import { small } from './art.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
 import { waits } from './shanten.ts';
@@ -21,7 +21,13 @@ let game: Game | null = null;
 let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean } | null = null;
 
 const on = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
-for (const id of ['quiet', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
+/** 同じ AI に、自分ならどうするか聞く。見えている牌だけで考えるので、ずるではない */
+function advise(now: Turn | Call): string {
+  if (now.type === 'discard') return `${tileName(now.tile)}を切${now.riichi ? 'って立直' : 'る'}`;
+  return { tsumo: 'ツモ', ron: 'ロン', ankan: 'カン', kakan: 'カン', kan: 'カン', nine: '流す', pass: '見送る', pon: 'ポン', chi: 'チー' }[now.type] + ('use' in now ? `（${now.use.map(tileName).join('と')}で）` : '');
+}
+for (const id of ['advice', 'quiet', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
+$('advice').addEventListener('click', () => { if (turn) status(); });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') ? ms * 0.2 : ms));
 
 // 牌を置く音。短い雑音を、その場で作る
@@ -103,7 +109,7 @@ function status() {
   else if (turn) note(turnNote());
   else note(describe(game, game.players[0]!.hand));
 }
-const turnNote = () => turn?.riichi ? '立直して切る牌を選んでください' : game!.players[0]!.riichi ? describe(game!, game!.players[0]!.hand) : 'あなたの番です';
+const turnNote = () => turn?.riichi ? '立直して切る牌を選んでください' : game!.players[0]!.riichi ? describe(game!, game!.players[0]!.hand) : on('advice') ? `AI なら、${advise(think(game!, 0, turn!.options))}` : 'あなたの番です';
 
 function throwTile(tile: number) {
   if (!turn || !(turn.riichi ? turn.options.riichi : turn.options.discards).includes(tile)) return;
@@ -159,7 +165,8 @@ const human: Brain = {
       const done = (call: Call) => { $('actions').replaceChildren(); note(''); table.hovered = -1; answer(call); };
       table.hovered = options.tile;
       table.show(game);
-      note(`${NAMES[options.from]}が切った ${tileName(options.tile)}`);
+      const thrown = `${NAMES[options.from]}が切った ${tileName(options.tile)}`;
+      note(on('advice') ? `${thrown}　AI なら、${advise(respond(game, 0, options))}` : thrown);
       if (options.ron) action('ロン', () => done({ type: 'ron' }));
       if (options.kan) action('カン', () => done({ type: 'kan' }));
       // 取り方が 1 つなら、牌は見せない
