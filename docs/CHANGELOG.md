@@ -50,6 +50,11 @@
 - 聴牌したときの「満貫確定」（#530）。どの待ちでロンしても満貫に届くと、カットインが出ます。立直やドラで上がると、跳満確定、倍満確定と出直します。自分の手だけです
 - 別館を見て回れるページ <https://106aleph.github.io/ai-slop/annex.html>（#531）。ゲーム機、シンセサイザー、光で描く絵、日本語のコンパイラ、表計算は、その場で動きます。ほかの部屋には、本当に動かしたときの記録があります。どの部屋も、1 行で持って帰れます
 - CI が落ちた理由のデータベースと、それを探すページ <https://106aleph.github.io/ai-slop/failures.html>（#536）。落ちるたびに書き足されます。何分後に、どのコミットで直ったかもわかります。SQL でも調べられます。端末からは `node scripts/failures.mjs search 言葉`
+- 別館の 20 部屋に、1 つずつ機能を足しました（#538）
+  - 道具: slopzip の一覧（`-l`）、slopregex の前後の行（`-C`）、slopgit のタグと 1 行の履歴、slopsql の CSV、slopedit の次のスロップへ（`Ctrl+L`）
+  - サーバー: slopproxy のおわびのページ、slopdns の間違い探し（`--check`）、slopqueue のくり返し、slopirc の `!さっき`、slopwiki の更新情報と「どれか」
+  - 作るもの: slopssg のとなりの記事、slopsynth の MIDI、slopray の端末への描画（`--show`）、slopwasm のライフゲーム、slopgpt のスロップ嗅ぎ（`smell`）
+  - そのほか: slop8 の壁打ち、slopreversi の助言と 1 手戻し、slopsheet の小さなグラフ、slop-action の禁止の言葉（`fail-on`）、slop-vscode の見のがす印（`slop-ok`）
 - コードの依存関係の図 <https://106aleph.github.io/ai-slop/ci.html#deps>（#509）。ソースから自動で作るので、古くなるとテストが落ちます。箱を押すと、つながりだけが光ります
 
 ### Changed
