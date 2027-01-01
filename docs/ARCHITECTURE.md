@@ -121,6 +121,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `graphql/` | スロップの一覧、検索、診断を 1 回の問い合わせで頼む。注文すると 1 つずつ届く | GraphQL（Yoga）、Hono、Server-Sent Events |
 | `lsp/` | エディターの中で、スロップに波線を引き、消し方を出す。ファイルの先頭にスロップ度を出す | Language Server Protocol |
 | `terminal/` | 端末の中で、スロップを選ぶ、読む、探す。1 冊ずつスロップ度も出す | Ink（端末用の React） |
+| `language/` | `web/language/` と同じスロップ語を、端末から動かす | Node.js |
 | `yosegaki/` | 何人かで同時に書ける寄せ書き。切れている間に書いたものも、つながると混ざる | Yjs（CRDT）、WebSocket |
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
 | `web/game/` | 同じ文書をぶつけて大きくするゲーム。最後はスロップになる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
@@ -129,6 +130,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/handwriting/` | 文を見て、どの AI が書いたか当てる。相手は、開いた人のブラウザーの中で学習したモデル。公開先は `docs/handwriting.html` | TensorFlow.js（機械学習）、SolidJS |
 | `web/culture/` | 皿をなぞると模様が育つ。26 万マスを GPU で計算する。GPU が使えなければ CPU で育てる。公開先は `docs/culture.html` | WebGPU、WGSL |
 | `web/stamps/` | 各階で何か触ると印が押される。全部そろうと賞状が出る。公開先は `docs/stamps.html` | Lit（Web Components）、IndexedDB |
+| `web/language/` | 日本語のプログラムを書いて、その場で動かす。「たぶん」は半分の確率でやり、「念のため」は 2 回やる。公開先は `docs/language.html` | Peggy（構文解析）、CodeMirror |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。
