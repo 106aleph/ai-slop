@@ -1,21 +1,40 @@
 <!DOCTYPE html>
-<!-- README の看板（docs/banner-*.webp）の下絵。階と街は、shoot.ts が本物から取って入れる -->
+<!-- README の看板（docs/banner-*.webp）の下絵。本館の断面図。部屋は shared/rooms.ts と projects/ から、shoot.ts が入れる -->
 <html lang="ja">
 <meta charset="utf-8">
 <title>看板</title>
 <style>
 * { box-sizing: border-box; margin: 0; }
-/* スマホでは 3 分の 1 くらいに縮むので、字は 46px より小さくしない。階が増えたら、字を縮めずに縦へ伸ばす */
-body { width: 1200px; padding: 36px 40px 0; background: #2b1d15; color: #fff; font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
-.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
-h1 { font-size: 108px; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; }
-.enter { padding: 22px 34px; background: #d8281c; font-size: 54px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
-ul { display: grid; grid-auto-flow: column; grid-template: repeat(var(--rows), 76px) / 1fr 1fr; column-gap: 44px; padding: 0; list-style: none; }
-li { display: flex; align-items: center; font-size: 48px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
-li b { width: 124px; color: #ffd166; }
-#city { display: block; width: 1200px; height: 300px; object-fit: cover; object-position: 50% 62%; margin: 28px 0 0 -40px; }
+/* スマホでは 3 分の 1 くらいに縮むので、部屋の名前は 42px より小さくしない */
+body { position: relative; width: 1200px; padding-top: 168px; overflow: hidden; background: linear-gradient(#a9dcf2, #fdf3dc); color: #1b2230; font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; font-weight: 800; }
+.cloud { position: absolute; width: 190px; height: 46px; border-radius: 30px; background: #fff; box-shadow: 48px -26px 0 6px #fff, 96px -8px 0 2px #fff; opacity: .9; }
+.roof { position: absolute; top: 26px; left: 0; width: 1200px; display: flex; justify-content: center; gap: 10px; }
+.roof b { display: grid; place-items: center; width: 104px; height: 112px; background: #d9363e; color: #fffdf6; font-size: 84px; line-height: 1; box-shadow: 0 8px 0 #8f1c22; }
+.legs { position: absolute; top: 138px; left: 330px; width: 540px; height: 36px; background: repeating-linear-gradient(90deg, #1b2230 0 8px, transparent 8px 133px); }
+main { position: relative; width: 1120px; margin: 0 auto; padding: 14px; border-radius: 10px 10px 0 0; background: #1b2230; }
+ul { display: grid; grid-template-columns: 1fr 104px 1fr; gap: 10px 0; padding: 0; list-style: none; }
+li { position: relative; display: flex; align-items: center; height: 104px; overflow: hidden; background: var(--wall); }
+li::after { content: ''; position: absolute; inset: auto 0 0; height: 9px; background: rgb(0 0 0 / .22); }
+li i { display: grid; place-items: center; align-self: stretch; width: 74px; background: #fffdf6; color: #1b2230; font-size: 34px; font-style: normal; }
+li span { flex: 1; padding-left: 16px; font-size: 42px; letter-spacing: -.045em; line-height: 1.05; white-space: nowrap; }
+li svg { position: absolute; right: 8px; bottom: 9px; width: 150px; opacity: .96; }
+li.left { grid-column: 1; } li.right { grid-column: 3; }
+li.off { filter: brightness(.9) saturate(.9); } li.on { filter: brightness(1.08); box-shadow: inset 0 0 0 6px #ffe26b; }
+/* 真ん中のエレベーター */
+.shaft { grid-column: 2; grid-row: 1 / span var(--rows); position: relative; margin: 0 10px; background: repeating-linear-gradient(#2d374c 0 4px, #232c3f 4px 24px); }
+#car { position: absolute; left: 6px; right: 6px; height: 104px; background: linear-gradient(90deg, #ffe9a8 0 48%, #1b2230 48% 52%, #ffe9a8 52%); border: 5px solid #fffdf6; }
+#car b { position: absolute; top: -40px; left: 50%; padding: 2px 9px; transform: translateX(-50%); background: #d9363e; color: #fff; font-size: 25px; white-space: nowrap; }
+/* 1 階の入口と、前に建つ別館 */
+li.door { justify-content: center; background: #d9363e; color: #fffdf6; } li.door span { flex: none; padding: 0; font-size: 62px; letter-spacing: 0; }
+.ground { padding: 34px 40px 0; background: #6fae63; }
+.annex { display: flex; align-items: center; gap: 26px; padding: 16px 20px 16px 26px; background: #1b2230; border-radius: 10px 10px 0 0; }
+.annex p { color: #fffdf6; font-size: 54px; line-height: 1; white-space: nowrap; } .annex small { display: block; margin-top: 10px; color: #ffe26b; font-size: 38px; }
+.rooms { flex: 1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; } .rooms s { height: 62px; background: var(--c); }
+.rooms s.lit { box-shadow: inset 0 0 0 6px #fffdf6; }
 </style>
-<div class="head"><h1>館内案内</h1><div class="enter">ここから入れます</div></div>
-<ul></ul>
-<img id="city" alt="">
+<div class="cloud" style="left:40px;top:64px"></div><div class="cloud" style="left:960px;top:40px"></div>
+<div class="legs"></div>
+<div class="roof"><b>館</b><b>内</b><b>案</b><b>内</b></div>
+<main><ul><div class="shaft"><div id="car"><b></b></div></div></ul></main>
+<div class="ground"><div class="annex"><p>別館<small></small></p><div class="rooms"></div></div></div>
 </html>
