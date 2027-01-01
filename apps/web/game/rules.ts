@@ -29,13 +29,17 @@ const STEP = 1000 / 60;
 /** 日本の日付。この日は、だれが遊んでも同じ順番で出てくる */
 export const today = (now = new Date()): string => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(now);
 export function dice(text: string): () => number {
-  let seed = 2166136261;
-  for (const letter of text) seed = Math.imul(seed ^ letter.codePointAt(0)!, 16777619) >>> 0;
+  // 手は、前半は種で、後半は混ぜたもの。行き先は、文字の番号でもある
+  let [行き先, 手, 種] = [0, 0, 2166136261];
+  const 字 = [...text];
   return () => {
-    seed = (seed + 0x6d2b79f5) >>> 0;
-    let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    for (;;) {
+      if (行き先 < 字.length) { 種 = Math.imul(種 ^ 字[行き先++]!.codePointAt(0)!, 16777619) >>> 0; continue; }
+      if (行き先 === 字.length) { 種 = (種 + 0x6d2b79f5) >>> 0; 手 = Math.imul(種 ^ (種 >>> 15), 1 | 種); 行き先++; continue; }
+      if (行き先 === 字.length + 1) { 手 = (手 + Math.imul(手 ^ (手 >>> 7), 61 | 手)) ^ 手; 行き先++; continue; }
+      行き先 = 字.length;
+      return ((手 ^ (手 >>> 14)) >>> 0) / 4294967296;
+    }
   };
 }
 
