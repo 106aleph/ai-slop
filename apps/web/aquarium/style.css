@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; background: #06283a; color: #fff; font: 16px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+main { position: relative; flex: 1 1 auto; min-height: 320px; overflow: hidden; }
+#tank { position: absolute; inset: 0; }
+#tank canvas { display: block; }
+#tank { cursor: pointer; touch-action: manipulation; }
+header { padding: clamp(8px, 2vw, 20px) clamp(14px, 3vw, 34px) 12px; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 4px solid #ffcf3f; outline-offset: 3px; }
+.home { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+h1 { margin: 0 0 4px; font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; }
+#kinds { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .9rem; }
+#kinds i { display: inline-block; width: 18px; height: 10px; margin-right: 6px; border-radius: 50%; }
+#card { position: absolute; right: clamp(14px, 3vw, 34px); bottom: 14px; width: min(400px, calc(100% - 28px)); padding: 14px 18px; background: #fff; color: #06283a; }
+#card h2 { margin: 2px 0 4px; font-size: 1.15rem; line-height: 1.5; overflow-wrap: anywhere; }
+#card a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px clamp(14px, 3vw, 34px); }
+footer div { display: flex; flex-wrap: wrap; gap: 8px; }
+button { min-height: 46px; padding: 0 16px; border: 2px solid #fff; border-radius: 0; background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+#feed { border-color: #ffcf3f; background: #ffcf3f; color: #06283a; }
+@media (max-width: 520px) { #kinds { display: none; } footer div { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } button { padding: 0 6px; } }
