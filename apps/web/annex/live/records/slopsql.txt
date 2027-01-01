@@ -1,0 +1,15 @@
+$ slopsql shop.db "CREATE TABLE 言い訳 (id INTEGER PRIMARY KEY, 中身 TEXT NOT NULL, 回数 INTEGER)"
+表を作りました
+$ slopsql shop.db "INSERT INTO 言い訳 (中身, 回数) VALUES ('手元では動いた', 12), ('仕様です', 30), ('たぶん DNS', 7)"
+3 行入れました
+$ slopsql shop.db "SELECT 中身, 回数 FROM 言い訳 WHERE 回数 > 10 ORDER BY 回数 DESC"
+中身           | 回数
+---------------+-----
+仕様です       |   30
+手元では動いた |   12
+（2 行）
+$ slopsql shop.db "SELECT COUNT(*), SUM(回数) FROM 言い訳"
+count | sum
+------+----
+    3 |  49
+（1 行）
