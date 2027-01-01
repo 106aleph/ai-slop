@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
+import { FULL, Juice } from './fever.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
@@ -180,6 +181,21 @@ test('包: 大三元を最後に鳴かせた人が、ツモなら全部、ロン
 test('最後の成績は、五捨六入して、合わせて 0 になる', () => {
   assert.deepEqual(finals([42500, 30500, 20600, 6400]), [33, 0, -9, -24]);
   assert.deepEqual(finals([25000, 25000, 25000, 25000]), [15, -5, -5, -5]);
+});
+
+test('脳汁は、つながるほど増えて、たまると FEVER になり、使い切ると終わる', () => {
+  const juice = new Juice();
+  assert.equal(juice.add(100, 2), false);
+  assert.equal(juice.points, 100);
+  juice.combo = 9;
+  juice.add(100, 2);
+  assert.equal(juice.points, 300, '10 連打から 2 倍');
+  juice.next();
+  assert.equal(juice.add(0, FULL), true);
+  juice.add(100, 0);
+  assert.equal(juice.points, 1000, 'FEVER は 7 倍');
+  for (let i = 0; i < FULL; i++) juice.add(0, 0);
+  assert.equal(juice.fever, false);
 });
 
 test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {

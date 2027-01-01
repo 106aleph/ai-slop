@@ -494,6 +494,11 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await page.getByRole('button', { name: '速く' }).click();
   await page.getByRole('button', { name: 'AI に任せて見る' }).click();
   await expect(page.getByRole('button', { name: '全自動' })).toHaveAttribute('aria-pressed', 'true');
+  // 演出は、切ると消える
+  await expect(page.locator('#fever')).toBeVisible();
+  await page.getByRole('button', { name: '演出' }).click();
+  await expect(page.locator('#fever')).toBeHidden();
+  await page.getByRole('button', { name: '演出' }).click();
   await expect(page.locator('#points tr')).toHaveCount(4, { timeout: 150_000 });
 });
 
