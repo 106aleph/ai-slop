@@ -104,6 +104,7 @@ function App() {
             <Show when={answer() !== null}>
               <div class="verdict">
                 <p role="status"><b>{answer() === question()!.writer ? '当たりです' : `はずれです。書いたのは ${NAMES[question()!.writer]} です`}</b><br />モデルは {NAMES[best(chances())]} と答えて、{best(chances()) === question()!.writer ? '当てました' : 'はずしました'}。</p>
+                <Show when={judge()!.why(question()!.text, best(chances())).length}><p>モデルの決め手: {judge()!.why(question()!.text, best(chances())).map((part) => `「${part}」`).join('')}</p></Show>
                 <Bars chances={chances()} truth={question()!.writer} />
                 <button ref={next} class="go" onClick={() => { setAnswer(null); setAt(at() + 1); }}>{at() + 1 === questions().length ? '結果を見る' : '次の文'}</button>
               </div>

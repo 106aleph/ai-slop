@@ -55,7 +55,7 @@ export function features(text: string): Float32Array {
   return counts;
 }
 
-export interface Judge { guess(text: string): number[]; accuracy: number; chance: number; asked: number; dispose(): void }
+export interface Judge { guess(text: string): number[]; why(text: string, writer: number): string[]; accuracy: number; chance: number; asked: number; dispose(): void }
 
 const stack = (samples: Sample[]) => {
   const all = new Float32Array(samples.length * WIDTH);
@@ -97,9 +97,28 @@ export async function train(study: Sample[], exam: Sample[], onStep: (done: numb
     const total = raised.reduce((a, c) => a + c, 0);
     return raised.map((value) => value / total);
   };
+  /** その AI らしいと思った文字の並びを、強い順に。短い並びが長い並びに入っていたら、長いほうだけを出す */
+  const why = (text: string, writer: number) => {
+    const letters = [...`^${hide(text).replace(/\d+/g, '0')}$`];
+    const found = new Map<string, number>();
+    for (let size = 1; size <= 3; size++) for (let i = 0; i + size <= letters.length; i++) {
+      const part = letters.slice(i, i + size).join('');
+      const at = (hash(part, size) % WIDTH) * WRITERS.length;
+      const mean = WRITERS.reduce((sum, _, k) => sum + weights[at + k]!, 0) / WRITERS.length;
+      found.set(part, weights[at + writer]! - mean);
+    }
+    const chosen: string[] = [];
+    for (const [part, push] of [...found].sort((a, b) => b[1] - a[1])) {
+      if (push <= 0 || chosen.length === 3) break;
+      if (!/[^\s^$]/.test(part) || chosen.some((one) => one.includes(part) || part.includes(one))) continue;
+      chosen.push(part);
+    }
+    return chosen.map((part) => part.replace(/^\^/, '（文の頭）').replace(/\$$/, '（文の終わり）'));
+  };
+
   const hit = exam.filter(({ text, writer }) => best(guess(text)) === writer).length;
   const most = Math.max(...WRITERS.map((_, i) => exam.filter(({ writer }) => writer === i).length));
-  return { guess, accuracy: exam.length ? hit / exam.length : 0, chance: exam.length ? most / exam.length : 0, asked: exam.length, dispose() {} };
+  return { guess, why, accuracy: exam.length ? hit / exam.length : 0, chance: exam.length ? most / exam.length : 0, asked: exam.length, dispose() {} };
 }
 
 export const best = (chances: number[]) => chances.indexOf(Math.max(...chances));
