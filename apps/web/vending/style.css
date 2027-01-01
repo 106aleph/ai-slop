@@ -2,9 +2,9 @@
 
 @theme {
   --font-sans: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
-  --color-wall: #ffd0da;
+  --color-wall: #1aa7b8;
   --color-body: #c8102e;
-  --color-ink: #2a0d12;
+  --color-ink: #1b2230;
 }
 
 @layer base {
@@ -13,7 +13,7 @@
   /* 全角が半角のちょうど 2 倍の字でないと、右がそろわない */
   .slip { font-family: "BIZ UDGothic", "Noto Sans Mono CJK JP", "MS Gothic", "Osaka-Mono", monospace; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 4px solid #0b57d0; outline-offset: 3px; }
+  :focus-visible { outline: 4px solid #1b2230; outline-offset: 3px; }
 }
 
 @utility drop-in { animation: drop-in .9s cubic-bezier(.5, 0, .9, .6); }
