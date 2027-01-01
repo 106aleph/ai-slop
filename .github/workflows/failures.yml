@@ -16,6 +16,7 @@ on:
 permissions:
   actions: read
   contents: write
+  pull-requests: read # 始まらなかった理由を、フォークの PR から調べる
 
 concurrency:
   group: failures

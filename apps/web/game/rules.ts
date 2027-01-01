@@ -1,4 +1,4 @@
-// 同じ文書がぶつかると、1 つ大きい文書になるゲーム。画面がなくても動くので、テストできる。
+// 同じスロップがぶつかると、1 つ大きいスロップになるゲーム。画面がなくても動くので、テストできる。
 import Matter, { type Body as Shape } from 'matter-js';
 
 const { Bodies, Body, Composite, Engine, Events } = Matter;
@@ -9,16 +9,16 @@ export const HEIGHT = 560;
 export const LINE = 92;
 
 export const KINDS = [
-  { name: '字', radius: 15, color: '#f7d354' },
-  { name: '一言', radius: 22, color: '#f49b4b' },
-  { name: '箇条書き', radius: 30, color: '#e8604c' },
-  { name: '表', radius: 38, color: '#d1477a' },
-  { name: '付録', radius: 47, color: '#9b59c6' },
-  { name: '議事録', radius: 57, color: '#5b6fd6' },
-  { name: '手順書', radius: 68, color: '#3a95cf' },
-  { name: '設計書', radius: 80, color: '#2fa58c' },
-  { name: '設計書の設計書', radius: 93, color: '#5ca53c' },
-  { name: 'スロップ', radius: 108, color: '#3c3a36' },
+  { name: 'きらきら', radius: 15, color: '#8a6cf0' },
+  { name: 'チェック済み', radius: 22, color: '#f7d354' },
+  { name: 'たぶん', radius: 30, color: '#f49b4b' },
+  { name: '絵文字の箇条書き', radius: 38, color: '#4fb3e8' },
+  { name: '6 本指の手', radius: 47, color: '#2fa58c' },
+  { name: '根拠のないグラフ', radius: 57, color: '#7c8fe0' },
+  { name: 'まとめのまとめ', radius: 68, color: '#e8604c' },
+  { name: '紫のページ', radius: 80, color: '#f4a6cf' },
+  { name: '付録の付録', radius: 93, color: '#5ca53c' },
+  { name: '全部混ざったスロップ', radius: 108, color: '#8f9a3a' },
 ] as const;
 
 export interface Paper { body: Shape; kind: number; born: number }

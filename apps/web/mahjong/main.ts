@@ -3,6 +3,7 @@ import { shiny, small, thick } from './art.ts';
 import { drawFlows } from './flow.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
+import type { Bot } from './miai/engine.ts';
 import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
 import { forget, keep, load, placeOf, summary } from './record.ts';
@@ -31,6 +32,8 @@ let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean;
 let miai: Player | null = null;
 let engine: Miai | null = null;
 const brain = (): Brain => miai ?? robot;
+/** 席ごとの相手。Miai なら打ち方、軽い AI なら robot。自分の席の助言と全自動は、いつもバランス */
+const rivals = (): (Bot | 'robot')[] => ['B', ...[1, 2, 3].map((seat) => document.querySelector<HTMLInputElement>(`input[name=rival${seat}]:checked`)!.value as Bot | 'robot')];
 
 const on = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 /** 助言。勧める牌を光らせて、切るほかにすることがあれば、そのボタンも光らせる。言葉は、読み上げのためだけに残す */
@@ -442,11 +445,12 @@ async function play() {
   for (;;) {
     const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
     helped = on('auto');
+    const who = rivals();
     if (engine) {
-      await engine.start(winds === 1);
-      miai = new Player(engine.feed, (seat) => seat > 0 || on('auto') || on('advice'));
+      await engine.start(winds === 1, who.map((one) => one === 'robot' ? 'B' : one));
+      miai = new Player(engine.feed, (seat) => seat > 0 ? who[seat] !== 'robot' : on('auto') || on('advice'));
     } else miai = null;
-    game = new Game([human, brain(), brain(), brain()], tell, random, winds);
+    game = new Game([human, ...who.slice(1).map((one) => one === 'robot' ? robot : brain())], tell, random, winds);
     party();
     await game.play();
     if (fever.on) await fever.end(NAMES[game.scores.indexOf(Math.max(...game.scores))]!, Math.max(...game.scores));
@@ -470,9 +474,9 @@ if (canDraw && load().length) {
   $('forget').onclick = () => { if ($('forget').textContent === '本当に?') { forget(); $('record').hidden = true; } else $('forget').textContent = '本当に?'; };
 }
 if (canDraw) $('watch').onclick = () => { if (!on('auto')) $('auto').click(); $('begin').click(); };
-/** 相手に Miai を選んでいたら、読み込む。だめなら、軽い AI で始める */
+/** 相手に 1 人でも Miai がいたら、読み込む。だめなら、軽い AI で始める */
 async function invite() {
-  if (engine || document.querySelector<HTMLInputElement>('input[name=rival]:checked')?.value !== 'miai') return;
+  if (engine || rivals().slice(1).every((one) => one === 'robot')) return;
   const bar = $<HTMLProgressElement>('loading');
   bar.hidden = false;
   for (const id of ['begin', 'watch']) ($(id) as HTMLButtonElement).disabled = true;

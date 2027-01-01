@@ -90,7 +90,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 - `lines.mjs`: リポジトリ全体の行数の推移と、何でできているかの内訳を SVG にします。README のグラフはこれです
 - `ci-figure.mjs`: `docs/ci.dot` から CI の図を、`docs/deps.dot` からコードの依存関係の図を作ります。線が重なったら、作り直します
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
-- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます
+- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます。理由の取り出し方を変えたら `READING` を 1 つ増やします。今までの記録も読み直します
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
 - `wiki.mjs`: `wiki/` の文書に部屋の一覧を入れて、GitHub の wiki に置く形にします
 
@@ -132,7 +132,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `extension/` | よそのページでもスロップに線を引く。`docs/slop-marker.zip` になる | 拡張機能（Manifest V3）、fflate |
 | `yosegaki/` | 何人かで同時に書ける寄せ書き。切れている間に書いたものも、つながると混ざる | Yjs（CRDT）、WebSocket |
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
-| `web/game/` | 同じ文書をぶつけて大きくするゲーム。最後はスロップになる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
+| `web/game/` | 同じスロップをぶつけて大きくするゲーム。最後は全部混ざる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
 | `web/radio/` | コミットを古い順に曲にして流す。コミット 1 つが 1 小節。公開先は `docs/radio.html` | Tone.js（Web Audio）、読み上げ（Web Speech） |
 | `web/vending/` | お金を入れて缶を買うと、リポジトリのスロップが 1 行書いてある。たまに当たる。公開先は `docs/vending.html` | Vue、XState（状態機械）、Tailwind CSS |
 | `web/handwriting/` | 文を見て、どの AI が書いたか当てる。相手は、開いた人のブラウザーの中で学習したモデル。公開先は `docs/handwriting.html` | TensorFlow.js（機械学習）、SolidJS |
@@ -142,7 +142,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/phone/` | 同じ Wi-Fi にいる 2 台をじかにつないで、文字と声で話す。あいだにサーバーはない。公開先は `docs/phone.html` | WebRTC、jsQR |
 | `web/aquarium/` | コミット 1 つを魚 1 匹にして泳がせる。つつくと、何のコミットかわかる。エサもまける。公開先は `docs/aquarium.html` | PixiJS（WebGL） |
 | `web/marker/` | スロップに線を引く。ここで試して、拡張機能としてブラウザーに入れられる。公開先は `docs/marker.html` | CSS Custom Highlight API、WebAssembly |
-| `web/mahjong/` | 3D の卓で、AI 3 人と東風戦か半荘戦を打つ。相手は、強い Miai か、すぐ始まる軽い AI。全自動なら AI 4 人で打つ。役、符、フリテン、槓、流局まで本物のルールで進む。公開先は `docs/mahjong.html` | Three.js、Web Audio、WebAssembly（Miai） |
+| `web/mahjong/` | 3D の卓で、AI 3 人と東風戦か半荘戦を打つ。相手は 1 人ずつ、強い Miai（逃げ、バランス、トップ）か、すぐ始まる軽い AI から選ぶ。全自動なら AI 4 人で打つ。役、符、フリテン、槓、流局まで本物のルールで進む。公開先は `docs/mahjong.html` | Three.js、Web Audio、WebAssembly（Miai） |
 | `web/annex/` | 別館の 20 室を見て回る。5 室は、`projects/` のものを WebAssembly にして、その場で動かす。残りの 15 室は、何を渡すと何が出てくるかを 3 コマの絵で見せる。公開先は `docs/annex.html` | WebAssembly（Emscripten）、Web Audio |
 | `web/failures/` | CI が落ちた理由を探す。`ci-failures` ブランチの SQLite のファイルを、ブラウザーの中の本物の SQLite で開く。公開先は `docs/failures.html` | SQLite（公式の WebAssembly 版、FTS5） |
 
@@ -152,7 +152,7 @@ README の看板は、階を増やしたら `npm run banner` で撮り直しま�
 
 ### 4.9 .github/
 
-流れは `docs/ci.svg` にあります。GitHub Pages の `docs/ci.html` では、拡大や移動ができます。README から載せるのはやめて、入口のページから開くようにしました。直すときは `docs/ci.dot` を書き換えて、`scripts/ci-figure.mjs` を実行します（使い方はファイルの先頭）。
+流れは `docs/ci.svg` にあります。GitHub Pages の `docs/ci.html` では、拡大や移動ができます。README から載せるのはやめて、入口のページから開くようにしました。直すときは `docs/ci.dot` を書き換えて、`scripts/ci-figure.mjs` を実行します（使い方はファイルの先頭）。色は 1 つの箱や枠に 1 つだけ書きます。地の色は、そこから作ります。`solid=true` を付けた箱は、遠くからでも見つかるように塗りつぶします。
 
 | ワークフロー | やること |
 |---|---|

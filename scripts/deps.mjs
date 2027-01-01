@@ -18,21 +18,21 @@ const TEST = /(^|\/)(tests?|t|e2e)\/|[._](test|spec)\.|(^|\/)test\.\w+$|Test\.ja
 
 /** 読む場所と、枠の名前と、色。上から順に、最初に合ったところに入る */
 const AREAS = [
-  [/^apps\/web\/shared\//, '共用', '#ff7eb6'],
-  [/^apps\/web\/offline\//, 'つながらないとき', '#79c0ff'],
-  [/^apps\/web\/([^/]+)\//, (name) => `${name}.html`, '#79c0ff'],
-  [/^apps\/web\//, 'ページを作る', '#79c0ff'],
-  [/^apps\/(library|language)/, '道具の中身', '#ff7eb6'],
-  [/^apps\/[^/]+$/, 'apps', '#39c5cf'],
-  [/^apps\/([^/]+)/, (name) => `apps/${name}`, '#39c5cf'],
-  [/^projects\/([^/]+)\//, (name) => `別館 ${name}`, '#ffa657'],
-  [/^scripts\//, 'scripts', '#56d364'],
-  [/^auth\//, 'auth', '#cdd65f'],
-  [/^admin\//, 'admin', '#e0b088'],
-  [/^ledger\//, 'ledger', '#d2a8ff'],
-  [/^junk\//, 'junk', '#f2cc60'],
-  [/^(infra|k8s|microvm|relay)\//, '建てるもの', '#9ea7ff'],
-  [/^\.github\/workflows\//, 'ワークフロー', '#8b949e'],
+  [/^apps\/web\/shared\//, '共用', '#d6186f'],
+  [/^apps\/web\/offline\//, 'つながらないとき', '#1268d6'],
+  [/^apps\/web\/([^/]+)\//, (name) => `${name}.html`, '#1268d6'],
+  [/^apps\/web\//, 'ページを作る', '#1268d6'],
+  [/^apps\/(library|language)/, '道具の中身', '#d6186f'],
+  [/^apps\/[^/]+$/, 'apps', '#00869b'],
+  [/^apps\/([^/]+)/, (name) => `apps/${name}`, '#00869b'],
+  [/^projects\/([^/]+)\//, (name) => `別館 ${name}`, '#d95f00'],
+  [/^scripts\//, 'scripts', '#1a8a3a'],
+  [/^auth\//, 'auth', '#85512f'],
+  [/^admin\//, 'admin', '#85512f'],
+  [/^ledger\//, 'ledger', '#8b2fc9'],
+  [/^junk\//, 'junk', '#a67c00'],
+  [/^(infra|k8s|microvm|relay)\//, '建てるもの', '#4a4fd0'],
+  [/^\.github\/workflows\//, 'ワークフロー', '#5b6675'],
 ];
 
 const read = (file) => readFileSync(join(ROOT, file), 'utf8');
@@ -142,7 +142,6 @@ function loops() {
 }
 
 const id = (file) => `"${file}"`;
-const shade = (color, part) => `#${[1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * part + 13 * (1 - part)).toString(16).padStart(2, '0')).join('')}`;
 const touched = new Set([...links.keys()].flatMap((pair) => pair.split(' ')).concat([...outside.values()].flatMap((set) => [...set])));
 const shownFiles = files.filter((file) => touched.has(file));
 const groups = Map.groupBy(shownFiles, (file) => areaOf(file).name);
@@ -158,37 +157,38 @@ for (const [name, users] of outside) if (!wide(users)) for (const user of users)
 const out = [
   '// コードの依存関係。scripts/deps.mjs が、ソースを読んで作る。手で直さない',
   'digraph deps {',
-  '  graph [rankdir=TB, bgcolor="#0d1117"]',
-  '  node [shape=box, style="rounded,filled", fillcolor="#0d1117", color="#8b949e", fontcolor="#ffffff", fontsize=13]',
-  '  edge [color="#c9d1d9"]',
-  `  total [label="ファイル ${shownFiles.length} 個、読み込み ${reads} 本", desc="動かす、作るは ${links.size - reads} 本。\\n輪になっているのは ${rings.length} 組", fontsize=20, color="#ffffff", fillcolor="#30363d", penwidth=2]`,
+  '  graph [rankdir=TB, bgcolor="#fffdf6"]',
+  '  node [shape=box, style="rounded,filled", color="#5b6675", fontsize=13]',
+  '  edge [color="#5b6675"]',
+  `  total [label="ファイル ${shownFiles.length} 個、読み込み ${reads} 本", desc="動かす、作るは ${links.size - reads} 本。\\n輪になっているのは ${rings.length} 組", fontsize=34, color="#1b2230", solid=true]`,
 ];
 let n = 0;
 for (const [name, members] of [...groups].sort(([a], [b]) => a < b ? -1 : 1)) {
   const { color } = areaOf(members[0]);
-  out.push(`  subgraph cluster_a${n++} { label="${name}"; style="rounded,filled"; color="${color}"; fillcolor="${shade(color, 0.16)}"; fontcolor="${color}"; node [color="${color}"]`);
+  out.push(`  subgraph cluster_a${n++} { label="${name}"; style="rounded,filled"; color="${color}"; node [color="${color}"]`);
   const short = (file) => name === 'ワークフロー' || name === '建てるもの' ? file.replace('.github/workflows/', '') : file.replace(/^(apps\/web\/[^/]+|projects\/[^/]+|[^/]+\/(?!web)[^/]+|[^/]+)\//, '');
   for (const file of members) {
     const desc = [about(file), ...(own.get(file) ? [`外: ${own.get(file).slice(0, 3).join('、')}${own.get(file).length > 3 ? ` ほか ${own.get(file).length - 3}` : ''}`] : [])].filter(Boolean).join('\\n');
-    out.push(`    ${id(file)} [label="${short(file)}"${desc ? `, desc="${desc}"` : ''}${ringed.has(file) ? ', color="#ff6b61", penwidth=2' : ''}]`);
+    out.push(`    ${id(file)} [label="${short(file)}"${desc ? `, desc="${desc}"` : ''}${ringed.has(file) ? ', color="#d92b1c", penwidth=2' : ''}]`);
   }
   out.push('  }');
 }
 if (shared.length) {
-  out.push('  subgraph cluster_outside { label="外から来たもの（2 つ以上の枠が使っている）"; style="rounded,filled"; color="#8b949e"; fillcolor="#1c2128"; fontcolor="#ffffff"');
+  out.push('  subgraph cluster_outside { label="外から来たもの（2 つ以上の枠が使っている）"; style="rounded,filled"; color="#5b6675";');
   for (const [name, users] of shared) out.push(`    ${id(`外 ${name}`)} [label="${name}", desc="${users.size} か所が使う"]`);
   out.push('  }');
 }
 for (const [pair, kind] of [...links].sort(([a], [b]) => a < b ? -1 : 1)) {
   const [from, to] = pair.split(' ');
   const loop = kind === '読む' && rings.some((ring) => ring.includes(from) && ring.includes(to));
-  out.push(`  ${id(from)} -> ${id(to)} [color="${loop ? '#ff6b61' : areaOf(from).color}"${kind === '読む' ? '' : ', style=dashed'}]`);
+  out.push(`  ${id(from)} -> ${id(to)} [color="${loop ? '#d92b1c' : areaOf(from).color}"${kind === '読む' ? '' : ', style=dashed'}]`);
 }
-for (const [name, users] of shared) for (const user of [...users].sort()) out.push(`  ${id(user)} -> ${id(`外 ${name}`)} [color="#8b949e"]`);
+for (const [name, users] of shared) for (const user of [...users].sort()) out.push(`  ${id(user)} -> ${id(`外 ${name}`)} [color="#5b6675"]`);
 out.push(
   '  subgraph cluster_legend { label="凡例"',
-  '    g1 [row="線", sample="thin", label="読み込んでいる", fontcolor="#ffffff"]; g2 [row="線", sample="dashed", label="動かしている、作っている", fontcolor="#ffffff"]',
-  '    g3 [row="色", sample="color", label="ページ", fontcolor="#79c0ff"]; g4 [row="色", sample="color", label="みんなで使うもの", fontcolor="#ff7eb6"]; g5 [row="色", sample="color", label="別館", fontcolor="#ffa657"]; g6 [row="色", sample="color", label="輪になっている", fontcolor="#ff6b61"]',
+  '    g1 [row="線の種類", sample="thin", label="読み込んでいる"]; g2 [row="線の種類", sample="dashed", label="動かしている、作っている"]',
+  '    f0 [row="枠と線の色", sample="frame", label="ページ", color="#1268d6"]; f1 [row="枠と線の色", sample="frame", label="みんなで使うもの", color="#d6186f"]; f2 [row="枠と線の色", sample="frame", label="別館", color="#d95f00"]; f3 [row="枠と線の色", sample="frame", label="ほかの道具", color="#00869b"]; f4 [row="枠と線の色", sample="frame", label="集計と図", color="#1a8a3a"]; f5 [row="枠と線の色", sample="frame", label="建てるもの", color="#4a4fd0"]; f6 [row="枠と線の色", sample="frame", label="監視盤と認証", color="#85512f"]; f7 [row="枠と線の色", sample="frame", label="台帳", color="#8b2fc9"]; f8 [row="枠と線の色", sample="frame", label="不要なスクリプト", color="#a67c00"]; f9 [row="枠と線の色", sample="frame", label="ワークフロー、外のもの", color="#5b6675"]',
+  '    g6 [row="線の色", sample="color", label="互いに読み込んで、輪になっている", color="#d92b1c"]',
   '  }',
   '}',
 );
