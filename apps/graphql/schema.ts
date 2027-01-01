@@ -3,7 +3,7 @@ import { GraphQLError } from 'graphql';
 import { book, books, examine, kouki, search, type Book } from '../library/slop.ts';
 import { KINDS } from '../web/check/judge.ts';
 
-export interface Order { id: number; item: string; amount: number; status: string; arrived: number }
+export interface Order { id: number; item: string; amount: number; status: string; arrived: number; cancelled?: boolean }
 
 /** 注文は、このサーバーが動いている間だけ覚えている。pace は 1 つ届くまでのミリ秒。 */
 export function createSlopSchema({ pace = 700 } = {}) {
@@ -14,6 +14,7 @@ export function createSlopSchema({ pace = 700 } = {}) {
   async function deliver(order: Order) {
     while (order.arrived < order.amount) {
       await new Promise((resolve) => setTimeout(resolve, pace));
+      if (order.cancelled) return;
       order.arrived += 1;
       order.status = order.arrived === order.amount ? '全部届きました' : '配達中';
       news.publish('order', String(order.id), { ...order });
@@ -39,6 +40,8 @@ export function createSlopSchema({ pace = 700 } = {}) {
       type Mutation {
         "スロップを注文する。1 つずつ届く"
         orderSlop(item: String!, amount: Int! = 3): Order!
+        "まだ届いていない分を取り消す。届いた分は返せない"
+        cancelOrder(id: Int!): Order!
       }
       type Subscription {
         "注文したスロップが届くたびに知らせる。全部届いたら終わる"
@@ -89,6 +92,17 @@ export function createSlopSchema({ pace = 700 } = {}) {
           void deliver(order);
           return { ...order };
         },
+        cancelOrder: (_: unknown, { id }: { id: number }) => {
+          const order = orders.get(id);
+          if (!order) throw new GraphQLError('その注文はありません');
+          if (order.arrived === order.amount) throw new GraphQLError('全部届いたので、もう取り消せません');
+          if (!order.cancelled) {
+            order.cancelled = true;
+            order.status = order.arrived ? `取り消しました。${order.arrived} 個は返せません` : '取り消しました';
+            news.publish('order', String(id), { ...order });
+          }
+          return { ...order };
+        },
       },
       Subscription: {
         delivery: {
@@ -109,11 +123,11 @@ export function createSlopSchema({ pace = 700 } = {}) {
 
 async function* follow(now: Order, updates: AsyncIterable<Order>) {
   yield now;
-  if (now.arrived === now.amount) return;
+  if (now.arrived === now.amount || now.cancelled) return;
   for await (const order of updates) {
-    if (order.arrived <= now.arrived) continue;
+    if (order.arrived <= now.arrived && !order.cancelled) continue;
     yield order;
-    if (order.arrived === order.amount) return;
+    if (order.arrived === order.amount || order.cancelled) return;
   }
 }
 
