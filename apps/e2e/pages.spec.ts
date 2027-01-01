@@ -37,6 +37,9 @@ test('入口: やりたいことで階を絞り、おまかせでも行ける', 
   await page.getByLabel('何をしたいですか').fill('水族館');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/aquarium\.html$/);
+  await page.goto('');
+  await page.getByRole('button', { name: 'おまかせで、どこかの階へ' }).click();
+  await expect(page).toHaveURL(/\w\.html$/);
 });
 
 test('検索: 言葉を探して、その行へのリンクが出る', async ({ page }) => {
