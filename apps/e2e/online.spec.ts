@@ -62,7 +62,8 @@ test('麻雀: 同じ合言葉を入れた 2 人が、同じ卓で打てる', asy
   await expect(guest.locator('#tags b')).toHaveText(['<b>主</b>']);
 
   // 2 人とも、自分の番で切ると、次の番が回ってくる
-  const discard = async (page: Page) => { await page.locator('#hand button:enabled').last().press('Enter'); };
+  // 数えた直後に番が終わると、押せる牌がない。次の番まで待つと、相手の番を進める人がいなくなって止まるので、すぐあきらめてやり直す
+  const discard = async (page: Page) => { await page.locator('#hand button:enabled').last().press('Enter', { timeout: 2000 }); };
   const turns = { host: 0, guest: 0 };
   await expect(async () => {
     if (await host.locator('#hand button:enabled').count()) { await discard(host); turns.host++; }

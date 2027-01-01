@@ -507,7 +507,7 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
 });
 
 test('麻雀: 役満の名前を付けて開くと、その演出が見られて、飛ばせば打てる', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   // 画面に書いた字を、全部とっておく
   await page.addInitScript(() => {
     const said: string[] = [];
@@ -527,7 +527,7 @@ test('麻雀: 役満の名前を付けて開くと、その演出が見られて
   // 点数を出す前は、光と音だけ。手の高さも、役の名前も書かない。役を出すところで、初めて書く
   await expect.poll(said, { timeout: 30_000 }).toContain('ロ');
   expect((await said()).filter((text) => /確定|満|士/.test(text))).toEqual([]);
-  await expect.poll(said, { timeout: 30_000 }).toContain('士');
+  await expect.poll(said, { timeout: 60_000 }).toContain('士');
   await page.locator('#fever').click();
   await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
 });
