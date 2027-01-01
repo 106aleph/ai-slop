@@ -108,11 +108,12 @@ defmodule Slopqueue.Web do
   defp route("POST", ["jobs"], body, _, queue) do
     with {:ok, %{"name" => name} = job} when is_binary(name) and name != "" <- Json.decode(body),
          wait when is_integer(wait) and wait in 0..31_536_000_000 <- Map.get(job, "in", 0),
-         max when is_integer(max) and max in 1..100 <- Map.get(job, "max", 5) do
-      {:ok, id} = Queue.add(queue, name, Map.get(job, "args", %{}), in: wait, max: max)
+         max when is_integer(max) and max in 1..100 <- Map.get(job, "max", 5),
+         every when every == nil or (is_integer(every) and every in 100..31_536_000_000) <- Map.get(job, "every") do
+      {:ok, id} = Queue.add(queue, name, Map.get(job, "args", %{}), in: wait, max: max, every: every)
       {201, %{id: id}}
     else
-      _ -> {400, %{error: "name（文字）、in（0 以上のミリ秒）、max（1 から 100）を確かめてください"}}
+      _ -> {400, %{error: "name（文字）、in（0 以上のミリ秒）、max（1 から 100）、every（100 以上のミリ秒）を確かめてください"}}
     end
   end
 
