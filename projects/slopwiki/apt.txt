@@ -1,0 +1,3 @@
+php-cli
+php-sqlite3
+php-mbstring
