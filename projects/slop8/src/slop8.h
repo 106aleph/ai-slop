@@ -4,8 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define WIDE 64
-#define TALL 32
+/* 大きい画面のときの大きさ。ふだんは、左上の 64×32 だけを使う */
+#define WIDE 128
+#define TALL 64
 #define START 0x200
 #define MEMORY 4096
 
@@ -17,6 +18,8 @@ struct cpu {
     uint16_t keys;       /* 押されているキーを 1 ビットずつ */
     int waiting, held;   /* キー待ちで入れるレジスターと、押されたキー（なければ -1） */
     uint32_t dice;
+    bool big;            /* 大きい画面を使っている */
+    uint8_t kept[16];    /* 終わっても残る、とされている入れもの */
     bool changed;        /* 画面が変わった */
     const char *trouble; /* 止まったわけ */
 };
@@ -35,7 +38,7 @@ void disassemble(uint16_t op, char *out, size_t size);
 
 bool tty_start(void);
 void tty_stop(void);
-/* 押されたキーを返す。終わりなら -1 */
+/* 押されたキーを返す。終わりなら -1、止めるなら p、1 コマだけなら .、戻すなら b、ほかは 0 */
 int tty_keys(uint16_t *keys);
-void tty_draw(const struct cpu *cpu, const char *title);
+void tty_draw(const struct cpu *cpu, const char *title, const char *state);
 #endif

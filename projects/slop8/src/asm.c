@@ -3,7 +3,8 @@
  *   名札:            今の場所に名前を付ける
  *   名前 = 12        数に名前を付ける
  *   ld v0, 名前      命令。; から後ろは注釈
- *   db 1, 0b1010     そのままのバイト */
+ *   db 1, 0b1010     そのままのバイト
+ *   gfx ..####..     絵を、点のまま書く。# が光るところ */
 #include "slop8.h"
 #include <ctype.h>
 #include <stdarg.h>
@@ -111,6 +112,12 @@ static bool instruction(struct work *w, const char *op, char **arg, int count) {
     #define IS(text, args) (!strcmp(op, text) && count == (args))
     if (IS("cls", 0)) return word(w, 0x00e0);
     if (IS("ret", 0)) return word(w, 0x00ee);
+    if (IS("scr", 0)) return word(w, 0x00fb);
+    if (IS("scl", 0)) return word(w, 0x00fc);
+    if (IS("exit", 0)) return word(w, 0x00fd);
+    if (IS("low", 0)) return word(w, 0x00fe);
+    if (IS("high", 0)) return word(w, 0x00ff);
+    if (IS("scd", 1)) return value(w, arg[0], 0, 15, &n) && word(w, 0x00c0u | (unsigned)n);
     if (IS("jp", 1)) return value(w, arg[0], 0, 0xfff, &n) && word(w, 0x1000u | (unsigned)n);
     if (IS("jp", 2) && x == 0) return value(w, arg[1], 0, 0xfff, &n) && word(w, 0xb000u | (unsigned)n);
     if (IS("call", 1)) return value(w, arg[0], 0, 0xfff, &n) && word(w, 0x2000u | (unsigned)n);
@@ -120,12 +127,12 @@ static bool instruction(struct work *w, const char *op, char **arg, int count) {
         return value(w, arg[1], -128, 255, &n) && word(w, (same ? 0x3000u : 0x4000u) | ux << 8 | ((unsigned)n & 255));
     }
     if (IS("rnd", 2) && x >= 0) return value(w, arg[1], 0, 255, &n) && word(w, 0xc000u | ux << 8 | (unsigned)n);
-    if (IS("drw", 3) && x >= 0 && y >= 0) return value(w, arg[2], 1, 15, &n) && word(w, 0xd000u | ux << 8 | uy << 4 | (unsigned)n);
+    if (IS("drw", 3) && x >= 0 && y >= 0) return value(w, arg[2], 0, 15, &n) && word(w, 0xd000u | ux << 8 | uy << 4 | (unsigned)n);
     if (IS("skp", 1) && x >= 0) return word(w, 0xe09eu | ux << 8);
     if (IS("sknp", 1) && x >= 0) return word(w, 0xe0a1u | ux << 8);
     if (IS("ld", 2)) {
         static const struct { const char *a, *b; unsigned op; } SPECIAL[] = {
-            {NULL, "dt", 0xf007}, {NULL, "k", 0xf00a}, {"dt", NULL, 0xf015}, {"st", NULL, 0xf018}, {"f", NULL, 0xf029}, {"b", NULL, 0xf033}, {"[i]", NULL, 0xf055}, {NULL, "[i]", 0xf065},
+            {NULL, "dt", 0xf007}, {NULL, "k", 0xf00a}, {"dt", NULL, 0xf015}, {"st", NULL, 0xf018}, {"f", NULL, 0xf029}, {"hf", NULL, 0xf030}, {"r", NULL, 0xf075}, {NULL, "r", 0xf085}, {"b", NULL, 0xf033}, {"[i]", NULL, 0xf055}, {NULL, "[i]", 0xf065},
         };
         if (!strcmp(arg[0], "i")) return value(w, arg[1], 0, 0xfff, &n) && word(w, 0xa000u | (unsigned)n);
         for (size_t k = 0; k < sizeof SPECIAL / sizeof *SPECIAL; k++) {
@@ -172,6 +179,16 @@ static bool line(struct work *w, char *text) {
     if (*rest) *rest++ = 0;
     for (char *c = text; *c; c++) *c = (char)tolower((unsigned char)*c);
     rest = trim(rest);
+    if (!strcmp(text, "gfx")) {
+        const size_t dots = strspn(rest, "#.");
+        if (!dots || dots % 8 || rest[dots]) return fail(w, "gfx の絵は、# と . を 8 の倍数だけ並べます");
+        for (size_t i = 0; i < dots; i += 8) {
+            long bits = 0;
+            for (size_t k = 0; k < 8; k++) bits = bits << 1 | (rest[i + k] == '#');
+            if (!byte(w, bits)) return false;
+        }
+        return true;
+    }
     const bool data = !strcmp(text, "db");
     char *arg[3];
     int count = 0;
