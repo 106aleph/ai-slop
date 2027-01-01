@@ -1,0 +1,44 @@
+use v5.36;
+use utf8;
+use open qw(:std :encoding(UTF-8));
+use Encode qw(decode_utf8);
+use FindBin;
+use lib "$FindBin::Bin/../lib";
+use Slopdns::Name qw(to_ascii);
+use Slopdns::Zone;
+use Test::More;
+
+my $zone = Slopdns::Zone->load("$FindBin::Bin/../zones/slop.zone");
+my $new_year = 1_798_729_200; # 2027-01-01 00:00 日本時間
+sub look ($name, $type) {
+    my $a = $zone->answer(to_ascii($name), $type, $new_year);
+    return join ' ', $a->{rcode}, map { my $v = $_->{value}; "$_->{type}=" . decode_utf8(ref $v ? "@$v" : $v) } @{ $a->{answer} };
+}
+is look('ns1.slop', 'A'), 'NOERROR A=127.0.0.1', 'ふつうの答え';
+is look('www.slop', 'AAAA'), 'NOERROR CNAME=ns1.slop. AAAA=::1', '別名をたどる';
+is look('www.slop', 'CNAME'), 'NOERROR CNAME=ns1.slop.', '別名そのもの';
+is look('皇紀.slop', 'TXT'), 'NOERROR TXT=いまは皇紀 2687 年です', '年が変わった瞬間';
+is look('時刻.slop', 'TXT'), 'NOERROR TXT=2687/01/01 00:00:00', '時刻';
+is look('ないよ.slop', 'A'), 'NXDOMAIN', 'ない名前';
+is look('mail.slop', 'AAAA'), 'NOERROR', '名前はあるが、種類がない';
+is look('_tcp.slop', 'A'), 'NOERROR', '途中の名前も、ある';
+is look('a.b.たぶん.slop', 'A'), 'NOERROR A=192.0.2.87', '何でも受ける名前';
+is look('たぶん.slop', 'A'), 'NOERROR', '* は、そのものには当たらない';
+my $a = $zone->answer('slop.', 'MX');
+is $a->{additional}[0]{value}, '192.0.2.25', 'おまけに番地をつける';
+is $zone->answer(to_ascii('x.たぶん.slop'), 'A')->{answer}[0]{name}, to_ascii('x.たぶん.slop'), '聞かれた名前で答える';
+is $zone->answer('no.slop.', 'A')->{authority}[0]{ttl}, 300, 'ないことを覚える時間';
+ok !$zone->covers('notslop.') && $zone->covers('a.slop.') && $zone->covers('slop.'), '自分の名前か';
+
+my $head = "\$ORIGIN x.\n@ SOA a b 1 2 3 4 5\n";
+my $loop = Slopdns::Zone->parse($head . "p CNAME q\nq CNAME p\n");
+is @{ $loop->answer('p.x.', 'A')->{answer} }, 2, '回る別名でも、止まる';
+for (
+    ["a A 1.2.3\n", qr/:3: 「1.2.3」は、IPv4/], ["a BAD x\n", qr/「BAD」は使えません/], ["a MX 10\n", qr/数が合いません/], ["a CNAME b\na A 1.2.3.4\n", qr/:4: CNAME は/],
+    ["y. A 1.2.3.4\n", qr/の外です/], ["a TXT \"x\n", qr/閉じていません/], ["a TXT (x\n", qr/「\(」が閉じていません/], ["a TXT " . ('あ' x 86) . "\n", qr/255 バイト/], [('a' x 64) . " A 1.2.3.4\n", qr/長すぎます/],
+) {
+    my ($text, $want) = @$_;
+    eval { Slopdns::Zone->parse($head . $text) };
+    like $@, $want, 'まちがい: ' . substr($text, 0, 20) =~ s/\n/ /gr;
+}
+done_testing;
