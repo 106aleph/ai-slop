@@ -6,4 +6,4 @@
 
 ![リポジトリ全体の行数の推移](https://raw.githubusercontent.com/106aleph/ai-slop/stats/lines.svg)
 
-<a href="https://106aleph.github.io/ai-slop/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/106aleph/ai-slop/main/docs/banner-still-1795d32380.webp"><img src="docs/banner-cc32d17c05.webp" alt="館内案内。ここから入れます。10F 筆跡鑑定、9F スロップ自販機、8F スロップ放送局、7F スロップ落とし、6F スロップの街、5F スロップ診断、4F スロップ検索、3F CI の図、2F 監視盤、1F 動作確認の予約" width="100%"></picture></a>
+<a href="https://106aleph.github.io/ai-slop/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/106aleph/ai-slop/main/docs/banner-still-bb59bf3b0b.webp"><img src="docs/banner-f94371fb0a.webp" alt="館内案内。ここから入れます。11F スロップ培養、10F 筆跡鑑定、9F スロップ自販機、8F スロップ放送局、7F スロップ落とし、6F スロップの街、5F スロップ診断、4F スロップ検索、3F CI の図、2F 監視盤、1F 動作確認の予約" width="100%"></picture></a>
