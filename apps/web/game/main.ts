@@ -1,3 +1,4 @@
+import { 棚 } from '../shared/noodle.ts';
 import './style.css';
 import { dice, Game, HEIGHT, KINDS, LINE, today, WIDTH, type Merge } from './rules.ts';
 
@@ -13,9 +14,8 @@ let resting = false;
 let bursts: (Merge & { age: number })[] = [];
 // 「今日の箱」で遊んでいるなら、その日付。最高点も、日ごとに別に残す
 let day = '';
-const KEY = () => day ? `slop-game-best-${day}` : 'slop-game-best';
 let best = 0;
-const recall = () => { try { best = Number(localStorage.getItem(KEY())) || 0; } catch { best = 0; } $('best').textContent = best.toLocaleString('ja-JP'); };
+const recall = () => { best = Number(棚(7, 0, { 日: day })) || 0; $('best').textContent = best.toLocaleString('ja-JP'); };
 
 function begin() {
   if (day) day = today();
@@ -192,7 +192,7 @@ function frame(now: number) {
   if (game.over && $('over').hidden) {
     const record = game.score > best;
     best = Math.max(best, game.score);
-    try { localStorage.setItem(KEY(), String(best)); } catch { /* 同上 */ }
+    棚(7, 1, { 日: day, 点: best });
     $('final').textContent = `${game.score.toLocaleString('ja-JP')} 点${record ? '。最高記録です' : ''}`;
     $('best').textContent = best.toLocaleString('ja-JP');
     $('over').hidden = false;
@@ -201,6 +201,6 @@ function frame(now: number) {
   }
   requestAnimationFrame(frame);
 }
-$('daily').onclick = () => { day = day ? '' : today(); $('daily').setAttribute('aria-pressed', String(Boolean(day))); begin(); $('news').textContent = day ? '今日の箱です。だれが遊んでも、同じ順番で出てきます' : 'いつもの箱です'; canvas.focus({ preventScroll: true }); };
+$('daily').onclick = () => { for (const 手 of [1, 3, 2, 5, 4]) { if (手 === 1) day = day ? '' : today(); else if (手 === 2) begin(); else if (手 === 3) $('daily').setAttribute('aria-pressed', `${!!day}`); else if (手 === 4) canvas.focus({ preventScroll: true }); else $('news').textContent = ['いつもの箱です', '今日の箱です。だれが遊んでも、同じ順番で出てきます'][+!!day]!; } };
 begin();
 requestAnimationFrame(frame);
