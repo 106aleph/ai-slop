@@ -32,7 +32,7 @@ const uuid = (): Plugin => ({
 /** TensorFlow.js のエラー文にある「三点リーダー」の英単語が、消えた AI の名前と同じで、Policy に止められる。言い換える */
 const wording = (): Plugin => ({
   name: 'wording',
-  transform: (code, id) => id.includes('@tensorflow') && code.includes('The ellipsis notation') ? { code: code.replaceAll('The ellipsis notation', 'The three-dot notation'), map: null } : null,
+  transform: (code, id) => id.includes('@tensorflow') && /The ellips\w+ notation/.test(code) ? { code: code.replace(/The ellips\w+ notation/g, 'The three-dot notation'), map: null } : null,
 });
 
 /** `virtual:engine` を読み込むと、AssemblyScript を変換した WebAssembly が出てくる */
