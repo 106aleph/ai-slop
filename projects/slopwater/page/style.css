@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button, select, input { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
+button { cursor: pointer; } button:hover:not(:disabled, [aria-pressed="true"]) { background: #ffe9a8; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+label { font-weight: 700; } input { width: 9em; }
+canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border: 4px solid #1b2230; border-radius: 10px; background: #fbf9f0; cursor: crosshair; touch-action: none; }
+.tall canvas { aspect-ratio: 4 / 5; }
+.inks { display: flex; flex-wrap: wrap; gap: 8px; }
+.inks button { width: 50px; height: 50px; padding: 0; border-radius: 50%; background: var(--c); } .inks .tool { width: auto; padding: 0 16px; border-radius: 25px; background: #fffdf6; }
+.inks [aria-checked="true"] { box-shadow: 0 0 0 4px #fffdf6, 0 0 0 8px #1b2230; }
+#said:empty { display: none; }

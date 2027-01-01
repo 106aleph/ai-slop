@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopwater</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row" role="group" aria-label="水の種類">
+    <button type="button" data-scene="ink" aria-pressed="true">水そう</button>
+    <button type="button" data-scene="river" aria-pressed="false">川</button>
+    <button type="button" data-scene="steam" aria-pressed="false">湯気</button>
+  </div>
+  <canvas id="water" tabindex="0" role="img" aria-label="さわれる水。矢印キーでも、かき混ぜられる"></canvas>
+  <div class="row">
+    <div class="inks" role="radiogroup" aria-label="指につけるもの" id="inks"></div>
+  </div>
+  <form class="row" id="words">
+    <label>言葉 <input id="word" maxlength="8" value="たぶん" autocomplete="off"></label>
+    <button type="submit" class="main">溶かす</button>
+    <button type="button" id="rock">岩にする</button>
+  </form>
+  <div class="row">
+    <label>見るもの <select id="kind"><option value="0">インク</option><option value="1">速さ</option><option value="2">渦</option><option value="3">押し合い</option></select></label>
+    <button type="button" id="pause">止める</button>
+    <button type="button" id="clear">入れ替える</button>
+    <button type="button" id="save">絵にして保存</button>
+  </div>
+  <p id="said" role="status"></p>
+</main>
+<script type="application/json" id="sources">/*sources*/</script>
+<script type="module">
+/*water*/
+
+/*main*/
+</script>
+</body>
+</html>

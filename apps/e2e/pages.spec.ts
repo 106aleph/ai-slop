@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { expect, test } from './github.ts';
 
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
@@ -675,6 +676,15 @@ test('別館: 入口から部屋へ行って、その場で動かせる', async 
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
 });
 
+/** 別館の、自分のページを持つ部屋に入る */
+const enter = async (page: Page, name: string) => { await page.goto(`annex.html#${name}`); return page.frameLocator('#room iframe'); };
+/** 枠の高さが中身に合っていて（枠の中だけで巻き物にならない）、読み上げや色にも困らない */
+const tidy = async (page: Page) => {
+  await expect.poll(() => page.locator('#room iframe').evaluate((frame: HTMLIFrameElement) => frame.contentDocument!.documentElement.scrollHeight - frame.clientHeight)).toBeLessThanOrEqual(1);
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
+};
+
 test('別館の将棋: 指すと指し返してきて、詰将棋も出る', async ({ page }) => {
   await page.goto('annex.html#slopshogi');
   const room = page.frameLocator('#room iframe');
@@ -689,6 +699,16 @@ test('別館の将棋: 指すと指し返してきて、詰将棋も出る', asy
   expect(await page.locator('#room iframe').evaluate((frame: HTMLIFrameElement) => frame.contentDocument!.documentElement.scrollHeight - frame.clientHeight)).toBeLessThanOrEqual(1);
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
+});
+
+test('別館の部屋: さわれる水', async ({ page }) => {
+  const room = await enter(page, 'slopwater');
+  const river = room.getByRole('button', { name: '川' });
+  await expect(room.locator('#inks button, #said:not(:empty)').first()).toBeAttached();
+  // WebGL 2 がないブラウザーでは、そう書いて、押せなくする
+  if (await river.isDisabled()) await expect(room.locator('#said')).toContainText('WebGL 2 が使えません');
+  else { await river.click(); await expect(river).toHaveAttribute('aria-pressed', 'true'); }
+  await tidy(page);
 });
 
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {

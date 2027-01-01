@@ -47,4 +47,6 @@ export const DOORS: Door[] = [
     art: box(12, 18, 76, 60) + letter('念のため', 50, 48, 17) + line('M17 58q4-7 8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0', 4, '#d9363e') },
   { name: 'slopshogi', lang: 'Zig', title: '将棋と詰将棋', about: 'AI と指せる。詰将棋の問題も、その場で作る', wall: '#e9b866', live: true, words: '遊ぶ ゲーム 勝つ 将棋 詰将棋',
     art: shape('M50 8L78 22L88 88H12L22 22z', '#fff1cf') + letter('玉', 50, 68, 40) },
+  { name: 'slopwater', lang: 'GLSL', title: 'さわれる水', about: '指でかき混ぜると渦ができる。言葉も溶かせる', wall: '#2f9fb5', live: true, words: '遊ぶ 描く 水',
+    art: shape('M14 20h72v62q-36 12-72 0z', '#bfe9f2') + line('M50 34c-18 0-18 26 0 26s16-18 2-18s-10 10-2 10', 5, '#1f6fd1') + line('M20 30q8-6 16 0t16 0t16 0t12 0', 4) },
 ];

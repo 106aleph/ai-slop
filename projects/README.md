@@ -30,6 +30,7 @@
 | [slopshogi](slopshogi/README.md) | Zig | 将棋の AI と、詰将棋を作る機械 |
 
 組み立て済みのものは、[リリース](https://github.com/106aleph/ai-slop/releases)に付いています。付くのは v2687.1.2.1 の次のリリースからです。Mac と Windows の分は、動くものだけです。
+| [slopwater](slopwater/README.md) | GLSL | さわれる水。インクを垂らして、岩を置いて、言葉を溶かす |
 
 どれも、次の 3 つがそろっています。
 

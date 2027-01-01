@@ -42,8 +42,8 @@ test('自分のページを持っている部屋は、projects/ の画面と同�
   for (const { name, live } of DOORS) {
     if (!live || !existsSync(new URL(`projects/${name}/page/`, root))) continue;
     const shown = read(`docs/annex/${name}.html`);
-    // 部品を読みこむ main.js は、まとめるときに縮むので、見た目だけをくらべる
-    const parts = /^import /m.test(read(`projects/${name}/page/main.js`)) ? ['style.css'] : ['main.js', 'style.css'];
+    // 部品を読みこむ main.js は、まとめるときに縮む。main.js がない部屋もある。どちらも、見た目だけをくらべる
+    const parts = existsSync(new URL(`projects/${name}/page/main.js`, root)) && !/^import /m.test(read(`projects/${name}/page/main.js`)) ? ['main.js', 'style.css'] : ['style.css'];
     for (const part of parts) assert.ok(shown.includes(read(`projects/${name}/page/${part}`).trim()), `${name} の ${part} が古い。bash apps/web/annex/live/page.sh ${name} で直る`);
   }
 });
