@@ -1,0 +1,8 @@
+$ curl -s localhost:8123/page/slop | text | tail -4
+slop - slopwiki
+slop
+スロップは、 AI  が念のため書いた文章です。
+$ curl -s localhost:8123/page/slop/history | text | tail -8
+「slop」の履歴 - slopwiki
+「slop」の履歴
+2687/01/01 17:42 　 この版 　 ちがい 　名無し　26 文字　     2687/01/01 17:42 　 この版 　 ちがい 　名無し　22 文字

@@ -1,0 +1,9 @@
+$ dig @127.0.0.1 -p 5353 +short www.slop A
+ns1.slop.
+127.0.0.1
+$ dig @127.0.0.1 -p 5353 +short 皇紀.slop TXT
+"いまは皇紀 2687 年です"
+$ dig @127.0.0.1 -p 5353 +short あした直す.たぶん.slop TXT
+"たぶん、あります"
+$ dig @127.0.0.1 -p 5353 +short slop MX
+10 mail.slop.

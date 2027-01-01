@@ -1,0 +1,15 @@
+$ slopssg new diary
+diary に作りました。slopssg serve diary で見られます
+$ slopssg build diary
+diary/public に 3 ページ作りました
+$ find diary/public -type f | sort | head -12
+diary/public/.slopssg
+diary/public/about/index.html
+diary/public/feed.xml
+diary/public/index.html
+diary/public/posts/hajimemashite/index.html
+diary/public/posts/tsuzukanai/index.html
+diary/public/sitemap.xml
+diary/public/style.css
+diary/public/tags/お知らせ/index.html
+diary/public/tags/反省/index.html
