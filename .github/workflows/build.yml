@@ -51,11 +51,17 @@ jobs:
         with:
           node-version: 22
 
+      # Mac のマシンには、Go が入っていない
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: projects/slopproxy/go.mod
+          cache: false
+
       - name: 道具をそろえる
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ghc ocaml-nox
+          cat projects/slopregex/apt.txt projects/slopwasm/apt.txt | xargs sudo apt-get install -y -qq --no-install-recommends
 
       - name: 組み立てて、包む
         env:
