@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "スロップ蛍光ペン",
+  "version": "1.0.0",
+  "description": "開いているページのスロップに、マーカーを引きます。ページの中身は、どこにも送りません。",
+  "minimum_chrome_version": "111",
+  "action": { "default_title": "スロップに線を引く", "default_popup": "popup.html" },
+  "icons": { "180": "icon-180.png", "512": "icon-512.png" },
+  "permissions": ["activeTab", "scripting"],
+  "content_security_policy": { "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'" },
+  "browser_specific_settings": { "gecko": { "id": "slop-marker@106aleph.github.io", "strict_min_version": "140.0" } }
+}
