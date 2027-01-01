@@ -158,3 +158,95 @@ fn big_enough() {
     }
     assert_eq!(rows(&mut db, "SELECT COUNT(*) FROM a p JOIN a q ON p.id = q.id"), "20000");
 }
+
+#[test]
+fn queries_in_queries() {
+    let mut db = shop();
+    assert_eq!(rows(&mut db, "SELECT 名前 FROM 缶 WHERE 値段 = (SELECT MAX(値段) FROM 缶)"), "革新ソーダ");
+    assert_eq!(rows(&mut db, "SELECT 場所 FROM 棚 WHERE NOT EXISTS (SELECT 1 FROM 缶 WHERE 缶.棚 = 棚.id)"), "裏");
+    assert_eq!(rows(&mut db, "SELECT 場所, (SELECT COUNT(*) FROM 缶 WHERE 棚 = t.id) AS 数 FROM 棚 t ORDER BY 数 DESC, 場所"), "上 2 / 下 1 / 裏 0");
+    assert_eq!(rows(&mut db, "SELECT 場所 FROM 棚 WHERE id IN (SELECT 棚 FROM 缶 WHERE 値段 > 110) ORDER BY id"), "上 / 下");
+    // 中に NULL があると、「ない」とは言い切れない
+    assert_eq!(rows(&mut db, "SELECT COUNT(*) FROM 棚 WHERE id NOT IN (SELECT 棚 FROM 缶)"), "0");
+    assert_eq!(rows(&mut db, "SELECT NULL IN (SELECT 1 FROM 缶 WHERE FALSE), (SELECT 1 FROM 缶 WHERE FALSE)"), "false NULL");
+    assert_eq!(rows(&mut db, "SELECT AVG(数) FROM (SELECT 棚, COUNT(*) AS 数 FROM 缶 GROUP BY 棚) AS t"), rows(&mut db, "SELECT 4 / 3.0"));
+    assert_eq!(rows(&mut db, "SELECT id FROM 棚 UNION SELECT 棚 FROM 缶 WHERE 棚 IS NOT NULL ORDER BY id DESC LIMIT 2"), "3 / 2");
+    assert_eq!(rows(&mut db, "SELECT 1 UNION ALL SELECT 1 EXCEPT SELECT 2"), "1");
+    db.run("UPDATE 缶 SET 値段 = (SELECT MIN(値段) FROM 缶) WHERE 値段 IS NULL").unwrap();
+    db.run("CREATE TABLE 控え (id INTEGER PRIMARY KEY, 名前 TEXT); INSERT INTO 控え (名前) SELECT 名前 FROM 缶 WHERE 値段 = 100 ORDER BY id").unwrap();
+    assert_eq!(rows(&mut db, "SELECT * FROM 控え"), "1 念のため水 / 2 謎");
+    // 自分を読みながら自分に足しても、終わる
+    db.run("INSERT INTO 控え (名前) SELECT 名前 FROM 控え").unwrap();
+    assert_eq!(rows(&mut db, "SELECT COUNT(*) FROM 控え"), "4");
+    fails(&mut db, "SELECT (SELECT id FROM 缶)", "4 行あります");
+    fails(&mut db, "SELECT (SELECT id, 名前 FROM 缶)", "1 列だけ");
+    fails(&mut db, "SELECT 1 FROM 缶 WHERE id IN (SELECT 名前 FROM 缶)", "種類が違う");
+    fails(&mut db, "SELECT 1 UNION SELECT 1, 2", "列の数が違います");
+    fails(&mut db, "SELECT 1 FROM 棚 WHERE EXISTS (SELECT 1 FROM 缶 WHERE ない = 1)", "ない という列はありません");
+    fails(&mut db, &format!("SELECT {}1{}", "(SELECT ".repeat(5000), ")".repeat(5000)), "深すぎます");
+    fails(&mut db, &format!("SELECT * FROM {}", "(SELECT * FROM ".repeat(5000)), "深すぎます");
+    assert_eq!(rows(&mut db, &format!("SELECT {}1{}", "(SELECT ".repeat(45), ")".repeat(45))), "1");
+}
+
+#[test]
+fn views_and_indexes() {
+    let path = place("views");
+    let mut db = Database::open(&path).unwrap();
+    db.run("CREATE TABLE a (id INTEGER PRIMARY KEY, x INTEGER, \"変な \"\"名前\" TEXT);
+            INSERT INTO a VALUES (1, 5, 'it''s'), (2, 7, 'b'), (3, 5, NULL);
+            CREATE VIEW v AS SELECT x, COUNT(*) AS 数, 1.0 AS 一 FROM a WHERE \"変な \"\"名前\" IS NULL OR \"変な \"\"名前\" = 'it''s' GROUP BY x;
+            CREATE INDEX 引く ON a (x); CREATE UNIQUE INDEX 一意 ON a (\"変な \"\"名前\")").unwrap();
+    db.compact().unwrap();
+    for _ in 0..2 {
+        drop(db);
+        db = Database::open(&path).unwrap();
+        assert_eq!(rows(&mut db, "SELECT * FROM v"), "5 2 1.0");
+        assert_eq!(rows(&mut db, "EXPLAIN SELECT * FROM a WHERE x = 5"), "a: 索引 引く で引く（2 行）");
+    }
+    assert_eq!(rows(&mut db, "EXPLAIN SELECT * FROM a WHERE x > 5 AND x <= 9"), "a: 索引 引く の範囲で引く（1 行）");
+    assert_eq!(rows(&mut db, "EXPLAIN SELECT * FROM a WHERE x + 0 = 5"), "a: 全部見る（3 行）");
+    assert_eq!(rows(&mut db, "SELECT id FROM a WHERE x > 5 AND x <= 9"), "2");
+    assert_eq!(rows(&mut db, "SELECT id FROM a WHERE x > 9 AND x < 1"), "");
+    fails(&mut db, "INSERT INTO a VALUES (4, 1, 'b')", "もうあります");
+    fails(&mut db, "CREATE UNIQUE INDEX だめ ON a (x)", "UNIQUE にできません");
+    fails(&mut db, "INSERT INTO v VALUES (1)", "ビューなので");
+    fails(&mut db, "DROP TABLE v", "ビューなので");
+    fails(&mut db, "CREATE VIEW w AS SELECT ない FROM a", "ない という列はありません");
+    fails(&mut db, "CREATE TABLE v (x INTEGER)", "もうあります");
+    db.run("INSERT INTO a (x) VALUES (1), (2)").unwrap(); // NULL は、いくつあってもよい
+    db.run("BEGIN; DROP VIEW v; DROP INDEX 引く; ROLLBACK").unwrap();
+    db.run("UPDATE a SET x = 100 WHERE x = 5; DELETE FROM a WHERE x = 7").unwrap();
+    assert_eq!(rows(&mut db, "SELECT id FROM a WHERE x = 100"), "1 / 3");
+    assert_eq!(rows(&mut db, "SELECT COUNT(*) FROM a WHERE x = 5 OR x = 7"), "0");
+    assert_eq!(rows(&mut db, "SELECT * FROM v ORDER BY x DESC LIMIT 1"), "100 2 1.0");
+    db.run("DROP INDEX 引く; DROP VIEW v").unwrap();
+    drop(db);
+    fails(&mut Database::open(&path).unwrap(), "SELECT * FROM v", "ありません");
+    std::fs::remove_file(&path).unwrap();
+}
+
+/// 索引があってもなくても、答えは同じ。違うのは速さだけ。
+#[test]
+fn index_changes_nothing_but_speed() {
+    let (mut plain, mut quick) = (Database::memory(), Database::memory());
+    for db in [&mut plain, &mut quick] {
+        db.run("CREATE TABLE a (id INTEGER PRIMARY KEY, x INTEGER, y REAL)").unwrap();
+    }
+    quick.run("CREATE INDEX i ON a (x); CREATE INDEX j ON a (y)").unwrap();
+    let mut seed = 2687u64;
+    let mut dice = |n: u64| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        (seed >> 33) % n
+    };
+    for _ in 0..1_500 {
+        let (op, n, m) = (["=", "<", ">", "<=", ">="][dice(5) as usize], dice(12), dice(12));
+        let test = [format!("x {op} {n}"), format!("{n} {op} y"), format!("x BETWEEN {n} AND {m}"), format!("x {op} {n}.0 AND y > {m}"), format!("id {op} {n} AND x < {m}"), "x = NULL".into()][dice(6) as usize].clone();
+        let sql = match dice(4) {
+            0 => format!("INSERT INTO a (x, y) VALUES ({n}, {m}.5), (NULL, {n})"),
+            1 => format!("UPDATE a SET x = {m}, y = y + 1 WHERE {test}"),
+            2 if dice(4) == 0 => format!("DELETE FROM a WHERE {test}"),
+            _ => format!("SELECT * FROM a WHERE {test}"),
+        };
+        assert_eq!(plain.run(&sql), quick.run(&sql), "{sql}");
+    }
+}

@@ -15,6 +15,11 @@ INSERT INTO 言い訳 (中身, 使った回数) VALUES ('手元では動いた',
 SELECT 中身 FROM 言い訳 WHERE 使った回数 > 20;
 ```
 
+```sql
+CREATE VIEW 常習 AS SELECT * FROM 言い訳 WHERE 使った回数 > (SELECT AVG(使った回数) FROM 言い訳);
+SELECT 中身 FROM 常習;
+```
+
 ファイルを書かなければ、終わると消えます。`slopsql shop.db "SELECT ..."` のように、1 回だけ動かすこともできます。
 
 Rust のプログラムからも使えます。
@@ -28,6 +33,10 @@ let answers = db.run("SELECT COUNT(*) FROM 言い訳")?;
 
 - `CREATE TABLE`、`DROP TABLE`、`INSERT`、`UPDATE`、`DELETE`
 - `SELECT`: `JOIN`、`LEFT JOIN`、`WHERE`、`GROUP BY`、`HAVING`、`ORDER BY`、`LIMIT`、`OFFSET`、`DISTINCT`
+- `SELECT` の中の `SELECT`: 値として、`IN (…)`、`EXISTS (…)`、`FROM (…)`。外の行の列も見られます
+- `UNION`、`UNION ALL`、`INTERSECT`、`EXCEPT`、`INSERT INTO … SELECT`
+- `CREATE VIEW`: 長い `SELECT` に名前を付けて、表のように使います
+- `CREATE INDEX`、`CREATE UNIQUE INDEX`: 全部の行を見なくても、`=` や `<` で引けます。`EXPLAIN SELECT …` で、どう探すつもりか聞けます
 - `COUNT`、`SUM`、`AVG`、`MIN`、`MAX`、`CASE`、`LIKE`、`IN`、`BETWEEN`、`COALESCE` など
 - `BEGIN`、`COMMIT`、`ROLLBACK`
 - `TABUN(x)`: どんな値にも「たぶん」を付けます
@@ -44,7 +53,8 @@ let answers = db.run("SELECT COUNT(*) FROM 言い訳")?;
 
 - メモリーに入りきらない量（行は全部メモリーに載せます）
 - 2 つのプログラムから同時に開くこと（2 つ目は断ります）
-- 副問い合わせ、ビュー、主キー以外の索引
+- 2 つ以上の列にまたがる索引と、結合のときに索引を使うこと（その場で作ります）
+- `WITH`、ウィンドウ関数、トリガー
 
 ## テスト
 
@@ -52,4 +62,4 @@ let answers = db.run("SELECT COUNT(*) FROM 言い訳")?;
 bash check.sh
 ```
 
-でたらめな問い合わせを 400 個作り、本物の SQLite と答えを比べます。
+でたらめな問い合わせを 800 個作り、本物の SQLite と答えを比べます。索引があってもなくても同じ答えになるかも、1,500 回変えながら比べます。

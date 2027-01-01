@@ -136,3 +136,23 @@ pub fn take<const N: usize>(data: &mut &[u8]) -> Option<[u8; N]> {
     *data = rest;
     Some(*head)
 }
+
+/// Value を BTreeMap の鍵にするための包み。1 と 1.0 は同じ鍵になる。
+#[derive(Debug, Clone)]
+pub struct Key(pub Value);
+impl PartialEq for Key {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+impl Eq for Key {}
+impl PartialOrd for Key {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Key {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.order(&other.0)
+    }
+}
