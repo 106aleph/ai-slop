@@ -41,7 +41,8 @@ function App() {
   const [answer, setAnswer] = createSignal<number | null>(null);
   const [score, setScore] = createSignal({ you: 0, model: 0 });
   const [mine, setMine] = createSignal('');
-  const [missed, setMissed] = createSignal<{ text: string; truth: number; said: number }[]>([]);
+  // text の前 2 つの文字は、答えた番号と、本当の番号
+  const [missed, setMissed] = createSignal<string[]>([]);
   let exam: Sample[] = [];
   let next: HTMLButtonElement | undefined;
 
@@ -68,7 +69,7 @@ function App() {
     if (answer() !== null || !question()) return;
     const truth = question()!.writer;
     setAnswer(writer);
-    if (writer !== truth) setMissed((old) => [...old, { text: question()!.text, truth, said: writer }]);
+    if (writer !== truth) setMissed((old) => [...old, `${writer}${truth}${question()!.text}`]);
     setScore(({ you, model }) => ({ you: you + Number(writer === truth), model: model + Number(best(chances()) === truth) }));
     queueMicrotask(() => next?.focus({ preventScroll: true }));
   }
@@ -90,7 +91,7 @@ function App() {
             <p class="total">あなた <b>{score().you}</b>　モデル <b>{score().model}</b>　（{questions().length} 問）</p>
             <Show when={missed().length} fallback={<p>全部当てました。あなたが AI かもしれません。</p>}>
               <h3>間違えた文</h3>
-              <ol class="missed"><For each={missed()}>{({ text, truth, said }) => <li><p>{text}</p><small>書いたのは <b>{NAMES[truth]}</b>。あなたは {NAMES[said]} と答えました。</small></li>}</For></ol>
+              <ol class="missed"><For each={missed()}>{(手) => <li><p>{手.slice(2)}</p><small>書いたのは <b>{NAMES[+手[1]!]}</b>。あなたは {NAMES[+手[0]!]} と答えました。</small></li>}</For></ol>
             </Show>
             <button class="go" onClick={begin}>もう一度鑑定する</button>
           </section>
