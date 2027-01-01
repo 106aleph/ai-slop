@@ -27,6 +27,16 @@ done
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$at/jobs" -d '{"name": 1}')" = 400
 test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: http://example.com' "$at/jobs" -d '{"name": "x"}')" = 403
 curl -sS "$at/jobs" -d '{"name": "知らない仕事", "max": 1}'; echo
+for bad in '"in": "そのうち"' '"cron": "61 * * * *"' '"priority": 10' '"after": [999]' '"cron": "* * * * *", "every": 1000'; do
+  test "$(curl -sS -o /dev/null -w '%{http_code}' "$at/jobs" -d "{\"name\": \"x\", $bad}")" = 400
+done
+for word in あとで 明日 来週 いつか; do
+  id=$(curl -sS "$at/jobs" -d "{\"name\": \"<b>$word\", \"in\": \"$word\", \"key\": \"$word\"}" | tr -dc 0-9)
+  curl -sS "$at/jobs" -d "{\"name\": \"x\", \"key\": \"$word\"}" | grep -q same
+  curl -sS "$at/" > "$work/page"
+  grep -q "&lt;b&gt;$word" "$work/page"
+  curl -sS -X DELETE "$at/jobs/$id" > /dev/null
+done
 kill -9 "$server"
 wait "$server" 2> /dev/null || true
 echo "電源を落としました"
