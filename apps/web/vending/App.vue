@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef } from 'vue';
 import { useMachine } from '@xstate/vue';
 import { readText } from '../shared/github.ts';
+import { 棚 } from '../shared/noodle.ts';
 import Can from './Can.vue';
 import { createVending, ITEMS, labelFrom, MONEY, receipt, type Item } from './machine.ts';
 
@@ -17,19 +18,15 @@ const slip = ref('');
 function print() { slip.value = receipt(context.value.log, new Date()); }
 
 // 集めた缶。このブラウザーの中にだけ残る
-const KEY = 'slop-vending-shelf';
-function remembered(): Record<string, number> {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return Object.fromEntries(ITEMS.flatMap(({ file }) => { const count = (saved as Record<string, unknown> | null)?.[file]; return Number.isInteger(count) && Number(count) > 0 ? [[file, Number(count)]] : []; }));
-  } catch { return {}; }
-}
-const shelf = ref(remembered());
+const shelf = ref<Record<string, number>>({});
 const kinds = computed(() => Object.keys(shelf.value).length);
-function put(item: Item) {
-  shelf.value = { ...shelf.value, [item.file]: (shelf.value[item.file] ?? 0) + 1 };
-  try { localStorage.setItem(KEY, JSON.stringify(shelf.value)); } catch { /* 残せなくても、開いている間は並ぶ */ }
+/** 何も渡さないと、棚を思い出す。渡すと、1 本足す */
+function put(item?: Item, 手: any = null, i = ITEMS.length) {
+  if (item) { shelf.value = { ...shelf.value, [item.file]: (shelf.value[item.file] ?? 0) + 1 }; 棚(9, 1, shelf.value); return; }
+  try { 手 = JSON.parse(棚(9, 0) ?? '{}'); } catch { return; }
+  while (i--) if (Number.isInteger(手?.[ITEMS[i]!.file]) && 手[ITEMS[i]!.file] > 0) shelf.value[ITEMS[i]!.file] = 手[ITEMS[i]!.file];
 }
+put();
 
 const texts = new Map<string, Promise<string>>();
 async function take() {
