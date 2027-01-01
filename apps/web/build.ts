@@ -1,5 +1,6 @@
 // web/ の各ページを、docs/ に 1 ファイルずつ書き出す（GitHub Pages で公開される）。
 // 使い方: cd apps && npm ci && npm run build
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, readdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -15,6 +16,7 @@ import peggy from 'peggy';
 import { build as bundle } from 'esbuild';
 import { dark, picture, ROOMS } from './shared/rooms.ts';
 import { DOORS } from './annex/doors.ts';
+import { furnish } from './shared/sill.ts';
 import { HEAD, SCRIPT } from './shared/offline.ts';
 import { compile } from './check/wasm.ts';
 import { files, pack } from '../extension/build.ts';
@@ -93,9 +95,13 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
     .replace("base-uri 'none'", () => "manifest-src 'self'; base-uri 'none'").replace("img-src data:", () => "img-src 'self' data:")
     // Service Worker は worker-src に従う。診断は blob: の Worker も使う
     .replace(/(worker-src blob:)|(; manifest-src)/, (_, worker) => worker ? "worker-src 'self' blob:" : "; worker-src 'self'; manifest-src");
-  writeFileSync(join(docs, `${page}.html`), `${html}\n`);
+  writeFileSync(join(docs, `${page}.html`), `${furnish(html, `${page}.html`)}\n`);
   console.log(`docs/${page}.html`);
 }
+
+// 監視盤の公開版と、手で書いているページにも、同じ帯を入れる
+execFileSync(process.execPath, [fileURLToPath(new URL('../../scripts/public-panel.mjs', import.meta.url))], { stdio: 'inherit' });
+for (const page of ['ci.html', 'reserve.html']) writeFileSync(join(docs, page), furnish(readFileSync(join(docs, page), 'utf8'), page));
 
 writeFileSync(join(docs, 'slop-marker.zip'), pack(await files()));
 console.log('docs/slop-marker.zip');
