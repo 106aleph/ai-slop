@@ -77,7 +77,8 @@ jobs:
         working-directory: apps
         run: npm run takeout
 
-  # 1 台で順番に触ると 5 分以上かかるので、ブラウザーごとに分けて、同時に触る。麻雀だけ長いので、さらに分ける
+  # 1 台で順番に触ると長いので、ブラウザーごとに分けて、同時に触る。
+  # 麻雀は 3D の卓を CPU で描くので、2 つ並べると取り合って、どちらも 2 倍遅くなる。1 台で 1 つずつにして、台を増やす
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -85,10 +86,12 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-        tests: [麻雀, ほか]
+        tests: [麻雀 1/3, 麻雀 2/3, 麻雀 3/3, ほか]
         # Firefox は 3D の卓を出せず、麻雀はすぐ飛ばすので、分けない
         exclude:
-          - {browser: firefox, tests: 麻雀}
+          - {browser: firefox, tests: 麻雀 1/3}
+          - {browser: firefox, tests: 麻雀 2/3}
+          - {browser: firefox, tests: 麻雀 3/3}
     defaults:
       run:
         working-directory: apps
@@ -106,11 +109,20 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Chrome、Firefox、Safari（iPhone の大きさ）で、本当に触ってみる
-        run: npm run e2e -- --project=${{ matrix.browser }} ${{ matrix.tests == '麻雀' && '--grep 麻雀' || matrix.browser != 'firefox' && '--grep-invert 麻雀' || '' }}
+        env:
+          BROWSER: ${{ matrix.browser }}
+          TESTS: ${{ matrix.tests }}
+        run: |
+          case "$BROWSER $TESTS" in
+            *麻雀*) pick=(--grep 麻雀 --workers 1 --shard "${TESTS#麻雀 }") ;;
+            firefox*) pick=(--workers 4) ;;
+            *) pick=(--grep-invert 麻雀 --workers 4) ;;
+          esac
+          npm run e2e -- --project="$BROWSER" "${pick[@]}"
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.browser }}-${{ matrix.tests }}
+          name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}
           path: apps/playwright-report
           retention-days: 7
