@@ -26,6 +26,7 @@ li a:hover { background: #f3c969; color: #3a2a20; }
 li b { grid-row: 1 / 3; font-size: 2.6rem; line-height: 1; font-weight: 700; }
 li span { font-size: 1.3rem; font-weight: 700; line-height: 1.35; }
 li small { font-size: .95rem; }
+li em { display: inline-grid; place-content: center; width: 1.7em; height: 1.7em; margin-left: 8px; border: 2px solid #c8281f; border-radius: 50%; background: #fff6e3; color: #b3201a; font-style: normal; font-weight: 700; line-height: 1; transform: rotate(-9deg); }
 :focus-visible { outline: 4px solid #8fd3ff; outline-offset: 3px; }
 .state { margin-top: 24px; }
 footer { margin-top: 32px; }
@@ -97,6 +98,29 @@ document.getElementById('any').addEventListener('click', () => {
   location.href = from[Math.floor(Math.random() * from.length)].row.querySelector('a').href;
 });
 document.getElementById('find').addEventListener('submit', (event) => { event.preventDefault(); const shown = rows.filter(({ row }) => !row.hidden); if (word.value.trim() && shown.length === 1) location.href = shown[0].row.querySelector('a').href; });
+// スタンプラリーで押した印を、ここにも出す
+function stamps() {
+  try {
+    const request = indexedDB.open('ai-slop-stamps', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('stamps', { keyPath: 'page' });
+    request.onerror = (event) => event.preventDefault();
+    request.onsuccess = () => {
+      const db = request.result;
+      const all = db.transaction('stamps').objectStore('stamps').getAll();
+      all.onsuccess = () => {
+        db.close();
+        stamped = new Set(all.result.map(({ page }) => page));
+        for (const { row, page } of rows) {
+          const mark = row.querySelector('em');
+          if (!stamped.has(`${page}.html`)) mark?.remove();
+          else if (!mark) row.querySelector('small').append(Object.assign(document.createElement('em'), { textContent: '済' }));
+        }
+      };
+    };
+  } catch { /* 印を読めなくても、行ける */ }
+}
+// 戻るボタンで帰ってきたときも、読み直す
+addEventListener('pageshow', stamps);
 addEventListener('online', update);
 addEventListener('offline', update);
 update();

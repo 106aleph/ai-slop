@@ -267,6 +267,10 @@ test('スタンプラリー: 触った階にだけ、印が押される', async 
     await expect(page.getByText('回りはじめました')).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(page.getByRole('link', { name: /動作確認の予約、押しました/ })).toBeVisible();
+  // 入口にも、同じ印が出る
+  await page.goto('');
+  await expect(page.locator('li em')).toHaveCount(2);
+  await page.goto('stamps.html');
   await expect(page.getByRole('link', { name: /スロップ落とし、押しました/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /スロップ検索、まだです/ })).toBeVisible();
   await page.getByRole('button', { name: 'まだの階へ、適当に行く' }).click();
