@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
-import { addNote, clamp, COLORS, Kind, MAX, notesOf, pack, retype, type Note } from './room.ts';
+import { addNote, clamp, COLORS, Kind, MAX, notesOf, pack, retype, undoer, type Note } from './room.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const card = $('card');
@@ -13,6 +13,9 @@ const presence = new Awareness(doc);
 let color = 0;
 try { nameField.value = localStorage.getItem('yosegaki-name') ?? ''; color = Number(localStorage.getItem('yosegaki-color') ?? 0) % COLORS.length || 0; } catch { /* 覚えられなくても書ける */ }
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* 同上 */ } };
+
+const undo = undoer(doc);
+const back = (way: 'undo' | 'redo') => { if (!undo[way]()) state.textContent = way === 'undo' ? '戻すものがありません。' : 'やり直すものがありません。'; };
 
 // 通信。切れても書き続けられて、つながったら混ざる
 let socket: WebSocket | null = null;
@@ -121,6 +124,16 @@ function write(at: { x: number; y: number }) {
   if (id) shown.get(id)?.area.focus();
 }
 card.addEventListener('click', (event) => { if (event.target === card) write(spot(event)); });
+$('undo').onclick = () => back('undo');
+$('redo').onclick = () => back('redo');
+// 欄が自分で戻すと、ほかの人の文字まで消えることがあるので、こちらで引き受ける
+addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.target === nameField) return;
+  const key = event.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  event.preventDefault();
+  back(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+});
 $('write').onclick = () => write({ x: 20 + Math.random() * 60, y: 12 + Math.random() * 76 });
 
 // ほかの人の手

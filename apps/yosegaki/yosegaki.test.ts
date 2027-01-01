@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import * as Y from 'yjs';
-import { addNote, Kind, MAX, notesOf, pack, retype } from './room.ts';
+import { addNote, Kind, MAX, notesOf, pack, retype, undoer } from './room.ts';
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import { start } from './server.ts';
 
@@ -61,6 +61,29 @@ test('止めて動かし直しても、残っている', async () => {
   const c = new Y.Doc();
   await join_(c);
   await until(() => textOf(c, id)?.toString() === '新年おめでとうございます');
+});
+
+test('元に戻しても、ほかの人の言葉は消えない', () => {
+  const [mine, yours] = [new Y.Doc(), new Y.Doc()];
+  const share = () => { Y.applyUpdate(yours, Y.encodeStateAsUpdate(mine), 'server'); Y.applyUpdate(mine, Y.encodeStateAsUpdate(yours), 'server'); };
+  const undo = undoer(mine);
+  const id = addNote(mine, { name: 'a', x: 10, y: 10, color: 0 })!;
+  undo.stopCapturing();
+  retype(textOf(mine, id), 'あけまして');
+  share();
+  retype(textOf(yours, id), 'あけましておめでとう');
+  const other = addNote(yours, { name: 'b', x: 20, y: 20, color: 1 })!;
+  share();
+  undo.undo();
+  share();
+  assert.equal(textOf(yours, id).toString(), 'おめでとう');
+  undo.redo();
+  share();
+  assert.match(textOf(yours, id).toString(), /あけまして/);
+  undo.undo(); undo.undo();
+  share();
+  assert.deepEqual([...notesOf(yours).keys()], [other]);
+  assert.equal(undo.undo(), null);
 });
 
 test('急に切れた人は、すぐにいなくなる', async () => {

@@ -31,6 +31,7 @@ fieldset input { position: absolute; inset: 0; min-height: 0; opacity: 0; cursor
 fieldset label:has(:checked) { box-shadow: 0 0 0 4px #e8c547; }
 :focus-visible, fieldset label:has(:focus-visible) { outline: 3px solid #e8c547; outline-offset: 3px; }
 aside button { min-height: 48px; padding: 0 16px; border: 0; background: #e8c547; color: #1c1c1c; font: inherit; font-weight: 700; cursor: pointer; }
+aside .row { display: flex; gap: 8px; } aside .row button, #photo { flex: 1; background: none; border: 2px solid #e8c547; color: #fff; }
 #state { min-height: 1.6em; font-weight: 700; }
 @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); min-height: 0; } .note { width: 38cqw; } .note textarea { font-size: max(13px, 3.6cqw); } }
 @media (prefers-reduced-motion: reduce) { .hand { transition: none; } }
@@ -44,6 +45,7 @@ aside button { min-height: 48px; padding: 0 16px; border: 0; background: #e8c547
     <label>お名前<input id="name" maxlength="20" autocomplete="nickname"></label>
     <fieldset id="colors"><legend>ペンの色</legend></fieldset>
     <button id="write" type="button">書き込む</button>
+    <div class="row"><button id="undo" type="button">元に戻す</button><button id="redo" type="button">やり直す</button></div>
     <p>色紙の空いているところを押しても、書き込めます。名前をつまむと動かせます。同じ文を何人かで直しても、文字は消えません。</p>
   </aside>
 </main>
