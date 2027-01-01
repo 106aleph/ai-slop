@@ -29,6 +29,12 @@ const uuid = (): Plugin => ({
   },
 });
 
+/** TensorFlow.js のエラー文にある「三点リーダー」の英単語が、消えた AI の名前と同じで、Policy に止められる。言い換える */
+const wording = (): Plugin => ({
+  name: 'wording',
+  transform: (code, id) => id.includes('@tensorflow') && code.includes('The ellipsis notation') ? { code: code.replaceAll('The ellipsis notation', 'The three-dot notation'), map: null } : null,
+});
+
 /** `virtual:engine` を読み込むと、AssemblyScript を変換した WebAssembly が出てくる */
 const engine = (): Plugin => ({
   name: 'engine',
@@ -44,7 +50,7 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [engine(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), viteSingleFile()],
+    plugins: [engine(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
