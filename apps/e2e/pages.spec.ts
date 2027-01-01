@@ -816,6 +816,16 @@ test('別館の部屋: 会議室の空気', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 負けない石取り', async ({ page }) => {
+  const room = await enter(page, 'slopishi');
+  await room.getByRole('button', { name: '1・3・5・7' }).click();
+  await expect(room.getByText('お先にどうぞ。', { exact: false })).toBeVisible();
+  await room.getByRole('button', { name: '1 番めの山から 1 個' }).click();
+  await room.getByRole('button', { name: '1 個取る' }).click();
+  await expect(room.getByText('どう取っても、私が勝ちます。', { exact: false })).toBeVisible({ timeout: 10_000 });
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+main { grid-template-columns: minmax(0, 1fr); }
+#shapes + #rivals { margin-left: 12px; }
+.face { display: flex; align-items: center; gap: 16px; } .face p { flex: 1; padding: 12px 18px; border: 2px solid #1b2230; border-radius: 14px; background: #fff; font-size: 1.15rem; font-weight: 700; min-height: 3.9em; display: flex; align-items: center; }
+#machine { flex: none; width: 110px; fill: #c9d3dc; stroke: #1b2230; stroke-width: 4; stroke-linecap: round; } .screen { fill: #1f3b34; } #eyes { fill: #8df0b8; stroke: none; } .lamp { fill: #e0483e; } #mouth { fill: none; }
+.sad #eyes { fill: #f0c48d; } .sad #mouth { d: path("M44 77Q60 66 76 77"); } .glad #mouth { d: path("M44 70Q60 82 76 70"); } .busy .lamp { animation: blink .4s steps(2) infinite; } @keyframes blink { 50% { fill: #ffd23f; } }
+#table { display: grid; gap: 8px; padding: 14px; border: 2px solid #1b2230; border-radius: 10px; background: #d9c7a3; }
+.pile { display: flex; align-items: center; min-height: 52px; gap: 14px; } .stones { display: flex; flex: 1; min-width: 0; }
+.stones button { flex: 0 1 62px; min-width: 0; min-height: 52px; padding: 0 2px; border: 0; background: none; } .stones button:hover { background: none; }
+.stones i { display: block; height: 46px; border: 2px solid #1b2230; border-radius: 48% 52% 50% 50% / 58% 56% 44% 42%; background: radial-gradient(circle at 35% 28%, #fff 0 9%, #aab4bd 12%, #6f7a86 75%); transition: transform .15s, opacity .5s; }
+.stones button:nth-child(3n+2) i { background: radial-gradient(circle at 35% 28%, #fff 0 9%, #cdc4b4 12%, #948a78 75%); } .stones button:nth-child(4n+3) i { background: radial-gradient(circle at 35% 28%, #fff 0 9%, #a5b7a8 12%, #66786a 75%); }
+#table .on i { transform: translateY(-7px); background: radial-gradient(circle at 35% 28%, #fff 0 9%, #ffe07a 12%, #e0a81e 75%); } #table .gone i { transform: translateY(-34px); opacity: 0; }
+.bits { display: none; grid-template-columns: repeat(3, 44px); gap: 4px; } .shown .bits { display: grid; } .bits span { display: grid; grid-template-columns: repeat(2, 12px); place-content: center; gap: 3px; height: 46px; border-radius: 6px; background: #f4ecd9; } .bits b { width: 12px; height: 12px; border-radius: 50%; background: #1b2230; }
+.sum { display: none; justify-content: flex-end; } .shown .sum { display: flex; } .sum .stones { display: none; } .sum span { font-size: 1.5rem; font-weight: 700; } .sum .odd { background: #b3261e; color: #fff; } .sum .even { background: #1e6b42; color: #fff; }
+summary { min-height: 46px; display: flex; align-items: center; cursor: pointer; font-weight: 700; } summary::before { content: "＋"; margin-right: 8px; } details[open] summary::before { content: "－"; }
+pre { max-height: 420px; overflow: auto; padding: 14px; border: 2px solid #1b2230; border-radius: 6px; background: #fff; font-size: .85rem; line-height: 1.5; }
+@media (max-width: 640px) { body { padding: 10px; } #shapes + #rivals { margin-left: 0; } #machine { width: 80px; } .face { gap: 10px; } .face p { padding: 10px 12px; font-size: 1rem; } #table { padding: 10px 8px; } .pile { gap: 8px; } .bits { grid-template-columns: repeat(3, 32px); gap: 3px; } .bits span { grid-template-columns: repeat(2, 9px); } .bits b { width: 9px; height: 9px; } .shown .stones i { height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .stones i { transition: none; } .busy .lamp { animation: none; } }
