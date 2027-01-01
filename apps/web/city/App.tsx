@@ -57,7 +57,6 @@ export function App() {
   return (
     <>
       <div className={night ? 'view night' : 'view'}>
-        <a className="home" href="./">館内案内へ戻る</a>
         {city && drawable && <Scene city={city} picked={picked} kind={kind} night={night} onPick={pick} />}
         {city && drawable && <button className="sky" type="button" aria-pressed={night} onClick={() => setNight(!night)}>夜にする</button>}
         {!city && !problem && <p className="wait" role="status">測量しています</p>}
@@ -65,7 +64,6 @@ export function App() {
         {city && !drawable && <p className="wait">このブラウザーでは 3D を描けません。下の一覧は使えます。</p>}
       </div>
       <aside>
-        <h1>スロップの街</h1>
         <p>リポジトリのファイルが 1 つずつ建物になっています。高いほど、大きいファイルです。{city && `全部で ${city.buildings.length} 棟あり、どれも AI が建てました。`}</p>
         <section className="card" aria-live="polite">
           {picked ? <>
