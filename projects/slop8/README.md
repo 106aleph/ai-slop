@@ -7,7 +7,8 @@ C11 で書いていて、端末の中で遊べます。
 
 ```bash
 make
-./slop8 run games/yoke.asm 60
+./slop8 run games/yoke.asm 60    # 降ってくるスロップをよける
+./slop8 run games/kabe.asm 60    # 玉を打ち返す。8 回ごとに速くなる
 ```
 
 矢印キーで動き、Esc で終わります。
