@@ -1,11 +1,24 @@
 package slopreversi;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
 
 /** 先を読んで、いちばんよさそうな手を選ぶ。 */
 public final class Brain {
     /** value は石の差の見込み（終わりまで読み切ったら exact が true で、本当の差）。 */
     public record Answer(int move, int value, int depth, boolean exact, long looked) {}
+
+    /** 置けるところ 1 つずつの見込み。value は、そこに置いたときの石の差（今の番から見て）。 */
+    public record Rate(int move, int value) {}
+
+    /** rates は、よい順。置けるところがなければ空。 */
+    public record Rates(List<Rate> rates, int depth, boolean exact) {
+        public int value(int move) {
+            return rates.stream().filter(rate -> rate.move() == move).findFirst().orElseThrow().value();
+        }
+    }
 
     private static final int WIN = 1_000_000;
     private static final int SIZE = 1 << 18;
@@ -68,7 +81,7 @@ public final class Brain {
                 int reach = left <= 14 && maxDepth >= left && depth >= 6 ? left : depth;
                 int value = search(board, reach, -WIN, WIN, false);
                 boolean exact = reach >= left;
-                best = new Answer(bests[slot(board)], exact ? value : Math.round(value / 10f), reach, exact, looked);
+                best = new Answer(bests[slot(board)], stones(value, exact), reach, exact, looked);
                 if (exact) {
                     break;
                 }
@@ -77,6 +90,44 @@ public final class Brain {
             // 読みかけの分は捨てて、最後に読み終えた答えを使う
         }
         return best;
+    }
+
+    /** 置けるところを全部、同じ深さまで読んで比べる。 */
+    public Rates rate(Board board, int maxDepth, long milliseconds) {
+        looked = 0;
+        deadline = System.nanoTime() + milliseconds * 1_000_000;
+        Arrays.fill(depths, (byte) -1);
+        int left = Long.bitCount(board.empty());
+        Rates best = new Rates(List.of(), 0, false);
+        try {
+            for (int depth = 1; depth <= Math.min(maxDepth, left); depth++) {
+                int reach = left <= 14 && maxDepth >= left && depth >= 6 ? left : depth;
+                boolean exact = reach >= left;
+                List<Rate> rates = new ArrayList<>();
+                for (long moves = board.moves(); moves != 0; moves &= moves - 1) {
+                    int at = Long.numberOfTrailingZeros(moves);
+                    rates.add(new Rate(at, stones(-search(board.play(at), reach - 1, -WIN, WIN, false), exact)));
+                }
+                rates.sort(Comparator.comparingInt(Rate::value).reversed());
+                best = new Rates(List.copyOf(rates), reach, exact);
+                if (exact) {
+                    break;
+                }
+            }
+        } catch (TimeUp up) {
+            // 読み終えた深さまでで答える
+        }
+        return best;
+    }
+
+    /** 接待。相手がいちばん喜ぶ手を選ぶ。 */
+    public int please(Board board) {
+        return rate(board, Long.bitCount(board.empty()) > 10 ? 4 : 60, 2000).rates().getLast().move();
+    }
+
+    /** 中で使う大きさを、石の数に直す。途中で終わる盤は 1000 倍してある */
+    private static int stones(int value, boolean exact) {
+        return exact ? value : Math.abs(value) >= 1000 ? value / 1000 : Math.round(value / 10f);
     }
 
     private static int slot(Board b) {
