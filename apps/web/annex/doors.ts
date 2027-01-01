@@ -57,4 +57,6 @@ export const DOORS: Door[] = [
     art: shape('M50 12L84 30V66L50 84L16 66V30z', '#ffd23f') + shape('M50 12L84 30L50 48L16 30z', '#fff1b8') + line('M50 48v36', 3) },
   { name: 'sloptrain', lang: 'Dart', title: 'スロップ電鉄', about: '駅を 2 つ押すと行き方が出る。列車にも乗れる', wall: '#7fb56a', live: true, words: '調べる 遊ぶ 時間 電車',
     art: line('M8 84L34 60M92 84L66 60', 5) + box(26, 10, 48, 56, '#e0483e', 10) + box(33, 20, 15, 18, '#bfe3ff') + box(52, 20, 15, 18, '#bfe3ff') + dot(36, 54, 5, '#ffd23f') + dot(64, 54, 5, '#ffd23f') + line('M28 46h44', 4, paper) },
+  { name: 'slopvoice', lang: 'Nim', title: 'しゃべる機械', about: '文を打つと声になる。高さも、棒で変えられる', wall: '#f0a5b5', live: true, words: '話す 聞く 音 作る',
+    art: line('M50 20V8', 4) + dot(50, 8, 5, '#d9363e') + box(20, 20, 60, 56, '#dfe6ec', 10) + dot(37, 40, 8) + dot(63, 40, 8) + dot(37, 40, 3, ink) + dot(63, 40, 3, ink) + `<ellipse cx="50" cy="62" rx="14" ry="7" fill="#d9363e" stroke="${ink}" stroke-width="3"/>` },
 ];
