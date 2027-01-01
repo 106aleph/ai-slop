@@ -44,3 +44,29 @@ node apps/graphql/server.ts
 - `slops`、`slop`、`search`、`examine`、`kouki`: 読む、探す、診断する、皇紀に直す
 - `orderSlop`: スロップを注文する
 - `delivery`: 注文したスロップが、1 つずつ届くのを見る
+
+## 言語サーバー
+
+エディターで文章を書いていると、スロップに波線が付きます。「たぶん」「念のため」などは、その場で消せます。
+コードの中は指摘しません。標準入出力で話すので、LSP に対応したエディターなら使えます。
+
+Neovim（0.11 以上）:
+
+```lua
+vim.lsp.config('ai_slop', { cmd = { 'node', '/どこか/ai-slop/apps/lsp/server.ts' }, filetypes = { 'markdown', 'text' } })
+vim.lsp.enable('ai_slop')
+```
+
+Helix（`languages.toml`）:
+
+```toml
+[language-server.ai-slop]
+command = "node"
+args = ["/どこか/ai-slop/apps/lsp/server.ts"]
+
+[[language]]
+name = "markdown"
+language-servers = ["ai-slop"]
+```
+
+VS Code で使うには、別に拡張機能が必要です。まだありません。
