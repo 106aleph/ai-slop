@@ -22,7 +22,7 @@ digraph ci {
     clock4 [label="毎週月曜", desc="Dependabot が、古いものを探す。\n何時かは GitHub が決める"] }
   dependabot [label="Dependabot", desc="古くなったイメージや\nライブラリを見つける", color="#8b949e"]
   green [label="全部成功？", desc="落ちたら直す、通れば人間に見せる", fontsize=16, color="#ffffff", fillcolor="#30363d", penwidth=2]
-  merge [label="人間「マージして」", desc="1 個のコミットにまとめる", color="#56d364", fillcolor="#14401f", penwidth=2]
+  merge [label="人間「マージして」", desc="コミットを、そのまま並べて入れる", color="#56d364", fillcolor="#14401f", penwidth=2]
   human -> ai -> issue -> pr
   ai -> pr [label="直して push"]
   human -> release
@@ -31,7 +31,7 @@ digraph ci {
 
   subgraph cluster_ci {
     label="CI"; when="PR、main"; style="rounded,filled"; color="#39c5cf"; fillcolor="#0c2430"; fontcolor="#39c5cf"; node [color="#39c5cf", fillcolor="#0d1117"]; edge [color="#39c5cf"]
-    ci0 [label="checkout（履歴ごと）", desc="集計に使うので、全コミットを取ってくる"]
+    ci0 [step="Run everything in Kubernetes in Docker", label="checkout（履歴ごと）", desc="集計に使うので、全コミットを取ってくる"]
     subgraph cluster_build {
       label="docker build"; color="#39c5cf"; fillcolor="#123543"
       go [label="go-build", desc="slop.go をコンパイル"]; rust [label="rust-build", desc="slop.rs をコンパイル"]; exc [label="excuses-build", desc="言い訳の在庫管理を試験して、\nSQLite ごとコンパイル"]
@@ -61,9 +61,9 @@ digraph ci {
     }
     wait [label="Complete か Failed が\nそろうまで 2 秒ごとに見る", desc="5 分たったらあきらめる"]
     logs [label="Job のログを全部出す", desc="1 つでも失敗していたら CI も失敗"]
-    ci9 [label="クラスターごと消す", desc="コンテナもデータも残さない"]
-    ci0 -> {go rust exc pg}
-    runtime -> up; pg -> up; up -> k3s -> headlamp; up -> save -> apply
+    ci9 [step="Tear down", label="クラスターごと消す", desc="コンテナもデータも残さない"]
+    ci0 -> {go rust exc}
+    runtime -> pg -> up; up -> k3s -> headlamp; up -> save -> apply
     headlamp -> apply [borrow=true, dir=none]
     {j1 j2 j3 j4 j5 j6 j7 j8 j9 j10 j11 j12} -> wait
     wait -> wait [label="まだ"]
@@ -73,40 +73,40 @@ digraph ci {
   subgraph cluster_always {
     label="毎回"; style="rounded,filled"; color="#79c0ff"; fillcolor="#0f2038"; fontcolor="#79c0ff"; node [color="#79c0ff", fillcolor="#0d1117"]; edge [color="#79c0ff"]
     subgraph cluster_compose { label="Compose"; when="PR、main"; color="#79c0ff"; fillcolor="#17304f"
-      c1 [label="compose.yaml を検査", desc="書式が正しいか。junk/ の分も見る"]; c2 [label="部品を数える", desc="サービスの数を表示する"]; c3 [label="「いい感じ」を管理", desc="PostgreSQL で試験してから\nREADME を「いい感じ」にする"]; c4 [label="後片付け", desc="データベースごと消す"]
+      c1 [step="Validate root compose|Validate junk compose", label="compose.yaml を検査", desc="書式が正しいか。junk/ の分も見る"]; c2 [step="Count components", label="部品を数える", desc="サービスの数を表示する"]; c3 [step="いい感じを管理できるか確認する", label="「いい感じ」を管理", desc="PostgreSQL で試験してから\nREADME を「いい感じ」にする"]; c4 [step="後片付け", label="後片付け", desc="データベースごと消す"]
       c1 -> c2 -> c3 -> c4 }
     subgraph cluster_lint { label="Lint"; when="PR、main"; color="#79c0ff"; fillcolor="#17304f"
-      l1 [label="Node", desc="全 .mjs の文法を見る"]; l2 [label="ShellCheck", desc="全シェルスクリプトの\n危ない書き方を探す"]; l3 [label="Python", desc="全 .py の文法を見る"]; l4 [label="gofmt / vet", desc="slop.go の書式と怪しい所を見る"]; l5 [label="Django", desc="台帳の設定と、\nマイグレーション忘れを見る"]; l6 [label="--help", desc="集計の使い方が表示できるか"]
+      l1 [step="Node syntax check", label="Node", desc="全 .mjs の文法を見る"]; l2 [step="Shell check", label="ShellCheck", desc="全シェルスクリプトの\n危ない書き方を探す"]; l3 [step="Python syntax check", label="Python", desc="全 .py の文法を見る"]; l4 [step="Go check", label="gofmt / vet", desc="slop.go の書式と怪しい所を見る"]; l5 [step="Django check", label="Django", desc="台帳の設定と、\nマイグレーション忘れを見る"]; l6 [step="Help output", label="--help", desc="集計の使い方が表示できるか"]
       l1 -> l2 -> l3 -> l4 -> l5 -> l6 }
     subgraph cluster_policy { label="Policy"; when="PR、main"; color="#79c0ff"; fillcolor="#17304f"
-      p1 [label="README は薄いか", desc="20 行以内、表なし、中央揃えなし"]; p2 [label="消えたアカウントが\n戻っていないか", desc="消したはずの AI の名前を\n全ファイルから探す"]; p3 [label="ROSTER は本物か", desc="集計の名簿が、決めた\n12 アカウントと同じか"]
+      p1 [step="README must stay thin", label="README は薄いか", desc="20 行以内、表なし、中央揃えなし"]; p2 [step="Removed accounts must stay removed", label="消えたアカウントが\n戻っていないか", desc="消したはずの AI の名前を\n全ファイルから探す"]; p3 [step="ROSTER must contain only default co-author accounts", label="ROSTER は本物か", desc="集計の名簿が、決めた\n12 アカウントと同じか"]
       p1 -> p2 -> p3 }
     subgraph cluster_codeql { label="CodeQL"; when="PR、main、毎週月曜 12:27"; color="#79c0ff"; fillcolor="#17304f"
-      q1 [label="JavaScript", desc="集計、認証、グラフを解析"]; q2 [label="Python", desc="台帳、junk を解析"]; q3 [label="Actions", desc="ワークフロー自身を解析"]; q4 [label="たまに見つける", desc="危ない所を GitHub に報告する"]
+      q1 [label="JavaScript", desc="集計、認証、グラフ、\n公開ページ、別館を解析"]; q2 [label="Python", desc="台帳、junk、別館を解析"]; q3 [label="Actions", desc="ワークフロー自身を解析"]; q4 [label="たまに見つける", desc="危ない所を GitHub に報告する"]
       {q1 q2 q3} -> q4 }
     subgraph cluster_report { label="Slop Report"; when="PR、main、毎日 12:00"; color="#79c0ff"; fillcolor="#17304f"
-      r1 [label="集計を貼る", desc="集計を実行結果のページに載せる"]; r2 [label="JSON を検査", desc="順位と合計が入っているか"]
+      r1 [step="Write report to summary", label="集計を貼る", desc="集計を実行結果のページに載せる"]; r2 [step="Validate JSON output", label="JSON を検査", desc="順位と合計が入っているか"]
       r1 -> r2 }
   }
 
   subgraph cluster_changed {
     label="関係するところを変えたときだけ"; style="rounded,filled"; color="#ffa657"; fillcolor="#2b1c0e"; fontcolor="#ffa657"; node [color="#ffa657", fillcolor="#0d1117"]; edge [color="#ffa657"]
     subgraph cluster_screens { label="Screens"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      s1 [label="admin/open.sh", desc="画面をいろいろ開けるようにする"]; s2 [label="画面が開くか", desc="8 つの画面に順番に\nアクセスする"]; s3 [label="Job が見えるか", desc="Headlamp 経由で数えて\n12 個あるか"]; s4 [label="Grafana で見えるか", desc="「いい感じ」の履歴を\n問い合わせる"]; s5 [label="見る以外は断るか", desc="Kubernetes の画面から消す、作る。\nGrafana から消す、ほかの表を見る。\n全部断られる"]; s6 [label="台帳は必要な行を断るか", desc="ファイルと一致するか比べ、\n「必要な行」の登録を試みて断られる"]; s7 [label="全部閉じる", desc="コンテナを全部止める"]
+      s1 [label="admin/open.sh", desc="画面をいろいろ開けるようにする"]; s2 [step="全部の画面が開けるか確認する", label="画面が開くか", desc="8 つの画面に順番に\nアクセスする"]; s8 [step="Adminer にログインして、いい感じの表が見えるか確認する", label="Adminer に入れるか", desc="画面に書いてある合言葉で、\n「いい感じ」の表まで見る"]; s3 [step="Kubernetes の画面から Job が見えるか確認する", label="Job が見えるか", desc="Headlamp 経由で数えて\n12 個あるか"]; s4 [step="Grafana から「いい感じ」が見えるか確認する", label="Grafana で見えるか", desc="「いい感じ」の履歴を\n問い合わせる"]; s5 [step="Kubernetes の画面から、見る以外のことをできないか確認する", label="見る以外は断るか", desc="Kubernetes の画面から消す、作る。\n全部断られる"]; s9 [step="Grafana の閲覧者が、見る以外のことをできないか確認する", label="こちらも断るか", desc="Grafana から消す、ほかの表を見る。\n全部断られる"]; s6 [step="台帳が健康だと判定されるか確認する|台帳がファイルと一致し、必要な行を断るか確認する", label="台帳は必要な行を断るか", desc="健康か見て、ファイルと比べ、\n「必要な行」の登録を試みて断られる"]; s7 [label="全部閉じる", desc="コンテナを全部止める"]
       subgraph cluster_open { label="open.sh の動作"; color="#ffa657"; fillcolor="#5a3a1a"
         o1 [label="PostgreSQL を起動", desc="返事をするまで待つ"]; o2 [label="表を用意", desc="ついでに「管理画面」を\nいい感じにする"]
         o3 [label="画面を 7 つ起動", desc="台帳、Adminer、Grafana、Prometheus、\nRabbitMQ、SeaweedFS、Mailpit"]; o4 [label="k8s/run.sh", desc="CI と同じクラスターを建てる"]
         o5 [label="OpenTofu で建てた物がある？", shape=diamond]; o6 [label="infra.html を作る", desc="建てた物の一覧を画面にする"]; o7 [label="URL を全部表示", desc="開けるようになりました"]
         o1 -> o2 -> o3 -> o4 -> o5; o5 -> o6 [label="はい"]; o5 -> o7 [label="いいえ"]; o6 -> o7 }
-      s1 -> o1; o7 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 }
+      s1 -> o1; o7 -> s2 -> s8 -> s3 -> s5 -> s4 -> s9 -> s6 -> s7 }
     subgraph cluster_infra { label="Infra"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      i1 [label="fmt / init / validate / test", desc="書式、準備、文法、模擬試験"]; i2 [label="tofu apply", desc="下の 3 つを宣言どおりに建てる"]; i3 [label="PostgreSQL", desc="「いい感じ」の DB"]; i4 [label="Kubernetes", desc="CI と同じクラスター"]; i5 [label="MicroVM", desc="建った時点で、もういない"]; i6 [label="することがないのを確認", desc="もう一度計画して、差がないか"]; i7 [label="画面にする", desc="状態を HTML にして、\n3 つの生死を確かめる"]; i8 [label="全部消す", desc="tofu destroy"]
+      i1 [step="Test", label="fmt / init / validate / test", desc="書式、準備、文法、模擬試験"]; i2 [step="3 つとも建てる", label="tofu apply", desc="下の 3 つを宣言どおりに建てる"]; i3 [label="PostgreSQL", desc="「いい感じ」の DB"]; i4 [label="Kubernetes", desc="CI と同じクラスター"]; i5 [label="MicroVM", desc="建った時点で、もういない"]; i6 [step="もう一度見ても、することがないのを確認する", label="することがないのを確認", desc="もう一度計画して、差がないか"]; i7 [step="状態を画面にする", label="画面にする", desc="状態を HTML にして、\n3 つの生死を確かめる"]; i8 [step="消す", label="全部消す", desc="tofu destroy"]
       i1 -> i2 -> {i3 i4 i5} -> i6 -> i7 -> i8 }
     subgraph cluster_microvm { label="MicroVM"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      v0 [label="guest", desc="VM の中身。Alpine に bash と\nslop.sh と init だけを入れる"]; va [label="build", desc="カーネルと Firecracker を用意し、\nguest を 1 つのファイルに固める"]; v1 [label="VM を立てる", desc="コンテナの中で Firecracker を起動。\nCPU 1 個、メモリ 256 MB"]; v2 [label="スロップを出す", desc="VM の中の唯一の住人が\nslop.sh を実行する"]; v3 [label="電源を切る", desc="生存期間を言い残して止まる"]
+      v0 [label="guest", desc="VM の中身。Alpine に bash と\nslop.sh と init だけを入れる"]; va [label="build", desc="カーネルと Firecracker を用意し、\nguest を 1 つのファイルに固める"]; v1 [step="VM を立てて、スロップを出して、電源を切る", label="VM を立てる", desc="コンテナの中で Firecracker を起動。\nCPU 1 個、メモリ 256 MB"]; v2 [label="スロップを出す", desc="VM の中の唯一の住人が\nslop.sh を実行する"]; v3 [label="電源を切る", desc="生存期間を言い残して止まる"]
       v0 -> va -> v1 -> v2 -> v3 }
     subgraph cluster_relay { label="Relay"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      e1 [label="35 言語を入れる", desc="0 を足すためだけに\n処理系を全部入れる"]; e2 [label="0 を運ぶ", desc="前の人から数を受け取り、\n0 を足して次に渡す"]; e3 [label="大きい数も運ぶ", desc="15 桁ずつに切り分ける。10 の 100 乗\nを超えても、変わらずに届くか"]
+      e1 [label="35 言語を入れる", desc="0 を足すためだけに\n処理系を全部入れる"]; e2 [step="0 が 0 のまま届くか確認する", label="0 を運ぶ", desc="前の人から数を受け取り、\n0 を足して次に渡す"]; e3 [step="大きい数（100 桁）も変わらずに届くか確認する|もっと大きい数（10 の 100 乗と 29,999）も変わらずに届くか確認する", label="大きい数も運ぶ", desc="15 桁ずつに切り分ける。10 の 100 乗\nを超えても、変わらずに届くか"]
       subgraph cluster_runners { label="35 言語の走者"; color="#ffa657"; fillcolor="#5a3a1a"
         edge [penwidth=1.5]
         z0 [label="Ada", desc="N + 0"]
@@ -174,22 +174,22 @@ digraph ci {
       e1 -> e2 -> z0
       z30 -> e3 [style=invis]; z34 -> e3 }
     subgraph cluster_switch { label="Panel"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      t1 [label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="compose.yaml を全部起動", desc="一度も動いたことのなかった\n10 個も動かす"]; t8 [label="junk/compose.yaml を全部起動", desc="こちらは 14 個とも初めて"]; t9 [label="言い訳を使う", desc="在庫が 1 つ減り、入荷すると増えるか。\ncargo がないときも試す"]; t7 [label="ほかの画面を開け閉め", desc="8 つとも開き、\n8 つとも閉じるか"]; t5 [label="全部止める"]
+      t1 [step="KVM を使えるようにする", label="制御サーバーを起動", desc="鍵を作り、自分のマシンの中\nからだけ受け付ける"]; t2 [label="怪しい頼みを断るか", desc="鍵が違う、知らない操作"]; t3 [step="監視盤のスイッチが本当に効くか確認する", label="スイッチを入れる", desc="PostgreSQL、配布コンテナ、\nMicroVM、Kubernetes"]; t4 [label="本当に動いたか", desc="盤ではなく Docker に聞く"]; t6 [label="compose.yaml を全部起動", desc="一度も動いたことのなかった\n10 個も動かす"]; t8 [label="junk/compose.yaml を全部起動", desc="こちらは 14 個とも初めて"]; t9 [step="cargo がなくても、同じ在庫の言い訳を使えるか確認する", label="言い訳を使う", desc="在庫が 1 つ減り、入荷すると増えるか。\ncargo がないときも試す"]; t7 [label="ほかの画面を開け閉め", desc="8 つとも開き、\n8 つとも閉じるか"]; t5 [label="全部止める"]
       t1 -> t2 -> t3 -> t4 -> t6 -> t8 -> t9 -> t7 -> t5 }
     subgraph cluster_web { label="Web"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      b1 [label="npm ci", desc="apps/ の道具をそろえる"]; b2 [label="型を確かめる", desc="svelte-check と tsc"]; b3 [label="中身を試す", desc="本物の文書から探せるか、\n本物のスロップが引っかかるか、建物が重ならないか"]; b4 [label="ページを作り直す", desc="Vite で 1 ファイルにまとめ、\n公開中のものと同じか比べる"]
+      b1 [label="npm ci", desc="apps/ の道具をそろえる"]; b2 [step="型を確かめる", label="型を確かめる", desc="svelte-check と tsc"]; b3 [step="中身を試す", label="中身を試す", desc="本物の文書から探せるか、\n本物のスロップが引っかかるか、建物が重ならないか"]; b4 [step="公開しているページが、ソースから作ったものと同じか確認する", label="ページを作り直す", desc="Vite で 1 ファイルにまとめ、\n公開中のものと同じか比べる"]
       b6 [label="MCP サーバー", desc="AI から道具を全部呼べるか。\n一覧にないものを読ませないか"]
       b7 [label="GraphQL", desc="注文したスロップが、\n1 つずつ全部届くか"]
       b8 [label="言語サーバー", desc="波線が付き、直すと\n読める文が残るか"]
       b10 [label="端末版", desc="キーだけで、選んで、読んで、\n探して、戻れるか"]
       b9 [label="寄せ書き", desc="同時に書いても、切れても、\n言葉が残るか"]
-      b5 [label="ブラウザーで触る", desc="Chrome、Firefox、iPhone の Safari。\n機内モードでも開くか。人間には数えない"]
+      b5 [step="Chrome、Firefox、Safari（iPhone の大きさ）で、本当に触ってみる", label="ブラウザーで触る", desc="Chrome、Firefox、iPhone の Safari。\n機内モードでも開くか。人間には数えない"]
       b1 -> b2 -> b3 -> b4; b2 -> b6 -> b4; b2 -> b7 -> b4; b2 -> b8 -> b4; b2 -> b9 -> b4; b2 -> b10 -> b4; b1 -> b5 }
     subgraph cluster_projects { label="Projects"; when="PR、main"; color="#ffa657"; fillcolor="#402a14"
-      pj1 [label="変わったものを選ぶ", desc="projects/ の中だけを見る"]; pj2 [label="道具をそろえる", desc="apt.txt に書いてあれば入れる"]; pj3 [label="check.sh を動かす", desc="組み立てて、テストして、\n本当に使ってみる"]
+      pj1 [step="変わったものを選ぶ", label="変わったものを選ぶ", desc="projects/ の中だけを見る。\n選んだものは、同時に調べる"]; pj2 [step="道具をそろえる", label="道具をそろえる", desc="apt.txt に書いてあれば入れる"]; pj3 [step="組み立てて、テストして、動かす", label="check.sh を動かす", desc="組み立てて、テストして、\n本当に使ってみる"]
       pj1 -> pj2 -> pj3 }
     subgraph cluster_images { label="Images"; when="PR、毎週月曜 11:41"; color="#ffa657"; fillcolor="#402a14"
-      m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [label="消えていないか", desc="配布元に 1 つずつ聞く"]
+      m1 [label="イメージを集める", desc="compose.yaml と Dockerfile から\n名前を抜き出す"]; m2 [step="すべてのイメージを取得できるか確認する", label="消えていないか", desc="配布元に 1 つずつ聞く"]
       m1 -> m2
       m2 -> m2 [label="3 回まで"] }
   }
@@ -238,11 +238,11 @@ digraph ci {
   }
 
   subgraph cluster_package { label="Package"; when="リリース、PR"; style="rounded,filled"; color="#d2a8ff"; fillcolor="#231a36"; fontcolor="#d2a8ff"; node [color="#d2a8ff", fillcolor="#0d1117"]; edge [color="#d2a8ff"]
-    k0 [label="builder", desc="Alpine で slop.sh を 1 回だけ\n動かして、壊れていないか見る"]; k1 [label="完成品のイメージ", desc="slop.sh だけを移し、\n権限のない利用者で動かす"]; k2 [label="3 回目のスロップが\n出るか", desc="コンテナを動かして確かめる"]; k3 [label="PR ではない？", shape=diamond]; k4 [label="ghcr.io へ push", desc="版の番号と latest の 2 つで配る。\n配る権限があるのは、このときだけ"]
+    k0 [step="Build", label="builder", desc="Alpine で slop.sh を 1 回だけ\n動かして、壊れていないか見る"]; k1 [label="完成品のイメージ", desc="slop.sh だけを移し、\n権限のない利用者で動かす"]; k2 [step="スロップが出ることを確認する", label="3 回目のスロップが\n出るか", desc="コンテナを動かして確かめる"]; k3 [label="PR ではない？", shape=diamond]; k4 [step="Push", label="ghcr.io へ push", desc="版の番号と latest の 2 つで配る。\n配る権限があるのは、このときだけ"]
     k0 -> k1 -> k2 -> k3 -> k4 }
 
   subgraph cluster_lines { label="Lines"; when="main"; style="rounded,filled"; color="#56d364"; fillcolor="#0f2616"; fontcolor="#56d364"; node [color="#56d364", fillcolor="#0d1117"]; edge [color="#56d364"]
-    n1 [label="全コミットの行数を数える", desc="git の記録を最初から足し上げて、\n両対数グラフの SVG を描く"]; n2 [label="main が進んだ？", shape=diamond]; n3 [label="stats ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
+    n1 [step="行数を数えてグラフにする", label="全コミットの行数を数える", desc="git の記録を最初から足し上げて、\n両対数グラフの SVG を描く"]; n2 [label="main が進んだ？", shape=diamond]; n3 [step="stats ブランチに置く", label="stats ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
     n1 -> n2; n2 -> n3 [label="いいえ"] }
   readme [label="README のグラフが伸びる", desc="必要な行は 0 のまま", color="#56d364", fillcolor="#14401f", penwidth=2]
   giveup [label="次の実行に任せる", desc="何も置かずに終わる"]
@@ -259,7 +259,7 @@ digraph ci {
       a0 -> {a1 a2 a3 a4 a5 a6 a8}; a8 -> a9 -> a10; a10 -> a8 [constraint=false] }
     subgraph cluster_pages { label="GitHub Pages"; color="#4fd1a5"; fillcolor="#123d31"
       w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。入口から開く"]; w3 [label="admin.html", desc="監視盤の公開版。スイッチは偽物で、\nほかの画面は再現"]; w4 [label="reserve.html", desc="人間の動作確認を予約する。\n全日程、空きがある"]; w5 [label="search.html", desc="文書を全部から探す。開くたびに、
-GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロップ度を、\n貼り付けたその場で測る"]; w7 [label="city.html", desc="ファイルが 1 棟ずつ建物になる。\n大きいほど高い"]; w8 [label="index.html", desc="公開ページの入口。README から開く。\n一度開けば、つながらなくても全部開く"]; w9 [label="game.html", desc="同じ文書をぶつけて大きくするゲーム。\n最後はスロップになる"]; w10 [label="radio.html", desc="コミットを曲にして流す。\n1 つが 1 小節"]; w11 [label="vending.html", desc="お金を入れると、スロップが 1 行\n書いてある缶が出る"]; w12 [label="handwriting.html", desc="どの AI が書いたか当てる。相手は、\nその場で学習したモデル"]; w13 [label="culture.html", desc="皿をなぞると模様が育つ。\nGPU で計算する"]; w14 [label="stamps.html", desc="各階で何か触ると、印が押される。\n全部そろうと賞状"]; w15 [label="language.html", desc="日本語のプログラムを動かす。\n「たぶん」は半分の確率でやる"]; w16 [label="phone.html", desc="同じ Wi-Fi の 2 台をじかにつなぐ。\nあいだにサーバーはない"]; w17 [label="aquarium.html", desc="コミット 1 つが、魚 1 匹。\nつつくと、何のコミットかわかる"]; w18 [label="marker.html", desc="スロップに線を引く。\n拡張機能も配っている"]; w19 [label="mahjong.html", desc="3D の卓で、AI 3 人と打つ。\n役も符もフリテンも本物"]
+GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロップ度を、\n貼り付けたその場で測る"]; w7 [label="city.html", desc="ファイルが 1 棟ずつ建物になる。\n大きいほど高い"]; w8 [label="index.html", desc="公開ページの入口。README から開く。\n一度開けば、つながらなくても全部開く"]; w9 [label="game.html", desc="同じ文書をぶつけて大きくするゲーム。\n最後はスロップになる"]; w10 [label="radio.html", desc="コミットを曲にして流す。\n1 つが 1 小節"]; w11 [label="vending.html", desc="お金を入れると、スロップが 1 行\n書いてある缶が出る"]; w12 [label="handwriting.html", desc="どの AI が書いたか当てる。相手は、\nその場で学習したモデル"]; w13 [label="culture.html", desc="皿をなぞると模様が育つ。\nGPU で計算する"]; w14 [label="stamps.html", desc="各階で何か触ると、印が押される。\n全部そろうと賞状"]; w15 [label="language.html", desc="日本語のプログラムを動かす。\n「たぶん」は半分の確率でやる"]; w16 [label="phone.html", desc="同じ Wi-Fi の 2 台をじかにつなぐ。\nあいだにサーバーはない"]; w17 [label="aquarium.html", desc="コミット 1 つが、魚 1 匹。\nつつくと、何のコミットかわかる"]; w18 [label="marker.html", desc="スロップに線を引く。\n拡張機能も配っている"]; w19 [label="mahjong.html", desc="3D の卓で、AI 3 人と打つ。\n全自動なら、AI 4 人で打つ"]
       w1 -> {w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19} }
   }
   subgraph cluster_auth { label="auth（守るものはない）"; style="rounded,filled"; color="#cdd65f"; fillcolor="#25280f"; fontcolor="#cdd65f"; node [color="#cdd65f", fillcolor="#0d1117"]; edge [color="#cdd65f"]
