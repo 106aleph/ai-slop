@@ -20,3 +20,42 @@ with wave.open(sys.argv[1]) as sound:
     assert len(data) == sound.getnframes() * 4
     print(f"WAV は壊れていません（{sound.getnframes() / 44100:.1f} 秒）")
 PY
+# MIDI にしたものを、別の読み方で読み直す。音の数と長さが合うか
+./slopsynth songs/slop.mml build/slop.mid
+python3 - build/slop.mid <<'PY'
+import struct
+import sys
+
+data = open(sys.argv[1], "rb").read()
+kind, size, form, tracks, ticks = struct.unpack(">4sIHHH", data[:14])
+assert (kind, size, form, tracks, ticks) == (b"MThd", 6, 0, 1, 480)
+name, length = struct.unpack(">4sI", data[14:22])
+body = data[22:]
+assert name == b"MTrk" and length == len(body), (length, len(body))
+at = now = ons = 0
+ringing = {}
+while at < len(body):
+    wait = 0
+    while True:
+        byte = body[at]
+        at += 1
+        wait = wait << 7 | byte & 127
+        if byte < 128:
+            break
+    now += wait
+    status = body[at]
+    if status == 0xFF:
+        at += 3 + body[at + 2]
+        continue
+    step = 2 if status >> 4 == 0xC else 3
+    if status >> 4 == 9:
+        ons += 1
+        ringing[status & 15, body[at + 1]] = ringing.get((status & 15, body[at + 1]), 0) + 1
+    elif status >> 4 == 8:
+        ringing[status & 15, body[at + 1]] -= 1
+    at += step
+assert at == len(body) and body.endswith(b"\0\xff\x2f\0")
+assert ons > 500 and not any(ringing.values()), (ons, ringing)
+assert 28 < now / 960 < 31, now / 960
+print(f"MIDI も読めました（音 {ons} 個、{now / 960:.1f} 秒）")
+PY

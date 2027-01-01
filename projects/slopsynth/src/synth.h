@@ -36,5 +36,7 @@ void song_free(struct song *song);
 /* 左右が交互に並んだ音を作る。長さ（左右 1 組で 1）を frames に書く。使い終わったら free する */
 float *synth_play(const struct song *song, size_t *frames);
 
+/* 音ではなく、楽譜として書く。揺れと、音の立ち上がり方は、残らない */
+bool midi_write(FILE *file, const struct song *song);
 bool wav_write(FILE *file, const float *samples, size_t frames);
 #endif

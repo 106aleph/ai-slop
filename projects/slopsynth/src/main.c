@@ -24,7 +24,7 @@ static char *read_all(FILE *file) {
 
 int main(int argc, char **argv) {
     if (argc != 3) {
-        fprintf(stderr, "使い方: %s 曲.mml 音.wav（- なら標準入出力）\n", argv[0]);
+        fprintf(stderr, "使い方: %s 曲.mml 音.wav（- なら標準入出力。名前が .mid で終わっていれば、MIDI にする）\n", argv[0]);
         return 2;
     }
     FILE *in = strcmp(argv[1], "-") ? fopen(argv[1], "rb") : stdin;
@@ -41,6 +41,16 @@ int main(int argc, char **argv) {
     if (!ok) {
         fprintf(stderr, "%s の %d 行目: %s\n", argv[1], trouble.line, trouble.why);
         return 1;
+    }
+    const size_t name = strlen(argv[2]);
+    if (name > 4 && !strcmp(argv[2] + name - 4, ".mid")) {
+        FILE *score = fopen(argv[2], "wb");
+        bool written = score && midi_write(score, &song);
+        if (score) written = fclose(score) == 0 && written;
+        if (written) fprintf(stderr, "%s（音 %zu 個、%.1f 秒）\n", argv[2], song.count, song.length);
+        else fprintf(stderr, "%s に書けません: %s\n", argv[2], strerror(errno));
+        song_free(&song);
+        return !written;
     }
     size_t frames = 0;
     float *samples = synth_play(&song, &frames);
