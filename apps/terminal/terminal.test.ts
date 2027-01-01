@@ -27,6 +27,13 @@ test('選んで、読んで、探して、戻れる', async () => {
   assert.notEqual(screen(), first);
   await press('q');
   assert.match(screen(), /端末版/);
+  await until(() => !/診断中/.test(screen()), '全部の診断が終わらない');
+  const scores = () => [...screen().matchAll(/[█░]{20}\s+(\d+)/g)].map(([, score]) => Number(score));
+  await press('s');
+  assert.match(screen(), /スロップ度の高い順/);
+  assert.deepEqual(scores(), scores().toSorted((a, b) => b - a));
+  await press('s');
+  assert.match(screen(), /❯ akeome/);
   await press('/');
   await press('縦読み');
   await until(() => /❯ akeome/.test(screen()) && !/amazon-q/.test(screen()), '探せない');
