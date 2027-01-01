@@ -3,7 +3,7 @@ digraph deps {
   graph [rankdir=TB, bgcolor="#fffdf6"]
   node [shape=box, style="rounded,filled", color="#5b6675", fontsize=13]
   edge [color="#5b6675"]
-  total [label="ファイル 320 個、読み込み 415 本", desc="動かす、作るは 74 本。\n輪になっているのは 4 組", fontsize=34, color="#1b2230", solid=true]
+  total [label="ファイル 322 個、読み込み 416 本", desc="動かす、作るは 74 本。\n輪になっているのは 4 組", fontsize=34, color="#1b2230", solid=true]
   subgraph cluster_a0 { label="admin"; style="rounded,filled"; color="#85512f"; node [color="#85512f"]
     "admin/index.html" [label="index.html", desc="スロップ中央監視盤"]
     "admin/open.sh" [label="open.sh", desc="画面をいろいろ開けるようにする"]
@@ -428,7 +428,11 @@ digraph deps {
     "projects/slopwiki/src/Markup.php" [label="src/Markup.php"]
     "projects/slopwiki/src/Store.php" [label="src/Store.php"]
   }
-  subgraph cluster_a59 { label="別館 slopzip"; style="rounded,filled"; color="#d95f00"; node [color="#d95f00"]
+  subgraph cluster_a59 { label="別館 slopyuki"; style="rounded,filled"; color="#d95f00"; node [color="#d95f00"]
+    "projects/slopyuki/src/main.d" [label="src/main.d", desc="端末で育てる"]
+    "projects/slopyuki/src/yuki.d" [label="src/yuki.d", desc="雪の結晶を育てる"]
+  }
+  subgraph cluster_a60 { label="別館 slopzip"; style="rounded,filled"; color="#d95f00"; node [color="#d95f00"]
     "projects/slopzip/src/bits.rs" [label="src/bits.rs", desc="下のビットから詰めていく"]
     "projects/slopzip/src/deflate.rs" [label="src/deflate.rs", desc="前に出てきたところを探して「何文字前から何文\n字」に置き換え、よく出るものに短い符号を付け…"]
     "projects/slopzip/src/gzip.rs" [label="src/gzip.rs"]
@@ -438,13 +442,13 @@ digraph deps {
     "projects/slopzip/src/main.rs" [label="src/main.rs"]
     "projects/slopzip/src/zip.rs" [label="src/zip.rs", desc="ZIP（APPNOTE 6.3）"]
   }
-  subgraph cluster_a60 { label="建てるもの"; style="rounded,filled"; color="#4a4fd0"; node [color="#4a4fd0"]
+  subgraph cluster_a61 { label="建てるもの"; style="rounded,filled"; color="#4a4fd0"; node [color="#4a4fd0"]
     "infra/main.tf" [label="infra/main.tf", desc="不要なインフラを、宣言的に管理する"]
     "infra/screen.mjs" [label="infra/screen.mjs", desc="OpenTofu には画面がないので、状態を\n 1 枚の HTML にする"]
     "k8s/run.sh" [label="k8s/run.sh", desc="Docker の中の Kubernetes \nの中で、スロップと CI を動かす"]
     "microvm/run.sh" [label="microvm/run.sh", desc="コンテナの中に MicroVM を立てて、ス\nロップを出力したら電源を切る"]
   }
-  subgraph cluster_a61 { label="道具の中身"; style="rounded,filled"; color="#d6186f"; node [color="#d6186f"]
+  subgraph cluster_a62 { label="道具の中身"; style="rounded,filled"; color="#d6186f"; node [color="#d6186f"]
     "apps/language/main.ts" [label="main.ts"]
     "apps/library/slop.ts" [label="slop.ts", desc="リポジトリの中身を読むところ"]
   }
@@ -911,6 +915,7 @@ digraph deps {
   "projects/slopwiki/src/App.php" -> "projects/slopwiki/src/Markup.php" [color="#d95f00"]
   "projects/slopwiki/src/App.php" -> "projects/slopwiki/src/Store.php" [color="#d95f00"]
   "projects/slopwiki/src/Store.php" -> "projects/slopwiki/src/Markup.php" [color="#d95f00"]
+  "projects/slopyuki/src/main.d" -> "projects/slopyuki/src/yuki.d" [color="#d95f00"]
   "projects/slopzip/src/deflate.rs" -> "projects/slopzip/src/bits.rs" [color="#d95f00"]
   "projects/slopzip/src/deflate.rs" -> "projects/slopzip/src/huffman.rs" [color="#d95f00"]
   "projects/slopzip/src/gzip.rs" -> "projects/slopzip/src/deflate.rs" [color="#d95f00"]

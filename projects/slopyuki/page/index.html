@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopyuki</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="desk">
+    <canvas id="snow" role="img" aria-label="育っている雪の結晶。なぞると、息でとける"></canvas>
+    <div class="side">
+      <p id="name" role="status"></p>
+      <label for="cold">空の温度 <output id="coldness"></output><input type="range" id="cold" min="-30" max="0" step="0.5" value="-15"></label>
+      <label for="damp">湿り気 <output id="dampness"></output><input type="range" id="damp" min="0" max="100" value="60"></label>
+      <div class="row"><button type="button" id="whim" aria-pressed="true">天気まかせ</button><button type="button" id="stop" aria-pressed="false">止める</button></div>
+      <div class="row"><button type="button" id="new" class="main">次の雪</button><button type="button" id="save">画像で保存</button></div>
+      <div><b>標本箱</b><div id="box" role="group" aria-label="標本箱"></div></div>
+    </div>
+  </div>
+</main>
+<script type="text/plain" id="wasm">/*wasm*/</script>
+<script type="module">
+/*main*/
+</script>
+</body>
+</html>

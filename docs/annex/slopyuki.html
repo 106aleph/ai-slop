@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopyuki</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; } button:disabled { opacity: .55; cursor: default; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+main { grid-template-columns: minmax(0, 1fr); } .desk { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+canvas { display: block; width: 100%; aspect-ratio: 1; border: 2px solid #1b2230; border-radius: 6px; background: #2b405d; cursor: crosshair; touch-action: none; }
+.side { display: grid; gap: 14px; } label { display: block; font-weight: 700; } output { font-weight: 400; } input { display: block; width: 100%; height: 40px; margin: 0; accent-color: #1b2230; }
+#name { min-height: 1.6em; font-size: 1.3rem; font-weight: 700; }
+#box { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; min-height: 80px; margin-top: 4px; padding: 10px; border: 2px solid #1b2230; border-radius: 6px; background: #ece6d6; } #box button { min-height: 0; padding: 0; overflow: hidden; line-height: 0; } #box button[aria-pressed="true"] { outline: 4px solid #1f5fd1; } #box img { width: 100%; }
+@media (max-width: 640px) { body { padding: 10px; } .desk { grid-template-columns: minmax(0, 1fr); } }</style>
+</head>
+<body>
+<main>
+  <div class="desk">
+    <canvas id="snow" role="img" aria-label="育っている雪の結晶。なぞると、息でとける"></canvas>
+    <div class="side">
+      <p id="name" role="status"></p>
+      <label for="cold">空の温度 <output id="coldness"></output><input type="range" id="cold" min="-30" max="0" step="0.5" value="-15"></label>
+      <label for="damp">湿り気 <output id="dampness"></output><input type="range" id="damp" min="0" max="100" value="60"></label>
+      <div class="row"><button type="button" id="whim" aria-pressed="true">天気まかせ</button><button type="button" id="stop" aria-pressed="false">止める</button></div>
+      <div class="row"><button type="button" id="new" class="main">次の雪</button><button type="button" id="save">画像で保存</button></div>
+      <div><b>標本箱</b><div id="box" role="group" aria-label="標本箱"></div></div>
+    </div>
+  </div>
+</main>
+<script type="text/plain" id="wasm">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</script>
+<script type="module">
+// 雪の結晶の画面。育てるのは、D から作った WebAssembly がする
+const $ = (id) => document.getElementById(id);
+const bytes = Uint8Array.from(atob($('wasm').textContent), (c) => c.charCodeAt(0));
+const { exports: sky } = (await WebAssembly.instantiate(bytes)).instance;
+const P = sky.width(); const canvas = $('snow'); canvas.width = canvas.height = P; const pen = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const WHO = ['部長', 'ポチ', '会議室', '月曜日', '台所', '倉庫', '終電', '有休', '議事録', 'プリン'];
+let done = false; let target = 0; let shown; let dirty = true; let touched = false; let [drift, swing, middle, pace] = [0, 3, -15, 9]; const box = [];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+function weather() {
+  const [cold, damp] = [Number($('cold').value), Number($('damp').value)];
+  $('coldness').textContent = `${cold} 度`; $('dampness').textContent = `${damp}%`; sky.weather(cold, damp / 100);
+}
+// うまりぐあいで、形の名前が決まる
+const shape = () => { const full = sky.filled(); return touched ? '欠けた雪' : full > 72 ? '板' : full > 61 ? '星' : full > 45 ? '羽' : '枝'; };
+function start() {
+  done = touched = false; target = 0; shown = undefined; $('name').textContent = '';
+  if (pressed('whim')) { drift = Math.random() * 99; swing = 1 + Math.random() * 5; middle = -15 + Math.random() * 4 - 2; pace = 6 + Math.random() * 9; }
+  weather(); sky.start(); dirty = true; if (calm.matches) { while (grow()); finish(); } mark();
+}
+const pressed = (id) => $(id).getAttribute('aria-pressed') === 'true';
+// 天気まかせでは、育つ間に、温度と湿り気がゆっくり変わる
+let count = 0;
+function grow() {
+  if (pressed('whim') && count++ % 8 === 0) { const t = drift + sky.grown() / pace; $('cold').value = middle + swing * Math.sin(t); $('damp').value = 60 + 40 * Math.sin(t * 1.7 + 1); weather(); }
+  return sky.step();
+}
+function finish() {
+  done = true; paint(); const title = `${pick(WHO)}の${shape()}`; $('name').textContent = title;
+  const small = Object.assign(document.createElement('canvas'), { width: 360, height: 360 }); small.getContext('2d').drawImage(canvas, 0, 0, 360, 360);
+  const one = { title, src: small.toDataURL('image/webp', 0.9), full: pen.getImageData(0, 0, P, P) }; shown = one; box.unshift(one); box.length = Math.min(box.length, 12); mark();
+}
+function mark() {
+  $('box').replaceChildren(...box.map((one) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button' }); button.append(Object.assign(new Image(), { src: one.src, alt: one.title })); button.setAttribute('aria-pressed', String(one === shown));
+    button.onclick = () => { shown = one; done = true; pen.putImageData(one.full, 0, 0); $('name').textContent = one.title; mark(); $('box').children[box.indexOf(one)].focus(); }; return button;
+  }));
+}
+function paint() { pen.putImageData(new ImageData(new Uint8ClampedArray(sky.memory.buffer, sky.paint(), P * P * 4), P, P), 0, 0); dirty = false; }
+
+let old = 0;
+function tick(now) {
+  requestAnimationFrame(tick); const past = Math.min(0.05, (now - old) / 1000); old = now;
+  if (!done && !pressed('stop')) {
+    // 乾いた空では何千回もかかるので、大きさが同じ速さで増えるように、回数を変える
+    target += past * 7; const until = performance.now() + 9; let alive = 1;
+    while (sky.grown() < target && alive && performance.now() < until) alive = grow();
+    target = Math.min(target, sky.grown() + 2); dirty = true; if (!alive) { finish(); return; }
+  }
+  if (dirty && !shown) paint();
+}
+const breathe = (event) => {
+  if (event.type === 'pointermove' && !event.buttons) return; if (shown) return;
+  const at = canvas.getBoundingClientRect(); sky.breathe((event.clientX - at.left) / at.width * P, (event.clientY - at.top) / at.height * P, 9); touched = true; target = Math.min(target, sky.grown()); dirty = true;
+};
+canvas.onpointerdown = canvas.onpointermove = breathe;
+for (const id of ['cold', 'damp']) $(id).oninput = () => { $('whim').setAttribute('aria-pressed', 'false'); weather(); };
+for (const id of ['whim', 'stop']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!pressed(id)));
+$('new').onclick = start;
+$('save').onclick = () => { const link = document.createElement('a'); link.download = `${$('name').textContent || '育ちかけの雪'}.png`; link.href = canvas.toDataURL('image/png'); link.click(); };
+start(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
