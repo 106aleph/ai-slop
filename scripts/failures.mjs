@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // CI が落ちた理由のデータベース。落ちた実行を集めて、SQLite に入れて、探せるようにする。
 //
-//   node scripts/failures.mjs collect   GitHub から、新しく落ちた分を集める（GITHUB_TOKEN がいる）
+//   node scripts/failures.mjs collect [実行の番号…]   GitHub から、新しく落ちた分を集める（GITHUB_TOKEN がいる）。
+//     やり直して通った実行は、落ちた一覧から消えるので、番号で教える
 //   node scripts/failures.mjs search 言葉…   理由とログから探す。3 文字より短い言葉でもよい
 //   node scripts/failures.mjs top       よく落ちる理由の順位
 //
@@ -89,20 +90,28 @@ async function* runs(filter) {
   }
 }
 
-/** ask は、GitHub に聞く関数。テストでは、作り物に替える */
-export async function collect(db, { ask = api, list = runs } = {}) {
-  const known = new Set(db.prepare('SELECT run FROM failures').all().map(({ run }) => run));
+/** ask は、GitHub に聞く関数。テストでは、作り物に替える。also は、落ちた一覧になくても見る実行の番号 */
+export async function collect(db, { ask = api, list = runs, also = [] } = {}) {
+  const seen = new Set(db.prepare('SELECT run FROM failures').all().map(({ run }) => run));
+  const known = db.prepare('SELECT 1 FROM failures WHERE job = ?');
   const add = db.prepare('INSERT OR IGNORE INTO failures (job, run, at, workflow, name, step, kind, reason, log, branch, sha, title, event, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   let added = 0;
-  for await (const run of list('status=failure')) {
-    if (known.has(run.id)) continue;
-    const { jobs } = await ask(`actions/runs/${run.id}/jobs?per_page=100`);
+  const look = async (run) => {
+    // filter=all で、やり直す前の分も出てくる
+    const jobs = [];
+    for (let page = 1; ; page++) { const { jobs: some } = await ask(`actions/runs/${run.id}/jobs?filter=all&per_page=100&page=${page}`); jobs.push(...some); if (some.length < 100) break; }
     for (const job of jobs.filter(({ conclusion }) => conclusion === 'failure' || conclusion === 'timed_out')) {
+      if (known.get(job.id)) continue;
       const step = job.steps?.find(({ conclusion }) => conclusion === 'failure')?.name ?? '';
       const { reason, log } = explain(await ask(`actions/jobs/${job.id}/logs`, { text: true }));
       added += Number(add.run(job.id, run.id, job.completed_at ?? run.created_at, run.name, job.name, step, kindOf(`${run.name}\n${step}\n${reason}\n${log}`), reason, log, run.head_branch ?? '', run.head_sha, run.display_title, run.event, job.html_url).changes);
     }
-  }
+    // ジョブが 1 つもないまま落ちた実行。ジョブの番号がないので、実行の番号を負の数にして使う
+    if (!jobs.length && run.conclusion === 'failure') added += Number(add.run(-run.id, run.id, run.updated_at ?? run.created_at, run.name, '', '', '始まらない', 'ジョブが 1 つも始まらなかった', '', run.head_branch ?? '', run.head_sha, run.display_title, run.event, run.html_url).changes);
+  };
+  for (const id of also) await look(await ask(`actions/runs/${id}`));
+  // やり直していない実行は、1 度見れば足りる
+  for await (const run of list('status=failure')) if (!seen.has(run.id) || run.run_attempt > 1) await look(run);
   // 同じワークフローが、同じブランチで、次に通ったところを「直した」とする
   const waiting = db.prepare('SELECT DISTINCT workflow, branch, min(at) AS at FROM failures WHERE fixed_at IS NULL GROUP BY workflow, branch').all();
   const fix = db.prepare('UPDATE failures SET fixed_at = ?, fixed_sha = ?, fixed_title = ? WHERE fixed_at IS NULL AND workflow = ? AND branch = ? AND at < ?');
@@ -116,7 +125,7 @@ export async function collect(db, { ask = api, list = runs } = {}) {
 
 async function main([what, ...words]) {
   const db = await open(process.env.FAILURES_DB ?? 'failures.sqlite');
-  if (what === 'collect') { const added = await collect(db); console.log(`${added} 件を書き足しました（全部で ${db.prepare('SELECT count(*) AS n FROM failures').get().n} 件）`); db.exec('VACUUM'); return; }
+  if (what === 'collect') { const added = await collect(db, { also: words.filter((word) => /^\d+$/.test(word)) }); console.log(`${added} 件を書き足しました（全部で ${db.prepare('SELECT count(*) AS n FROM failures').get().n} 件）`); db.exec('VACUUM'); return; }
   if (what === 'top') { for (const { kind, n } of db.prepare('SELECT kind, count(*) AS n FROM failures GROUP BY kind ORDER BY n DESC').all()) console.log(`${String(n).padStart(4)}  ${kind}`); return; }
   if (what === 'search' && words.length) {
     const { sql, values } = query(words.join(' '));
