@@ -15,8 +15,21 @@ test('ログから、落ちた理由だけを取り出す', () => {
   assert.equal(explain('').reason, 'ログに、理由が書いていない');
 });
 
+test('何が、どう違って落ちたかまで書く', () => {
+  const reason = (...lines) => explain(log('##[group]Run x', '##[endgroup]', ...lines, '##[error]Process completed with exit code 1.')).reason;
+  assert.equal(reason('✖ failing tests:', '✖ 止めると止まる (6.5ms)', '  AssertionError [ERR_ASSERTION]: Missing expected exception.'), '止めると止まる\nAssertionError [ERR_ASSERTION]: Missing expected exception.');
+  assert.equal(reason('✖ 同じ (1ms)', '  AssertionError: Expected values to be strictly deep-equal:', '  + actual - expected', '    [', "  +   'まだ',", "  -   '済み',"), "同じ\nAssertionError: Expected values to be strictly deep-equal:\n+ 'まだ',\n- '済み',");
+  assert.equal(reason("    Error: expect(locator).toBeVisible() failed", '', "    Locator:  locator('h1')", '    Expected: visible', '    Received: hidden'), "locator('h1') は、visible のはずが、hidden");
+  assert.equal(reason("    Error: expect(locator).toBeVisible() failed", "    Locator: locator('h1')", '    Expected: visible', '    Error: element(s) not found'), "locator('h1') は、visible のはずが、見つからない");
+  assert.equal(reason('    Error: expect(received).toEqual(expected) // deep equality', '    - Array []', '    + Array [', '    +   "はみ出し",', '    + ]'), 'ないはずのもの: "はみ出し"');
+  assert.equal(reason('In a.sh line 7:', 'x=mix test', '^-- SC2209 (warning): Use var=$(command)'), 'a.sh:7 SC2209 Use var=$(command)');
+  assert.equal(reason('ERROR: test_round_trip (test_slopgpt.TokenizerTest)', 'ValueError: Probabilities contain NaN'), 'test_round_trip\nValueError: Probabilities contain NaN');
+  assert.equal(reason("#7 6.5 E: Package 'ocaml-nox' has no installation candidate"), "E: Package 'ocaml-nox' has no installation candidate");
+  assert.equal(reason('│ test-vgmbc   0/1     Completed   0   13s', '│ tally-t2xp4  0/1     Error       0   13s', '│ 失敗した Job があります'), 'Job の tally が失敗');
+});
+
 test('理由の種類を見分ける', () => {
-  for (const [text, kind] of [['Lint\nIn a.sh line 2: SC2086 (info)', 'シェルの書き方'], ['Web\n中身を試す', 'テスト'], ['CI\nread ECONNRESET', '取りに行けない'], ['Policy\n参照が見つかりました', '禁止の言葉'], ['Web\n[webkit] › a.spec.ts:1:1 › 鳴く', 'ブラウザー'], ['?', 'そのほか']]) assert.equal(kindOf(text), kind, text);
+  for (const [text, kind] of [['Lint\nIn a.sh line 2: SC2086 (info)', 'シェルの書き方'], ['Web\n中身を試す', 'テスト'], ['CI\nread ECONNRESET', '取りに行けない'], ['Policy\n参照が見つかりました', '禁止の言葉'], ['Web\n[webkit] › a.spec.ts:1:1 › 鳴く', 'ブラウザー'], ['Lint\ndocs/deps.dot が古いです', '作り直し忘れ'], ['?', 'そのほか']]) assert.equal(kindOf(text), kind, text);
 });
 
 test('集めて、探せて、直ったところもわかる。2 回集めても増えない', async () => {
@@ -54,4 +67,22 @@ test('やり直した実行は、前に落ちた分も残す。1 つも始まら
   assert.equal(read.length, 2, '同じログは、2 回読まない');
   const { sql, values } = query('');
   assert.deepEqual(db.prepare(sql).all(...values).map(({ job: id, kind }) => [id, kind]).sort(([a], [b]) => a - b), [[-8, '始まらない'], [70, 'テスト'], [71, 'テスト']]);
+});
+
+test('始まらなかった理由は、分かるときだけ書く。読み方を変えたら、前の記録も読み直す', async () => {
+  const db = await open(':memory:');
+  const run = { id: 9, name: 'CI', head_branch: 'slop/1', head_sha: 'ddd', head_repository: { full_name: 'yoso/ai-slop', owner: { login: 'yoso' } }, conclusion: 'failure', created_at: '2026-12-30T14:29:50Z', updated_at: '2026-12-30T14:36:48Z', display_title: '題', event: 'pull_request', html_url: 'https://example.com/9' };
+  let pulls = [];
+  const ask = async (path) => path.endsWith('/logs') ? TEST : path.startsWith('pulls?') ? pulls : path.includes('/jobs') ? { jobs: [] } : run;
+  const list = async function* (filter) { if (filter === 'status=failure') yield run; };
+  const reason = (job) => db.prepare('SELECT reason FROM failures WHERE job = ?').get(job).reason;
+  await collect(db, { ask, list });
+  assert.match(reason(-9), /理由は、GitHub に残っていない/);
+  pulls = [{ number: 232, head: { sha: 'ddd' }, closed_at: '2026-12-30T14:36:47Z', merged_at: '2026-12-30T14:36:47Z' }];
+  db.exec("INSERT INTO failures (job, run, at, workflow, name, step, kind, reason, log, branch, sha, title, event, url) VALUES (90, 90, '2026', 'Web', 'web', '', 'そのほか', '╵', '', 'a', 'a', '題', 'push', 'x'); PRAGMA user_version = 0");
+  await collect(db, { ask, list });
+  assert.equal(reason(-9), 'フォークからの PR #232 が、ジョブの始まる前にマージされた');
+  assert.equal(reason(90), '魚がわかる\nREADME がない');
+  const { sql, values } = query('魚がわかる');
+  assert.equal(db.prepare(sql).all(...values).length, 1, '探すほうの索引も、作り直す');
 });

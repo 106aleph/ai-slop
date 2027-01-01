@@ -90,7 +90,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 - `lines.mjs`: リポジトリ全体の行数の推移と、何でできているかの内訳を SVG にします。README のグラフはこれです
 - `ci-figure.mjs`: `docs/ci.dot` から CI の図を、`docs/deps.dot` からコードの依存関係の図を作ります。線が重なったら、作り直します
 - `deps.mjs`: ソースを読んで、どのファイルがどのファイルを使っているかを `docs/deps.dot` に書きます。今のコードと合っていないと、Lint が落ちます
-- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます
+- `failures.mjs`: CI が落ちた理由を GitHub から集めて、SQLite に入れます。`search` で探せます。やり直して通った実行は、落ちた一覧から消えるので、落ちたときに番号で集めます。理由の取り出し方を変えたら `READING` を 1 つ増やします。今までの記録も読み直します
 - `public-panel.mjs`: 監視盤の公開版 `docs/admin.html` を作ります
 - `wiki.mjs`: `wiki/` の文書に部屋の一覧を入れて、GitHub の wiki に置く形にします
 
