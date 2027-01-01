@@ -25,6 +25,9 @@ export function addNote(doc: Y.Doc, { name, x, y, color }: { name: string; x: nu
   return id;
 }
 
+/** 自分が書いたことだけを、元に戻す。ほかの人が書いたものには触らない */
+export const undoer = (doc: Y.Doc) => new Y.UndoManager(notesOf(doc), { trackedOrigins: new Set([null, 'typing']), captureTimeout: 600 });
+
 export const clamp = (value: number) => Math.min(100, Math.max(0, Math.round(value * 10) / 10));
 
 /** 変わったところだけを書き換える。全部を入れ替えると、同時に書いた人の文字が消える。 */
