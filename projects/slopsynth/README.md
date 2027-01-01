@@ -9,6 +9,12 @@ make
 ./slopsynth songs/slop.mml slop.wav
 ```
 
+名前を `.mid` にすると、MIDI になります。ほかの音楽ソフトで、続きを作れます。
+
+```bash
+./slopsynth songs/slop.mml slop.mid
+```
+
 音を出すプログラムに、そのまま渡すこともできます。
 
 ```bash
