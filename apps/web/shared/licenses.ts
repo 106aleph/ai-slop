@@ -59,7 +59,7 @@ export function hidden(room: string) {
   if (room === 'annex' || room === 'mahjong') for (const name of ['Emscripten', 'musl', 'libc++ / libc++abi']) use(room, name);
   if (room === 'annex') for (const name of ANNEX) use(room, name);
   if (room === 'mahjong') for (const name of ['Mikiri', 'FluidR3 GM']) use(room, name);
-  if (room === 'marker') use(room, npm('assemblyscript'));
+  if (room === 'marker' || room === 'annex') use(room, npm('assemblyscript'));
 }
 
 /** Vite で組み立てたものから、本当に中身が残った部品だけを数える */
