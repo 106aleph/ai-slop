@@ -17,6 +17,8 @@ const HALF = 13.4;
 const WHITE = new Color(0xffffff);
 const DIM = new Color(0x8b8f9c);
 const MARK = new Color(0x9fd0ff);
+/** 助言が勧める牌 */
+const TIP = new Color(0xffcf3a);
 
 const turn = (x: number, y = 0, z = 0) => new Quaternion().setFromEuler(new Euler(x, y, z));
 const STAND = turn(0);
@@ -73,6 +75,8 @@ export class Table {
   /** 自分の手牌が、画面のどこにあるか */
   spots: Spot[] = [];
   lifted = -1;
+  /** 助言が勧める牌。色を変えて、少し浮かせる */
+  tip = -1;
   hovered = -1;
   dimmed = new Set<number>();
   #renderer: WebGLRenderer;
@@ -285,7 +289,7 @@ export class Table {
       // 行き先のない牌（あがり牌など）は、今の場所に残す
       const to = goal[i] ?? this.#now[i]!;
       this.#goal[i] = to;
-      const color = this.dimmed.has(i) ? DIM : this.hovered >= 0 && i >> 2 === this.hovered >> 2 && to.size && this.#open(i) ? MARK : WHITE;
+      const color = i === this.tip ? TIP : this.dimmed.has(i) ? DIM : this.hovered >= 0 && i >> 2 === this.hovered >> 2 && to.size && this.#open(i) ? MARK : WHITE;
       this.#table.paint(i, color);
       this.#hand.paint(i, color);
       if (jump || this.#still) this.#now[i] = { at: to.at.clone(), turn: to.turn.clone(), size: to.size, held: to.held };
@@ -316,7 +320,7 @@ export class Table {
       const extra = tile === drawn ? wide * 0.35 : 0;
       const start = (width - Math.max(length, double ? 7 : 13) * (wide + 2)) / 2 - (double ? wide * 0.15 : wide * 0.3);
       const x = Math.max(4, start) + column * (wide + 2) + wide / 2 + extra;
-      const lift = tile === this.lifted ? wide * 0.3 : 0;
+      const lift = tile === this.lifted ? wide * 0.3 : tile === this.tip ? wide * 0.16 : 0;
       const y = height - 12 - tall / 2 - (double && !row ? tall * 1.06 : 0) - lift;
       goal[tile] = {
         at: this.#camera.position.clone().addScaledVector(ahead, far).addScaledVector(right, (x - width / 2) * unit).addScaledVector(up, (height / 2 - y) * unit),
