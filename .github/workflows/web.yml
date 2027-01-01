@@ -8,12 +8,14 @@ on:
       - apps/**
       - docs/*.html
       - docs/slop-marker.zip
+      - docs/miai/**
   pull_request:
     paths:
       - .github/workflows/web.yml
       - apps/**
       - docs/*.html
       - docs/slop-marker.zip
+      - docs/miai/**
   workflow_dispatch:
 
 permissions:

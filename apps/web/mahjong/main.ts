@@ -1,6 +1,8 @@
 import { respond, robot, think, visible } from './ai.ts';
 import { small } from './art.ts';
 import { Fever } from './fever.ts';
+import { Miai } from './miai/client.ts';
+import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
 import { forget, keep, load, placeOf, summary } from './record.ts';
 import { waits } from './shanten.ts';
@@ -22,18 +24,24 @@ if (!canDraw) {
 }
 const table = canDraw ? new Table($('table'), matchMedia('(prefers-reduced-motion: reduce)').matches) : null!;
 let game: Game | null = null;
-let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean } | null = null;
+let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean; /** 助言。まだ考えているあいだは null */ tip: Turn | null } | null = null;
+/** Miai が打つなら、その人。軽い AI なら null */
+let miai: Player | null = null;
+let engine: Miai | null = null;
+const brain = (): Brain => miai ?? robot;
 
 const on = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
-/** 同じ AI に、自分ならどうするか聞く。見えている牌だけで考えるので、ずるではない */
-function advise(now: any): string {
-  for (let 行き先 = now.type === 'discard' ? 1 : 2; ; ) {
-    if (行き先 === 1) return `${tileName(now.tile)}を切${['る', 'って立直'][Number(!!now.riichi)]}`;
-    if (行き先 === 3) return `${now}`;
-    // now は、ここで言葉になる
-    now = `${{ tsumo: 'ツモ', ron: 'ロン', ankan: 'カン', kakan: 'カン', kan: 'カン', nine: '流す', pass: '見送る', pon: 'ポン', chi: 'チー' }[now.type as 'ron']}${now.use ? `（${now.use.map(tileName).join('と')}で）` : ''}`;
-    行き先 = 3;
-  }
+/** 助言。勧める牌を光らせて、切るほかにすることがあれば、そのボタンも光らせる。言葉は、読み上げのためだけに残す */
+const WORDS = { tsumo: 'ツモ', ron: 'ロン', ankan: 'カン', kakan: 'カン', kan: 'カン', nine: '九種九牌', pass: '見送る', pon: 'ポン', chi: 'チー', discard: '切る' } as const;
+function point(want: Turn | Call) {
+  const word = want.type === 'discard' ? (want.riichi ? '立直' : '') : WORDS[want.type];
+  table.tip = want.type === 'discard' ? want.tile : -1;
+  const buttons = [...$('actions').querySelectorAll('button')];
+  const use = 'use' in want ? want.use.map(tileName).join(' ') : '';
+  const right = buttons.find((one) => one.textContent === word && (!use || !one.hasAttribute('aria-label') || one.getAttribute('aria-label') === `${word} ${use}`));
+  for (const one of buttons) one.classList.toggle('tip', one === right);
+  note(`助言: ${want.type === 'discard' ? `${tileName(want.tile)}を切${want.riichi ? 'って立直' : 'る'}` : word}`);
+  if (game) table.show(game);
 }
 /** 全自動。自分の席も AI が打って、結果も勝手に進む。答えを待っているものがあれば、代わりに答える */
 let skip: () => void = () => {};
@@ -47,7 +55,15 @@ $('auto').onclick = () => {
   skip();
 };
 for (const id of ['advice', 'quiet', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
-$('advice').addEventListener('click', () => { if (turn) status(); });
+$('advice').addEventListener('click', () => tip());
+/** 自分の番に、AI ならどうするか聞いておく */
+function tip() {
+  const mine = turn;
+  if (!mine || !game) return;
+  if (!on('advice')) { mine.tip = null; table.tip = -1; for (const one of $('actions').children) one.classList.remove('tip'); table.show(game); return; }
+  if (mine.tip) { point(mine.tip); return; }
+  void Promise.resolve(brain().turn(game, 0, mine.options)).then((want) => { if (turn !== mine || !on('advice')) return; mine.tip = want; point(want); });
+}
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') ? ms * 0.2 : ms));
 
 let speaker: Sound | null = null;
@@ -68,15 +84,17 @@ function party() {
 $('show').onclick = () => { $('show').setAttribute('aria-pressed', String(!on('show'))); party(); };
 
 const note = (text: string) => { $('note').textContent = text; };
-/** 待ちと、残りの枚数を言葉にする */
-function describe(game: Game, hand: number[]): string {
-  const me = game.players[0]!;
+/** 待ちを、牌の絵と残りの枚数で出す。待っていなければ、しまう */
+function showWaits(hand: number[]) {
+  const me = game!.players[0]!;
   const mine = waits(countKinds(hand), me.melds.length);
-  if (!mine.length) return '';
-  const seen = visible(game, 0);
-  const left = mine.reduce((sum, kind) => sum + 4 - seen[kind]!, 0);
-  const gone = [...me.river.map(({ tile }) => tile), ...game.held(0).filter((tile) => !hand.includes(tile))].some((tile) => mine.includes(kindOf(tile)));
-  return `待ち ${mine.map(nameOf).join(' ')}（残り ${left} 枚）${gone || (me.missed && !turn) ? '　フリテン' : ''}`;
+  const seen = visible(game!, 0);
+  const gone = mine.length > 0 && ((me.missed && !turn) || [...me.river.map(({ tile }) => tile), ...game!.held(0).filter((tile) => !hand.includes(tile))].some((tile) => mine.includes(kindOf(tile))));
+  $('waits').hidden = !mine.length;
+  $('waits').className = gone ? 'gone' : '';
+  $('waits').replaceChildren(...mine.map((kind) => { const one = document.createElement('span'); const left = document.createElement('b'); left.textContent = String(4 - seen[kind]!); one.append(small(table.art, kind * 4 + 1), left); return one; }));
+  if (gone) { const stamp = document.createElement('i'); stamp.textContent = 'フリテン'; $('waits').append(stamp); }
+  if (mine.length) note(`待ち ${mine.map((kind) => `${nameOf(kind)} ${4 - seen[kind]!} 枚`).join('、')}${gone ? '　フリテン' : ''}`);
 }
 function say(seat: number, word: string) {
   const one = document.createElement('b');
@@ -117,7 +135,7 @@ if (canDraw) table.onMove = () => {
   }
   if (focus !== undefined) (host.children[Math.min(Number(focus), held.length - 1)] as HTMLElement | undefined)?.focus();
   $('actions').style.bottom = `${floor - low + 14}px`;
-  $('note').style.bottom = `${floor - low + 14}px`;
+  $('waits').style.bottom = `${floor - low + 14}px`;
 };
 function lift(tile: number) {
   if (table.lifted === tile || !game) return;
@@ -127,13 +145,11 @@ function lift(tile: number) {
   status();
 }
 function status() {
-  if (!game) return;
+  if (!game?.players.length) return;
   const held = game.held(0);
-  if (turn && table.lifted >= 0) note(describe(game, held.filter((tile) => tile !== table.lifted)) || (turn.riichi ? '' : turnNote()));
-  else if (turn) note(turnNote());
-  else note(describe(game, game.players[0]!.hand));
+  // 自分の番は、切ろうとしている牌を除いた形で見る
+  showWaits(turn && table.lifted >= 0 ? held.filter((tile) => tile !== table.lifted) : game.players[0]!.hand);
 }
-const turnNote = () => turn?.riichi ? '立直して切る牌を選んでください' : game!.players[0]!.riichi ? describe(game!, game!.players[0]!.hand) : on('advice') ? `AI なら、${advise(think(game!, 0, turn!.options))}` : 'あなたの番です';
 
 function throwTile(tile: number) {
   if (!turn || !(turn.riichi ? turn.options.riichi : turn.options.discards).includes(tile)) return;
@@ -142,7 +158,7 @@ function throwTile(tile: number) {
 function finish(answer: Turn) {
   const now = turn!;
   turn = null;
-  table.lifted = table.hovered = -1;
+  table.lifted = table.hovered = table.tip = -1;
   table.dimmed.clear();
   $('actions').replaceChildren();
   note('');
@@ -161,15 +177,15 @@ function action(label: string, go: (button: HTMLButtonElement) => void, tiles: n
 
 const human: Brain = {
   async turn(game, me, options): Promise<Turn> {
-    if (on('auto')) return robot.turn(game, me, options);
+    if (on('auto')) return brain().turn(game, me, options);
     const { riichi, drawn } = game.players[0]!;
     // 立直のあとは、することがなければ勝手に切る
     if (riichi && !options.tsumo && !options.ankan.length) { await wait(450); return { type: 'discard', tile: drawn! }; }
     if (fever.on && (options.tsumo || options.riichi.length)) fever.chance(options.tsumo ? 'ツモれる' : '立直できる');
     return new Promise((answer) => {
-      turn = { options, answer, riichi: false };
+      turn = { options, answer, riichi: false, tip: null };
       const mine = turn;
-      skip = () => { if (turn === mine) finish(think(game, me, options)); };
+      skip = () => { void Promise.resolve(brain().turn(game, me, options)).then((want) => { if (turn === mine) finish(want); }); };
       if (options.tsumo) action('ツモ', () => finish({ type: 'tsumo' }));
       if (options.riichi.length) action('立直', (button) => {
         turn!.riichi = !turn!.riichi;
@@ -185,19 +201,21 @@ const human: Brain = {
       table.dimmed = new Set(riichi ? [] : game.held(0).filter((tile) => !options.discards.includes(tile)));
       table.show(game);
       status();
+      tip();
     });
   },
   call(game, me, options: CallOptions): Call | Promise<Call> {
-    if (on('auto')) return robot.call(game, me, options);
+    if (on('auto')) return brain().call(game, me, options);
     if (!options.ron && on('quiet')) return { type: 'pass' };
     if (fever.on && options.ron) fever.chance('ロンできる');
     return new Promise((answer) => {
-      const done = (call: Call) => { $('actions').replaceChildren(); note(''); table.hovered = -1; skip = () => {}; answer(call); };
-      skip = () => done(respond(game, me, options));
+      let over = false;
+      const done = (call: Call) => { if (over) return; over = true; $('actions').replaceChildren(); note(''); table.hovered = table.tip = -1; skip = () => {}; answer(call); };
+      skip = () => { void Promise.resolve(brain().call(game, me, options)).then(done); };
       table.hovered = options.tile;
       table.show(game);
-      const thrown = `${NAMES[options.from]}が切った ${tileName(options.tile)}`;
-      note(on('advice') ? `${thrown}　AI なら、${advise(respond(game, 0, options))}` : thrown);
+      note(`${NAMES[options.from]}が切った ${tileName(options.tile)}`);
+      if (on('advice')) void Promise.resolve(brain().call(game, 0, options)).then((want) => { if (!over) point(want); });
       if (options.ron) action('ロン', () => done({ type: 'ron' }));
       if (options.kan) action('カン', () => done({ type: 'kan' }));
       // 取り方が 1 つなら、牌は見せない
@@ -325,6 +343,7 @@ function ask(label: string): Promise<void> {
 
 async function tell(event: Happening) {
   const now = game!;
+  miai?.note(now, event);
   if (fever.on && await cheer(now, event)) return;
   if (event.type === 'deal') { $('doras').replaceChildren(); clack(1.4); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
     table.show(now);
@@ -334,6 +353,7 @@ async function tell(event: Happening) {
   } else if (event.type === 'say') { say(event.player, event.word); await wait(650); } else if (event.type === 'meld') { table.show(now); clack(1.4); await wait(350); } else if (event.type === 'riichi') table.show(now);
   else if (event.type === 'dora') { doras(now); table.show(now); await wait(400); } else if (event.type === 'result') {
     note('');
+    $('waits').hidden = true;
     table.show(now, event.result);
     await wait(1200);
     await showResult(now, event.result);
@@ -369,6 +389,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     if (event.word === '立直') await fever.riichi(event.player, NAMES[event.player]!); else await fever.call(event.player, event.word);
   } else if (event.type === 'result') {
     note('');
+    $('waits').hidden = true;
     table.show(now, event.result);
     if (event.result.winners.length) {
       if (event.result.from === 0 && !on('auto')) await fever.ouch();
@@ -392,15 +413,19 @@ async function play() {
   for (;;) {
     const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
     helped = on('auto');
-    game = new Game([human, robot, robot, robot], tell, random, winds);
+    if (engine) {
+      await engine.start(winds === 1);
+      miai = new Player(engine.feed, (seat) => seat > 0 || on('auto') || on('advice'));
+    } else miai = null;
+    game = new Game([human, brain(), brain(), brain()], tell, random, winds);
     party();
     await game.play();
     if (fever.on) await fever.end(NAMES[game.scores.indexOf(Math.max(...game.scores))]!, Math.max(...game.scores));
     const place = placeOf(game.scores);
-    $('title').textContent = '対局が終わりました';
+    $('title').textContent = '終局';
     const past = document.createElement('p');
     past.className = 'rank';
-    past.textContent = helped ? '全自動で打ったので、成績には入れません。' : summary(keep({ place, score: game.scores[0]!, winds }));
+    past.textContent = helped ? '' : summary(keep({ place, score: game.scores[0]!, winds }));
     const hero = text('p', 'total', String(place));
     hero.append(text('small', '', '位'));
     $('detail').replaceChildren(hero, past);
@@ -412,11 +437,28 @@ if (canDraw && load().length) {
   $('record').hidden = false;
   $('record').querySelector('span')!.textContent = summary(load());
   // まちがえて押しても消えないように、2 回目で消す
-  $('forget').onclick = () => { if ($('forget').textContent === '本当に消す') { forget(); $('record').hidden = true; } else $('forget').textContent = '本当に消す'; };
+  $('forget').onclick = () => { if ($('forget').textContent === '本当に?') { forget(); $('record').hidden = true; } else $('forget').textContent = '本当に?'; };
 }
 if (canDraw) $('watch').onclick = () => { if (!on('auto')) $('auto').click(); $('begin').click(); };
-if (canDraw) $('begin').onclick = () => {
-  $('start').hidden = true;
+/** 相手に Miai を選んでいたら、読み込む。だめなら、軽い AI で始める */
+async function invite() {
+  if (engine || document.querySelector<HTMLInputElement>('input[name=rival]:checked')?.value !== 'miai') return;
+  const bar = $<HTMLProgressElement>('loading');
+  bar.hidden = false;
+  for (const id of ['begin', 'watch']) ($(id) as HTMLButtonElement).disabled = true;
+  try { engine = await Miai.load((part) => { bar.value = part * 0.95; }); } catch (error) {
+    console.warn(error);
+    $('trouble').hidden = false;
+    $('trouble').textContent = 'Miai を読めないので、軽い AI が打ちます';
+    await new Promise((done) => setTimeout(done, 1800));
+  }
+  bar.hidden = true;
+  for (const id of ['begin', 'watch']) ($(id) as HTMLButtonElement).disabled = false;
+}
+if (canDraw) $('begin').onclick = async () => {
+  // 音は、押した瞬間でないと鳴らせるようにならない
   try { speaker ??= new Sound(new AudioContext()); } catch { /* 音が出せなくても遊べる */ }
+  await invite();
+  $('start').hidden = true;
   void play();
 };

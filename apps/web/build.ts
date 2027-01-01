@@ -99,4 +99,8 @@ await bundle({
   define: { PAGES: JSON.stringify(pages), 'process.env.NODE_ENV': '"production"' },
 });
 console.log('docs/sw.js');
+
+// 麻雀 AI の裏方。エンジンの mikiri.js と mikiri.wasm は、mahjong/miai/engine.sh で作って、もう置いてある
+await bundle({ entryPoints: [join(web, 'mahjong', 'miai', 'worker.ts')], outfile: join(docs, 'miai', 'worker.js'), bundle: true, minify: true, target: 'es2022', format: 'iife' });
+console.log('docs/miai/worker.js');
 rmSync(join(web, 'dist'), { recursive: true, force: true });
