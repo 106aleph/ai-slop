@@ -435,9 +435,9 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   const hand = page.locator('#hand button');
   await page.evaluate(() => localStorage.setItem('slop-mahjong-record', '[{"place":2,"score":28000,"winds":1}]'));
   await page.reload();
-  await expect(page.locator('#record')).toContainText('これまで 1 戦。平均 2.00 位');
-  await page.getByRole('button', { name: '成績を消す' }).click();
-  await page.getByRole('button', { name: '本当に消す' }).click();
+  await expect(page.locator('#record')).toContainText('1 戦　平均 2.00 位');
+  await page.getByRole('button', { name: '消す' }).click();
+  await page.getByRole('button', { name: '本当に?' }).click();
   await expect(page.locator('#record')).toBeHidden();
   /** 決まった山で始めて、want が出るまで、いちばん右の牌を切り続ける */
   const deal = async (seed: number, want: ReturnType<typeof page.getByRole>, quiet: boolean) => {
@@ -445,7 +445,8 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
     await page.goto(`mahjong.html#${seed}`);
     await page.getByRole('button', { name: '速く' }).click();
     if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
-    await page.getByRole('button', { name: '始める', exact: true }).click();
+    await page.getByLabel('軽い AI').check();
+    await page.getByRole('button', { name: '打つ', exact: true }).click();
     await expect(async () => {
       // できることが出ていないのを確かめてから切るまでを、1 度にする。あいだに出ると、押しのがす
       await page.evaluate(() => { if (!document.querySelector('#actions button')) [...document.querySelectorAll<HTMLButtonElement>('#hand button:enabled')].at(-1)?.click(); });
@@ -460,7 +461,7 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   const riichi = page.getByRole('button', { name: '立直' });
   await deal(102, riichi, true);
   await page.getByRole('button', { name: '助言' }).click();
-  await expect(page.locator('#note')).toHaveText(/^AI なら、.+/);
+  await expect(page.locator('#note')).toHaveText(/^助言: .+/);
   await page.getByRole('button', { name: '助言' }).click();
   await riichi.click();
   expect(await page.locator('#hand button:enabled').count()).toBeLessThan(14);
@@ -497,7 +498,10 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await page.goto('mahjong.html#5');
   if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
   await page.getByRole('button', { name: '速く' }).click();
-  await page.getByRole('button', { name: 'AI に任せて見る' }).click();
+  // 重みを読めないときは、軽い AI が代わりに打つ
+  await page.route('https://raw.githubusercontent.com/**', (route) => route.abort());
+  await page.context().route('https://raw.githubusercontent.com/**', (route) => route.abort());
+  await page.getByRole('button', { name: '観る' }).click();
   await expect(page.getByRole('button', { name: '全自動' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#points tr')).toHaveCount(4, { timeout: 150_000 });
 });
