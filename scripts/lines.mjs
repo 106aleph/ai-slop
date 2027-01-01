@@ -108,10 +108,10 @@ for (let power = 3; 10 ** power <= lines; power++) {
   }
 }
 
-// 何でできているか。色はフォルダーに付けるので、順位が変わっても変わらない
-const COLORS = { bulk: '#fcd581', relay: '#f472b6', projects: '#c05de0', apps: '#8277f7', docs: '#38bdf8' };
+// 何でできているか。色は紫 1 色の濃淡で、フォルダーに付けるので、順位が変わっても変わらない
+const COLORS = { bulk: '#f1e7ff', relay: '#d6b6fe', projects: '#bb86fb', apps: '#9f5cf2', docs: '#8040cf' };
 const parts = Object.entries(COLORS).map(([name, color]) => ({ name, color, size: Math.max(folders.get(name) ?? 0, 0) }));
-parts.push({ name: 'ほか', color: '#6f668f', size: lines - parts.reduce((sum, part) => sum + part.size, 0) });
+parts.push({ name: 'ほか', color: '#6035a0', size: lines - parts.reduce((sum, part) => sum + part.size, 0) });
 const BAR = { left: 30, width: 340, top: 160 };
 let from = BAR.left;
 const bar = parts.map(({ name, color, size }, index) => {
@@ -125,20 +125,17 @@ const bar = parts.map(({ name, color, size }, index) => {
 <text x="${left + 17}" y="${top}">${name} <tspan class="strong">${Math.round((size / Math.max(lines, 1)) * 100)}%</tspan></text>`;
 });
 
-// 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。線も帯も枠も、同じ虹から色を取る
+// 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。虹は外枠だけで、中は紫の濃淡だけを使う
 // 文字は 1 書体、2 色、3 サイズ。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
 // 大きさは 2 倍で書き出して、README の側で幅を決める。小さい絵を引き伸ばされないようにするため
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2}" height="${HEIGHT * 2}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
 <title id="title">リポジトリ全体の行数の推移（横軸はコミット数、両軸とも対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行。足した行は ${number(plus)}、消した行は ${number(minus)}。内訳は ${parts.map(({ name, size }) => `${name} ${number(size)} 行`).join('、')}</title>
 <defs>
-<linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#0b0f24"/></linearGradient>
+<linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#12092a"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
-<linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="${plot.left}" y1="0" x2="${plot.right}" y2="0"><stop stop-color="#fde68a"/><stop offset=".35" stop-color="#f472b6"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
 <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="${plot.top}" x2="0" y2="${plot.bottom}"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
 <mask id="fading"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#fade)"/></mask>
-<linearGradient id="stamp" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a" stop-opacity=".24"/><stop offset=".5" stop-color="#ec4899" stop-opacity=".26"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".32"/></linearGradient>
 <radialGradient id="violet"><stop stop-color="#c084fc" stop-opacity=".34"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
-<radialGradient id="amber"><stop stop-color="#f59e0b" stop-opacity=".2"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
 <clipPath id="card"><rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20"/></clipPath>
 </defs>
 <style>
@@ -149,7 +146,7 @@ text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Got
 .grid { stroke: #fff; stroke-opacity: .2; }
 .minor { stroke: #fff; stroke-opacity: .06; }
 .axis { stroke: #fff; stroke-opacity: .24; }
-.line { fill: none; stroke: url(#iris); stroke-width: 2.5; stroke-linejoin: round; }
+.line { fill: none; stroke: #bb86fb; stroke-width: 2.5; stroke-linejoin: round; }
 .c1 { stop-color: #fde68a; }
 .c2 { stop-color: #f472b6; }
 .c3 { stop-color: #a855f7; }
@@ -165,19 +162,18 @@ text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Got
 <g clip-path="url(#card)">
 <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#velvet)"/>
 <ellipse cx="110" cy="50" rx="260" ry="170" fill="url(#violet)"/>
-<ellipse cx="${WIDTH - 80}" cy="60" rx="240" ry="150" fill="url(#amber)"/>
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
 <text x="30" y="46">リポジトリ全体の行数（両対数目盛）</text>
 <text class="total" x="29" y="96"><tspan>${number(lines)} 行</tspan><tspan font-size="15" dx="12">${number(total)} コミット</tspan></text>
 <text x="30" y="133">足した <tspan class="strong">${number(plus)}</tspan><tspan dx="12">消した </tspan><tspan class="strong">${number(minus)}</tspan></text>
-<rect x="274" y="114" width="96" height="28" rx="9" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
+<rect x="274" y="114" width="96" height="28" rx="9" fill="#bb86fb" fill-opacity=".22" stroke="#bb86fb" stroke-width="1.4"/>
 <text class="stamp" x="322" y="133" text-anchor="middle">必要な行 0</text>
 ${bar.join('\n')}
 <text x="30" y="263">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${number(days)}</tspan> 日）</text>
 ${grid.join('\n')}
-<path d="${area}" fill="url(#iris)" mask="url(#fading)"/>
+<path d="${area}" fill="#bb86fb" mask="url(#fading)"/>
 <path class="line" d="${line}" style="stroke-width:6;opacity:.2"/>
 <path class="line" d="${line}"/>
 <path transform="translate(${end.x} ${end.y})" d="M0-13C1-4 4-1 13 0C4 1 1 4 0 13C-1 4-4 1-13 0C-4-1-1-4 0-13Z" fill="#fff"/>
