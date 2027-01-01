@@ -199,6 +199,14 @@ test('培養: 植えると広がり、ふき取ると消える', async ({ page }
   const photo = page.waitForEvent('download');
   await page.getByRole('button', { name: '写真を保存' }).click();
   expect((await photo).suggestedFilename()).toBe('slop-dots.png');
+  await page.getByText('自分で混ぜる').click();
+  await page.getByLabel('減りやすさ').fill('0.068');
+  await expect(page.getByRole('button', { name: '水玉' })).toHaveAttribute('aria-pressed', 'false');
+  // 減りやすくしすぎると、育たない
+  await expect.poll(spread, { timeout: 30_000 }).toBeLessThan(0.1);
+  await page.getByRole('button', { name: '水玉' }).click();
+  await expect(page.getByLabel('減りやすさ')).toHaveValue('0.0649');
+  await page.getByRole('button', { name: '皿を替える' }).click();
   await page.getByRole('button', { name: '全部ふき取る' }).click();
   await expect.poll(spread, { timeout: 20_000 }).toBe(0);
   // スマホの幅では、ボタンを押しに行った間に、皿が画面の外へ出ている
