@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: #a9dcf3; color: #10293a; font: 16px/1.65 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
+main { max-width: 900px; margin: 0 auto; padding: clamp(16px, 3vw, 36px) clamp(14px, 4vw, 32px) 40px; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 4px solid #10293a; outline-offset: 3px; }
+.home { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+h1 { margin: 0 0 4px; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.15; }
+h2 { margin: 0; font-size: 1.1rem; line-height: 1.5; }
+#scene { display: block; width: 100%; margin: 14px 0 6px; overflow: visible; }
+#scene g { transition: opacity .4s; }
+#scene.alone #yours { opacity: .25; }
+#status { min-height: 1.65em; margin-bottom: 18px; font-weight: 700; text-align: center; }
+button { min-height: 48px; padding: 0 18px; border: 2px solid #10293a; border-radius: 0; background: #fff; color: #10293a; font: inherit; font-weight: 700; cursor: pointer; }
+button[aria-pressed=true], .main { border-color: #b3261e; background: #b3261e; color: #fff; }
+.main { min-height: 64px; padding: 0 40px; font-size: 1.35rem; }
+#idle { display: grid; justify-items: center; gap: 12px; }
+#hang { display: flex; flex-wrap: wrap; gap: 34px 48px; }
+.step { flex: 1 1 300px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+#qr { width: min(300px, 100%); background: #fff; } #qr svg { display: block; width: 100%; height: auto; }
+#camera { width: 100%; max-width: 340px; aspect-ratio: 1; object-fit: cover; background: #10293a; }
+form { width: 100%; } form div { display: flex; gap: 8px; margin-top: 4px; }
+input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 2px solid #10293a; border-radius: 0; background: #fff; color: #10293a; font: inherit; }
+#talk { display: grid; gap: 18px; }
+#said { display: flex; flex-direction: column; gap: 10px; max-height: 38vh; min-height: 90px; margin: 0; padding: 4px; overflow: auto; list-style: none; }
+#said li { max-width: 80%; padding: 8px 16px; background: #fff; overflow-wrap: anywhere; }
+#said .mine { align-self: flex-start; border-left: 8px solid #c22b22; }
+#said .yours { align-self: flex-end; border-right: 8px solid #1b5fa8; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+footer { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 34px; }

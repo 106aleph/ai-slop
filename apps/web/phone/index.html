@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3h7l-1 10H2zM8 8q4 5 8-1' fill='%23fff' stroke='%23d1342b' stroke-width='1.5'/%3E%3C/svg%3E">
+<title>スロップ糸電話</title>
+</head>
+<body>
+<main>
+  <header>
+    <a class="home" href="./">館内案内へ戻る</a>
+    <h1>スロップ糸電話</h1>
+    <p>同じ Wi-Fi にいる 2 台を、じかにつなぎます。あいだにサーバーはありません。</p>
+  </header>
+  <svg id="scene" viewBox="0 0 1000 260" role="img" aria-label="2 つの紙コップと、あいだの糸">
+    <path id="string" fill="none" stroke="#c22b22" stroke-width="4" stroke-linecap="round"/>
+    <g id="mine"><path d="M40 62h130l-16 146H56z" fill="#fff"/><path d="M45 104h120l-4 32H49z" fill="#d1342b"/><ellipse cx="105" cy="62" rx="65" ry="13" fill="#dfe7ec"/></g>
+    <g id="yours"><path d="M830 62h130l-16 146h-98z" fill="#fff"/><path d="M835 104h120l-4 32H839z" fill="#1b5fa8"/><ellipse cx="895" cy="62" rx="65" ry="13" fill="#dfe7ec"/></g>
+  </svg>
+  <p id="status" role="status"></p>
+
+  <section id="idle" hidden>
+    <button id="call" class="main" type="button">糸を垂らす</button>
+    <p>片方の端末だけで押してください。</p>
+  </section>
+
+  <section id="hang" hidden>
+    <div class="step"><h2 id="t1"></h2><div id="qr"></div><button id="copy" type="button">リンクをコピー</button></div>
+    <div class="step" id="back"><h2>2. 相手の画面に出た QR コードを読む</h2>
+      <video id="camera" playsinline muted hidden></video>
+      <button id="scan" type="button">カメラで読む</button>
+      <form id="paste"><label for="code">リンクをもらったなら、ここに貼る</label><div><input id="code" autocomplete="off" spellcheck="false"><button>つなぐ</button></div></form>
+    </div>
+  </section>
+
+  <section id="talk" hidden>
+    <ol id="said" aria-label="話したこと" tabindex="0"></ol>
+    <form id="send"><label for="words">糸に向かって言う</label><div><input id="words" maxlength="500" autocomplete="off"><button>言う</button></div></form>
+    <div class="row"><button id="pull" type="button">糸を引く</button><button id="voice" type="button" aria-pressed="false">声で話す</button><button id="cut" type="button">糸を切る</button></div>
+    <audio id="ear" autoplay></audio>
+  </section>
+  <footer><p>話したことは、どこにも残りません。切ると消えます。</p><a href="https://github.com/106aleph/ai-slop/tree/main/apps/web/phone">ソース</a></footer>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
