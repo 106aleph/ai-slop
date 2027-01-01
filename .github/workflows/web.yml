@@ -78,20 +78,27 @@ jobs:
         run: npm run takeout
 
   # 1 台で順番に触ると長いので、ブラウザーごとに分けて、同時に触る。
-  # 麻雀は 3D の卓を CPU で描くので、2 つ並べると取り合って、どちらも 2 倍遅くなる。1 台で 1 つずつにして、台を増やす
+  # 麻雀は 3D の卓を CPU で描くので、2 つ並べると取り合って、どちらも 2 倍遅くなる。1 台で 1 つずつにして、台を増やす。
+  # いちばん長い「合言葉」は 1 台を使い切る
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-        tests: [麻雀 1/3, 麻雀 2/3, 麻雀 3/3, ほか]
-        # Firefox は 3D の卓を出せず、麻雀はすぐ飛ばすので、分けない
-        exclude:
-          - {browser: firefox, tests: 麻雀 1/3}
-          - {browser: firefox, tests: 麻雀 2/3}
-          - {browser: firefox, tests: 麻雀 3/3}
+        # 空いた台には上から順に入るので、長いものを上に置く
+        include:
+          # Firefox は 3D の卓を出せず、麻雀はすぐ飛ばすので、分けない
+          - {browser: firefox, tests: 全部}
+          - {browser: chromium, tests: 麻雀 合言葉}
+          - {browser: chromium, tests: 麻雀 1/2}
+          - {browser: chromium, tests: 麻雀 2/2}
+          - {browser: chromium, tests: ほか 1/1}
+          - {browser: webkit, tests: 麻雀 合言葉}
+          - {browser: webkit, tests: 麻雀 1/2}
+          - {browser: webkit, tests: 麻雀 2/2}
+          - {browser: webkit, tests: ほか 1/2}
+          - {browser: webkit, tests: ほか 2/2}
     defaults:
       run:
         working-directory: apps
@@ -106,17 +113,30 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # 部品の配布元が、たまにとても遅い（1 度に 12 分かかったことがある）。90 秒で見切って、別の配布元からやり直す
+      - run: |
+          npx playwright install "$BROWSER" &
+          browser=$!
+          sudo env "PATH=$PATH" timeout -k 5 90 npx playwright install-deps "$BROWSER" || {
+            echo "::warning::部品の配布元が遅いので、別の配布元からやり直します"
+            sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+            sudo dpkg --configure -a
+            sudo env "PATH=$PATH" npx playwright install-deps "$BROWSER"
+          }
+          wait "$browser"
+        env:
+          BROWSER: ${{ matrix.browser }}
 
       - name: Chrome、Firefox、Safari（iPhone の大きさ）で、本当に触ってみる
         env:
           BROWSER: ${{ matrix.browser }}
           TESTS: ${{ matrix.tests }}
         run: |
-          case "$BROWSER $TESTS" in
-            *麻雀*) pick=(--grep 麻雀 --workers 1 --shard "${TESTS#麻雀 }") ;;
-            firefox*) pick=(--workers 4) ;;
-            *) pick=(--grep-invert 麻雀 --workers 4) ;;
+          case "$TESTS" in
+            *合言葉) pick=(--grep 合言葉 --workers 1) ;;
+            麻雀*) pick=(--grep 麻雀 --grep-invert 合言葉 --workers 1 --shard "${TESTS#* }") ;;
+            ほか*) pick=(--grep-invert 麻雀 --shard "${TESTS#* }") ;;
+            全部) pick=() ;;
           esac
           npm run e2e -- --project="$BROWSER" "${pick[@]}"
 
