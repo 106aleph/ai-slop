@@ -1,0 +1,50 @@
+{
+  "name": "slop-vscode",
+  "displayName": "スロップ",
+  "description": "文章のスロップに波線を引き、直し方を出します",
+  "version": "0.1.0",
+  "publisher": "aleph",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "repository": { "type": "git", "url": "https://github.com/106aleph/ai-slop", "directory": "projects/slop-vscode" },
+  "engines": { "vscode": "^1.100.0" },
+  "categories": ["Linters"],
+  "main": "./dist/extension.cjs",
+  "browser": "./dist/extension.cjs",
+  "activationEvents": ["onLanguage:markdown", "onLanguage:plaintext", "onStartupFinished"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": true },
+  "contributes": {
+    "commands": [
+      { "command": "slop.fixAll", "title": "全部直す", "category": "スロップ" },
+      { "command": "slop.next", "title": "次のスロップへ", "category": "スロップ" },
+      { "command": "slop.report", "title": "フォルダ全部の順位を出す", "category": "スロップ" },
+      { "command": "slop.toggle", "title": "波線を出す・消す", "category": "スロップ" }
+    ],
+    "keybindings": [{ "command": "slop.next", "key": "alt+s", "when": "editorTextFocus" }],
+    "configuration": {
+      "title": "スロップ",
+      "properties": {
+        "slop.enabled": { "type": "boolean", "default": true, "description": "波線を出すか" },
+        "slop.languages": { "type": "array", "items": { "type": "string" }, "default": ["markdown", "plaintext", "git-commit", "typescript", "javascript", "python", "rust", "go"], "description": "調べるもの。プログラムでは、コメントだけを見ます" },
+        "slop.allow": { "type": "array", "items": { "type": "string" }, "default": [], "description": "見のがす言葉" },
+        "slop.words": { "type": "object", "additionalProperties": { "type": "string" }, "default": {}, "markdownDescription": "足したい言葉と、直したあとの言葉。例: `{\"利活用\": \"利用\"}`" },
+        "slop.severity": { "type": "string", "enum": ["warning", "information", "hint"], "default": "information", "description": "どのくらい目立たせるか" }
+      }
+    }
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "node build.mjs",
+    "test": "esbuild test/core.test.ts --bundle --platform=node --format=esm --outfile=dist/core.test.mjs --log-level=warning && node --test dist/core.test.mjs",
+    "test:vscode": "node test/launch.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "^1.100.0",
+    "@vscode/test-electron": "^2.5.0",
+    "esbuild": "^0.25.0",
+    "fflate": "^0.8.0",
+    "typescript": "^5.9.0"
+  }
+}
