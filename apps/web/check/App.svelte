@@ -42,6 +42,7 @@
 
 <main>
   <header>
+    <a class="home" href="./">館内案内へ戻る</a>
     <h1>スロップ診断</h1>
     <p>文章を貼り付けると、その場で結果が出ます。文章はどこにも送りません。</p>
   </header>
@@ -101,6 +102,7 @@
   :global(:focus-visible) { outline: 3px solid #0a2e23; outline-offset: 2px; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; max-width: 1180px; margin: 0 auto; padding: clamp(18px, 4vw, 44px) clamp(12px, 3vw, 32px) 48px; align-items: start; }
   header, .film, footer { grid-column: 1 / -1; }
+  .home { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 6px; color: inherit; font-weight: 700; }
   h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.2; }
   h2 { margin: 0; font-size: 1.05rem; }
   p { margin: 0; }

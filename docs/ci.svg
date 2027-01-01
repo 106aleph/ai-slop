@@ -71,7 +71,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="3696" y="6602" width="3783.5999999999995" height="525" rx="12" fill="#15172e" stroke="#9ea7ff"/>
 <rect x="589" y="7003.6" width="319.8333333333333" height="442" rx="12" fill="#231a36" stroke="#d2a8ff"/>
 <rect x="1326" y="9247" width="248.33333333333334" height="338" rx="12" fill="#0f2616" stroke="#56d364"/>
-<rect x="1608" y="9675" width="2965" height="596" rx="12" fill="#0c2a22" stroke="#4fd1a5"/>
+<rect x="1608" y="9675" width="3001" height="596" rx="12" fill="#0c2a22" stroke="#4fd1a5"/>
 <rect x="1023" y="8260" width="397" height="542" rx="12" fill="#25280f" stroke="#cdd65f"/>
 <rect x="2272" y="3856" width="3154.3333333333335" height="2284" rx="12" fill="#2a2118" stroke="#e0b088"/>
 <rect x="291" y="9820.285714285714" width="1270.0000000000002" height="370" rx="12" fill="#22272e" stroke="#e6edf3"/>
@@ -92,7 +92,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="3714" y="6677" width="2046.533333333333" height="432" rx="12" fill="#22264a" stroke="#9ea7ff"/>
 <rect x="5780.533333333333" y="6677" width="1681.0666666666666" height="308" rx="12" fill="#22264a" stroke="#9ea7ff"/>
 <rect x="1626" y="9720" width="1306" height="528" rx="12" fill="#123d31" stroke="#4fd1a5"/>
-<rect x="2952" y="9968.5" width="1603" height="244" rx="12" fill="#123d31" stroke="#4fd1a5"/>
+<rect x="2952" y="9968.5" width="1639" height="244" rx="12" fill="#123d31" stroke="#4fd1a5"/>
 <rect x="2290" y="3901" width="707.64" height="558" rx="12" fill="#3d3022" stroke="#e0b088"/>
 <rect x="4153.5" y="5015" width="562.5" height="538" rx="12" fill="#3d3022" stroke="#e0b088"/>
 <rect x="3596.833333333333" y="5724.333333333333" width="263" height="194" rx="12" fill="#3d3022" stroke="#e0b088"/>
@@ -177,9 +177,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" d="M7708 9030L7708 9065Q7708 9070 7703 9070L7652 9070Q7647 9070 7647 9065L7647 8963.5Q7647 8961 7649.5 8961L7649.5 8961Q7652 8961 7652 8958.5L7652 6466Q7652 6461 7657 6461L7748 6461Q7753 6461 7753 6456L7753 850Q7753 845 7748 845L5575 845Q5570 845 5570 850L5570 880Q5570.016666666666 885 5570 890L5570.016666666667 1054.4285714285716" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
 <path class="wire" d="M7868 9030L7868 9053Q7868 9058 7873 9058L7911 9058Q7916 9058 7916 9053L7916 790Q7916 785 7911 785L4438 785Q4433 785 4433 790L4432.9 880Q4432.933333333333 885 4432.9 890L4432.933333333333 1172.3333333333333" stroke="#56d364" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#h56d364)"/>
 <path class="wire" d="M7798 9030L7798 9173Q7798 9178 7793 9178L1492 9178Q1487 9178 1487 9183L1486.7 9237Q1486.6666666666665 9242 1486.7 9247L1486.6666666666665 9307" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M7808 9030L7808 9185Q7808 9190 7803 9190L4555 9190Q4550 9190 4550 9195L4550 9625Q4550 9630 4545 9630L1838 9630Q1833 9630 1833 9635L1832.7 9665Q1832.625 9670 1832.6 9675L1832.625 9760" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M7818 9030L7818 9197Q7818 9202 7813 9202L4568 9202Q4563 9202 4563 9207L4563 9637Q4563 9642 4558 9642L2838 9642Q2833 9642 2833 9647L2833 9767" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
-<path class="wire" d="M7828 9030L7828 9221Q7828 9226 7823 9226L4581 9226Q4576 9226 4576 9231L4576 9649Q4576 9654 4571 9654L3117 9654Q3112 9654 3112.1 9659L3112.3 9665Q3112.375 9670 3112.4 9675L3112.375 10008.5" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7808 9030L7808 9185Q7808 9190 7803 9190L4591 9190Q4586 9190 4586 9195L4586 9625Q4586 9630 4581 9630L1838 9630Q1833 9630 1833 9635L1832.7 9665Q1832.625 9670 1832.6 9675L1832.625 9760" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7818 9030L7818 9197Q7818 9202 7813 9202L4604 9202Q4599 9202 4599 9207L4599 9637Q4599 9642 4594 9642L2838 9642Q2833 9642 2833 9647L2833 9767" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
+<path class="wire" d="M7828 9030L7828 9221Q7828 9226 7823 9226L4617 9226Q4612 9226 4612 9231L4612 9649Q4612 9654 4607 9654L3117 9654Q3112 9654 3112.1 9659L3112.3 9665Q3112.375 9670 3112.4 9675L3112.375 10008.5" stroke="#56d364" stroke-width="2" marker-end="url(#h56d364)"/>
 <path class="wire" d="M7788 9030L7788 9161Q7788 9166 7783 9166L1297 9166Q1292 9166 1292 9171L1292 9637Q1292 9642 1297 9642L1480 9642Q1485 9642 1485 9647L1484.5 9810.3Q1484.5 9815.285714285714 1484.5 9820.3L1484.5 9860.285714285714" stroke="#c9d1d9" stroke-width="1.3" stroke-dasharray="18 4 2 4" marker-start="url(#oc9d1d9)" marker-end="url(#oc9d1d9)"/>
 <path class="wire" d="M751 2302L750.8 6993.6Q750.8333333333335 6998.6 750.8 7003.6L750.8333333333335 7063.6" stroke="#d2a8ff" stroke-width="2" marker-end="url(#hd2a8ff)"/>
 <path class="wire" d="M6565 128L6565 425Q6565 430 6560 430L6441 430Q6436 430 6436 435L6436 575Q6436 580 6431 580L6417 580Q6412 580 6412 585L6412 852Q6412 857 6407 857L6262 857Q6257 857 6257 862L6256.5 4775.5Q6256.5 4780.5 6256.5 4785.5L6256.5 4949.25" stroke="#f2cc60" stroke-width="2" marker-end="url(#hf2cc60)"/>
@@ -373,11 +373,11 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" d="M718.5 7427.6L718.9 7445.6Q719.0000000000002 7450.6 719 7455.6L719 8064Q719.0000000000002 8069 714 8069L267 8069Q262.0000000000002 8069 262 8074L262 10395Q262.0000000000002 10400 267 10400L1472 10400Q1477.0000000000002 10400 1477 10405L1477.0000000000002 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M1451.8333333333333 9365L1451.8333333333333 9385" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
 <path class="wire" d="M1419 9435L1419 9493" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
-<path class="wire" d="M1484.6666666666667 9435L1484.7 9440Q1484.6666666666667 9445 1489.7 9445L1499 9445Q1504 9445 1504 9450L1504 9601Q1503.9999999999998 9606 1509 9606L4601 9606Q4606 9606 4606 9611L4606 10476" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
+<path class="wire" d="M1484.6666666666667 9435L1484.7 9440Q1484.6666666666667 9445 1489.7 9445L1499 9445Q1504 9445 1504 9450L1504 9601Q1503.9999999999998 9606 1509 9606L4637 9606Q4642 9606 4642 9611L4642 10476" stroke="#a5b1be" stroke-width="1.3" marker-end="url(#ha5b1be)"/>
 <path class="wire" d="M1419 9567L1419 9625Q1418.9999999999998 9630 1414 9630L146 9630Q140.99999999999977 9630 141 9635L140.99999999999977 9859" stroke="#56d364" stroke-width="1.3" marker-end="url(#h56d364)"/>
 <path class="wire" d="M172 9903L172 10287Q172 10292 177 10292L245 10292Q250 10292 250 10287L250 9645Q250 9642 247 9642L247 9642Q244 9642 244 9639L244 609Q244 604 249 604L746 604Q751 604 751 609L751 643" stroke="#f2cc60" stroke-width="1.3" marker-end="url(#hf2cc60)"/>
 <path class="wire" d="M109 9903L109 10407Q109 10412 114 10412L1462 10412Q1467 10412 1467 10417L1467 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
-<path class="wire" d="M4606 10520L4606 10558Q4606 10563 4601 10563L4529 10563Q4524 10563 4524 10558L4524 10297Q4524 10292 4529 10292L4584 10292Q4589 10292 4589 10287L4589 9219Q4589 9214 4584 9214L1422 9214Q1417 9214 1417 9219L1417 9307" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="18 4 2 4" marker-start="url(#oa5b1be)" marker-end="url(#oa5b1be)"/>
+<path class="wire" d="M4642 10520L4642 10558Q4642 10563 4637 10563L4565 10563Q4560 10563 4560 10558L4560 10297Q4560 10292 4565 10292L4620 10292Q4625 10292 4625 10287L4625 9219Q4625 9214 4620 9214L1422 9214Q1417 9214 1417 9219L1417 9307" stroke="#a5b1be" stroke-width="1.3" stroke-dasharray="18 4 2 4" marker-start="url(#oa5b1be)" marker-end="url(#oa5b1be)"/>
 <path class="wire" d="M1746 9818L1746 9892.666666666666" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
 <path class="wire" d="M1774.875 9818L1774.9 9873Q1774.875 9878 1779.9 9878L1897 9878Q1902 9878 1902 9883L1902 9888" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
 <path class="wire" d="M1803.75 9818L1803.8 9863Q1803.75 9868 1808.8 9868L2084 9868Q2089 9868 2089 9873L2089 9895" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
@@ -402,14 +402,14 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" d="M3112.375 10066.5L3112.4 10101.5Q3112.375 10106.5 3117.4 10106.5L3760.5 10106.5Q3765.5 10106.5 3765.5 10111.5L3765.5 10143.5" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
 <path class="wire" d="M3129.5 10066.5L3129.5 10091.5Q3129.5 10096.5 3134.5 10096.5L4023 10096.5Q4028 10096.5 4028 10101.5L4028 10136.5" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
 <path class="wire" d="M3146.625 10066.5L3146.6 10081.5Q3146.625 10086.5 3151.6 10086.5L4218 10086.5Q4223 10086.5 4223 10091.5L4223 10136.5" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
-<path class="wire" d="M3163.75 10066.5L3163.8 10071.5Q3163.75 10076.5 3168.8 10076.5L4435.5 10076.5Q4440.5 10076.5 4440.5 10081.5L4440.5 10136.5" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
+<path class="wire" d="M3163.75 10066.5L3163.8 10071.5Q3163.75 10076.5 3168.8 10076.5L4453.5 10076.5Q4458.5 10076.5 4458.5 10081.5L4458.5 10136.5" stroke="#4fd1a5" stroke-width="1.3" marker-end="url(#h4fd1a5)"/>
 <path class="wire" d="M3061 10194.5L3061 10383Q3061 10388 3056 10388L1689 10388Q1684 10388 1684 10393L1684 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M3279.5 10194.5L3280 10271Q3280 10276 3280 10281L3280 10395Q3280 10400 3275 10400L1699 10400Q1694 10400 1694 10405L1694 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M3492 10194.5L3492 10407Q3492 10412 3487 10412L1709 10412Q1704 10412 1704 10417L1704 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M3765.5 10187.5L3766 10271Q3766 10276 3766 10281L3766 10419Q3766 10424 3761 10424L1720 10424Q1715 10424 1715 10429L1715 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M4028 10194.5L4028 10431Q4028 10436 4023 10436L1730 10436Q1725 10436 1725 10441L1725 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M4223 10194.5L4223 10443Q4223 10448 4218 10448L1740 10448Q1735 10448 1735 10453L1735 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
-<path class="wire" d="M4440.5 10194.5L4441 10271Q4441 10276 4441 10281L4441 10455Q4441 10460 4436 10460L1751 10460Q1746 10460 1746 10465L1746 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
+<path class="wire" d="M4458.5 10194.5L4459 10271Q4459 10276 4459 10281L4459 10455Q4459 10460 4454 10460L1751 10460Q1746 10460 1746 10465L1746 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M1265.1666666666667 8378L1265.1666666666667 8398" stroke="#cdd65f" stroke-width="1.3" marker-end="url(#hcdd65f)"/>
 <path class="wire" d="M1265.1666666666667 8456L1265.1666666666667 8476" stroke="#cdd65f" stroke-width="1.3" marker-end="url(#hcdd65f)"/>
 <path class="wire" d="M1236.8333333333333 8526L1236.8 8531Q1236.8333333333333 8536 1231.8 8536L1158.2 8536Q1153.1666666666667 8536 1153.2 8531L1153.2 8315Q1153.1666666666667 8310 1158.2 8310L1231.8 8310Q1236.8333333333333 8310 1236.8 8315L1236.8333333333333 8320" stroke="#cdd65f" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#hcdd65f)"/>
@@ -496,7 +496,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path class="wire" d="M3386.6666666666665 5811L3386.7 5816Q3386.6666666666665 5821 3391.7 5821L3478.8 5821Q3483.833333333333 5821 3483.8 5826L3483.833333333333 5876" stroke="#e0b088" stroke-width="1.3" marker-end="url(#he0b088)"/>
 <path class="wire" d="M3343.333333333333 5927L3343.333333333333 6064" stroke="#e0b088" stroke-width="1.3" marker-end="url(#he0b088)"/>
 <path class="wire" d="M3483.833333333333 5920L3483.8 5979Q3483.833333333333 5984 3478.8 5984L3359.7 5984Q3354.6862745098038 5984 3354.7 5989L3354.6862745098038 6064" stroke="#e0b088" stroke-width="1.3" marker-end="url(#he0b088)"/>
-<path class="wire" d="M5133.666666666667 4801.5L5134 6140Q5134.000000000002 6145 5134 6150L5134 6420Q5134.000000000002 6425 5139 6425L7673 6425Q7678.000000000002 6425 7678 6430L7678 8957.5Q7678.000000000002 8961 7674.5 8961L7674.5 8961Q7671.000000000002 8961 7671 8964.5L7671 9053Q7671.000000000002 9058 7666 9058L4542 9058Q4537.000000000002 9058 4537 9063L4537 9613Q4537.000000000002 9618 4532 9618L1700 9618Q1695.0000000000018 9618 1695 9623L1695.000000000001 9892.666666666668" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="18 4 2 4" marker-start="url(#offffff)" marker-end="url(#offffff)"/>
+<path class="wire" d="M5133.666666666667 4801.5L5134 6140Q5134.000000000002 6145 5134 6150L5134 6420Q5134.000000000002 6425 5139 6425L7673 6425Q7678.000000000002 6425 7678 6430L7678 8957.5Q7678.000000000002 8961 7674.5 8961L7674.5 8961Q7671.000000000002 8961 7671 8964.5L7671 9053Q7671.000000000002 9058 7666 9058L4578 9058Q4573.000000000002 9058 4573 9063L4573 9613Q4573.000000000002 9618 4568 9618L1700 9618Q1695.0000000000018 9618 1695 9623L1695.000000000001 9892.666666666668" stroke="#ffffff" stroke-width="1.3" stroke-dasharray="18 4 2 4" marker-start="url(#offffff)" marker-end="url(#offffff)"/>
 <path class="wire" d="M5079 4801.5L5079 4975Q5079 4980 5074 4980L3874.8 4980Q3869.8333333333335 4980 3869.8 4985L3869.8 6039Q3869.8333333333335 6044 3864.8 6044L3427.8 6044Q3422.8039215686276 6044 3422.8 6049L3422.8039215686276 6064" stroke="#e0b088" stroke-width="1.3" marker-end="url(#he0b088)"/>
 <path class="wire" d="M3349.0098039215686 6122L3349 6140Q3349.0000000000005 6145 3349 6150L3349 6168Q3349.0000000000005 6173 3344 6173L35 6173Q30.000000000000455 6173 30 6178L30 10419Q30.000000000000455 10424 35 10424L1451 10424Q1456.0000000000005 10424 1456 10429L1456.0000000000005 10476" stroke="#ffffff" stroke-width="1.3" marker-end="url(#yet)"/>
 <path class="wire" d="M401 9918.285714285714L401 9948.285714285714" stroke="#e6edf3" stroke-width="1.3" marker-end="url(#he6edf3)"/>
@@ -696,7 +696,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <path d="M1353.3333333333333 9410L1451.8333333333333 9385L1550.3333333333333 9410L1451.8333333333333 9435Z" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
 <rect x="1344" y="9493" width="150" height="74" rx="9" fill="#0d1117" stroke="#56d364" stroke-width="1.2"/>
 <rect x="47" y="9859" width="187" height="44" rx="9" fill="#14401f" stroke="#56d364" stroke-width="2"/>
-<rect x="4540" y="10476" width="131" height="44" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
+<rect x="4576" y="10476" width="131" height="44" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.2"/>
 <rect x="1717.125" y="9760" width="231" height="58" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
 <rect x="1644" y="9892.666666666666" width="153" height="44" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
 <rect x="1817" y="9888" width="170" height="58" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
@@ -715,7 +715,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <rect x="3597" y="10143.5" width="337" height="44" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
 <rect x="3954" y="10136.5" width="148" height="58" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
 <rect x="4122" y="10136.5" width="202" height="58" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
-<rect x="4344" y="10136.5" width="193" height="58" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
+<rect x="4344" y="10136.5" width="229" height="58" rx="9" fill="#0d1117" stroke="#4fd1a5" stroke-width="1.2"/>
 <rect x="1180.1666666666667" y="8320" width="170" height="58" rx="9" fill="#0d1117" stroke="#cdd65f" stroke-width="1.2"/>
 <rect x="1174.1666666666667" y="8398" width="182" height="58" rx="9" fill="#0d1117" stroke="#cdd65f" stroke-width="1.2"/>
 <path d="M1180.1666666666667 8501L1265.1666666666667 8476L1350.1666666666667 8501L1265.1666666666667 8526Z" fill="#0d1117" stroke="#cdd65f" stroke-width="1.2"/>
@@ -1329,8 +1329,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="1419" y="9558" font-size="11" fill="#d0d7de" text-anchor="middle">1 コミットだけの置き場</text>
 <text x="140.5" y="9879" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">README のグラフが伸びる</text>
 <text x="140.5" y="9894" font-size="11" fill="#d0d7de" text-anchor="middle">必要な行は 0 のまま</text>
-<text x="4605.5" y="10496" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">次の実行に任せる</text>
-<text x="4605.5" y="10511" font-size="11" fill="#d0d7de" text-anchor="middle">何も置かずに終わる</text>
+<text x="4641.5" y="10496" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">次の実行に任せる</text>
+<text x="4641.5" y="10511" font-size="11" fill="#d0d7de" text-anchor="middle">何も置かずに終わる</text>
 <text x="1832.625" y="9780" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">index</text>
 <text x="1832.625" y="9795" font-size="11" fill="#d0d7de" text-anchor="middle">API の入口。サーバーもクライアントも</text>
 <text x="1832.625" y="9809" font-size="11" fill="#d0d7de" text-anchor="middle">アプリもない、と答える</text>
@@ -1362,7 +1362,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <text x="3112.375" y="10057.5" font-size="11" fill="#d0d7de" text-anchor="middle">そのままサイトにする</text>
 <text x="3061" y="10156.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">ci.html</text>
 <text x="3061" y="10171.5" font-size="11" fill="#d0d7de" text-anchor="middle">この図を拡大、縮小、移動する</text>
-<text x="3061" y="10185.5" font-size="11" fill="#d0d7de" text-anchor="middle">ページ。README から開く</text>
+<text x="3061" y="10185.5" font-size="11" fill="#d0d7de" text-anchor="middle">ページ。入口から開く</text>
 <text x="3279.5" y="10156.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">admin.html</text>
 <text x="3279.5" y="10171.5" font-size="11" fill="#d0d7de" text-anchor="middle">監視盤の公開版。スイッチは偽物で、</text>
 <text x="3279.5" y="10185.5" font-size="11" fill="#d0d7de" text-anchor="middle">ほかの画面は再現</text>
@@ -1378,9 +1378,9 @@ GitHub から最新を読む</text>
 <text x="4223" y="10156.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">city.html</text>
 <text x="4223" y="10171.5" font-size="11" fill="#d0d7de" text-anchor="middle">ファイルが 1 棟ずつ建物になる。</text>
 <text x="4223" y="10185.5" font-size="11" fill="#d0d7de" text-anchor="middle">大きいほど高い</text>
-<text x="4440.5" y="10156.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">index.html</text>
-<text x="4440.5" y="10171.5" font-size="11" fill="#d0d7de" text-anchor="middle">公開ページの入口。一度開けば、</text>
-<text x="4440.5" y="10185.5" font-size="11" fill="#d0d7de" text-anchor="middle">つながらなくても全部開く</text>
+<text x="4458.5" y="10156.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">index.html</text>
+<text x="4458.5" y="10171.5" font-size="11" fill="#d0d7de" text-anchor="middle">公開ページの入口。README から開く。</text>
+<text x="4458.5" y="10185.5" font-size="11" fill="#d0d7de" text-anchor="middle">一度開けば、つながらなくても全部開く</text>
 <text x="1265.1666666666667" y="8340" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="700">login</text>
 <text x="1265.1666666666667" y="8355" font-size="11" fill="#d0d7de" text-anchor="middle">名前を聞いて、信じる。</text>
 <text x="1265.1666666666667" y="8369" font-size="11" fill="#d0d7de" text-anchor="middle">確認コードを同じ画面に出す</text>
@@ -1563,8 +1563,8 @@ GitHub から最新を読む</text>
 <text x="3716.52" y="8146" font-size="12" fill="#ffffff" text-anchor="middle">PR だった</text>
 <rect x="1372.28" y="9455" width="44.72" height="18" rx="4" fill="#0d1117"/>
 <text x="1394.6399999999999" y="9468" font-size="12" fill="#ffffff" text-anchor="middle">いいえ</text>
-<rect x="4611" y="9964" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
-<text x="4627.24" y="9977" font-size="12" fill="#ffffff" text-anchor="middle">はい</text>
+<rect x="4647" y="9964" width="32.480000000000004" height="18" rx="4" fill="#0d1117"/>
+<text x="4663.24" y="9977" font-size="12" fill="#ffffff" text-anchor="middle">はい</text>
 <rect x="122" y="8522" width="118.15999999999997" height="18" rx="4" fill="#0d1117"/>
 <text x="181.07999999999998" y="8535" font-size="12" fill="#ffffff" text-anchor="middle">満足して、また言う</text>
 <rect x="1067.0866666666666" y="8418" width="84.08" height="18" rx="4" fill="#0d1117"/>

@@ -41,6 +41,8 @@ export function build() {
   page = replace(page, '制御サーバーにつながっていないとき、この盤のスイッチはどこにもつながっていません。そのとき本物なのは「API」のランプと、「ほかの画面」と、計器の上の 2 つだけです。',
     'この盤のスイッチはどこにもつながっていません。本物なのは「API」のランプと、計器の上の 2 つと、台帳の中身だけです。');
   page = replace(page, '<!DOCTYPE html>\n', '<!DOCTYPE html>\n<!-- scripts/public-panel.mjs が作ったもの。直すなら admin/index.html か admin/replica.html を直して、作り直す -->\n');
+  // 公開版にだけ、入口のページへ戻るところを付ける
+  page = replace(page, '<body>\n', '<body>\n<a href="./" style="display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 0 0 8px; color: #fff; font-weight: 700">館内案内へ戻る</a>\n');
   // 一度開いたら、つながらないときも開けるようにする（apps/web/offline/sw.ts）
   page = replace(page, '<title>', '<link rel="manifest" href="app.webmanifest">\n<link rel="apple-touch-icon" href="icon-180.png">\n<title>');
   return replace(page, '</body>', `${replica}<script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>\n</body>`);

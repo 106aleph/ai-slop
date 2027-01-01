@@ -22,6 +22,8 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
 a { color: inherit; }
 
+.home { display: flex; align-items: center; width: fit-content; min-height: 44px; max-width: 1140px; margin: 0 0 12px max(0px, calc((100% - 1140px) / 2)); font-weight: 700; }
+
 /* 1 枚目。白い用紙に、紺 1 色で罫線を刷ったもの */
 .sheet { padding: clamp(16px, 3vw, 36px); background: #fff; }
 .head { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
@@ -87,6 +89,7 @@ footer { max-width: 1140px; margin: 28px auto 0; font-size: .92rem; }
 </style>
 </head>
 <body>
+<a class="home" href="./">館内案内へ戻る</a>
 <main>
   <form id="form" class="sheet" novalidate>
     <div class="head">

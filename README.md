@@ -6,4 +6,4 @@
 
 ![リポジトリ全体の行数の推移](https://raw.githubusercontent.com/106aleph/ai-slop/stats/lines.svg)
 
-[![CI の処理フロー](docs/ci.svg)](https://106aleph.github.io/ai-slop/ci.html)
+[館内案内（検索、スロップ診断、3D の街など、動くものはこちら）](https://106aleph.github.io/ai-slop/)

@@ -29,6 +29,7 @@ export function App() {
   return (
     <>
       <div className="view">
+        <a className="home" href="./">館内案内へ戻る</a>
         {city && drawable && <Scene city={city} picked={picked} kind={kind} onPick={setPicked} />}
         {!city && !problem && <p className="wait" role="status">測量しています</p>}
         {problem && <div className="wait" role="alert"><p>{problem}</p><button type="button" onClick={() => setAttempt(attempt + 1)}>もう一度測る</button></div>}
