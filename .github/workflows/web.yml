@@ -7,11 +7,13 @@ on:
       - .github/workflows/web.yml
       - apps/**
       - docs/*.html
+      - docs/slop-marker.zip
   pull_request:
     paths:
       - .github/workflows/web.yml
       - apps/**
       - docs/*.html
+      - docs/slop-marker.zip
   workflow_dispatch:
 
 permissions:
