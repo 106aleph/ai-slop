@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { explain, run, SlopError, type Result } from './interpret.ts';
 import { parse } from './parser.ts';
@@ -63,6 +66,16 @@ test('書き間違いを、直し方がわかる言葉で言う', () => {
   unreadable('答えは3。', 1, /ひらがなは使えません/);
   unreadable('卵は3。\n！？', 2, /「！？」のところ/);
 });
+test('聞いて、返事を受け取れる', () => {
+  const running = run(parse('年は「年は？」と聞いた返事。（年 + 1）と言う。（「名」と「前は？」）と聞いた返事と言う。'));
+  const replies = ['２０', ' スロップ '];
+  const heard: string[] = [];
+  for (let next = running.next(); !next.done;) {
+    if (next.value.type !== 'step') heard.push(next.value.text);
+    next = next.value.type === 'ask' ? running.next(replies.shift()) : running.next();
+  }
+  assert.deepEqual(heard, ['年は？', '21', '名前は？', 'スロップ']);
+});
 test('見本は全部、最後まで動く', () => {
   for (const [name, source] of SAMPLES) for (const seed of [0, 0.3, 0.6, 0.99]) {
     let n = seed;
@@ -76,6 +89,9 @@ test('見本は全部、最後まで動く', () => {
 test('端末からも動く', () => {
   const main = fileURLToPath(new URL('../../language/main.ts', import.meta.url));
   assert.equal(execFileSync('node', [main, '-'], { input: '「端末」と言う。', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }), '端末\n');
+  const file = join(mkdtempSync(join(tmpdir(), 'slop-')), 'ask.slop');
+  writeFileSync(file, '名前は「誰？」と聞いた返事。「こんにちは、」と名前と言う。');
+  assert.equal(execFileSync('node', [main, file], { input: '人間\n', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }), 'こんにちは、人間\n');
   const bad = spawnSync('node', [main, '-'], { input: '「端末」と言う', encoding: 'utf8' });
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /^1 行目: /);

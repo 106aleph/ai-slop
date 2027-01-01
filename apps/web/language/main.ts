@@ -83,10 +83,10 @@ function mark() {
 mark();
 
 const status = (text: string) => { $('status').textContent = text; };
-function say(text: string, bad = false) {
+function say(text: string, kind = '') {
   const line = document.createElement('li');
   line.textContent = text || '……';
-  if (bad) line.className = 'bad';
+  if (kind) line.className = kind;
   const low = said.scrollHeight - said.scrollTop - said.clientHeight < 60;
   said.append(line);
   // しゃべりすぎても重くならないように、古いものから消す
@@ -97,13 +97,14 @@ function say(text: string, bad = false) {
 let frame = 0;
 function stop(text: string) {
   if (!frame) return;
+  $('ask').hidden = true;
   cancelAnimationFrame(frame);
   frame = 0;
   button.textContent = '動かす';
   status(text);
 }
 function bad(error: SlopError) {
-  say(`${error.line} 行目: ${error.message}`, true);
+  say(`${error.line} 行目: ${error.message}`, 'bad');
   const line = editor.state.doc.line(Math.min(Math.max(1, error.line), editor.state.doc.lines));
   editor.dispatch(setDiagnostics(editor.state, [{ from: line.from, to: line.to, severity: 'error', message: error.message }]), { effects: EditorView.scrollIntoView(line.from) });
 }
@@ -117,14 +118,33 @@ function play() {
   const running = run(program);
   button.textContent = '止める';
   status('動いています');
+  let reply: string | undefined;
   const turn = () => {
     // 1 コマに 1 回しゃべるまで進める。ずっと黙っているプログラムでも、画面は固まらない
     const until = performance.now() + 8;
     try {
       while (performance.now() < until) {
-        const next = running.next();
+        const next = running.next(reply);
+        reply = undefined;
         if (next.done) { stop(report(next.value)); return; }
         if (next.value.type === 'say') { say(next.value.text); break; }
+        if (next.value.type === 'ask') {
+          // 答えるまで、先へ進まない
+          say(next.value.text);
+          $('ask').querySelector('label')!.textContent = next.value.text;
+          $('ask').hidden = false;
+          $<HTMLInputElement>('reply').focus();
+          $<HTMLFormElement>('ask').onsubmit = (event) => {
+            event.preventDefault();
+            const field = $<HTMLInputElement>('reply');
+            reply = field.value;
+            field.value = '';
+            $('ask').hidden = true;
+            say(reply, 'mine');
+            frame = requestAnimationFrame(turn);
+          };
+          return;
+        }
       }
     } catch (error) {
       stop('途中で止まりました。');

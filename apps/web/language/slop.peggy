@@ -39,7 +39,8 @@ Compare
 
 List = head:Expression tail:('、' _ @Expression)* { return tail.length ? { type: 'list', items: [head, ...tail] } : head; }
 // 「と」は、言葉をつなぐ。「と言う」「と同じ」「と違う」の「と」は、つながない
-Expression = head:Sum tail:('と' !('言う' / '同じ' / '違う') _ @Sum)* { return tail.reduce((left, right) => ({ type: 'join', left, right }), head); }
+Expression = of:Joined asked:('と聞いた返事' _)? { return asked ? { type: 'ask', of, line: line() } : of; }
+Joined = head:Sum tail:('と' !('言う' / '同じ' / '違う' / '聞いた') _ @Sum)* { return tail.reduce((left, right) => ({ type: 'join', left, right }), head); }
 Sum = head:Product tail:(op:[+\-＋－] _ right:Product { return [{ '＋': '+', '－': '-' }[op] ?? op, right, line()]; })* { return binary(head, tail); }
 Product = head:Part tail:(op:[*/%×÷] _ right:Part { return [{ '×': '*', '÷': '/' }[op] ?? op, right, line()]; })* { return binary(head, tail); }
 Part = of:Value parts:('の' _ @(

@@ -21,13 +21,14 @@
     <button id="share" type="button">リンクをコピー</button>
     <p id="status" role="status"></p>
   </div>
-  <section class="talk" aria-labelledby="talk"><h2 id="talk">しゃべったこと</h2><ol id="said" tabindex="0" aria-labelledby="talk"></ol></section>
+  <section class="talk" aria-labelledby="talk"><h2 id="talk">しゃべったこと</h2><form id="ask" hidden><label for="reply"></label><div><input id="reply" autocomplete="off"><button>答える</button></div></form><ol id="said" tabindex="0" aria-labelledby="talk"></ol></section>
   <details>
     <summary>書き方</summary>
     <dl>
       <dt>卵は3。</dt><dd>名前を付けます。名前に、ひらがなは使えません</dd>
       <dt>卵を1減らす。</dt><dd>「増やす」もあります</dd>
       <dt>「残り」と卵と「個」と言う。</dt><dd>「と」でつなぎます</dd>
+      <dt>数は「いくつ？」と聞いた返事。</dt><dd>聞いて、返事をもらいます</dd>
       <dt>（卵 × 2 + 1）と言う。</dt><dd>＋、－、×、÷、%（余り）が使えます</dd>
       <dt>卵が3以上なら { … } でなければ { … }</dt><dd>「以下」「より大きい」「より小さい」「と同じ」「と違う」「で割り切れる」、「かつ」「または」</dd>
       <dt>3回 { … }</dt><dd>「ずっと { … }」と「卵が0より大きいの間 { … }」もあります。「やめる。」で抜けます</dd>
