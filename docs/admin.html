@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- scripts/public-panel.mjs が作ったもの。直すなら admin/index.html か admin/replica.html を直して、作り直す -->
-<html lang="ja">
+<html lang="ja" data-floor="2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -266,9 +266,26 @@ input[type="range"] { width: 100%; height: 44px; accent-color: var(--ink); margi
 }
 @media (prefers-reduced-motion: reduce) { .toggle::before { transition: none; } }
 </style>
+<style id="room">:root { --ink: #1b2230; --paper: #fffdf6; --sun: #ffe9a8; --sill: 64px; }
+html[data-floor] body { background: var(--wall); color: var(--on); }
+.sill { position: relative; z-index: 40; flex: none; display: flex; align-items: stretch; box-sizing: border-box; height: var(--sill); border-bottom: 7px solid var(--ink); background: var(--wall); color: var(--on); font: 700 16px/1.3 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+.sill b { display: grid; place-items: center; min-width: 78px; background: var(--paper); color: var(--ink); font-size: 1.6rem; }
+.sill h1 { align-self: center; margin: 0; padding: 0 16px; font: inherit; font-size: 1.55rem; white-space: nowrap; }
+.sill svg { align-self: center; width: 88px; height: 50px; }
+.sill nav { position: static; display: flex; align-items: stretch; margin-left: auto; background: var(--ink); color: var(--paper); }
+.sill a { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 0 14px; color: inherit; font-size: .95rem; text-decoration: none; }
+.sill a:hover { background: #39435c; }
+.sill a + a { border-left: 2px solid #39435c; }
+.sill :focus-visible { outline: 4px solid #8fd3ff; outline-offset: -5px; }
+:where(html[data-floor] button:not([class*='rounded'])) { border-radius: 4px; }
+@media (max-width: 760px) { .sill svg { display: none; } }
+@media (max-width: 520px) { :root { --sill: 56px; } .sill b { min-width: 54px; font-size: 1.2rem; } .sill h1 { min-width: 0; padding: 0 10px; font-size: 1.06rem; white-space: normal; } .sill a { min-width: 40px; padding: 0 8px; } .sill .home { width: 5.9em; font-size: .78rem; text-align: center; } }
+@media print { .sill { display: none; } }
+:root { --wall: #9aa48b; --on: #1b2230; }</style>
+<style>.sill { --pad: clamp(8px, 2vw, 28px); margin: calc(var(--pad) * -1) calc(var(--pad) * -1) var(--pad); }</style>
 </head>
 <body>
-<a href="./" style="display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 0 0 8px; color: #fff; font-weight: 700">館内案内へ戻る</a>
+<!-- 部屋の帯 --><div class="sill"><b>2F</b><h1>監視盤</h1><svg viewBox="0 0 160 90" aria-hidden="true"><rect x="26" y="14" width="108" height="66" rx="5" fill="#4a5346"/><circle cx="44" cy="30" r="7" fill="#ff4b3e"/><rect x="39" y="46" width="10" height="24" rx="3" fill="#2b3128"/><rect x="37" y="58" width="14" height="11" rx="3" fill="#fffdf6"/><circle cx="68" cy="30" r="7" fill="#4fdc7c"/><rect x="63" y="46" width="10" height="24" rx="3" fill="#2b3128"/><rect x="61" y="46" width="14" height="11" rx="3" fill="#fffdf6"/><circle cx="92" cy="30" r="7" fill="#ff4b3e"/><rect x="87" y="46" width="10" height="24" rx="3" fill="#2b3128"/><rect x="85" y="58" width="14" height="11" rx="3" fill="#fffdf6"/><circle cx="116" cy="30" r="7" fill="#ffd23f"/><rect x="111" y="46" width="10" height="24" rx="3" fill="#2b3128"/><rect x="109" y="46" width="14" height="11" rx="3" fill="#fffdf6"/></svg><nav aria-label="館内"><a class="home" href="./">館内案内へ戻る</a><a href="reserve.html" aria-label="下の階、1F 動作確認の予約" title="1F 動作確認の予約">▼</a><a href="ci.html" aria-label="上の階、3F CI とコードの図" title="3F CI とコードの図">▲</a></nav></div><!-- 帯ここまで -->
 
 <main id="gate" class="board">
   <h1 class="plate">スロップ中央監視盤</h1>
