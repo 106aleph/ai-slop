@@ -9,7 +9,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>ai-slop 館内案内</title>
-<style>*{box-sizing:border-box}body{color:#fff6e3;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background:#3a2a20;margin:0;font:17px/1.6 BIZ UDPGothic,Hiragino Sans,Yu Gothic,Meiryo,Noto Sans JP,Noto Sans CJK JP,sans-serif}main{max-width:860px;margin:0 auto;padding:clamp(28px,7vw,72px) clamp(16px,5vw,40px)}h1{margin:0;font-size:clamp(2rem,7vw,3.6rem);line-height:1.15}p{margin:0}header p{margin-top:10px}ul{border-bottom:2px solid #f3c969;margin:clamp(24px,5vw,44px) 0 0;padding:0;list-style:none}a{color:inherit}li a{border-top:2px solid #f3c969;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:0 16px;padding:14px 4px;text-decoration:none;display:grid}li a:hover{color:#3a2a20;background:#f3c969}li b{grid-row:1/3;font-size:2.6rem;font-weight:700;line-height:1}li span{font-size:1.3rem;font-weight:700;line-height:1.35}li small{font-size:.95rem}:focus-visible{outline-offset:3px;outline:4px solid #8fd3ff}.state{margin-top:24px}footer{margin-top:32px}@media (max-width:480px){li a{grid-template-columns:54px minmax(0,1fr)}li b{font-size:2rem}}</style>
+<style>*{box-sizing:border-box}body{color:#fff6e3;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background:#3a2a20;margin:0;font:17px/1.6 BIZ UDPGothic,Hiragino Sans,Yu Gothic,Meiryo,Noto Sans JP,Noto Sans CJK JP,sans-serif}main{max-width:860px;margin:0 auto;padding:clamp(28px,7vw,72px) clamp(16px,5vw,40px)}h1{margin:0;font-size:clamp(2rem,7vw,3.6rem);line-height:1.15}p{margin:0}header p{margin-top:10px}ul{border-bottom:2px solid #f3c969;margin:clamp(24px,5vw,44px) 0 0;padding:0;list-style:none}a{color:inherit}li a{border-top:2px solid #f3c969;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:0 16px;padding:14px 4px;text-decoration:none;display:grid}#find{margin-top:24px}#find label{font-weight:700;display:block}#find input{width:100%;min-height:52px;color:inherit;font:inherit;background:#2a1d15;border:2px solid #f3c969;border-radius:0;margin-top:4px;padding:0 14px}#find input::placeholder{color:#cdb99a}button{color:#3a2a20;min-height:48px;font:inherit;cursor:pointer;background:#f3c969;border:2px solid #f3c969;border-radius:0;margin-top:12px;padding:0 18px;font-weight:700}li a:hover{color:#3a2a20;background:#f3c969}li b{grid-row:1/3;font-size:2.6rem;font-weight:700;line-height:1}li span{font-size:1.3rem;font-weight:700;line-height:1.35}li small{font-size:.95rem}li em{color:#b3201a;background:#fff6e3;border:2px solid #c8281f;border-radius:50%;place-content:center;width:1.7em;height:1.7em;margin-left:8px;font-style:normal;font-weight:700;line-height:1;display:inline-grid;transform:rotate(-9deg)}:focus-visible{outline-offset:3px;outline:4px solid #8fd3ff}.state{margin-top:24px}footer{margin-top:32px}@media (max-width:480px){li a{grid-template-columns:54px minmax(0,1fr)}li b{font-size:2rem}}</style>
 </head>
 <body>
 <main>
@@ -17,8 +17,11 @@
     <h1>館内案内</h1>
     <p>コントリビューター欄をにぎわせるだけのリポジトリ、ai-slop の動くほうです。</p>
   </header>
+  <form id="find" role="search"><label for="word">何をしたいですか</label><input id="word" type="search" autocomplete="off" maxlength="30" placeholder="遊ぶ、調べる、作る、聞く"></form>
+  <button id="any" type="button">おまかせで、どこかの階へ</button>
+  <p class="state" id="found" role="status"></p>
   <ul>
-    <li><a href="mahjong.html"><b>17F</b><span>3D麻雀</span><small>AI 3 人と、東風戦を打てます</small></a></li>
+    <li><a href="mahjong.html"><b>17F</b><span>3D麻雀</span><small>AI 3 人と、東風戦か半荘戦を打てます</small></a></li>
     <li><a href="marker.html"><b>16F</b><span>スロップ蛍光ペン</span><small>よそのページにも線を引けます</small></a></li>
     <li><a href="aquarium.html"><b>15F</b><span>スロップ水族館</span><small>コミットが泳いでいます</small></a></li>
     <li><a href="phone.html"><b>14F</b><span>スロップ糸電話</span><small>2 台を、糸でじかにつなぎます</small></a></li>
@@ -51,6 +54,51 @@ async function update() {
     ? `${navigator.onLine ? '' : '今はつながっていません。'}全部の階を、つながっていないときも開けます。`
     : navigator.onLine ? '' : `今はつながっていません。${count} つの階だけ開けます。`;
 }
+// 言葉で階を絞る。「遊ぶ」のような、やりたいことでも探せる
+const WISHES = { 遊ぶ: 'mahjong game aquarium handwriting culture city vending', ゲーム: 'mahjong game handwriting', 調べる: 'search check marker handwriting', 探す: 'search city', 作る: 'language culture', 書く: 'language check', 聞く: 'radio', 音: 'radio', 話す: 'phone', 眺める: 'aquarium city culture ci', 見る: 'aquarium city ci admin', 買う: 'vending', 飲む: 'vending', 集める: 'stamps vending', 勝つ: 'mahjong game handwriting', 予約: 'reserve' };
+const word = document.getElementById('word');
+const rows = [...document.querySelectorAll('li')].map((row) => ({ row, text: row.textContent.toLowerCase(), page: row.querySelector('a').getAttribute('href').replace('.html', '') }));
+word.addEventListener('input', () => {
+  const words = word.value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
+  let count = 0;
+  for (const { row, text, page } of rows) {
+    const hit = words.every((one) => text.includes(one) || Object.entries(WISHES).some(([wish, pages]) => (wish.startsWith(one) || one.startsWith(wish)) && pages.split(' ').includes(page)));
+    row.hidden = !hit;
+    count += Number(hit);
+  }
+  document.getElementById('found').textContent = !words.length ? '' : count ? `${count} つの階があります。` : 'その階は、まだありません。たぶん、そのうち増えます。';
+});
+// まだ印のない階があれば、そちらを先に
+let stamped = new Set();
+document.getElementById('any').addEventListener('click', () => {
+  const fresh = rows.filter(({ page }) => !stamped.has(`${page}.html`));
+  const from = fresh.length ? fresh : rows;
+  location.href = from[Math.floor(Math.random() * from.length)].row.querySelector('a').href;
+});
+document.getElementById('find').addEventListener('submit', (event) => { event.preventDefault(); const shown = rows.filter(({ row }) => !row.hidden); if (word.value.trim() && shown.length === 1) location.href = shown[0].row.querySelector('a').href; });
+// スタンプラリーで押した印を、ここにも出す
+function stamps() {
+  try {
+    const request = indexedDB.open('ai-slop-stamps', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('stamps', { keyPath: 'page' });
+    request.onerror = (event) => event.preventDefault();
+    request.onsuccess = () => {
+      const db = request.result;
+      const all = db.transaction('stamps').objectStore('stamps').getAll();
+      all.onsuccess = () => {
+        db.close();
+        stamped = new Set(all.result.map(({ page }) => page));
+        for (const { row, page } of rows) {
+          const mark = row.querySelector('em');
+          if (!stamped.has(`${page}.html`)) mark?.remove();
+          else if (!mark) row.querySelector('small').append(Object.assign(document.createElement('em'), { textContent: '済' }));
+        }
+      };
+    };
+  } catch { /* 印を読めなくても、行ける */ }
+}
+// 戻るボタンで帰ってきたときも、読み直す
+addEventListener('pageshow', stamps);
 addEventListener('online', update);
 addEventListener('offline', update);
 update();
