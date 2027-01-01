@@ -93,6 +93,9 @@ test('フォルダと junk/ のファイルは文書に載っている', () => {
     assert.ok(guide.includes(`\`${name}\``), `AGENTS.md に公開ページの ${name} がない`);
     assert.ok(read('docs/DETAILED_DESIGN.md').includes(`\`docs/${name}\``), `docs/DETAILED_DESIGN.md に公開ページの ${name} がない`);
   }
+  for (const name of readdirSync(join(ROOT, 'docs')).filter((name) => name.endsWith('.html') && name !== 'index.html')) {
+    assert.ok(read('deploy.md').includes(`https://106aleph.github.io/ai-slop/${name}> に出る`), `deploy.md のデプロイ先に ${name} がない`);
+  }
   const workflows = design.slice(design.indexOf('| ワークフロー |'), design.indexOf('## 5.'));
   for (const file of readdirSync(join(ROOT, '.github', 'workflows'))) {
     const [, name] = read(join('.github', 'workflows', file)).match(/^name: (.+)$/m);

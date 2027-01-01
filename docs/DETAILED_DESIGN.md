@@ -37,6 +37,8 @@
 - `junk/` 以下の不要なスクリプトと、`relay/` のリレー
 - `bulk/` 以下の、行数を増やすための行と、それを管理する `ledger/`
 - `scripts/` 以下の集計とグラフのスクリプト
+- `apps/` 以下の、本当に動くもの
+- `projects/` 以下の、それだけで 1 つのリポジトリになるもの
 - `api/`、`auth/`、`admin/`、`grafana/`
 - `k8s/`、`microvm/`、`infra/`
 - `.github/` 以下のワークフローと Dependabot 設定
