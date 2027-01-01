@@ -3,10 +3,11 @@ import { small } from './art.ts';
 import { Fever } from './fever.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Result, type Turn, type TurnOptions } from './game.ts';
 import { forget, keep, load, placeOf, summary } from './record.ts';
-import { shanten, waits } from './shanten.ts';
+import { waits } from './shanten.ts';
+import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { finals } from './score.ts';
-import { countKinds, doraOf, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
+import { countKinds, doraOf, isRed, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -41,7 +42,7 @@ let helped = false;
 $('auto').onclick = () => {
   $('auto').setAttribute('aria-pressed', String(!on('auto')));
   party();
-  if (!on('auto')) return;
+  if (!on('auto')) { $('go').classList.remove('count'); return; }
   helped = true;
   skip();
 };
@@ -49,28 +50,19 @@ for (const id of ['advice', 'quiet', 'fast', 'sound']) $(id).onclick = () => $(i
 $('advice').addEventListener('click', () => { if (turn) status(); });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') ? ms * 0.2 : ms));
 
-// 牌を置く音。短い雑音を、その場で作る
-let speaker: AudioContext | null = null;
-function clack(strength = 1) {
-  if (!on('sound') || !speaker) return;
-  const length = 0.05;
-  const buffer = speaker.createBuffer(1, speaker.sampleRate * length, speaker.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (speaker.sampleRate * 0.006));
-  const source = new AudioBufferSourceNode(speaker, { buffer, playbackRate: 0.85 + Math.random() * 0.3 });
-  source.connect(new BiquadFilterNode(speaker, { type: 'bandpass', frequency: 2300, Q: 1.2 })).connect(new GainNode(speaker, { gain: 0.5 * strength })).connect(speaker.destination);
-  source.start();
-}
+let speaker: Sound | null = null;
+const clack = (strength = 1) => { if (on('sound')) speaker?.clack(strength); };
+// 音を切ったら、鳴っている曲も止める
+$('sound').addEventListener('click', () => { if (!on('sound')) speaker?.groove(0); });
 
-// 全自動のあいだだけ、派手にする
+/** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
   host: $('stage'), table: $('table'), front: (seat) => table.front(seat), sprite: (tile) => small(table.art, tile),
-  still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: () => on('sound') ? speaker : null, wait: (ms) => wait(ms), live: () => on('auto') && on('show'),
+  still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: () => on('sound') ? speaker : null, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
-/** 全自動と演出のボタンに合わせる。全自動では使わないボタンは、しまっておく */
+/** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
 function party() {
-  fever.on = Boolean(game) && on('auto') && on('show');
-  $('show').hidden = !on('auto');
+  fever.on = Boolean(game) && on('show');
   for (const id of ['advice', 'quiet']) $(id).hidden = on('auto');
 }
 $('show').onclick = () => { $('show').setAttribute('aria-pressed', String(!on('show'))); party(); };
@@ -173,9 +165,11 @@ const human: Brain = {
     const { riichi, drawn } = game.players[0]!;
     // 立直のあとは、することがなければ勝手に切る
     if (riichi && !options.tsumo && !options.ankan.length) { await wait(450); return { type: 'discard', tile: drawn! }; }
+    if (fever.on && (options.tsumo || options.riichi.length)) fever.chance(options.tsumo ? 'ツモれる' : '立直できる');
     return new Promise((answer) => {
       turn = { options, answer, riichi: false };
-      skip = () => { if (turn?.answer === answer) finish(think(game, me, options)); };
+      const mine = turn;
+      skip = () => { if (turn === mine) finish(think(game, me, options)); };
       if (options.tsumo) action('ツモ', () => finish({ type: 'tsumo' }));
       if (options.riichi.length) action('立直', (button) => {
         turn!.riichi = !turn!.riichi;
@@ -196,6 +190,7 @@ const human: Brain = {
   call(game, me, options: CallOptions): Call | Promise<Call> {
     if (on('auto')) return robot.call(game, me, options);
     if (!options.ron && on('quiet')) return { type: 'pass' };
+    if (fever.on && options.ron) fever.chance('ロンできる');
     return new Promise((answer) => {
       const done = (call: Call) => { $('actions').replaceChildren(); note(''); table.hovered = -1; skip = () => {}; answer(call); };
       skip = () => done(respond(game, me, options));
@@ -235,48 +230,76 @@ function meldTiles(meld: Meld, seat: number): HTMLElement[] {
 }
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString()}`;
 
+/** 役の一覧の 1 行 */
+const yakuRow = (name: string, value: string) => { const line = document.createElement('li'); const right = document.createElement('span'); right.textContent = value; line.append(name, right); return line; };
+const text = (tag: string, className: string, body: string) => { const one = document.createElement(tag); one.className = className; one.textContent = body; return one; };
+
+/** 1 局の結果。いちばん大きく見せるのは、誰が、何点かだけ */
 function showResult(game: Game, result: Result): Promise<void> {
   const [first] = result.winners;
   $('title').textContent = first ? result.winners.map(({ player }) => NAMES[player]).join('と') + `の${result.title}${result.from === null ? '' : `（${NAMES[result.from]}から）`}` : result.title;
+  // 1 人のあがりなら、広い画面で、役を左、点の動きを右に並べる
+  $('result').className = result.winners.length === 1 ? 'sheet one' : 'sheet';
   $('detail').replaceChildren(...result.winners.map(({ player, hand, melds, tile, score, points, liable }) => {
     const box = document.createElement('div');
     box.className = 'win';
-    if (result.winners.length > 1) { const who = document.createElement('p'); who.textContent = NAMES[player]!; box.append(who); }
+    if (result.winners.length > 1) box.append(text('p', 'who', NAMES[player]!));
+    const total = text('p', 'total', points.toLocaleString());
+    total.append(text('small', '', '点'));
+    const rank = [score.title, score.yakuman ? '' : `${score.fu} 符 ${score.han} 翻`, liable === undefined ? '' : `包 ${NAMES[liable]}`].filter(Boolean).join('　');
     const row = document.createElement('div');
     row.className = 'tiles';
     row.setAttribute('role', 'img');
     row.setAttribute('aria-label', `${hand.map(tileName).join(' ')}、あがり牌 ${tileName(tile)}`);
-    const gap = document.createElement('span');
-    gap.className = 'gap';
-    row.append(...hand.map((t) => small(table.art, t)), gap, small(table.art, tile), ...melds.flatMap((meld) => meldTiles(meld, player)));
+    const last = small(table.art, tile);
+    last.classList.add('last');
+    const called = melds.flatMap((meld) => meldTiles(meld, player));
+    row.append(...hand.map((t) => small(table.art, t)), last, ...called);
+    // 全部が 1 段に入る大きさにする。鳴いた牌の横向きと、すき間の分も数える
+    row.style.setProperty('--wide', String(hand.length + 1.5 + called.reduce((sum, one) => sum + (one.className === 'gap' ? 0.5 : one.classList.contains('side') ? 1.4 : 1), 0)));
     const list = document.createElement('ul');
-    list.className = 'yaku';
-    list.append(...score.yaku.map(({ name, han }) => { const line = document.createElement('li'); const right = document.createElement('span'); right.textContent = score.yakuman ? '役満' : `${han} 翻`; line.append(name, right); return line; }));
-    const total = document.createElement('p');
-    total.className = 'total';
-    total.textContent = `${score.yakuman ? '' : `${score.fu} 符 ${score.han} 翻　`}${score.title ? `${score.title}　` : ''}${points.toLocaleString()} 点${liable === undefined ? '' : `（包: ${NAMES[liable]}）`}`;
-    box.append(row, list, total);
-    const shown = document.createElement('div');
+    list.className = score.yaku.length > 4 ? 'yaku two' : 'yaku';
+    list.append(...score.yaku.map(({ name, han }) => yakuRow(name, score.yakuman ? '役満' : `${han} 翻`)));
+    const shown = document.createElement('p');
     shown.className = 'pair';
     const kinds = game.indicators.map((t) => doraOf(kindOf(t)) * 4 + 1);
     shown.append('ドラ', ...kinds.map((t) => small(table.art, t)));
-    if (game.players[player]!.riichi) shown.append('　裏ドラ', ...game.under.map((t) => small(table.art, doraOf(kindOf(t)) * 4 + 1)));
-    box.append(shown);
+    if (game.players[player]!.riichi) shown.append(text('span', 'under', '裏ドラ'), ...game.under.map((t) => small(table.art, doraOf(kindOf(t)) * 4 + 1)));
+    const what = document.createElement('div');
+    what.className = 'what';
+    what.append(list, shown);
+    box.append(total, text('p', 'rank', rank), row, what);
     return box;
   }));
-  if (!first && !result.aborted) { const line = document.createElement('p'); const ready = NAMES.filter((_, i) => result.tenpai[i]); line.textContent = ready.length ? `テンパイ: ${ready.join('、')}` : '全員ノーテンです。'; $('detail').append(line); }
+  if (!first && !result.aborted) { const ready = NAMES.filter((_, i) => result.tenpai[i]); $('detail').append(text('p', 'rank', ready.length ? `テンパイ　${ready.join('、')}` : '全員ノーテン')); }
   const now = game.scores.map((score, i) => score + result.deltas[i]!);
   rank(now, result.deltas, game);
   return ask('次へ');
 }
+/** 4 人の点。局の終わりは席の順に横へ並べ、対局の終わりは順位の順に縦へ並べる */
 function rank(scores: number[], deltas: number[] | null, game: Game) {
   const order = [0, 1, 2, 3].sort((a, b) => deltas ? a - b : scores[b]! - scores[a]! || a - b);
   const last = finals(scores);
+  $('points').className = deltas ? 'seats' : 'places';
+  if (!deltas) $('result').className = 'sheet';
+  // 棒の長さは、4 人で同じものさしを使う
+  const most = Math.max(40000, ...scores, ...scores.map((score, i) => score - (deltas?.[i] ?? 0)));
+  const part = (score: number) => `${(Math.max(0, score) / most) * 100}%`;
   $('points').replaceChildren(...order.map((seat, place) => {
     const row = document.createElement('tr');
     if (!seat) row.className = 'me';
-    const cells = [deltas ? `${WINDS[game.windOf(seat)]} ${NAMES[seat]}` : `${place + 1} 位 ${NAMES[seat]}`, scores[seat]!.toLocaleString(), deltas ? (deltas[seat] ? signed(deltas[seat]!) : '') : signed(last[seat]!)];
-    for (const [i, text] of cells.entries()) { const cell = document.createElement('td'); cell.textContent = text; if (i === 2) cell.className = text.startsWith('+') ? 'plus' : 'minus'; row.append(cell); }
+    const change = deltas ? deltas[seat]! : last[seat]!;
+    const cells = [deltas ? `${WINDS[game.windOf(seat)]}　${NAMES[seat]}` : `${place + 1} 位　${NAMES[seat]}`, scores[seat]!.toLocaleString(), change || !deltas ? signed(change) : '±0'];
+    row.append(...cells.map((body, i) => text('td', i === 2 ? (change > 0 ? 'plus' : change < 0 ? 'minus' : 'same') : '', body)));
+    if (deltas) {
+      // 濃いところが残った点、色の付いたところが動いた点
+      const bar = text('td', change > 0 ? 'bar up' : change < 0 ? 'bar down' : 'bar', '');
+      const before = scores[seat]! - change;
+      bar.setAttribute('aria-hidden', 'true');
+      bar.style.setProperty('--keep', part(Math.min(before, scores[seat]!)));
+      bar.style.setProperty('--edge', part(Math.max(before, scores[seat]!)));
+      row.append(bar);
+    }
     return row;
   }));
 }
@@ -285,11 +308,17 @@ function ask(label: string): Promise<void> {
   $('result').hidden = false;
   $('go').focus({ preventScroll: true });
   return new Promise((resolve) => {
-    const go = () => { $('result').hidden = true; skip = () => {}; resolve(); };
     let timer = 0;
-    $('go').onclick = () => { clearTimeout(timer); go(); };
-    // 全自動なら、読めるくらい待って進む。途中で切ったら、進まない
-    skip = () => { clearTimeout(timer); timer = window.setTimeout(() => { if (on('auto')) go(); }, on('fast') ? 1500 : fever.on ? 3000 : 5000); };
+    const go = () => { clearTimeout(timer); $('go').classList.remove('count'); $('result').hidden = true; skip = () => {}; resolve(); };
+    $('go').onclick = go;
+    // 全自動なら、読めるくらい待って進む。ボタンの色が、残りの時間を見せる。途中で切ったら、進まない
+    skip = () => {
+      const ms = on('fast') ? 1500 : 4500;
+      clearTimeout(timer);
+      $('go').style.setProperty('--time', `${ms}ms`);
+      $('go').classList.add('count');
+      timer = window.setTimeout(() => { if (on('auto')) go(); else $('go').classList.remove('count'); }, ms);
+    };
     if (on('auto')) skip();
   });
 }
@@ -311,9 +340,12 @@ async function tell(event: Happening) {
   }
 }
 
+/** 前に切ったとき、もうテンパイだったか */
+let ready = false;
 /** 派手にするときの進め方。ふつうの進め方でよければ、false を返す */
 async function cheer(now: Game, event: Happening): Promise<boolean> {
   if (event.type === 'deal') {
+    ready = false;
     $('doras').replaceChildren();
     await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.round % 4 + 1}局`, now.honba)]);
     doras(now);
@@ -322,14 +354,15 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
   } else if (event.type === 'draw') {
     table.show(now);
     if (now.players[event.player]!.riichi) await fever.tense(event.player);
-    if (!event.player) fever.hope(shanten(countKinds(now.held(0)), now.players[0]!.melds.length));
     await wait(130);
   } else if (event.type === 'discard') {
     table.show(now);
-    clack(1.5);
-    fever.discard(event.player, event.tile);
+    const kind = kindOf(event.tile);
+    fever.discard(event.player, event.tile, isRed(event.tile) || now.indicators.some((one) => doraOf(kindOf(one)) === kind));
+    if (!event.player) { const near = now.waitsOf(0).length > 0; if (near && !ready && !now.players[0]!.riichi) fever.ready(); ready = near; }
     status();
-    await wait(210);
+    // 自分で打つときは、何が切られたか読めるくらい待つ
+    await wait(on('auto') ? 210 : 320);
   } else if (event.type === 'say') {
     // あがりの掛け声は、役といっしょに出す
     if (event.word === 'ツモ' || event.word === 'ロン') return true;
@@ -337,7 +370,10 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
   } else if (event.type === 'result') {
     note('');
     table.show(now, event.result);
-    if (event.result.winners.length) await fever.win(event.result, NAMES); else await fever.nothing(event.result.title);
+    if (event.result.winners.length) {
+      if (event.result.from === 0 && !on('auto')) await fever.ouch();
+      await fever.win(event.result, NAMES, !on('auto'));
+    } else await fever.nothing(event.result.title);
     await showResult(now, event.result);
   } else return false;
   return true;
@@ -359,11 +395,15 @@ async function play() {
     game = new Game([human, robot, robot, robot], tell, random, winds);
     party();
     await game.play();
-    if (fever.on) await fever.end(NAMES[game.scores.indexOf(Math.max(...game.scores))]!);
-    $('title').textContent = '終わりました';
+    if (fever.on) await fever.end(NAMES[game.scores.indexOf(Math.max(...game.scores))]!, Math.max(...game.scores));
+    const place = placeOf(game.scores);
+    $('title').textContent = '対局が終わりました';
     const past = document.createElement('p');
-    past.textContent = helped ? '全自動で打ったので、成績には入れません。' : summary(keep({ place: placeOf(game.scores), score: game.scores[0]!, winds }));
-    $('detail').replaceChildren(past);
+    past.className = 'rank';
+    past.textContent = helped ? '全自動で打ったので、成績には入れません。' : summary(keep({ place, score: game.scores[0]!, winds }));
+    const hero = text('p', 'total', String(place));
+    hero.append(text('small', '', '位'));
+    $('detail').replaceChildren(hero, past);
     rank(game.scores, null, game);
     await ask('もう一度');
   }
@@ -377,6 +417,6 @@ if (canDraw && load().length) {
 if (canDraw) $('watch').onclick = () => { if (!on('auto')) $('auto').click(); $('begin').click(); };
 if (canDraw) $('begin').onclick = () => {
   $('start').hidden = true;
-  try { speaker ??= new AudioContext(); } catch { /* 音が出せなくても遊べる */ }
+  try { speaker ??= new Sound(new AudioContext()); } catch { /* 音が出せなくても遊べる */ }
   void play();
 };
