@@ -145,17 +145,7 @@ $('feed').onclick = () => {
   food = food.slice(-120);
   status('エサをまきました。水が少し汚れます。');
 };
-$('photo').onclick = () => {
-  // 画面の外にはみ出した魚で、写真が広がらないようにする
-  const photo = app.renderer.extract.canvas({ target: app.stage, frame: new Rectangle(0, 0, app.screen.width, app.screen.height), resolution: 2 }) as HTMLCanvasElement;
-  photo.toBlob((blob) => {
-    if (!blob) { status('写真を撮れませんでした。'); return; }
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'slop-aquarium.png' });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    status('写真を撮りました。フラッシュは、たいていません。');
-  });
-};
+$('photo').onclick = () => (app.renderer.extract.canvas({ target: app.stage, frame: new Rectangle(0, 0, app.screen.width, app.screen.height), resolution: 2 }) as HTMLCanvasElement).toBlob((手) => status(手 ? (盛る(15, 手), '写真を撮りました。フラッシュは、たいていません。') : '写真を撮れませんでした。'));
 /** その種類だけを、はっきり見せる */
 function choose(kind: number) {
   let 手 = 0, 行き先 = 4;
