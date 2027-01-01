@@ -6,7 +6,7 @@
 
 ```bash
 ./slopreversi web         # http://localhost:8096/ で遊ぶ
-./slopreversi play 8      # 端末で遊ぶ。数は強さ（1 から 12）
+./slopreversi play 8      # 端末で遊ぶ。数は強さ（1 から 12）。hint で助言、undo で 1 手戻る
 ./slopreversi watch 6 2   # AI どうしの対局を見る
 ```
 
