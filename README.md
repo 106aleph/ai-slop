@@ -2,8 +2,8 @@
 
 コントリビューター欄をにぎわせるだけのリポジトリ。
 
+<a href="https://106aleph.github.io/ai-slop/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/banner-still.webp"><img src="docs/banner.webp" alt="館内案内。ここから入れます。6F スロップの街、5F スロップ診断、4F スロップ検索、3F CI の図、2F 監視盤、1F 動作確認の予約" width="100%"></picture></a>
+
 [![Certified AI Slop Pro Max](https://narusenia.github.io/ai-slop-badge/badges/ai-slop-deluxe.svg)](https://narusenia.github.io/ai-slop-badge/)
 
 ![リポジトリ全体の行数の推移](https://raw.githubusercontent.com/106aleph/ai-slop/stats/lines.svg)
-
-[館内案内（検索、スロップ診断、3D の街など、動くものはこちら）](https://106aleph.github.io/ai-slop/)
