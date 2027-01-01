@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; --ink: light-dark(#16241b, #e4ece6); --paper: light-dark(#fff, #121714); --head: light-dark(#dfe9dc, #26332b); --line: light-dark(#bccab9, #37453c); --pick: light-dark(#0a6b3d, #57d394); --soft: light-dark(#d5f0dc, #1d4a33); --bad: light-dark(#b3261e, #ff9d94); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; color: var(--ink); background: var(--paper); font: 15px/1.5 "Hiragino Sans", "Noto Sans JP", sans-serif; }
+header { padding: .5rem .8rem; background: var(--head); display: grid; gap: .4rem; }
+h1 { margin: 0; font-size: 1.1rem; }
+.tools { display: flex; flex-wrap: wrap; gap: .3rem; }
+button, input { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); padding: .25rem .6rem; }
+button { cursor: pointer; }
+#bar { display: flex; gap: .4rem; align-items: center; }
+#where { min-width: 4.5rem; text-align: center; font-weight: 700; }
+#formula { flex: 1; min-width: 0; }
+#note { margin: 0; min-height: 1.5em; font-size: .85rem; }
+#note.bad { color: var(--bad); }
+#view { position: relative; flex: 1; overflow: auto; min-height: 0; touch-action: pan-x pan-y; }
+#space { position: absolute; top: 0; left: 0; pointer-events: none; }
+#cells { position: sticky; top: 0; left: 0; width: 0; height: 0; }
+.c { position: absolute; overflow: hidden; white-space: nowrap; padding: 2px 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); user-select: none; }
+.c.n { text-align: right; font-variant-numeric: tabular-nums; }
+.c.b { text-align: center; }
+.c.e { color: var(--bad); }
+.c.s { background: var(--soft); }
+.c.a { outline: 2px solid var(--pick); outline-offset: -2px; z-index: 1; }
+.c.h { background: var(--head); text-align: center; z-index: 2; }
+.c.h.s { background: var(--pick); color: var(--paper); }
+#editor { position: absolute; z-index: 3; border: 2px solid var(--pick); padding: 0 4px; }
+:focus-visible { outline: 3px solid var(--pick); outline-offset: -3px; }
