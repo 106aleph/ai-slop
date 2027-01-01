@@ -106,6 +106,11 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
 @media (max-height: 480px) { #actions button { min-height: 44px; } }
 @media (max-width: 420px) { .yaku.two { column-gap: 16px; font-size: .92rem; } }
 @media (prefers-reduced-motion: reduce) { #says b, .sheet > div { animation: none; } }
+/* ドラは、金のふちが付いて、ときどき虹の帯が走る */
+.dora { position: relative; display: inline-flex; overflow: hidden; border-radius: 5px; line-height: 0; }
+.dora::after { position: absolute; inset: 0; border: 2px solid #ffae00; border-radius: inherit; background: linear-gradient(115deg, transparent 38%, #ff5b7a99 43%, #ffe14db3 48%, #fff 50%, #5be0a0b3 53%, #5aa8ff99 58%, transparent 63%) 130% 0 / 300% 100% no-repeat; content: ''; animation: glint 2.8s ease-in-out infinite; }
+@keyframes glint { 0% { background-position: 130% 0; } 45%, 100% { background-position: -30% 0; } }
+@media (prefers-reduced-motion: reduce) { .dora::after { animation: none; } }
 /* 満貫以上が確定すると、上の帯も虹に光る */
 @keyframes flow { to { background-position: 200% 0; } }
 .jackpot header { background: linear-gradient(90deg, #ff3b5c, #ff9d1f, #ffe93b, #2fdc7a, #2fb4ff, #b45cff, #ff3b5c) 0 0 / 200% 100%; animation: flow 1.5s linear infinite; }
