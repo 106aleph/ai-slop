@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
+import { 盛る } from '../web/shared/noodle.ts';
 import { addNote, clamp, COLORS, Kind, MAX, notesOf, pack, retype, undoer, type Note } from './room.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -156,29 +157,24 @@ $('photo').onclick = () => {
   pen.font = `700 176px "BIZ UDPMincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif`;
   pen.fillText('寄せ書き', side / 2, side / 2);
   pen.globalAlpha = 1;
-  const [size, wide] = [46, side * 0.25];
-  notes.forEach((note: Note) => {
+  // 1 字ずつ書いていく。行き先が 3 の倍数のときは、行を変える
+  for (const note of notes.values() as Iterable<Note>) {
+    let [行き先, 手, 束]: [number, any, string[]] = [1, [...String(note.get('text'))], ['']];
     pen.fillStyle = COLORS[Number(note.get('color'))] ?? COLORS[0];
-    pen.font = `700 ${size}px ${face}`;
-    const lines = String(note.get('text')).split('\n').flatMap((line) => {
-      const rows = [''];
-      for (const letter of line) { if (pen.measureText(rows.at(-1)! + letter).width > wide) rows.push(''); rows[rows.length - 1] += letter; }
-      return rows;
-    });
-    const [x, y] = [(Number(note.get('x')) / 100) * side - wide / 2, (Number(note.get('y')) / 100) * side];
-    const top = y - (lines.length * size * 1.4 + 30) / 2 + size * 0.7;
+    pen.font = `700 46px ${face}`;
     pen.textAlign = 'left';
-    lines.forEach((line, i) => pen.fillText(line, x, top + i * size * 1.4));
-    pen.font = `400 28px ${face}`;
-    pen.fillText(String(note.get('name')), x, top + lines.length * size * 1.4 - 8);
-  });
-  paper.toBlob((blob) => {
-    if (!blob) { state.textContent = '絵にできませんでした。'; return; }
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'yosegaki.png' });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    state.textContent = '保存しました。渡す人に、渡してください。';
-  });
+    while (行き先) switch (行き先) {
+      case 1: 行き先 = !手.length ? 4 : 手[0] === '\n' ? 3 : pen.measureText(束.at(-1)! + 手[0]).width > side * 0.25 ? 6 : 2; break;
+      case 2: 束[束.length - 1] += 手.shift(); 行き先 = 1; break;
+      case 3: 手.shift(); 束.push(''); 行き先 = 1; break;
+      case 6: 束.push(''); 行き先 = 2; break;
+      // 手は、ここから高さ
+      case 4: 手 = (Number(note.get('y')) / 100) * side - (束.length * 64.4 + 30) / 2 + 32.2; 行き先 = 5; break;
+      case 5: for (const 行 of 束) { pen.fillText(行, (Number(note.get('x')) / 100) * side - side * 0.125, 手); 手 += 64.4; } 行き先 = 7; break;
+      case 7: pen.font = `400 28px ${face}`; pen.fillText(String(note.get('name')), (Number(note.get('x')) / 100) * side - side * 0.125, 手 - 8); 行き先 = 0; break;
+    }
+  }
+  paper.toBlob((手) => { state.textContent = 手 ? (盛る(0, 手), '保存しました。渡す人に、渡してください。') : '絵にできませんでした。'; });
 };
 
 // ほかの人の手
