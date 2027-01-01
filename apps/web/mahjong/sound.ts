@@ -15,7 +15,7 @@ const hertz = (note: number) => 440 * 2 ** (note / 12);
 type Wave = '糸' | '叫び';
 /** 1 声。late 秒後に、from から to ヘルツへ、rise 秒で跳ねる */
 interface Cry { late: number; from: number; to: number; rise: number; length: number; gain?: number; sway?: number; rate?: number }
-/** 鳴る場面。上の 2 つは、結果が出る前の知らせ。太鼓も衝撃も付けず、細く澄んだ音だけにして、当たった瞬間と間違えないようにする */
+/** 鳴る場面。上の 2 つは、結果が出る前の知らせ。太鼓も衝撃も付けず、声だけにして、当たった瞬間と間違えないようにする */
 export const KYUINS = ['先バレ', '確定の先バレ', '立直', '当たり', '余韻', '掛け声', '役', '昇格', '発表'] as const;
 export type Kyuin = (typeof KYUINS)[number];
 /** その場面の鳴き方。chirps が多いほど、前置きが長い。land は、最後に伸びはじめる時刻 */
