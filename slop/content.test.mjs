@@ -100,6 +100,14 @@ test('フォルダと junk/ のファイルは文書に載っている', () => {
   }
 });
 
+test('projects/ のものは、それだけでやっていける', () => {
+  for (const { name } of readdirSync(join(ROOT, 'projects'), { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+    for (const file of ['README.md', 'check.sh']) assert.ok(existsSync(join(ROOT, 'projects', name, file)), `projects/${name}/${file} がない`);
+    assert.match(read(`projects/${name}/README.md`), /^# .+\n\n.+/, `projects/${name}/README.md は、名前と説明で始まる`);
+    assert.match(read(`projects/${name}/README.md`), /^```(bash|sh)$/m, `projects/${name}/README.md に使い方がない`);
+  }
+});
+
 test('README は薄いまま', () => {
   const readme = read('README.md');
   assert.ok(readme.split('\n').length <= 21, 'README は 20 行以内');
