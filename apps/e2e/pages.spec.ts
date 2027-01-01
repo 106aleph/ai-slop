@@ -537,9 +537,9 @@ test('図: CI とコードの依存関係を切り替えて、箱を押すとつ
   await expect(page.locator('#view svg title')).toHaveText('CI の処理フロー（全部）');
 });
 
-test('別館: 部屋へ行って、その場で動かせる', async ({ page }) => {
-  await page.goto('annex.html');
-  await page.getByRole('link', { name: 'むかしのゲーム機' }).click();
+test('別館: 入口から部屋へ行って、その場で動かせる', async ({ page }) => {
+  await page.goto('');
+  await page.getByRole('navigation', { name: '別館の部屋' }).getByRole('link', { name: 'むかしのゲーム機' }).click();
   const room = page.locator('#room');
   await expect(room.getByRole('heading', { name: 'むかしのゲーム機' })).toBeVisible();
   // ゲーム: 遊ぶと映る。書き間違えると、行の番号で教える
@@ -566,4 +566,12 @@ test('別館: 部屋へ行って、その場で動かせる', async ({ page }) =
   await expect(room.getByText('ai-slop-main/projects/slopsql')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' / ')}`)).toEqual([]);
+});
+
+test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
+  await page.goto('');
+  await page.getByLabel('何をしたいですか').fill('圧縮');
+  await expect(page.getByText('別館に 1 部屋あります。')).toBeVisible();
+  await expect(page.getByRole('link', { name: '縮めて戻す' })).toBeVisible();
+  await expect(page.locator('li:visible')).toHaveCount(0);
 });
