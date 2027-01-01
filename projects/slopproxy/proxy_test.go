@@ -329,3 +329,27 @@ func TestConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestSorry(t *testing.T) {
+	dead := httptest.NewServer(nil)
+	dead.Close()
+	page := t.TempDir() + "/sorry.html"
+	if err := os.WriteFile(page, []byte("<h1>いま直しています</h1>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, url := start(t, Route{Servers: to(dead.URL), Sorry: page})
+	response, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	text, _ := io.ReadAll(response.Body)
+	// 見た目はおわびでも、だめだったことは、番号で伝える
+	if response.StatusCode != 502 || string(text) != "<h1>いま直しています</h1>" || !strings.HasPrefix(response.Header.Get("Content-Type"), "text/html") {
+		t.Fatalf("%d %q %v", response.StatusCode, text, response.Header)
+	}
+	c := &Config{Routes: []Route{{Servers: to(dead.URL), Sorry: page + "x"}}}
+	if err := c.check(); err == nil || !strings.Contains(err.Error(), "sorry") {
+		t.Fatalf("ないファイルを通した: %v", err)
+	}
+}
