@@ -53,8 +53,6 @@ async function take() {
 
 <template>
   <main class="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-    <a href="./" class="inline-flex min-h-11 items-center font-bold underline">館内案内へ戻る</a>
-    <h1 class="mt-1 text-4xl font-black sm:text-5xl">スロップ自販機</h1>
     <p class="mt-2">缶には、リポジトリのスロップが 1 行ずつ書いてあります。お金は減りますが、あなたのお金ではありません。</p>
 
     <div class="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
