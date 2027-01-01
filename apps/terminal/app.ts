@@ -36,6 +36,7 @@ export function App() {
   const [open, setOpen] = useState<Book | null>(null);
   const [top, setTop] = useState(0);
   const [query, setQuery] = useState<string | null>(null);
+  const [byScore, setByScore] = useState(false);
   const [reports, setReports] = useState<Map<string, Report>>(new Map());
 
   useEffect(() => {
@@ -45,10 +46,11 @@ export function App() {
   }, [all]);
 
   const shown = useMemo(() => {
-    if (!query?.trim()) return all;
+    const order = byScore ? [...all].sort((a, b) => (reports.get(b.name)?.score ?? -1) - (reports.get(a.name)?.score ?? -1)) : all;
+    if (!query?.trim()) return order;
     const names = new Set(search(query, 200).filter(({ path }) => path.startsWith('slop/')).map(({ path }) => path.slice(5, -3)));
-    return all.filter(({ name }) => names.has(name));
-  }, [all, query]);
+    return order.filter(({ name }) => names.has(name));
+  }, [all, query, byScore, reports]);
   const lines = useMemo(() => open ? wrap(open.text, columns - 4) : [], [open, columns]);
   const last = Math.max(0, lines.length - rows);
   const picked = Math.min(at, Math.max(0, shown.length - 1));
@@ -72,6 +74,7 @@ export function App() {
     } else if (input === '/') { setQuery(''); setAt(0); }
     else if (input === 'j') setAt(Math.min(shown.length - 1, picked + 1));
     else if (input === 'k') setAt(Math.max(0, picked - 1));
+    else if (input === 's') { setByScore(!byScore); setAt(0); }
     else if (input === 'q' || key.escape) exit();
   });
 
@@ -86,7 +89,7 @@ export function App() {
   }
   const start = Math.max(0, Math.min(picked - Math.floor(rows / 2), shown.length - rows));
   return h(Box, { flexDirection: 'column' },
-    head('ai-slop 端末版', `${shown.length} 冊`),
+    head('ai-slop 端末版', `${shown.length} 冊　${byScore ? 'スロップ度の高い順' : '名前の順'}`),
     query !== null && h(Text, null, ' 探す: ', h(Text, { color: 'yellow' }, `${query}▏`)),
     shown.length === 0 && h(Text, null, '  見つかりませんでした'),
     ...shown.slice(start, start + rows).map((one, i) => {
@@ -96,5 +99,5 @@ export function App() {
         h(Text, { ...(on ? { color: 'magenta', bold: true } : {}) }, `${on ? '❯' : ' '} ${one.name.padEnd(22)}`),
         report ? h(Text, { color: color(report.score) }, `${bar(report.score)} ${String(report.score).padStart(3)}`) : h(Text, { dimColor: true }, '診断中'));
     }),
-    h(Text, { dimColor: true }, query === null ? ' 上下で選ぶ　Enter で読む　/ で探す　q で終わる' : ' 言葉を打つ　Enter で読む　Esc で探すのをやめる'));
+    h(Text, { dimColor: true }, query === null ? ' 上下で選ぶ　Enter で読む　/ で探す　s で並べ替え　q で終わる' : ' 言葉を打つ　Enter で読む　Esc で探すのをやめる'));
 }
