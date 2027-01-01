@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './github.ts';
 
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
@@ -434,7 +434,22 @@ test('蛍光ペン: 線を引いて、消して、元に戻せる', async ({ pag
   expect(download.suggestedFilename()).toBe('slop-marker.zip');
 });
 
-test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む', async ({ page }) => {
+/** 決まった山で始めて、want が出るまで、いちばん右の牌を切り続ける */
+const deal = async (page: Page, seed: number, want: Locator, quiet: boolean) => {
+  await page.goto('about:blank');
+  await page.goto(`mahjong.html#${seed}`);
+  await page.getByRole('button', { name: '速く' }).click();
+  if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
+  for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
+  await page.getByRole('button', { name: '打つ', exact: true }).click();
+  await expect(async () => {
+    // できることが出ていないのを確かめてから切るまでを、1 度にする。あいだに出ると、押しのがす
+    await page.evaluate(() => { if (!document.querySelector('#actions button')) [...document.querySelectorAll<HTMLButtonElement>('#hand button:enabled')].at(-1)?.click(); });
+    await expect(want).toBeVisible({ timeout: 100 });
+  }).toPass({ timeout: 90_000, intervals: [30] });
+};
+
+test('麻雀: 鳴けて、立直できる', async ({ page }) => {
   test.setTimeout(240_000);
   // 絵を描く手間を減らして、牌の動きを待たない
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -448,27 +463,13 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   await page.getByRole('button', { name: '消す' }).click();
   await page.getByRole('button', { name: '本当に?' }).click();
   await expect(page.locator('#record')).toBeHidden();
-  /** 決まった山で始めて、want が出るまで、いちばん右の牌を切り続ける */
-  const deal = async (seed: number, want: ReturnType<typeof page.getByRole>, quiet: boolean) => {
-    await page.goto('about:blank');
-    await page.goto(`mahjong.html#${seed}`);
-    await page.getByRole('button', { name: '速く' }).click();
-    if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
-    for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
-    await page.getByRole('button', { name: '打つ', exact: true }).click();
-    await expect(async () => {
-      // できることが出ていないのを確かめてから切るまでを、1 度にする。あいだに出ると、押しのがす
-      await page.evaluate(() => { if (!document.querySelector('#actions button')) [...document.querySelectorAll<HTMLButtonElement>('#hand button:enabled')].at(-1)?.click(); });
-      await expect(want).toBeVisible({ timeout: 100 });
-    }).toPass({ timeout: 90_000, intervals: [30] });
-  };
   const pon = page.getByRole('button', { name: /^ポン/ });
-  await deal(2, pon, false);
+  await deal(page, 2, pon, false);
   await pon.click();
   await expect(hand).toHaveCount(11);
 
   const riichi = page.getByRole('button', { name: '立直' });
-  await deal(102, riichi, true);
+  await deal(page, 102, riichi, true);
   await page.getByRole('button', { name: '助言' }).click();
   await expect(page.locator('#note')).toHaveText(/^助言: .+/);
   await page.getByRole('button', { name: '助言' }).click();
@@ -477,9 +478,17 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
   await page.locator('#hand button:enabled').first().press('Enter');
   await expect(page.locator('#note')).toContainText('待ち');
   await expect(page.locator('#hand button:enabled')).toHaveCount(0);
+});
 
+test('麻雀: 点を数えて、次の局へ進み、全自動にもできる', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 420, height: 560 });
+  await page.goto('mahjong.html');
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  const hand = page.locator('#hand button');
   const next = page.getByRole('button', { name: '次へ' });
-  await deal(13, next, true);
+  await deal(page, 13, next, true);
   // iPad の縦と横で、結果も上の帯も、画面からはみ出さない
   for (const [width, height] of [[1180, 746], [1024, 690], [820, 1106], [744, 1059]] as const) {
     await page.setViewportSize({ width, height });
