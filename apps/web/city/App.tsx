@@ -13,6 +13,23 @@ export function App() {
   const [kind, setKind] = useState<number | null>(null);
   const [drawable] = useState(canDraw);
 
+  // 選んだ建物を、アドレスに残す。そのまま人に渡せる
+  const pick = (building: Building | null) => {
+    setPicked(building);
+    window.history.replaceState(null, '', building ? `#${building.path.split('/').map(encodeURIComponent).join('/')}` : location.pathname);
+  };
+  useEffect(() => {
+    if (!city) return;
+    const arrive = () => {
+      let path = '';
+      try { path = decodeURIComponent(location.hash.slice(1)); } catch { /* 壊れたリンク */ }
+      if (path) setPicked(city.buildings.find((building) => building.path === path) ?? null);
+    };
+    arrive();
+    addEventListener('hashchange', arrive);
+    return () => removeEventListener('hashchange', arrive);
+  }, [city]);
+
   useEffect(() => {
     let current = true;
     setProblem('');
@@ -35,7 +52,7 @@ export function App() {
     <>
       <div className="view">
         <a className="home" href="./">館内案内へ戻る</a>
-        {city && drawable && <Scene city={city} picked={picked} kind={kind} onPick={setPicked} />}
+        {city && drawable && <Scene city={city} picked={picked} kind={kind} onPick={pick} />}
         {!city && !problem && <p className="wait" role="status">測量しています</p>}
         {problem && <div className="wait" role="alert"><p>{problem}</p><button type="button" onClick={() => setAttempt(attempt + 1)}>もう一度測る</button></div>}
         {city && !drawable && <p className="wait">このブラウザーでは 3D を描けません。下の一覧は使えます。</p>}
@@ -51,13 +68,13 @@ export function App() {
           </> : <p>建物を選ぶと、名前が出ます。</p>}
         </section>
         {city && <>
-          <form role="search" onSubmit={(event) => { event.preventDefault(); if (found[0]) setPicked(found[0]); }}>
+          <form role="search" onSubmit={(event) => { event.preventDefault(); if (found[0]) pick(found[0]); }}>
             <label htmlFor="word">名前で探す</label>
             <input id="word" type="search" value={word} onChange={(event) => setWord(event.target.value)} autoComplete="off" maxLength={60} />
             {word.trim() && <p role="status">{found.length ? `${found.length} 棟あります。${found.length > 8 ? '8 棟だけ並べます。' : ''}` : 'その名前の建物は、ありません。'}</p>}
           </form>
           {found.length > 0 && <ol className="found">
-            {found.slice(0, 8).map((building) => <li key={building.path}><button type="button" aria-pressed={picked?.path === building.path} onClick={() => setPicked(building)}>{building.path}</button></li>)}
+            {found.slice(0, 8).map((building) => <li key={building.path}><button type="button" aria-pressed={picked?.path === building.path} onClick={() => pick(building)}>{building.path}</button></li>)}
           </ol>}
           <h2>建物の色</h2>
           <ul className="kinds">
@@ -67,7 +84,7 @@ export function App() {
           </ul>
           <h2>高い建物</h2>
           <ol className="tallest">
-            {tallest.map((building) => <li key={building.path}><button type="button" aria-pressed={picked?.path === building.path} onClick={() => setPicked(building)}>{building.path}<b>{inWords(building.size)}</b></button></li>)}
+            {tallest.map((building) => <li key={building.path}><button type="button" aria-pressed={picked?.path === building.path} onClick={() => pick(building)}>{building.path}<b>{inWords(building.size)}</b></button></li>)}
           </ol>
         </>}
         <p className="foot"><a href={REPO}>リポジトリ</a></p>
