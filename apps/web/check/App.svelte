@@ -1,6 +1,7 @@
 <script lang="ts">
   import Examiner from './worker.ts?worker&inline';
   import { judge, KINDS, paint, toHits, type Hit } from './judge.ts';
+  import { fixFor } from './fix.ts';
   import { readText, REPO } from '../shared/github.ts';
 
   const SAMPLES = [['Claude', 'slop/claude.md'], ['Qwen-Turbo', 'slop/qwen-turbo.md'], ['Muse', 'slop/muse.md'], ['ロードマップ', 'docs/ROADMAP.md']] as const;
@@ -34,9 +35,22 @@
     examiner.postMessage({ id, text });
   });
 
+  // そのまま消しても文が壊れないところ
+  const fixes = $derived(examined && examined.text === text ? examined.hits.flatMap(({ from, length }) => fixFor(text, from, from + length) ?? []) : []);
+  let before = $state<string | null>(null);
+  let repaired = $state('');
+  function repair() {
+    before ??= text;
+    repaired = `${fixes.length} か所を消しました。`;
+    let next = text;
+    for (const { from, to, text: after } of fixes.toReversed()) next = next.slice(0, from) + after + next.slice(to);
+    text = next;
+  }
+  function undo() { if (before !== null) text = before; before = null; repaired = '元に戻しました。'; }
+
   async function sample(path: string) {
     loading = path; problem = '';
-    try { text = await readText(path); } catch { problem = 'GitHub から見本を読めませんでした。文章を貼り付けてください。'; } finally { loading = ''; }
+    try { text = await readText(path); before = null; repaired = ''; } catch { problem = 'GitHub から見本を読めませんでした。文章を貼り付けてください。'; } finally { loading = ''; }
   }
 </script>
 
@@ -55,7 +69,12 @@
       {#each SAMPLES as [name, path] (path)}
         <button type="button" disabled={loading !== ''} onclick={() => sample(path)}>{loading === path ? '採取中' : name}</button>
       {/each}
-      {#if text}<button type="button" onclick={() => { text = ''; }}>捨てる</button>{/if}
+      {#if text}<button type="button" onclick={() => { text = ''; before = null; repaired = ''; }}>捨てる</button>{/if}
+    </div>
+    <div class="buttons">
+      <button type="button" disabled={fixes.length === 0} onclick={repair}>消せるスロップを消す{fixes.length ? `（${fixes.length} か所）` : ''}</button>
+      {#if before !== null}<button type="button" onclick={undo}>元に戻す</button>{/if}
+      <span role="status">{repaired}</span>
     </div>
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
   </section>
