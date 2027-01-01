@@ -28,6 +28,7 @@
     "assemblyscript": "^0.28.21",
     "esbuild": "^0.28.2",
     "ink-testing-library": "^4.0.0",
+    "peggy": "^5.1.1",
     "sharp": "^0.35.6",
     "svelte": "^5.64.0",
     "svelte-check": "^4.8.2",
@@ -43,7 +44,14 @@
     "workbox-strategies": "^7.4.1"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@hono/node-server": "^2.2.0",
+    "@lezer/highlight": "^1.2.5",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
