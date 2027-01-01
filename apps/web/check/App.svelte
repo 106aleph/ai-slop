@@ -57,15 +57,14 @@
 
   let over = $state(false);
   async function open(file: File | undefined) {
-    if (!file) return;
-    problem = '';
-    if (file.size > MAX * 4) { problem = '大きすぎて、検体の瓶に入りません。'; return; }
-    try {
-      // 文字として読めないものは、途中まで読まずに断る
-      const all = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-      if (all.includes('\0')) throw new Error();
-      text = all.slice(0, MAX); before = null; repaired = `${file.name} を読みました。`;
-    } catch { problem = `${file.name} は、文章として読めませんでした。UTF-8 の文章を選んでください。`; }
+    let [行き先, 手]: [number, any] = [file ? 1 : 0, null];
+    while (行き先) switch (行き先) {
+      case 1: problem = file!.size > MAX * 4 ? '大きすぎて、検体の瓶に入りません。' : ''; 行き先 = problem ? 0 : 2; break;
+      case 2: try { 手 = new TextDecoder('utf-8', { fatal: true }).decode(await file!.arrayBuffer()); } catch { 手 = '\0'; } 行き先 = 手.includes('\0') ? 4 : 3; break;
+      case 3: text = 手.slice(0, MAX); before = null; repaired = `${file!.name} を読みました。`; 行き先 = 0; break;
+      // 読めなかったときは、読めない文字を読んだことにして、ここへ来る
+      case 4: problem = `${file!.name} は、文章として読めませんでした。UTF-8 の文章を選んでください。`; 行き先 = 0; break;
+    }
   }
 
   async function sample(path: string) {
