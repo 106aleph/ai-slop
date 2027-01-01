@@ -24,7 +24,7 @@ test('行数のグラフは、増えた行と減った行とマージを正し�
   try {
     git('init', '-q', '-b', 'main');
     commit('a.md', 1500);
-    assert.match(draw(), / 1,500 lines in 1 commit, /);
+    assert.match(draw(), / 1,500 lines in 1 commit on main, /);
     git('checkout', '-q', '-b', 'topic');
     mkdirSync(join(dir, 'docs'));
     commit('docs/日本語.md', 200);
@@ -32,7 +32,7 @@ test('行数のグラフは、増えた行と減った行とマージを正し�
     commit('a.md', 1000);
     git('merge', '-q', '--no-ff', '-m', 'merge', 'topic');
     const svg = draw();
-    assert.match(svg, / 1,200 lines in 4 commits, /);
+    assert.match(svg, / 1,200 lines in 4 commits on main, /);
     assert.match(svg, / 1,700 added, 500 removed\./);
     assert.match(svg, /docs 200, other 1,000</);
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
