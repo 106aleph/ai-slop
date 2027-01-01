@@ -100,6 +100,23 @@ const days = dayNumber(points.at(-1).time) - dayNumber(points[0].time) + 1;
 // 文字の幅は端末のフォントで変わるので、広めに見積もる
 const widest = (text, size) => [...text].reduce((sum, letter) => sum + (letter < '\u0100' ? 0.71 : 1.04) * size, 0);
 
+// 文字の虹。左から右へ、バッジと同じ金、桃、紫、青に移る。色は置いた場所で決まるので、行が違っても縦にそろう
+// グラデーションで塗るとぼやけて見えることがあるので、1 文字ずつ 1 色で塗る
+const RAINBOW = [[253, 230, 138], [249, 140, 196], [196, 140, 255], [86, 200, 250]];
+const rainbow = (text, left, size, [from, to]) => {
+  let at = left;
+  return [...text].map((letter) => {
+    const width = (letter < '\u0100' ? 0.6 : 1) * size;
+    const place = Math.min(Math.max((at + width / 2 - from) / (to - from), 0), 1) * (RAINBOW.length - 1);
+    const step = Math.min(Math.floor(place), RAINBOW.length - 2);
+    const color = RAINBOW[step].map((value, channel) => Math.round(value + (RAINBOW[step + 1][channel] - value) * (place - step)));
+    at += width;
+    return letter === ' ' ? letter : `<tspan fill="rgb(${color.join(' ')})">${letter}</tspan>`;
+  }).join('');
+};
+const totalSize = lines >= 1e6 ? 27 : 34;
+const PANEL = [30, 340];
+
 // 桁が上がったところに点を打つ。左に書く場所がないときは、点だけにする
 const milestones = [];
 for (let power = 3; 10 ** power <= lines; power++) {
@@ -108,7 +125,7 @@ for (let power = 3; 10 ** power <= lines; power++) {
   milestones.push(`<circle cx="${at.x}" cy="${at.y}" r="4" fill="#fff" stroke="#150b2e" stroke-width="2"/>`);
   const label = `${monthDay(point.time)}、${number(point.commits)} 番目`;
   if (at.x - 9 - widest(label, 13) > plot.left) {
-    milestones.push(`<text class="mark" x="${at.x - 9}" y="${at.y - 5}" text-anchor="end">${label}</text>`);
+    milestones.push(`<text class="mark" x="${at.x - 9}" y="${at.y - 5}" text-anchor="end">${rainbow(label, at.x - 9 - widest(label, 11), 13, [plot.left, plot.right - 30])}</text>`);
   }
 }
 
@@ -128,22 +145,11 @@ const bar = parts.map(({ name, color, size }, index) => {
   from += width;
   return `${shape}
 <rect x="${left}" y="${top - 10}" width="11" height="11" rx="3" fill="${color}"/>
-<text x="${left + 17}" y="${top}">${name} <tspan class="strong">${Math.round((size / Math.max(lines, 1)) * 100)}%</tspan></text>`;
+<text x="${left + 17}" y="${top}">${name} <tspan class="strong">${rainbow(`${Math.round((size / Math.max(lines, 1)) * 100)}%`, left + 22 + name.length * 8, 15, PANEL)}</tspan></text>`;
 });
 
-// 見出しは、バッジの「100% ARTISANAL TOKENS」と同じ色の移り変わり。
-// グラデーションで塗るとぼやけて見えることがあるので、1 文字ずつ 1 色で塗る
-const GOLD = [[253, 230, 138], [249, 168, 212], [147, 197, 253]];
-const gold = (text) =>
-  [...text].map((letter, index, all) => {
-    const at = (index / Math.max(all.length - 1, 1)) * (GOLD.length - 1);
-    const left = Math.min(Math.floor(at), GOLD.length - 2);
-    const color = GOLD[left].map((value, channel) => Math.round(value + (GOLD[left + 1][channel] - value) * (at - left)));
-    return `<tspan fill="rgb(${color.join(' ')})">${letter}</tspan>`;
-  }).join('');
-
 // 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。線と帯は紫の濃淡だけを使う
-// 文字は 1 書体、3 サイズ。色もバッジから取り、見出しは金から青、合計は真珠色、数字はクリーム色、説明は薄紫。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
+// 文字は 1 書体、3 サイズ。色もバッジから取り、見出しと数字は虹、説明と目盛は薄紫。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
 // 大きさは 2 倍で書き出して、README の側で幅を決める。小さい絵を引き伸ばされないようにするため
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2}" height="${HEIGHT * 2}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
 <title id="title">リポジトリ全体の行数の推移（横軸はコミット数、両軸とも対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行。足した行は ${number(plus)}、消した行は ${number(minus)}。内訳は ${parts.map(({ name, size }) => `${name} ${number(size)} 行`).join('、')}</title>
@@ -157,11 +163,8 @@ process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2
 </defs>
 <style>
 text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; fill: #cfc6ea; }
-.total { font-size: 34px; }
 .tick, .mark { font-size: 13px; }
 .total, .strong, .mark, .title { font-weight: 700; }
-.total { fill: #f5f3ff; }
-.strong, .mark { fill: #fef3c7; }
 .grid { stroke: #fff; stroke-opacity: .2; }
 .minor { stroke: #fff; stroke-opacity: .06; }
 .axis { stroke: #fff; stroke-opacity: .24; }
@@ -184,12 +187,12 @@ text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Got
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="title" x="30" y="44">${gold('リポジトリ全体の行数（両対数目盛）')}</text>
-<text class="total" x="29" y="90"${lines >= 1e6 ? ' style="font-size:27px"' : ''}><tspan>${number(lines)} 行</tspan><tspan class="strong" font-size="15" dx="12">${number(total)} コミット</tspan></text>
+<text class="title" x="30" y="44">${rainbow('リポジトリ全体の行数（両対数目盛）', 30, 15, [30, 285])}</text>
+<text class="total" x="29" y="90" style="font-size:${totalSize}px"><tspan>${rainbow(`${number(lines)} 行`, 30, totalSize, PANEL)}</tspan><tspan class="strong" font-size="15" dx="12">${rainbow(`${number(total)} コミット`, 42 + (number(lines).length * 0.6 + 1.3) * totalSize, 15, PANEL)}</tspan></text>
 ${[['足した行', plus], ['消した行', minus], ['必要な行', 0]].map(([name, value], index) => `<text class="tick" x="${column(index)}" y="120">${name}</text>
-<text class="strong" x="${column(index)}" y="140">${number(value)}</text>`).join('\n')}
+<text class="strong" x="${column(index)}" y="140">${rainbow(number(value), column(index), 15, PANEL)}</text>`).join('\n')}
 ${bar.join('\n')}
-<text x="30" y="258">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${number(days)}</tspan> 日）</text>
+<text x="30" y="258">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${rainbow(number(days), 205, 15, PANEL)}</tspan> 日）</text>
 ${grid.join('\n')}
 <path d="${area}" fill="#bb86fb" mask="url(#fading)"/>
 <path class="line" d="${line}" style="stroke-width:6;opacity:.2"/>
