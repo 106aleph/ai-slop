@@ -217,7 +217,7 @@ AI 延べ N コミット / 全 M コミット（人間の単独コミット: L�
 
 GitHub Pages にあります。どれもサーバーは要りません。
 
-- `docs/ci.html`: CI の図を拡大、縮小、移動する
+- `docs/ci.html`: CI の図とコードの依存関係の図を、拡大、縮小、移動する。箱を押すと、つながっているところだけが残る
 - `docs/admin.html`: 監視盤の公開版。スイッチは偽物で、ほかの画面は再現
 - `docs/reserve.html`: 人間の動作確認の予約
 - `docs/search.html`: 文書の検索（`apps/web/search/` から作る）
