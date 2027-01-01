@@ -130,6 +130,8 @@ export class Room {
       for (const one of [...this.#pending]) this.#settle(one, null);
       await Promise.all(left.map((guest) => this.#whisper(guest, { type: 'bye' })));
     }
+    // 帰った人が、帰る前に出した声が、あとから届くことがある
+    if (this.#orphan !== null && loud.pub === this.#host?.pub && this.#beats - this.#orphan < TIMES.call) return;
     // 切れているあいだに席がなくなっていても、ほかの人が卓を引き継いでいても、声が聞こえたら、つき直す
     const back = this.role === 'guest' && !this.#rising && (this.#away || this.#orphan !== null || (loud.pub !== this.#host?.pub && this.#beats - this.#heard > TIMES.beat * 2));
     if (this.role !== 'seek' && !back) { if (this.role === 'guest' && loud.playing && loud.term > this.#term && loud.pub !== this.#host?.pub) this.#heir = loud; return; }
