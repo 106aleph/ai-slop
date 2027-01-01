@@ -10,6 +10,8 @@
 @layer base {
   body { background: var(--color-wall); color: var(--color-ink); color-scheme: light; }
   button { cursor: pointer; }
+  /* 全角が半角のちょうど 2 倍の字でないと、右がそろわない */
+  .slip { font-family: "BIZ UDGothic", "Noto Sans Mono CJK JP", "MS Gothic", "Osaka-Mono", monospace; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 4px solid #0b57d0; outline-offset: 3px; }
 }
