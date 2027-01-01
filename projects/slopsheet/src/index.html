@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>slopsheet</title>
+    <style>
+      /* style */
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>slopsheet</h1>
+      <div class="tools" role="toolbar" aria-label="道具">
+        <button id="undo">戻す</button><button id="redo">やり直す</button><button id="row-add">行をふやす</button><button id="row-del">行をへらす</button><button id="col-add">列をふやす</button><button id="col-del">列をへらす</button>
+        <button id="open">CSV を開く</button><button id="save">CSV にする</button><button id="sample">見本</button>
+        <input id="file" type="file" accept=".csv,text/csv" hidden />
+      </div>
+      <form id="bar">
+        <label for="formula" id="where">A1</label>
+        <input id="formula" autocomplete="off" spellcheck="false" list="names" />
+        <datalist id="names"></datalist>
+      </form>
+      <p id="note" role="status"></p>
+    </header>
+    <div id="view" role="grid" aria-label="表" tabindex="0" aria-describedby="note"><div id="space"></div><div id="cells"></div><input id="editor" aria-label="セルの中身" autocomplete="off" spellcheck="false" hidden /></div>
+    <script>
+      /* script */
+    </script>
+  </body>
+</html>
