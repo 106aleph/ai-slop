@@ -1,6 +1,7 @@
 // 麻雀の曲。立直、あがり、流局の 3 つ。本物の楽器を 1 音ずつ録った docs/band/band.mp3 を、その場で並べて演奏する。
-// 3 つともイ短調で、あがりと流局は同じ和音と同じ節を使う。高さは、ラ（440 Hz）から半音でいくつ離れているか。
-import { BAND, MARK, slots, type Name } from './band.ts';
+// あがりの曲は 6 つあって、手の高さで選ぶ。ここには「夜」だけを書き、残りは tunes.ts にある。流局は「夜」と同じ和音と同じ節を使う。高さは、ラ（440 Hz）から半音でいくつ離れているか。
+import { MARK, slots, type Name } from './band.ts';
+import { chordOf, melodyOf, shelfOf, tuneFor, type Tune } from './tunes.ts';
 
 type Note = readonly [from: number, long: number, note: number];
 /** 1 小節の和音。[16 分でいくつめから, 低音, 上に重ねる音] */
@@ -64,7 +65,11 @@ export class Music {
   readonly #hall: AudioBuffer;
   #stage: Stage | null = null;
   #timer = 0;
+  /** 流れているあがりの曲。null なら「夜」 */
+  #tune: Tune | null = null;
   #level = 0;
+  /** 棚ごとの、あがりの曲を流した回数。始まりは、開くたびに違う */
+  readonly #turns = Array.from({ length: 3 }, () => Math.floor(Math.random() * 2));
   /** 鳴らし終わったら外す部品と、その時刻。つないだままだと、黙っていても計算され続けて、だんだん重くなる */
   #used: [until: number, node: AudioNode][] = [];
 
@@ -93,12 +98,15 @@ export class Music {
   play(kind: Kind, level: number) {
     this.#level = level;
     const now = this.#box.currentTime;
-    const loud = kind === 'win' ? 0.5 + level * 0.02 : kind === 'draw' ? 0.5 : 0.28 + level * 0.04;
-    if (this.#stage?.kind === kind) { this.#stage.out.gain.setTargetAtTime(loud, now, 0.2); return; }
+    const on = this.#stage?.kind === kind;
+    // 流れている途中では、曲を替えない
+    const tune = on ? this.#tune : this.#tune = kind === 'win' ? tuneFor(level, this.#turns[shelfOf(level)]!++) : null;
+    const loud = kind === 'win' ? (tune?.loud ?? 0.5) + level * 0.02 : kind === 'draw' ? 0.5 : 0.28 + level * 0.04;
+    if (on) { this.#stage!.out.gain.setTargetAtTime(loud, now, 0.2); return; }
     this.stop();
     const stage = this.#stage = this.#setup(kind);
     stage.out.gain.setTargetAtTime(loud, now, 0.004);
-    const step = STEPS[kind];
+    const step = tune ? 15 / tune.tempo : STEPS[kind];
     let [beat, next, heat] = [0, now + 0.04, level];
     // 少し先まで、まとめて予約しておく。画面が重くても、拍がずれない
     const ahead = () => {
@@ -108,7 +116,7 @@ export class Music {
       if (next < this.#box.currentTime) next = this.#box.currentTime + 0.01;
       for (; next < this.#box.currentTime + 0.3; beat++, next += step) {
         if (beat % 8 === 0) heat = this.#level;
-        if (kind === 'win') this.#win(stage, beat, next, heat, step); else if (kind === 'draw') this.#draw(stage, beat, next, step); else this.#reach(stage, beat, next, heat, step);
+        if (tune) this.#score(stage, tune, beat, next, heat, step); else if (kind === 'win') this.#win(stage, beat, next, heat, step); else if (kind === 'draw') this.#draw(stage, beat, next, step); else this.#reach(stage, beat, next, heat, step);
       }
     };
     ahead();
@@ -161,8 +169,43 @@ export class Music {
   #drum(s: Stage, key: number, at: number, gain: number, pan = 0) { this.#hit(s, 'kit', key, at, { gain, pan, wet: 0.1, loose: 0.003 }); }
 
   // ---- あがりの曲 ----
+  /** tunes.ts の楽譜の、16 分音符 1 つ分 */
+  #score(s: Stage, tune: Tune, beat: number, straight: number, level: number, step: number) {
+    const i = beat % 16;
+    const at = straight + tune.swing(i) * step;
+    const all = tune.form.flatMap((section) => section.chords.map((_, place) => ({ section, place })));
+    const bar = Math.floor(beat / 16) % all.length;
+    const { section, place } = all[bar]!;
+    const names = section.chords[place]!.split(' ');
+    const chord = chordOf(names[Math.floor(i / 16 * names.length)]!);
+    const after = all[(bar + 1) % all.length]!;
+    const coming = chordOf(after.section.chords[after.place]!.split(' ')[0]!);
+    const fill = place === section.chords.length - 1 && i > 9;
+    if (i === 0 && place === 0 && section.where !== 'C') this.#hit(s, 'crash', 49, at, { gain: 0.36, pan: -0.3 });
+    // 変わり目の埋め方。和太鼓の曲は、左右で打ち合う
+    if (fill) { const n = i - 10; if (tune.fill === 'taiko') this.#hit(s, 'taiko', n % 2 ? 52 : 43, at, { gain: 0.45 + n * 0.06, pan: n % 2 ? 0.4 : -0.4, wet: 0.35 }); else if (tune.swing(2) ? n % 2 === 0 : true) this.#drum(s, [38, 38, 48, 48, 45, 41][n]!, at, 0.4 + n * 0.05, (2 - n) * 0.12); }
+
+    for (const part of tune.parts) {
+      const mark = part.hits[beat % part.hits.length]!;
+      if (mark === '.' || !part.in.includes(section.where) || level < (part.from ?? 0)) continue;
+      const play: Play = { gain: part.gain, pan: part.pan ?? 0, wet: part.wet ?? 0.12, ...(part.long ? { long: part.long * step } : {}) };
+      if (part.name === 'bass' || part.name === 'upright') {
+        const key = mark === 'a' ? coming.root - 1 : chord.root + ({ t: chord.third, 5: chord.fifth, 8: 12 }[mark] ?? 0);
+        this.#hit(s, part.name, key, at, play);
+        continue;
+      }
+      play.gain = part.gain * Number(mark) / 9;
+      if (part.key !== undefined) { if (!fill || part.key !== 38) this.#hit(s, part.name, part.key, at, { ...play, loose: 0.003 }); } else this.#chord(s, part.name, chord.notes.map((note) => note - 69 + (part.up ?? 0)), at, play);
+    }
+    for (const [from, long, note] of melodyOf(section.tune[place]!).notes) if (from === i) for (const lead of section.leads) {
+      if (level < (lead.from ?? 0)) continue;
+      const key = lead.under ? chord.notes.map((near) => near + 12).filter((near) => near < note - 2).at(-1) : note + (lead.up ?? 0);
+      const blown = ['sax', 'trumpet', 'shakuhachi'].includes(lead.name);
+      if (key !== undefined) this.#hit(s, lead.name, key, at, { gain: lead.gain, pan: lead.pan ?? 0, wet: 0.26, long: long * step * 0.94 + (blown ? 0 : 0.4), bend: blown && long > 3 ? -0.9 : 0 });
+    }
+  }
   /**
-   * 1 拍 126 の、生のバンド。サックスが歌う 8 小節、トランペットが歌う 8 小節、ピアノだけになる 4 小節で 1 回り。
+   * 「夜」。1 拍 126 の、生のバンド。サックスが歌う 8 小節、トランペットが歌う 8 小節、ピアノだけになる 4 小節で 1 回り。
    * level（0 から 6）が上がるほど、ギター、弦、金管、ハモりが加わる。
    */
   #win(s: Stage, beat: number, straight: number, level: number, step: number) {
