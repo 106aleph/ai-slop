@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html', 'aquarium.html', 'marker.html', 'mahjong.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -263,6 +263,46 @@ test('蛍光ペン: 線を引いて、消して、元に戻せる', async ({ pag
   await expect(last).toHaveText('まとめると、包括的なソリューションが実現できたと言えるでしょう。');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'slop-marker.zip' }).click()]);
   expect(download.suggestedFilename()).toBe('slop-marker.zip');
+});
+
+test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む', async ({ page }) => {
+  test.setTimeout(150_000);
+  // 絵を描く手間を減らして、牌の動きを待たない
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 420, height: 560 });
+  const hand = page.locator('#hand button');
+  /** 決まった山で始めて、want が出るまで、いちばん右の牌を切り続ける */
+  const deal = async (seed: number, want: ReturnType<typeof page.getByRole>, quiet: boolean) => {
+    await page.goto('about:blank');
+    await page.goto(`mahjong.html#${seed}`);
+    await page.getByRole('button', { name: '速く' }).click();
+    if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
+    await page.getByRole('button', { name: '始める' }).click();
+    await expect(async () => {
+      if (!(await want.isVisible())) await page.locator('#hand button:enabled').last().press('Enter', { timeout: 300 }).catch(() => {});
+      await expect(want).toBeVisible({ timeout: 100 });
+    }).toPass({ timeout: 45_000, intervals: [30] });
+  };
+  const pon = page.getByRole('button', { name: /^ポン/ });
+  await deal(2, pon, false);
+  await pon.click();
+  await expect(hand).toHaveCount(11);
+
+  const riichi = page.getByRole('button', { name: '立直' });
+  await deal(102, riichi, true);
+  await riichi.click();
+  expect(await page.locator('#hand button:enabled').count()).toBeLessThan(14);
+  await page.locator('#hand button:enabled').first().press('Enter');
+  await expect(page.locator('#note')).toContainText('待ち');
+  await expect(page.locator('#hand button:enabled')).toHaveCount(0);
+
+  const next = page.getByRole('button', { name: '次へ' });
+  await deal(13, next, true);
+  await expect(page.locator('.yaku li').first()).toContainText('翻');
+  const points = await page.locator('#points td:nth-child(2)').allTextContents();
+  expect(points.reduce((sum, text) => sum + Number(text.replace(/,/g, '')), 0) % 1000).toBe(0);
+  await next.click();
+  await expect(hand.first()).toBeVisible({ timeout: 20_000 });
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
