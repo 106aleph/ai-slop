@@ -6,7 +6,7 @@ import type { Result } from './game.ts';
 import type { Score } from './score.ts';
 import type { Sound } from './sound.ts';
 import { kindOf } from './tiles.ts';
-import { FULL, GLOWS, OMENS, pick, SCENES, styleOf, SURES, type SceneName, type Stage } from './scenes.ts';
+import { FULL, GLOWS, OMENS, pick, prizeOf, SCENES, styleOf, SURES, type SceneName, type Stage } from './scenes.ts';
 import { LEGENDS, type View } from './yakuman.ts';
 
 export interface Ground {
@@ -261,13 +261,19 @@ export class Fever {
       for (let left = plan.charge; left > 0 && !gone(); left -= 500) { this.#gather(player); await wait(Math.min(500, left)); }
       if (gone()) break;
 
-      // 3. あがり牌を、真ん中に大きく叩きつける。そのあと、1 文字ずつ叩きつけてから、全部
-      const proof = 620 + tier * 60;
-      this.#proof(sprite(tile), proof + 80);
+      // 3. あがり牌を叩きつけると、牌の種類ごとに、違うことが起きる。中なら、ビームを撃つ。そのあと、1 文字ずつ叩きつけてから、全部
+      const { scene, n } = prizeOf(tile);
+      const proof = 1380 + tier * 70;
+      this.#focus = null;
+      this.#effects = [];
+      this.#show(scene, proof, { n, tile: sprite(tile) });
       this.#jolt(14 + tier * 5);
-      this.#ring(...center, '#ffd93b', 700);
-      this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.8); sound.bell(24, 1, 0.16); });
-      await wait(proof);
+      this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); sound.prize(scene, n, this.#ground.speed()); });
+      await wait(scene === '中' ? 620 : 300);
+      if (gone()) break;
+      // 光ったり、撃ったりする瞬間に、卓ごと揺らす
+      this.#jolt(scene === '中' ? 60 : 26);
+      await wait(proof - (scene === '中' ? 620 : 300));
       if (gone()) break;
       const word = tsumo ? 'ツモ' : 'ロン';
       if (plan.slams) for (const letter of word) {
@@ -513,7 +519,7 @@ export class Fever {
 
   #next(from: readonly SceneName[]) { const name = pick(from, this.#shown.get(from)); this.#shown.set(from, name); return name; }
   /** その場面だけの絵を出す。n は、あとから変えてもいい */
-  #show(name: SceneName, ms: number, now: Partial<Pick<Stage, 'text' | 'sub' | 'n' | 'color' | 'x' | 'y'>> = {}) {
+  #show(name: SceneName, ms: number, now: Partial<Pick<Stage, 'text' | 'sub' | 'n' | 'color' | 'x' | 'y' | 'tile'>> = {}) {
     // 「速く」では、絵も速く終わらせて、次の絵と重ならないようにする
     const life = ms / 1000;
     const speed = this.#ground.speed();
@@ -829,25 +835,6 @@ export class Fever {
   }
   #put(bit: Bit) { this.#bits.push(bit); if (this.#bits.length > 700) this.#bits.splice(0, this.#bits.length - 700); }
 
-  /** あがり牌だけを、大きく見せる。金のふちと、ゆっくり回る光 */
-  #proof(sprite: HTMLCanvasElement, life: number) {
-    this.#add(life, (age, part) => {
-      const pen = this.#pen;
-      const still = this.#ground.still;
-      const tall = Math.min(this.#h * 0.46, this.#w * 0.7);
-      const wide = tall / 1.375;
-      const pop = still ? 1 : 1 + 1.4 * (1 - ease(age / 190));
-      pen.save();
-      pen.globalAlpha = Math.min(1, (1 - part) * 7);
-      pen.translate(this.#w / 2, this.#h * 0.44);
-      pen.fillStyle = 'rgb(255 217 59 / .3)';
-      for (let i = 0; i < 12; i++) { const at = (i / 12) * Math.PI * 2 + (still ? 0 : age / 1800); pen.beginPath(); pen.moveTo(0, 0); pen.arc(0, 0, tall * 1.05, at, at + 0.24); pen.fill(); }
-      pen.scale(pop, pop);
-      this.#gilt(-wide / 2, -tall / 2, wide, tall);
-      pen.drawImage(sprite, -wide / 2, -tall / 2, wide, tall);
-      pen.restore();
-    });
-  }
   /** あがり牌のまわりの、金のふち */
   #gilt(x: number, y: number, wide: number, tall: number) {
     const pen = this.#pen;
