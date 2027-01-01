@@ -131,25 +131,48 @@ export class Sound {
     this.#hiss(at, 1, this.#to(0.5 * power, at, 1, { wet: 0.9 }), 'lowpass', 7000, 180);
     this.#hiss(at, 1.6, this.#to(0.14 * power, at, 1.6, { wet: 0.8, pan: 0.3 }), 'highpass', 5200);
   }
-  /** キュイン。高い所へ一気に駆け上がって、震えながら残る */
-  kyuin(power = 1, at = this.now, up = 0) {
-    for (const [late, gain, pan] of [[0, 0.24, 0], [0.1, 0.1, -0.7], [0.2, 0.07, 0.7]] as const) {
-      const t = at + late;
-      const loud = this.#to(gain * power, t, 0.95, { wet: 0.6, pan, attack: 0.01 });
-      const peak = new BiquadFilterNode(this.box, { type: 'peaking', frequency: 2600, Q: 3, gain: 14 });
-      peak.connect(loud);
-      for (const type of ['sawtooth', 'square'] as const) {
-        const voice = new OscillatorNode(this.box, { type, frequency: 320, detune: up * 100 });
-        voice.frequency.setValueAtTime(320, t);
-        voice.frequency.exponentialRampToValueAtTime(2640, t + 0.17);
-        voice.frequency.setValueAtTime(2640, t + 0.24);
-        voice.frequency.exponentialRampToValueAtTime(3520, t + 0.3);
-        const shake = new OscillatorNode(this.box, { frequency: 15 });
-        shake.connect(new GainNode(this.box, { gain: 110 })).connect(voice.frequency);
-        voice.connect(new GainNode(this.box, { gain: type === 'square' ? 0.4 : 0.7 })).connect(peak);
-        for (const one of [voice, shake]) { one.start(t); one.stop(t + 1); }
+  /**
+   * キュキュキュイーン。短く跳ね上がる「キュ」を chirps 回つないで、最後に一気に駆け上がって、震えながら残る。
+   * 太い音ではなく、2 から 3 kHz の細くて明るい音を、いちばん前に出す。
+   */
+  kyuin(power = 1, at = this.now, up = 0, chirps = 2) {
+    const tune = 2 ** (up / 12);
+    for (let i = 0; i < chirps; i++) this.#squeal(at + i * 0.088, 560 * tune * 1.06 ** i, 1750 * tune * 1.06 ** i, 0.055, 0.078, 0.34 * power);
+    const t = at + chirps * 0.088;
+    this.#squeal(t, 640 * tune, 2750 * tune, 0.13, 1.05, 0.36 * power, 0.03);
+    // 上に重なる、きらきらした余り
+    for (const [late, note, pan] of [[0.14, 29, -0.6], [0.2, 33, 0.6], [0.26, 36, -0.3], [0.32, 41, 0.3]] as const) this.bell(note + up, 0.5, 0.07 * power, t + late, pan);
+  }
+  /** 細い音が、from から to へ跳ね上がって、そのまま伸びる。sway は震えの深さ */
+  #squeal(at: number, from: number, to: number, rise: number, length: number, gain: number, sway = 0) {
+    const out = new GainNode(this.box, { gain: 0 });
+    out.gain.setValueAtTime(0, at);
+    out.gain.linearRampToValueAtTime(gain, at + 0.004);
+    out.gain.setValueAtTime(gain, at + Math.max(rise, length * 0.45));
+    out.gain.exponentialRampToValueAtTime(0.0006, at + length);
+    // 「ウ」から「イ」へ、口の形が変わるように、山を動かす
+    const mouth = new BiquadFilterNode(this.box, { type: 'peaking', frequency: 1300, Q: 2.2, gain: 13 });
+    mouth.frequency.setValueAtTime(1300, at);
+    mouth.frequency.exponentialRampToValueAtTime(3300, at + rise);
+    const thin = new BiquadFilterNode(this.box, { type: 'highpass', frequency: 700 });
+    mouth.connect(thin).connect(out);
+    for (const [type, times, loud, cents, pan] of [['sawtooth', 1, 0.34, -7, -0.5], ['sawtooth', 1, 0.34, 7, 0.5], ['sine', 1, 0.5, 0, 0], ['triangle', 2, 0.22, 3, 0]] as const) {
+      const voice = new OscillatorNode(this.box, { type, frequency: from * times, detune: cents });
+      voice.frequency.setValueAtTime(from * times, at);
+      voice.frequency.exponentialRampToValueAtTime(to * times, at + rise);
+      if (sway) {
+        const shake = new OscillatorNode(this.box, { frequency: 13 });
+        const depth = new GainNode(this.box, { gain: 0 });
+        depth.gain.setValueAtTime(0, at + rise);
+        depth.gain.linearRampToValueAtTime(to * times * sway, at + rise + 0.12);
+        shake.connect(depth).connect(voice.frequency);
+        shake.start(at); shake.stop(at + length + 0.03);
       }
+      voice.connect(new GainNode(this.box, { gain: loud })).connect(new StereoPannerNode(this.box, { pan })).connect(mouth);
+      voice.start(at); voice.stop(at + length + 0.03);
     }
+    out.connect(this.#out);
+    out.connect(new GainNode(this.box, { gain: 0.28 })).connect(this.#room);
   }
   /** ためる音。雑音と和音がせり上がって、太鼓がどんどん細かくなる */
   riser(length = 1.3, power = 1, at = this.now) {
@@ -197,15 +220,21 @@ export class Sound {
     voice.connect(cut);
     for (const one of [voice, sway]) { one.start(at); one.stop(at + length + 0.03); }
   }
-  /** 確定。衝撃と、続けざまのキュインと、鳴りやまないベル。level は 0（満貫）から 4（役満） */
+  /** 確定。キュイーンをいちばん前に出して、伸びたところへ、衝撃と、鳴りやまないベルと、駆け上がる和音。level は 0（満貫）から 4（役満） */
   jackpot(level: number, length: number, at = this.now) {
-    this.impact(0.9 + level * 0.12, at);
-    for (let i = 0; i < 2 + level; i++) this.kyuin(1.2 - i * 0.08, at + i * 0.19, i * 2);
+    const chirps = 3 + level;
+    const land = chirps * 0.088 + 0.12;
+    this.clap(0.9, at);
+    this.kyuin(1.25, at, 0, chirps);
+    this.impact(0.8 + level * 0.1, at + land);
+    // 高い手では、途中でもう一度、高い音で鳴く
+    for (let t = land + 1.25, i = 1; t < length - 0.7; t += 1.35, i++) this.kyuin(1.05, at + t, i * 2, 3);
     // 2 つの高さを行ったり来たりするベルが、半音ずつ上がっていく
-    for (let t = 0.1, i = 0; t < length - 0.15; t += 0.062, i++) this.bell((i % 2 ? 31 : 24) + Math.min(7, Math.floor(t / 0.75)), 0.1, 0.13, at + t, i % 2 ? 0.5 : -0.5);
-    for (let t = 0, i = 0; t < length - 0.2; t += 60 / 176, i++) { this.kick(0.85, at + t); if (i % 2) this.clap(0.6, at + t); if (i % 4 === 0) this.stab([0, 4, 7, 12].map((note) => note - 5 + (i / 4) * 2), 0.5, 0.11, at + t); }
-    this.balls(length, 14 + level * 9, at + 0.15);
-    if (level) this.siren(length, 0.06 + level * 0.015, at);
+    for (let t = land + 0.25, i = 0; t < length - 0.15; t += 0.062, i++) this.bell((i % 2 ? 31 : 24) + Math.min(7, Math.floor(t / 0.75)), 0.1, 0.085, at + t, i % 2 ? 0.5 : -0.5);
+    const beat = 60 / 176;
+    for (let t = land, i = 0; t < length - 0.2; t += beat, i++) { this.kick(0.8, at + t); if (i % 2) this.clap(0.5, at + t); this.stab([0, 4, 7, 12].map((note) => note - 5 + Math.floor(i / 2) * 2), beat * 0.9, 0.07, at + t); }
+    this.balls(length, 14 + level * 9, at + land);
+    if (level) this.siren(length - land, 0.04 + level * 0.008, at + land);
   }
   boom(at = this.now, pan = 0) {
     this.#osc('sine', 110, 30, at, 0.6, this.#to(0.6, at, 0.6, { wet: 0.5, pan }), 0.25);

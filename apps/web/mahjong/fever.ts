@@ -139,7 +139,7 @@ export class Fever {
   chance(win: boolean) {
     if (!win) { this.#play((sound) => { sound.bell(7, 0.5, 0.16); sound.bell(14, 0.7, 0.16, sound.now + 0.09); }); return; }
     this.#dark(700);
-    this.#play((sound) => { sound.kyuin(1); sound.impact(0.7); });
+    this.#play((sound) => { sound.kyuin(1, sound.now, 0, 3); sound.impact(0.5, sound.now + 0.38); });
     this.#jolt(20);
   }
 
@@ -182,7 +182,7 @@ export class Fever {
     this.#beams(2000, [SEATS[seat]!, '#ffd93b']);
     this.#cutin('立直', 'gold', { sub: name, life: 1900, size: 1.5 });
     this.#jolt(34);
-    this.#play((sound) => { sound.impact(1.1); sound.kyuin(1.1, sound.now + 0.08); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); });
+    this.#play((sound) => { sound.impact(1); sound.kyuin(1.15, sound.now + 0.03, 0, 3); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); });
     // 2 人目からは、一索の群れが横切る
     if (this.#hot > 1) this.#stampede();
     await this.#ground.wait(1500);
@@ -253,7 +253,7 @@ export class Fever {
       this.#burst(x, y, 50 + tier * 40, [...PAINTS.gold, SEATS[player]!], 600 + tier * 90);
       this.#ring(...center, '#ffffff', 1000);
       this.#jolt(18 + tier * 10);
-      this.#play((sound) => { sound.impact(power + 0.2); sound.stab([-12, 0, 4, 7, 12, 16], 0.7 + tier * 0.2, 0.14); for (let i = 0; i < Math.min(4, tier); i++) sound.kyuin(1.1 - i * 0.15, sound.now + 0.05 + i * 0.45, i * 3); });
+      this.#play((sound) => { sound.impact(power + 0.2); sound.stab([-12, 0, 4, 7, 12, 16], 0.7 + tier * 0.2, 0.14); if (tier) sound.kyuin(1.1, sound.now + 0.05, tier, tier); });
       await wait(plan.shout);
       if (gone()) break;
 
@@ -737,16 +737,10 @@ export class Fever {
     }
     const floor = top + tall - Math.min(190, tall * 0.4);
     const main = Math.min(92, tall * 0.17, w / 7.5);
-    if (stamp) {
-      const slam = still ? 1 : 1 + 2 * (1 - ease(hit / 200));
-      pen.save();
-      pen.translate(w / 2, floor + main * 0.55);
-      if (!total || total < 1) pen.scale(slam, slam);
-      this.#big(stamp, 0, 0, Math.min(main, (wide * 0.9) / stamp.length), big ? 'rainbow' : 'fire', age);
-      pen.restore();
-      if (total) this.#big(`${total.toLocaleString()} 点`, w / 2, floor + main * 1.6, main * 0.92, big ? 'rainbow' : 'gold', age);
-    } else if (han) {
-      const pop = still ? 1 : 1 + 0.5 * (1 - ease(hit / 200));
+    // 上に「8 翻　倍満」、下に点。点が出るまでは、真ん中に大きく
+    const first = [han ? `${han} 翻` : '', stamp].filter(Boolean).join('　');
+    if (first) {
+      const pop = still || total ? 1 : 1 + (stamp ? 1 : 0.5) * (1 - ease(hit / 200));
       pen.save();
       pen.translate(w / 2, floor + main);
       pen.scale(pop, pop);
