@@ -201,6 +201,7 @@ const PLACES = [
     ['w11', 'スロップ自販機', '缶を買い、書いてある言葉に納得するか見る。', 'vending.html'],
     ['w12', '筆跡鑑定', '10 問やって、モデルに勝つ。', 'handwriting.html'],
     ['w13', 'スロップ培養', '迷路を 1 皿育てて、写真を保存する。', 'culture.html'],
+    ['w14', 'スタンプラリー', '全部の階を回り、賞状を印刷する。', 'stamps.html'],
   ]],
   ['手元で動かすもの', [
     ['h7', '認証', '手順のとおりにログインして、ログアウトする。', `${REPO}/tree/main/auth`],
@@ -420,6 +421,7 @@ if (!open(key(start)) && new Date(start.getFullYear(), start.getMonth(), start.g
 draw();
 drawSlips();
 </script>
+<script>(()=>{const press=(event)=>{if(event.target.closest?.('a[href="./"]'))return;removeEventListener('pointerdown',press);removeEventListener('keydown',press);try{const request=indexedDB.open('ai-slop-stamps',1);request.onupgradeneeded=()=>request.result.createObjectStore('stamps',{keyPath:'page'});request.onsuccess=()=>{const db=request.result;const work=db.transaction('stamps','readwrite');work.objectStore('stamps').add({page:location.pathname.split('/').pop(),at:Date.now()}).onerror=(error)=>error.preventDefault();work.oncomplete=()=>{db.close();new BroadcastChannel('ai-slop-stamps').postMessage('pressed')}};request.onerror=(error)=>error.preventDefault()}catch{}};addEventListener('pointerdown',press);addEventListener('keydown',press)})();</script>
 <script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
 </body>
 </html>

@@ -45,7 +45,7 @@ export function build() {
   page = replace(page, '<body>\n', '<body>\n<a href="./" style="display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 0 0 8px; color: #fff; font-weight: 700">館内案内へ戻る</a>\n');
   // 一度開いたら、つながらないときも開けるようにする（apps/web/offline/sw.ts）
   page = replace(page, '<title>', '<link rel="manifest" href="app.webmanifest">\n<link rel="apple-touch-icon" href="icon-180.png">\n<title>');
-  return replace(page, '</body>', `${replica}<script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>\n</body>`);
+  return replace(page, '</body>', `${replica}<script>${read('apps/web/shared/stamp.js').trim()}</script>\n<script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>\n</body>`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
