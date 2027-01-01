@@ -24,6 +24,13 @@ export function countKinds(tiles: Iterable<number>): number[] {
 
 export type MeldType = 'chi' | 'pon' | 'ankan' | 'minkan' | 'kakan';
 export interface Meld { type: MeldType; tiles: number[]; /** 鳴いた牌と、捨てた人。暗槓にはない */ called?: number; from?: number }
+/** 鳴いた牌の並び。鳴いた牌は、捨てた人のほうに横向きで置く。加えた 4 枚目は、横向きの牌に重ねる */
+export function lay({ type, tiles, called, from }: Meld, seat: number): { row: number[]; added: number } {
+  const rest = tiles.filter((tile) => tile !== called);
+  const added = type === 'kakan' ? rest.pop()! : -1;
+  if (called !== undefined) rest.splice([0, rest.length, 1, 0][(from! - seat + 4) % 4]!, 0, called);
+  return { row: rest, added };
+}
 export const isKan = ({ type }: Meld) => type === 'ankan' || type === 'minkan' || type === 'kakan';
 
 /** 「123m456p11z」のような書き方を牌にする。0 は赤い 5。テストと見本で使う */
