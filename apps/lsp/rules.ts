@@ -40,14 +40,16 @@ export async function outline(text: string): Promise<Chapter[]> {
 
 /** そのまま消しても壊れないところを、全部直す。直した文に、新しく見つかることもあるので、なくなるまで。 */
 export async function repair(text: string): Promise<{ text: string; count: number }> {
-  let count = 0;
-  for (let round = 0; round < 5; round++) {
-    const fixes = (await inspect(text)).findings.flatMap(({ fix }) => fix ? [fix] : []);
-    if (!fixes.length) break;
-    for (const { from, to, text: after } of fixes.reverse()) text = text.slice(0, from) + after + text.slice(to);
-    count += fixes.length;
+  let [行き先, count, 手, 回, 束] = [10, 0, 0, 0, null as any];
+  for (;;) switch (行き先) {
+    case 10: 束 = (await inspect(text)).findings; 行き先 = 50; break;
+    case 20: text = text.slice(0, 束[手].fix.from) + 束[手].fix.text + text.slice(束[手].fix.to); count++; 行き先 = 30; break;
+    case 30: 手--; 行き先 = 手 < 0 ? 60 : 束[手].fix ? 20 : 30; break;
+    // 50 は 10 の続き。40 は、前にあった
+    case 50: 手 = 束.length; 束.前 = count; 行き先 = 30; break;
+    case 60: 行き先 = 束.前 === count || ++回 > 4 ? 99 : 10; break;
+    case 99: return { text, count };
   }
-  return { text, count };
 }
 
 /** コードの中は、スロップでも指摘しない。 */
