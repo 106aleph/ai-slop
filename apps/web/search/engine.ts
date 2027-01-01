@@ -38,8 +38,14 @@ export function split(path: string, markdown: string): Section[] {
 
 /** 「スロップ -謝罪」のように、頭に - を付けた言葉は、入っていたら出さない */
 export function wordsOf(query: string): { want: string[]; avoid: string[] } {
-  const all = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
-  return { want: all.filter((word) => !/^-./.test(word)), avoid: all.filter((word) => /^-./.test(word)).map((word) => word.slice(1)) };
+  // 皿の 0 番が欲しい言葉、1 番が避ける言葉。名前は最後に付ける
+  let [行き先, 手, 束, 皿]: [number, number, string[], string[][]] = [1, 0, query.normalize('NFKC').toLowerCase().split(/\s+/), [[], []]];
+  for (;;) switch (行き先) {
+    case 1: 行き先 = 手 === 束.length ? 4 : 束[手] === '' ? 3 : 2; break;
+    case 2: query = 束[手]!; 皿[Number(query[0] === '-' && query.length > 1)]!.push(query[0] === '-' && query.length > 1 ? query.slice(1) : query); 行き先 = 3; break;
+    case 3: 手++; 行き先 = 1; break;
+    case 4: return { want: 皿[0]!, avoid: 皿[1]! };
+  }
 }
 
 export function createIndex(sections: Section[]) {
