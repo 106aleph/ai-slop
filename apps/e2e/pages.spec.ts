@@ -837,6 +837,16 @@ test('別館の部屋: 文で編む編みもの機', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 会議室から出る', async ({ page }) => {
+  const room = await enter(page, 'slopdasshutsu');
+  // 押すところは、どれもチェックボックスかラジオボタン。キーボードだけで、外に出る
+  const press = async (...ids: string[]) => { for (const id of ids) await expect(async () => { await room.locator(`#${id}`).focus(); await page.keyboard.press('Space'); await expect(room.locator(`#${id}`)).toBeChecked({ timeout: 200 }); }).toPass(); };
+  await press('start', 'v3', 'fridge', 'pudding', 'v4', 'fed', 'card');
+  await press('v1', 'swipe', ...[2, 3, 4, 5, 6, 7].map((n) => `d1-${n}`), ...[2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `d2-${n}`), 'd3-2', 'd3-3', 'out');
+  await expect(room.getByText('次の会議の部屋でした。')).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
