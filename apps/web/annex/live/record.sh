@@ -99,7 +99,7 @@ show_slopwiki() {
     base=$(sed -n 's/.*name="base" value="\([0-9]*\)".*/\1/p' "$work/form")
     curl -s -b "$work/jar" -o /dev/null "http://127.0.0.1:8123/page/slop/edit" --data-urlencode "body=$body" -d "token=$token&base=$base"
   done
-  # shellcheck disable=SC2317  # run の中から呼ぶ
+  # shellcheck disable=SC2317,SC2329  # run の中から呼ぶ
   text() { python3 -c 'import html, re, sys; t = re.sub(r"<(script|style|nav|header|footer)[^>]*>.*?</\1>", "", sys.stdin.read(), flags=re.S); print("\n".join(x.strip() for x in html.unescape(re.sub(r"<[^>]+>", " ", t)).splitlines() if x.strip()))'; }
   run 'curl -s localhost:8123/page/slop | text | tail -4'
   run 'curl -s localhost:8123/page/slop/history | text | tail -8'
