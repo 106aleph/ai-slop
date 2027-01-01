@@ -228,6 +228,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/check.html`: スロップ診断（`apps/web/check/` から作る）
 - `docs/city.html`: スロップの街（`apps/web/city/` から作る）
 - `docs/index.html`: 入口（`apps/web/index/` から作る）
+- `docs/licenses/`: 使っている部品と、その許諾文（`apps/web/shared/licenses.ts` が、組み立ての記録から作る）
 - `docs/game.html`: スロップ落とし（`apps/web/game/` から作る）
 - `docs/radio.html`: スロップ放送局（`apps/web/radio/` から作る）
 - `docs/vending.html`: スロップ自販機（`apps/web/vending/` から作る）

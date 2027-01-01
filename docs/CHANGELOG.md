@@ -72,6 +72,7 @@
 - コードの依存関係の図 <https://106aleph.github.io/ai-slop/ci.html#deps>（#509）。ソースから自動で作るので、古くなるとテストが落ちます。箱を押すと、つながりだけが光ります
 - 別館の slopsql で、`SELECT` の中に `SELECT` を書けます（#619）。ビュー、索引、`UNION`、`INSERT … SELECT`、どう探すかを答える `EXPLAIN` も。でたらめな問い合わせ 800 個で、本物の SQLite と同じ答えになります
 - GitHub の wiki（#585）。館内の歩き方、別館、麻雀、手元での動かし方、参加のしかたをまとめました。元は `wiki/` にあって、`main` に入ると自動で写ります
+- 公開ページに入っている部品と、その許諾文の一覧 <https://106aleph.github.io/ai-slop/licenses/>（#594）。入口のページから開けます。蛍光ペンの zip にも許諾文を入れました。Miai の重みが MIT ではないことも、文書に書きました
 
 ### Changed
 

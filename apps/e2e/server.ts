@@ -13,7 +13,8 @@ createServer(async (request, response) => {
   const name = normalize(decodeURIComponent(pathname.slice('/ai-slop/'.length)) || 'index.html');
   try {
     if (name.startsWith('..')) throw new Error();
-    const body = await readFile(join(docs, name));
-    response.writeHead(200, { 'content-type': TYPES[extname(name)] ?? 'application/octet-stream' }).end(body);
+    const file = name.endsWith('/') ? join(name, 'index.html') : name;
+    const body = await readFile(join(docs, file));
+    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
   } catch { response.writeHead(404).end(); }
 }).listen(4173, 'localhost');

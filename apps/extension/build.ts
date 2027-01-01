@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
 import { compile } from '../web/check/wasm.ts';
+import { npm, read } from '../web/shared/licenses.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -21,6 +22,9 @@ export async function files(): Promise<Record<string, Uint8Array>> {
   const made: Record<string, Uint8Array> = {};
   for (const name of ['manifest.json', 'popup.html']) made[name] = new Uint8Array(readFileSync(here(name)));
   for (const size of [180, 512]) made[`icon-${size}.png`] = new Uint8Array(readFileSync(here(`../web/offline/icon-${size}.png`)));
+  // 単独で配るので、許諾文も一緒に入れる
+  const { name, text } = read(npm('assemblyscript'));
+  made['LICENSE.txt'] = new TextEncoder().encode(`${readFileSync(here('../../LICENSE'), 'utf8')}\n----\n${name}\n\n${text}\n`);
   for (const { path, contents } of outputFiles) made[path.split(/[\\/]/).at(-1)!] = contents;
   return made;
 }
