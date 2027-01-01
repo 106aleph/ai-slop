@@ -76,6 +76,13 @@ export interface Options {
 export function inspect(text: string, language = 'markdown', { allow = [], words = [] }: Options = {}): Hit[] {
   const skip = new Set(allow);
   const hits: Hit[] = [];
+  // 「slop-ok」と書いてある行と、「slop-ok-next」の次の行は、わざと書いたものとして見のがす
+  const fine: Span[] = [];
+  for (const mark of text.matchAll(/\bslop-ok(-next)?\b/g)) {
+    const line = (at: number): Span => { const end = text.indexOf('\n', at); return [text.lastIndexOf('\n', at - 1) + 1, end < 0 ? text.length : end]; };
+    const here = line(mark.index);
+    fine.push(mark[1] ? line(Math.min(text.length, here[1] + 1)) : here);
+  }
   const spans = prose(text, language);
   for (const { pattern, weight, reason, fix } of [...words, ...RULES]) {
     for (const [start, end] of spans) {
@@ -83,7 +90,7 @@ export function inspect(text: string, language = 'markdown', { allow = [], words
         const word = match[0];
         const from = start + match.index;
         const to = from + word.length;
-        if (!word || skip.has(word.replace(/[、。\s]+$/u, '')) || hits.some((hit) => from < hit.to && to > hit.from)) continue;
+        if (!word || skip.has(word.replace(/[、。\s]+$/u, '')) || hits.some((hit) => from < hit.to && to > hit.from) || fine.some(([a, b]) => from < b && to > a)) continue;
         // $1 などを使えるように、見つけた文字に、同じ決まりをもう一度当てる
         hits.push({ from, to, word: word.trim(), weight, reason, fix: fix === null ? null : word.replace(new RegExp(pattern.source, pattern.flags.replace('g', '')), fix) });
       }

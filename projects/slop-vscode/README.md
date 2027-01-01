@@ -20,6 +20,10 @@ code --install-extension dist/slop-vscode.vsix
 
 Markdown では、コードの中を見ません。プログラムでは、コメントだけを見ます。文字列の中の `//` はコメントとまちがえません。
 
+## 見のがす
+
+わざと書いたスロップの行には、`slop-ok` と書きます。次の行を見のがすなら `slop-ok-next` です。Markdown なら `<!-- slop-ok -->`、プログラムならコメントに入れます。
+
 ## 設定
 
 | 名前 | 意味 |
