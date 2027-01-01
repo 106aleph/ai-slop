@@ -44,6 +44,12 @@ final class App
                     $rows = array_map(fn (array $w): string => '<li>' . $this->link($w['title'], true) . "（{$w['count']} か所から）</li>", $this->store->wanted());
 
                     return $this->screen('まだないページ', $rows === [] ? '<p>ありません。</p>' : '<ul>' . implode('', $rows) . '</ul>');
+                case '/random':
+                    $titles = $this->store->titles();
+
+                    return $this->move($titles === [] ? '/' : Markup::url($titles[random_int(0, count($titles) - 1)]));
+                case '/feed.xml':
+                    return $this->feed($text($query, 'base'));
                 case '/search':
                     return $this->search($text($query, 'q'));
             }
@@ -219,6 +225,21 @@ final class App
         return $rows === '' ? '<p>ありません。</p>' : "<ul class=\"history\">$rows</ul>";
     }
 
+    /** 最近の変更を、更新情報（Atom）にする。$base は、このサイトの場所 */
+    private function feed(string $base): array
+    {
+        $x = fn (string $s): string => htmlspecialchars(preg_replace('/[^\t\n\r\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $s) ?? '', ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $recent = $this->store->recent();
+        $entries = '';
+        foreach ($recent as $r) {
+            $url = $x($base . Markup::url($r['title'], "?id={$r['id']}"));
+            $entries .= "<entry><title>{$x($r['title'])}</title><id>$url</id><link href=\"$url\"/><updated>" . gmdate(DATE_ATOM, $r['created']) . "</updated><author><name>{$x($r['author'])}</name></author><summary>{$x($r['note'] === '' ? "{$r['size']} 文字" : $r['note'])}</summary></entry>\n";
+        }
+        $home = $x("$base/");
+
+        return [200, ['Content-Type' => 'application/atom+xml; charset=utf-8'], "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>slopwiki の変更</title><id>$home</id><link href=\"$home\"/><link rel=\"self\" href=\"{$x("$base/feed.xml")}\"/><updated>" . gmdate(DATE_ATOM, $recent[0]['created'] ?? 0) . "</updated>\n$entries</feed>\n"];
+    }
+
     private function search(string $q): array
     {
         $found = $this->store->search($q);
@@ -255,11 +276,11 @@ final class App
         $html = <<<HTML
             <!doctype html>
             <html lang="ja">
-            <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{$e($heading)} - slopwiki</title><link rel="stylesheet" href="/style.css"></head>
+            <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{$e($heading)} - slopwiki</title><link rel="stylesheet" href="/style.css"><link rel="alternate" type="application/atom+xml" href="/feed.xml" title="最近の変更"></head>
             <body>
             <header><a class="name" href="/">slopwiki</a>
             <form action="/search" role="search"><input name="q" type="search" aria-label="探す言葉" required><button>探す</button></form>
-            <nav aria-label="全体"><a href="/recent">最近の変更</a><a href="/all">全部</a><a href="/wanted">まだないページ</a><a href="/lonely">ひとりぼっち</a></nav></header>
+            <nav aria-label="全体"><a href="/recent">最近の変更</a><a href="/all">全部</a><a href="/wanted">まだないページ</a><a href="/lonely">ひとりぼっち</a><a href="/random">どれか</a></nav></header>
             <main>$tabs<h1>{$e($heading)}</h1>
             $body
             </main></body></html>

@@ -33,7 +33,11 @@ if (!is_string($token) || !preg_match('/^[0-9a-f]{32}$/', $token)) {
     setcookie('slopwiki', $token, ['httponly' => true, 'samesite' => 'Strict', 'path' => '/']);
 }
 
-[$status, $headers, $body] = (new App($store, $token))->handle($_SERVER['REQUEST_METHOD'] ?? 'GET', is_string($path) ? $path : '/', $_GET, $_POST);
+// 更新情報には、よそから開ける場所を書く
+$host = $_SERVER['HTTP_HOST'] ?? '';
+$base = (($_SERVER['HTTPS'] ?? '') ? 'https' : 'http') . '://' . (is_string($host) && preg_match('/^[\w.:\[\]-]+$/', $host) ? $host : 'localhost');
+
+[$status, $headers, $body] = (new App($store, $token))->handle($_SERVER['REQUEST_METHOD'] ?? 'GET', is_string($path) ? $path : '/', ['base' => $base] + $_GET, $_POST);
 http_response_code($status);
 header("Content-Security-Policy: default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 header('X-Content-Type-Options: nosniff');
