@@ -249,8 +249,8 @@ digraph ci {
       a8 [label="slop/1", desc="スロップの一覧。全部 0"]; a9 [label="slop/2", desc="付録と、付録の付録"]; a10 [label="slop/3", desc="空なのに、続きがある\nと言って 1 に戻す"]
       a0 -> {a1 a2 a3 a4 a5 a6 a8}; a8 -> a9 -> a10; a10 -> a8 [constraint=false] }
     subgraph cluster_pages { label="GitHub Pages"; color="#4fd1a5"; fillcolor="#123d31"
-      w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。README から開く"]; w3 [label="admin.html", desc="監視盤の公開版。スイッチは偽物で、\nほかの画面は再現"]; w4 [label="reserve.html", desc="人間の動作確認を予約する。\n全日程、空きがある"]; w5 [label="search.html", desc="文書を全部から探す。開くたびに、
-GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロップ度を、\n貼り付けたその場で測る"]; w7 [label="city.html", desc="ファイルが 1 棟ずつ建物になる。\n大きいほど高い"]; w8 [label="index.html", desc="公開ページの入口。一度開けば、\nつながらなくても全部開く"]
+      w1 [label="docs/ を公開", desc="置いてあるものを\nそのままサイトにする"]; w2 [label="ci.html", desc="この図を拡大、縮小、移動する\nページ。入口から開く"]; w3 [label="admin.html", desc="監視盤の公開版。スイッチは偽物で、\nほかの画面は再現"]; w4 [label="reserve.html", desc="人間の動作確認を予約する。\n全日程、空きがある"]; w5 [label="search.html", desc="文書を全部から探す。開くたびに、
+GitHub から最新を読む"]; w6 [label="check.html", desc="文章のスロップ度を、\n貼り付けたその場で測る"]; w7 [label="city.html", desc="ファイルが 1 棟ずつ建物になる。\n大きいほど高い"]; w8 [label="index.html", desc="公開ページの入口。README から開く。\n一度開けば、つながらなくても全部開く"]
       w1 -> {w2 w3 w4 w5 w6 w7 w8} }
   }
   subgraph cluster_auth { label="auth（守るものはない）"; style="rounded,filled"; color="#cdd65f"; fillcolor="#25280f"; fontcolor="#cdd65f"; node [color="#cdd65f", fillcolor="#0d1117"]; edge [color="#cdd65f"]

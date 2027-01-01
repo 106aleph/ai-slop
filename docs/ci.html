@@ -12,6 +12,9 @@
   #view:active { cursor: grabbing; }
   #view svg { display: block; position: absolute; }
   nav { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; }
+  .home { position: fixed; left: 16px; top: 16px; display: flex; align-items: center; min-height: 48px; padding: 0 14px; border: 1px solid #8b949e; border-radius: 10px;
+    background: #21262d; color: #fff; font: 600 16px system-ui, sans-serif; }
+  .home:focus-visible { outline: 3px solid #79c0ff; }
   button { min-width: 48px; height: 48px; padding: 0 14px; border: 1px solid #8b949e; border-radius: 10px;
     background: #21262d; color: #fff; font: 600 18px system-ui, sans-serif; touch-action: manipulation; }
   button:focus-visible { outline: 3px solid #79c0ff; }
@@ -19,6 +22,7 @@
 </head>
 <body>
 <div id="view"></div>
+<a class="home" href="./">館内案内へ戻る</a>
 <nav>
   <button id="out" aria-label="縮小">−</button>
   <button id="in" aria-label="拡大">＋</button>

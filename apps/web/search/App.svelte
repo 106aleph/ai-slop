@@ -50,6 +50,7 @@
 
 <header>
   <div class="wrap">
+    <a class="home" href="./">館内案内へ戻る</a>
     <h1>スロップ検索</h1>
     <form role="search" onsubmit={(event) => { event.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
       <label for="q">探したい言葉</label>
@@ -110,6 +111,7 @@
   :global(body) { margin: 0; background: #fff; color: #000; font: 16px/1.65 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; color-scheme: light; }
   .wrap { max-width: 1060px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
   header { background: #ffd21f; border-bottom: 6px solid #000; padding: clamp(18px, 4vw, 40px) 0 20px; }
+  .home { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: inherit; font-weight: 700; }
   h1 { margin: 0; font-size: clamp(2.2rem, 9vw, 5rem); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
   form { margin-top: clamp(16px, 3vw, 28px); }
   label { display: block; margin-bottom: 4px; font-weight: 700; }

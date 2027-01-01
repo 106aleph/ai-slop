@@ -123,7 +123,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 
 ### 4.9 .github/
 
-流れは `docs/ci.svg` にあります。README の図はこれで、押すと GitHub Pages の `docs/ci.html` が開き、拡大や移動ができます。直すときは `docs/ci.dot` を書き換えて、`scripts/ci-figure.mjs` を実行します（使い方はファイルの先頭）。
+流れは `docs/ci.svg` にあります。GitHub Pages の `docs/ci.html` では、拡大や移動ができます。README から載せるのはやめて、入口のページから開くようにしました。直すときは `docs/ci.dot` を書き換えて、`scripts/ci-figure.mjs` を実行します（使い方はファイルの先頭）。
 
 | ワークフロー | やること |
 |---|---|

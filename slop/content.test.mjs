@@ -309,6 +309,15 @@ test('公開版の監視盤は最新で、localhost へのリンクがない', (
   }
 });
 
+test('公開ページには、入口へ戻るところがある', () => {
+  for (const name of readdirSync(join(ROOT, 'docs')).filter((name) => name.endsWith('.html') && name !== 'index.html')) {
+    const page = read(join('docs', name));
+    assert.ok(page.includes('館内案内へ戻る') && page.includes('./'), `docs/${name} から戻れない`);
+    assert.ok(read('docs/index.html').includes(`href="${name}"`), `入口に docs/${name} がない`);
+  }
+  assert.ok(read('README.md').includes('(https://106aleph.github.io/ai-slop/)'));
+});
+
 test('予約フォームで選べる場所は、CI の図で人間の確認を待っている場所と同じ', () => {
   const page = read('docs/reserve.html');
   const listed = [...page.matchAll(/^ {4}\['(\w+)', '.+?', '.+', .+?(, '\d{4}-\d\d-\d\d')?\],$/gm)].map(([, id, done]) => `${id} ${done ? '済み' : 'まだ'}`);
