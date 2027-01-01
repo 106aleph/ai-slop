@@ -13,11 +13,27 @@ const cup = ref<HTMLElement | null>(null);
 const yen = (money: number) => money.toLocaleString('ja-JP');
 const lit = (i: number) => !busy.value && context.value.stock[i]! > 0 && (context.value.free || context.value.inside >= ITEMS[i]!.price);
 
+// 集めた缶。このブラウザーの中にだけ残る
+const KEY = 'slop-vending-shelf';
+function remembered(): Record<string, number> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return Object.fromEntries(ITEMS.flatMap(({ file }) => { const count = (saved as Record<string, unknown> | null)?.[file]; return Number.isInteger(count) && Number(count) > 0 ? [[file, Number(count)]] : []; }));
+  } catch { return {}; }
+}
+const shelf = ref(remembered());
+const kinds = computed(() => Object.keys(shelf.value).length);
+function put(item: Item) {
+  shelf.value = { ...shelf.value, [item.file]: (shelf.value[item.file] ?? 0) + 1 };
+  try { localStorage.setItem(KEY, JSON.stringify(shelf.value)); } catch { /* 残せなくても、開いている間は並ぶ */ }
+}
+
 const texts = new Map<string, Promise<string>>();
 async function take() {
   const item = ITEMS[context.value.chosen ?? -1];
   if (!item) return;
   send({ type: 'TAKE' });
+  put(item);
   taken.value = { item, label: '缶の文字を読んでいます' };
   let label: string;
   try {
@@ -102,5 +118,16 @@ async function take() {
         <p><a class="underline" href="https://github.com/106aleph/ai-slop">リポジトリ</a></p>
       </div>
     </div>
+
+    <section aria-labelledby="shelf" class="mt-10">
+      <h2 id="shelf" class="text-xl font-bold">飲み終わった缶の棚 <span class="tabular-nums">{{ kinds }} / {{ ITEMS.length }} 種類</span></h2>
+      <p>{{ kinds === ITEMS.length ? '全部そろいました。景品はありません。' : kinds ? 'まだ飲んでいない缶があります。' : 'まだ何も並んでいません。' }}</p>
+      <ul class="mt-3 flex flex-wrap items-end gap-4 border-b-8 border-ink pb-1">
+        <li v-for="item in ITEMS" :key="item.file" class="text-center">
+          <Can :color="shelf[item.file] ? item.color : '#a98f95'" :name="item.name" class="mx-auto h-20" :class="shelf[item.file] ? '' : 'opacity-35'" />
+          <span class="text-sm">{{ shelf[item.file] ? `${item.name} ${shelf[item.file]} 本` : `${item.name}、まだ` }}</span>
+        </li>
+      </ul>
+    </section>
   </main>
 </template>
