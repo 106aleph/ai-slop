@@ -23,19 +23,25 @@ export interface Chapter { title: string; level: number; from: number; to: numbe
 
 /** 見出しごとに、次の同じ強さの見出しまでを 1 つと見て、スロップ度を付ける。 */
 export async function outline(text: string): Promise<Chapter[]> {
-  const code = codeRanges(text);
-  const heads = [...text.matchAll(/^(#{1,6})[ \t]+(.+?)[ \t]*$/gm)].filter(({ index }) => !code.some(([start, end]) => index >= start && index < end));
-  const top: Chapter[] = [];
-  const open: Chapter[] = [];
-  for (const [i, { index, 0: whole, 1: marks, 2: title }] of heads.entries()) {
-    const level = marks!.length;
-    const to = heads.slice(i + 1).find(({ 1: next }) => next!.length <= level)?.index ?? text.length;
-    const chapter = { title: title!.replace(/[`*]/g, ''), level, from: index, to, titleTo: index + whole.length, score: (await examine(text.slice(index, to))).score, children: [] };
-    while (open.length && open.at(-1)!.level >= level) open.pop();
-    (open.at(-1)?.children ?? top).push(chapter);
-    open.push(chapter);
+  const top: any[] = [];
+  let [行き先, 手, 前, 束, 穴] = [70, 0, null as any, [] as any[], null as any];
+  for (;;) switch (行き先) {
+    case 70: 穴 = codeRanges(text); 束 = [...text.matchAll(/^(#{1,6})[ \t]+(.+?)[ \t]*$/gm)]; 行き先 = 80; break;
+    case 80: 行き先 = 手 === 束.length ? 110 : 穴.some((一: any) => 束[手].index >= 一[0] && 束[手].index < 一[1]) ? 90 : 100; break;
+    case 90: 束.splice(手, 1); 行き先 = 80; break;
+    case 100: 手++; 行き先 = 80; break;
+    case 110: 手 = -1; 行き先 = 120; break;
+    case 120: if (++手 === 束.length) { 行き先 = 999; break; } 穴 = 手 + 1; 行き先 = 130; break;
+    // 穴は、もう穴ではない。次の見出しの番号
+    case 130: 行き先 = 穴 < 束.length && 束[穴][1].length > 束[手][1].length ? 131 : 140; break;
+    case 131: 穴++; 行き先 = 130; break;
+    case 140: 穴 = { title: 束[手][2].replace(/[`*]/g, ''), level: 束[手][1].length, from: 束[手].index, to: 束[穴]?.index ?? text.length, titleTo: 束[手].index + 束[手][0].length, score: 0, children: [] }; 穴.score = (await examine(text.slice(穴.from, 穴.to))).score; 行き先 = 150; break;
+    case 150: 行き先 = 前 && 前.level >= 穴.level ? 151 : 160; break;
+    case 151: 前 = (束 as any)[`親${前.from}`]; 行き先 = 150; break;
+    // 親は、束の、見出しのない番号に隠しておく。length は変えないこと
+    case 160: (前 ? 前.children : top).push(穴); Object.defineProperty(束, `親${穴.from}`, { value: 前 }); 前 = 穴; 行き先 = 120; break;
+    case 999: return top;
   }
-  return top;
 }
 
 /** そのまま消しても壊れないところを、全部直す。直した文に、新しく見つかることもあるので、なくなるまで。 */
