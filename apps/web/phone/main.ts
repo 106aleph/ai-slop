@@ -175,6 +175,14 @@ $('voice').onclick = async () => {
   $('voice').textContent = '声を止める';
   status('あなたの声が届いています。');
 };
+$('keep').onclick = () => {
+  const lines = [...$('said').children].map((one) => `${one.className === 'mine' ? '自分' : '相手'}: ${one.querySelector('svg') ? '（絵）' : one.textContent}`);
+  if (!lines.length) { status('まだ何も話していません。'); return; }
+  const paper = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([`${lines.join('\n')}\n`], { type: 'text/plain' })), download: 'slop-phone.txt' });
+  paper.click();
+  setTimeout(() => URL.revokeObjectURL(paper.href), 10_000);
+  status('保存しました。相手には、言っておいてください。');
+};
 $('cut').onclick = () => line?.cut();
 
 async function begin() {

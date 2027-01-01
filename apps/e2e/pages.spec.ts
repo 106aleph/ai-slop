@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './github.ts';
 
@@ -334,6 +335,9 @@ test('糸電話: 2 つの窓をつないで、話して、切れる', async ({ p
   await page.mouse.up();
   await page.getByRole('button', { name: 'この絵を送る' }).click();
   await expect(other.getByRole('img', { name: '相手が描いた絵' }).locator('path')).toHaveAttribute('d', /^M\d+ \d+( \d+){4,}$/);
+  const talk = page.waitForEvent('download');
+  await page.getByRole('button', { name: '話したことを保存' }).click();
+  expect(readFileSync((await (await talk).path())!, 'utf8')).toBe('自分: <b>もしもし</b>\n自分: （絵）\n');
   await other.getByRole('button', { name: '糸を引く' }).click();
   await expect(page.locator('#status')).toHaveText('相手が糸を引きました。');
   // 両方が同時に話し始めても、もつれない
