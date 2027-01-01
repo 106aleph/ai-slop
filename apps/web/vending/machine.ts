@@ -87,15 +87,18 @@ export const createVending = ({ lucky = () => Math.random() < 0.1, wallet = 1500
 /** レシート。全角は 2 文字分として、右をそろえる */
 export function receipt(log: Context['log'], date: Date): string {
   const width = (text: string) => [...text].reduce((sum, letter) => sum + (letter.charCodeAt(0) > 255 ? 2 : 1), 0);
-  const line = (left: string, right: string) => left + ' '.repeat(Math.max(1, 32 - width(left) - width(right))) + right;
-  const yen = (money: number) => `${money.toLocaleString('ja-JP')}円`;
-  const total = log.reduce((sum, { paid }) => sum + paid, 0);
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date).map(({ type, value }) => [type, value]));
-  return [
-    'スロップ自販機　館内 9F', `皇紀 ${Number(parts.year) + 660} 年 ${parts.month} 月 ${parts.day} 日 ${parts.hour}:${parts.minute}`, '-'.repeat(32),
-    ...log.map(({ item, paid }) => line(ITEMS[item]!.name, paid ? yen(paid) : '当たり')), '-'.repeat(32),
-    line(`合計 ${log.length} 本`, yen(total)), line('あなたが本当に払った額', yen(0)), '', '返品は、できません。', '',
-  ].join('\n');
+  let [行き先, 帰り, 手, 計, 左, 右, 紙]: [number, number, number, number, string, string, string] = [10, 0, 0, 0, '', '', ''];
+  for (;;) switch (行き先) {
+    case 10: for (const { type, value } of new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date)) 紙 += type === 'year' ? `皇紀 ${Number(value) + 660} 年` : type === 'month' ? ` ${value} 月` : type === 'day' ? ` ${value} 日` : type === 'hour' ? ` ${value}:` : type === 'minute' ? value : ''; 行き先 = 15; break;
+    case 15: 紙 = `スロップ自販機　館内 9F\n${紙}\n${'-'.repeat(32)}\n`; 行き先 = 20; break;
+    case 20: 行き先 = 手 < log.length ? 21 : 30; break;
+    case 21: 左 = ITEMS[log[手]!.item]!.name; 右 = log[手]!.paid ? `${log[手]!.paid.toLocaleString('ja-JP')}円` : '当たり'; 計 += log[手++]!.paid; 帰り = 20; 行き先 = 90; break;
+    case 30: 紙 += `${'-'.repeat(32)}\n`; 左 = `合計 ${手} 本`; 右 = `${計.toLocaleString('ja-JP')}円`; 帰り = 40; 行き先 = 90; break;
+    case 40: 左 = 'あなたが本当に払った額'; 右 = '0円'; 帰り = 50; 行き先 = 90; break;
+    case 50: return `${紙}\n返品は、できません。\n`;
+    // 1 行を書いて、帰りに書いてあるところへ帰る
+    case 90: 紙 += `${左}${' '.repeat(Math.max(1, 32 - width(左) - width(右)))}${右}\n`; 行き先 = 帰り; break;
+  }
 }
 
 /** 取り出した缶に書いてある言葉。見出しや表ではなく、読める文だけを選ぶ。 */
