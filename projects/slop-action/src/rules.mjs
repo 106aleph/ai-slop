@@ -53,7 +53,7 @@ export function inspect(added, list) {
   for (const { line, text, code } of added) {
     if (code) continue;
     // 場所がずれないように、同じ長さの空白にする
-    const plain = text.replace(/`[^`]*`|\]\([^)]*\)|https?:\/\/\S+|<!--.*?-->/g, (found) => ' '.repeat(found.length));
+    const plain = text.replace(/`[^`]*`|\]\([^)]*\)|https?:\/\/\S+|<!--[^]*?(?:--!?>|$)/g, (found) => ' '.repeat(found.length));
     letters += plain.replace(/\s/g, '').length;
     /** @type {boolean[]} */
     const used = [];
