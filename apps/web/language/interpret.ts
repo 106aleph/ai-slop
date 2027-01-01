@@ -53,6 +53,15 @@ export function* run(program: Node[], random: () => number = Math.random): Gener
         return /^-?\d+(\.\d+)?$/.test(reply) ? Number(reply) : short(reply, line);
       }
       case 'any': { const items = list(yield* value(node.of, scope, depth)); return items[Math.floor(random() * items.length)]!; }
+      case 'made': {
+        const of = yield* value(node.of, scope, depth);
+        if (node.way === 'さかさま') return Array.isArray(of) ? [...of].reverse() : [...show(of)].reverse().join('');
+        if (node.way === '合計') return list(of).reduce((sum: number, item) => sum + number(item, line), 0);
+        // 全部が数なら数の順、ひとつでも言葉があれば、言葉の順
+        const items = [...list(of)];
+        items.sort(items.every((item) => typeof item === 'number') ? (a, b) => Number(a) - Number(b) : (a, b) => (show(a) < show(b) ? -1 : show(a) > show(b) ? 1 : 0));
+        return node.way === '小さい順' ? items : items.reverse();
+      }
       case 'count': { const of = yield* value(node.of, scope, depth); return typeof of === 'string' ? [...of].length : list(of).length; }
       case 'at': {
         const items = list(yield* value(node.of, scope, depth));

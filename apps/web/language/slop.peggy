@@ -46,6 +46,7 @@ Product = head:Part tail:(op:[*/%×÷] _ right:Part { return [{ '×': '*', '÷':
 Part = of:Value parts:('の' _ @(
     'どれか' _ { return { type: 'any' }; }
   / '数' _ { return { type: 'count' }; }
+  / way:('さかさま' / '合計' / '小さい順' / '大きい順') _ { return { type: 'made', way }; }
   / index:Value '番目' _ { return { type: 'at', index }; }))* { return parts.reduce((of, part) => ({ ...part, of, line: line() }), of); }
 Value
   = Call
