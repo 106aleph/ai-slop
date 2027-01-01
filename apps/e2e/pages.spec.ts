@@ -389,6 +389,12 @@ test('蛍光ペン: 線を引いて、消して、元に戻せる', async ({ pag
   const last = page.locator('#paper p').last();
   await page.getByRole('button', { name: '線を引く' }).click();
   await expect(status).toHaveText('16 か所に引きました。スロップ度は 67 です。');
+  const hedge = page.getByRole('button', { name: '逃げ', exact: true });
+  await hedge.click();
+  await expect(status).not.toContainText('16 か所');
+  await expect(status).toContainText('か所に引きました');
+  await hedge.click();
+  await expect(status).toContainText('16 か所に引きました');
   await page.getByRole('button', { name: '次のところへ' }).click();
   await page.getByRole('button', { name: '次のところへ' }).click();
   await expect(status).toHaveText('16 か所のうちの 2 か所目です。');
