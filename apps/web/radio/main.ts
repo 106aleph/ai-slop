@@ -124,6 +124,13 @@ function setVolume() { if (studio) { const value = Number($<HTMLInputElement>('v
 $('play').onclick = () => { if (playing) { stop(); at = Number(dial.value); } else void play(); };
 $('back').onclick = () => { const to = seek(Number(dial.value) - 1, -1); if (to >= 0) jump(to); };
 $('on').onclick = () => { const to = seek(Number(dial.value) + 1, 1); if (to >= 0) jump(to); };
+$('share').onclick = async () => {
+  window.history.replaceState(null, '', `#${commits[Number(dial.value)]!.sha.slice(0, 10)}`);
+  try { await navigator.clipboard.writeText(location.href); $('told').textContent = 'リンクをコピーしました。開くと、この曲から始まります。'; } catch { $('told').textContent = 'コピーできませんでした。今のアドレスを使ってください。'; }
+};
+/** リンクの曲。古すぎて届かないものは、初めから */
+const linked = () => { const sha = location.hash.slice(1); const found = /^[0-9a-f]{7,40}$/.test(sha) ? commits.findIndex((commit) => commit.sha.startsWith(sha)) : -1; if (sha && found < 0) $('told').textContent = 'リンクの曲が見つからないので、初めから流します。'; return Math.max(0, found); };
+window.addEventListener('hashchange', () => { if (commits.length) jump(linked()); });
 $('midi').onclick = () => {
   const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([toMidi(commits, Number(dial.value), 32, transport.bpm.value)], { type: 'audio/midi' })), download: 'slop-radio.mid' });
   link.click();
@@ -181,8 +188,9 @@ try {
   kinds.push(...commits.map(({ title }) => kindOf(title)));
   dial.max = String(commits.length - 1);
   for (const item of document.querySelectorAll<HTMLElement>('#parts li')) item.querySelector('b')!.textContent = String(kinds.filter((kind) => kind === item.dataset.kind).length);
-  for (const id of ['play', 'back', 'on', 'midi', 'dial']) $<HTMLButtonElement>(id).disabled = false;
-  show(0);
+  for (const id of ['play', 'back', 'on', 'share', 'midi', 'dial']) $<HTMLButtonElement>(id).disabled = false;
+  at = linked();
+  show(at);
 } catch (error) {
   $('title').textContent = '放送できません';
   $('problem').hidden = false;
