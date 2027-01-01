@@ -17,6 +17,11 @@
     <p class="grown">広がり <b id="grown">0.0%</b></p>
     <h2 id="t">道具</h2><div id="tools" class="row" role="group" aria-labelledby="t"></div>
     <h2 id="r">育ち方</h2><div id="recipes" class="row" role="group" aria-labelledby="r"></div>
+    <details><summary>自分で混ぜる</summary>
+      <label>えさの量 <output id="feed-out"></output><input id="feed" type="range" min="0.01" max="0.08" step="0.0005"></label>
+      <label>減りやすさ <output id="kill-out"></output><input id="kill" type="range" min="0.045" max="0.068" step="0.0001"></label>
+      <p>混ぜ方によっては、育たずに消えます。</p>
+    </details>
     <label>速さ<input id="speed" type="range" min="1" max="16" value="8"></label>
     <div class="row">
       <button id="run" type="button">止める</button>

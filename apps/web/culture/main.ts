@@ -5,7 +5,7 @@ import { RECIPES, seed, type Touch } from './recipe.ts';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let canvas = $<HTMLCanvasElement>('dish');
 let dish: Dish;
-let recipe: (typeof RECIPES)[number] = RECIPES[0];
+let recipe: { name: string; file: string; feed: number; kill: number } = RECIPES[0];
 let tool: 1 | 2 = 1;
 let running = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let touch: Touch = { x: 0, y: 0, radius: 0, kind: 0 };
@@ -60,7 +60,16 @@ const group = <T>(id: string, items: readonly T[], name: (item: T) => string, pi
   });
   $(id).append(...buttons);
 };
-group('recipes', RECIPES, ({ name }) => name, (item) => { recipe = item; });
+const [feed, kill] = [$<HTMLInputElement>('feed'), $<HTMLInputElement>('kill')];
+const mixed = () => { $('feed-out').textContent = recipe.feed.toFixed(4); $('kill-out').textContent = recipe.kill.toFixed(4); };
+const choose = (item: typeof recipe) => { recipe = item; feed.value = String(item.feed); kill.value = String(item.kill); mixed(); };
+group('recipes', RECIPES, ({ name }) => name, choose);
+choose(RECIPES[0]);
+feed.oninput = kill.oninput = () => {
+  recipe = { name: '自分の', file: 'mine', feed: Number(feed.value), kill: Number(kill.value) };
+  for (const one of $('recipes').children) one.setAttribute('aria-pressed', 'false');
+  mixed();
+};
 group('tools', [1, 2] as const, (kind) => kind === 1 ? '植える' : 'ふき取る', (kind) => { tool = kind; });
 const label = () => { $('run').textContent = running ? '止める' : '育てる'; };
 $('run').onclick = () => { running = !running; label(); };
