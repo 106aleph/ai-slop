@@ -57,7 +57,7 @@ jobs:
           npm run build
           git diff --exit-code -- ../docs || { echo "apps/ で npm run build を実行して、docs/ もコミットしてください"; exit 1; }
 
-  # 1 台で順番に触ると 5 分以上かかるので、ブラウザーごとに分けて、同時に触る
+  # 1 台で順番に触ると 5 分以上かかるので、ブラウザーごとに分けて、同時に触る。麻雀だけ長いので、さらに分ける
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -65,6 +65,10 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        tests: [麻雀, ほか]
+        # Firefox は 3D の卓を出せず、麻雀はすぐ飛ばすので、分けない
+        exclude:
+          - {browser: firefox, tests: 麻雀}
     defaults:
       run:
         working-directory: apps
@@ -82,11 +86,11 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Chrome、Firefox、Safari（iPhone の大きさ）で、本当に触ってみる
-        run: npm run e2e -- --project=${{ matrix.browser }}
+        run: npm run e2e -- --project=${{ matrix.browser }} ${{ matrix.tests == '麻雀' && '--grep 麻雀' || matrix.browser != 'firefox' && '--grep-invert 麻雀' || '' }}
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.tests }}
           path: apps/playwright-report
           retention-days: 7
