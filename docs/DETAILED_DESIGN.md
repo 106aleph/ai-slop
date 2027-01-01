@@ -227,6 +227,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/game.html`: スロップ落とし（`apps/web/game/` から作る）
 - `docs/radio.html`: スロップ放送局（`apps/web/radio/` から作る）
 - `docs/vending.html`: スロップ自販機（`apps/web/vending/` から作る）
+- `docs/handwriting.html`: 筆跡鑑定（`apps/web/handwriting/` から作る）
 
 ## 7. API 設計
 
