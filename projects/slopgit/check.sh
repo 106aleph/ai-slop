@@ -23,3 +23,16 @@ echo "動いた" >> README.md
 # 本物の git で、壊れていないか見てもらう
 git fsck --strict
 test "$(git log --format=%s | wc -l)" = 2
+
+# 枝を分けて、まとめる。本物の git が詰め込んだあとも、続けられる
+../slopgit checkout -b eda
+echo "枝" > eda.txt
+../slopgit add . && ../slopgit commit -m "枝の分"
+../slopgit checkout main
+echo "本家" > honke.txt
+../slopgit add . && ../slopgit commit -m "本家の分"
+git gc -q
+../slopgit merge eda
+../slopgit log --oneline
+git fsck --strict
+test -z "$(git status --porcelain)"

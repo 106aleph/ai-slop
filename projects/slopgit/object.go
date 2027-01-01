@@ -17,8 +17,9 @@ import (
 
 // Repo は .git と、その隣の作業フォルダ。
 type Repo struct {
-	Dir  string // .git
-	Work string
+	Dir   string // .git
+	Work  string
+	packs []*pack
 }
 
 // Entry は tree の 1 行。
@@ -130,7 +131,17 @@ func (r *Repo) Read(hash string) (string, []byte, error) {
 	}
 	file, err := os.Open(filepath.Join(r.Dir, "objects", hash[:2], hash[2:]))
 	if errors.Is(err, os.ErrNotExist) {
-		return "", nil, fmt.Errorf("%s がありません（pack にまとめたものは読めません）", hash[:7])
+		kind, data, err := r.readPacked(hash)
+		if err != nil {
+			return "", nil, fmt.Errorf("%s が読めません: %w", hash[:7], err)
+		}
+		if kind == "" {
+			return "", nil, fmt.Errorf("%s がありません", hash[:7])
+		}
+		if got, _ := HashObject(kind, data); got != hash {
+			return "", nil, fmt.Errorf("%s の中身が名前と合いません", hash[:7])
+		}
+		return kind, data, nil
 	}
 	if err != nil {
 		return "", nil, err
@@ -235,6 +246,10 @@ func (r *Repo) ReadCommit(hash string) (Commit, error) {
 		case "committer":
 			c.Committer = value
 		}
+	}
+	// 途中までしか持ってきていない（git clone --depth の）リポジトリは、そこで終わりにする
+	if cut, _ := os.ReadFile(filepath.Join(r.Dir, "shallow")); bytes.Contains(cut, []byte(hash)) {
+		c.Parents = nil
 	}
 	return c, nil
 }
