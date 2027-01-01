@@ -71,8 +71,16 @@ $<SVGElement>('pad').addEventListener('pointermove', (event) => {
 });
 const wipe = () => { ink = []; showInk(); };
 $('wipe').onclick = wipe;
-$('paint').onclick = () => { $('board').hidden = !$('board').hidden; $('paint').setAttribute('aria-expanded', String(!$('board').hidden)); };
-$('give').onclick = () => { if (!ink.length || !line) { status('まだ何も描いていません。'); return; } line.draw(ink); hang(ink, 'mine'); wipe(); status('絵を送りました。'); };
+const 絵 = (行き先: number) => {
+  for (;;) switch (行き先) {
+    case 1: $('board').hidden = !$('board').hidden; $('paint').setAttribute('aria-expanded', `${!$('board').hidden}`); return;
+    case 2: 行き先 = ink.length && line ? 4 : 3; break;
+    case 3: status('まだ何も描いていません。'); return;
+    case 4: line!.draw(ink); hang(ink, 'mine'); wipe(); status('絵を送りました。'); return;
+  }
+};
+$('paint').onclick = () => 絵(1);
+$('give').onclick = () => 絵(2);
 
 function hear(news: News) {
   if (news.type === 'open') { clearTimeout(waiting); closeCamera(); tie(true); show('talk'); status('つながりました。'); window.history.replaceState(null, '', location.pathname); $('words').focus(); }
