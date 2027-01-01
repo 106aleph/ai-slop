@@ -1,10 +1,12 @@
 // 派手な演出。ふだんは静かにしておいて、立直とあがりだけを大きくする。ずっと派手だと、派手に見えないため。
 // 自分で打つときも、全自動のときも出る。卓の上に 1 枚かぶせて描く。進行も点も変えない。
-// 光は強く点滅させない。画面が白くなるのは、あいだを 1 秒あける。動きを減らす設定では、文字だけを出す。
+// 光は強く点滅させない。画面が白くなるのは、あいだを 1 秒あける。動きを減らす設定では、絵を止めて見せる。
+// 場面ごとの絵は scenes.ts、役満の絵は yakuman.ts にある。ここに残した部品も、なるべく 1 つの場面だけで使う。
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
 import type { Sound } from './sound.ts';
 import { kindOf } from './tiles.ts';
+import { FULL, SCENES, styleOf, type SceneName, type Stage } from './scenes.ts';
 import { LEGENDS, type View } from './yakuman.ts';
 
 export interface Ground {
@@ -27,7 +29,7 @@ export interface Ground {
 interface Effect { born: number; life: number; draw(age: number, part: number): void }
 interface Bit { x: number; y: number; vx: number; vy: number; turn: number; spin: number; size: number; color: string; sprite?: HTMLCanvasElement | undefined; ball?: boolean; born: number; life: number; fall: number }
 interface Board { tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; /** 満貫、跳満、役満など */ stamp: string; total: number; born: number; hit: number; grand: boolean }
-type Paint = 'gold' | 'fire' | 'ice' | 'rainbow' | 'dead';
+type Paint = 'gold' | 'fire' | 'ice' | 'rainbow';
 
 const SEATS = ['#ff3b6b', '#2fa8ff', '#33d17a', '#b06bff'];
 const FONT = '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif';
@@ -37,7 +39,6 @@ const PAINTS: Record<Paint, string[]> = {
   fire: ['#fff3a0', '#ff9a1f', '#ff2d2d', '#ffb13b', '#b3001b'],
   ice: ['#ffffff', '#a8ecff', '#2fa8ff', '#d8f7ff', '#1456c0'],
   rainbow: ['#ff4d6d', '#ffb02e', '#fff04d', '#3ddc84', '#35b6ff', '#b06bff'],
-  dead: ['#c8ced6', '#8a93a0', '#59616e'],
 };
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
@@ -72,9 +73,10 @@ export const planOf = (tier: number) => ({
   lay: [22, 40, 65, 75, 90, 105, 130][tier]!,
   /** 役を 1 つ出すのにかける時間。0 なら、一覧に足すだけ */
   yaku: [0, 420, 600, 680, 760, 860, 1100][tier]!,
-  climb: 700 + tier * 80,
-  /** 出し物。群れ、稲妻、竜 */
-  acts: tier > 4 ? ['群れ', '稲妻', '竜'] : tier > 3 ? ['群れ', '稲妻'] : tier > 2 ? ['群れ'] : [],
+  /** 点数の名前を見せる時間 */
+  title: [0, 0, 1700, 2000, 2200, 2900, 2200][tier]!,
+  /** 出し物。跳満は群れ、倍満は稲妻、三倍満は竜。下の段のものを、上の段でもう一度は見せない */
+  acts: [[], [], [], ['群れ'], ['稲妻'], ['竜'], []][tier]!,
   roll: 10 + tier * 6,
   /** 花火を、曲に合わせて何回り上げるか */
   laps: [0, 1, 1, 2, 2, 3, 4][tier]!,
@@ -151,15 +153,14 @@ export class Fever {
   /** 自分にできることが来た。あがれるときだけ、大きく知らせる */
   chance(win: boolean) {
     if (!win) { this.#play((sound) => { sound.bell(7, 0.5, 0.16); sound.bell(14, 0.7, 0.16, sound.now + 0.09); }); return; }
-    this.#dark(700);
+    this.#show('先バレ', 1300);
     this.#play((sound) => { sound.kyuin('先バレ', 0.2); sound.heart(0.8, sound.now + 0.45); });
     this.#jolt(20);
   }
 
   /** 自分が振り込んだ */
   async ouch() {
-    this.#dark(1000);
-    this.#cutin('放銃', 'dead', { life: 1000 });
+    this.#show('放銃', 1000, { text: '放銃' });
     this.#jolt(44);
     this.#play((sound) => { sound.impact(1); sound.fall(); });
     await this.#ground.wait(950);
@@ -180,15 +181,9 @@ export class Fever {
     const tier = ['満貫', '跳満', '倍満', '三倍満'].includes(title) ? ['満貫', '跳満', '倍満', '三倍満'].indexOf(title) + 2 : 6;
     const life = 1300 + (tier - 2) * 320;
     this.#dark(life);
-    this.#flash();
-    this.#light(tier);
-    this.#aurora(life, 0.3 + (tier - 2) * 0.1);
-    this.#cutin(`${title}確定`, 'rainbow', { sub: 'あなた', seat: 0, life, size: 1.25 + tier * 0.08 });
-    this.#jolt(18 + tier * 6);
-    this.#burst(this.#w / 2, this.#h * 0.5, 30 + tier * 22, tier > 3 ? PAINTS.rainbow : PAINTS.gold, 700);
+    this.#show('確定の先バレ', life, { text: `${title}確定`, sub: 'あなた', n: tier });
     this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.35, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.heart(1, sound.now + land + 0.5); });
     await this.#ground.wait(life - 100);
-    this.#light(0);
   }
 
   async call(seat: number, word: string) {
@@ -206,14 +201,9 @@ export class Fever {
     this.#dark(2300);
     this.#play((sound) => sound.riser(0.42, 1));
     await this.#ground.wait(420);
-    this.#flash();
-    this.#bolt(seat);
-    this.#beams(2000, [SEATS[seat]!, '#ffd93b']);
-    this.#cutin('立直', 'gold', { sub: name, life: 1900, size: 1.5 });
+    this.#show('立直', 1900, { text: '立直', sub: name, n: this.#hot, color: SEATS[seat]!, ...this.#ground.front(seat) });
     this.#jolt(34);
     this.#play((sound) => { sound.impact(1); sound.kyuin('立直', 1.15, sound.now + 0.03, 0, 3); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); });
-    // 2 人目からは、一索の群れが横切る
-    if (this.#hot > 1) this.#stampede();
     await this.#ground.wait(1500);
   }
 
@@ -278,11 +268,10 @@ export class Fever {
       if (gone()) break;
       const word = tsumo ? 'ツモ' : 'ロン';
       if (plan.slams) for (const letter of word) {
-        this.#effects = this.#effects.slice(-1);
-        this.#cutin(letter, 'fire', { seat: player, life: 420, size: 1.9 });
+        this.#effects = [];
+        this.#show(tsumo ? 'ツモ' : 'ロン', 420, { text: letter, n: letter === word[0] ? 0 : 1 });
         this.#jolt(24 + tier * 7);
         this.#play((sound) => { sound.impact(power); sound.clap(1.2); sound.stab([-12, 0, 7], 0.3, 0.16); });
-        this.#burst(...center, 30 + tier * 20, PAINTS.fire, 800);
         await wait(380);
         if (gone()) break;
       }
@@ -317,9 +306,9 @@ export class Fever {
       // 5. 役を 1 つずつ。高い手なら、画面いっぱいに出してから、一覧に入れる
       // 満貫、跳満、倍満と上がるたびに、電球、虹、音を 1 段ずつ足していく。はじめは消しておく
       let level = 0;
-      let glow = 0;
       if (!score.yakuman) this.#light(0);
-      if (tier > 1 && !score.yakuman) this.#aurora(120_000, () => glow);
+      const gold = { n: 0 };
+      if (tier > 1 && !score.yakuman) this.#show('金粉', 120_000, gold);
       for (const [step, one] of score.yaku.entries()) {
         if (gone()) break;
         const heavy = score.yakuman > 0 || one.han > 1;
@@ -328,9 +317,12 @@ export class Fever {
         if (legends.includes(one.name)) { await legend(one.name); if (gone()) break; }
         if (plan.yaku) {
           const time = plan.yaku * (heavy ? 1.3 : 1);
-          this.#cutin(one.name.replace(' ', ''), heavy && tier > 1 ? 'rainbow' : step % 2 ? 'ice' : 'fire', { sub: score.yakuman ? '役満' : `${one.han} 翻`, life: time + 80, size: 1.1 + tier * 0.1, tilt: step % 2 ? 0.05 : -0.05 });
+          const style = styleOf(one.name, one.han);
+          // 刷毛の色は、その一色の色
+          const suit = Math.floor((kinds.find((kind) => kind < 27) ?? 27) / 9);
+          this.#dark(time + 80);
+          this.#show(style, time + 80, { text: one.name.replace(' ', ''), sub: `${one.han} 翻`, n: style === '宝石' ? one.han : style === '刷毛' ? suit : step });
           this.#jolt(12 + tier * 4 + step * 3);
-          this.#burst(this.#w * (0.15 + Math.random() * 0.7), this.#h * 0.45, 20 + tier * 14, heavy ? PAINTS.rainbow : PAINTS.gold, 640);
           this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.clap(1.1); sound.stab([up - 12, up, up + 4, up + 7], heavy ? 0.8 : 0.5, 0.15); if (heavy && tier > 1) sound.kyuin('役', 0.9, sound.now + 0.05, Math.min(4, step), 2); });
           await wait(time);
         } else this.#play((sound) => { sound.clap(0.9); sound.bell(up + 12, 0.35, 0.18); if (score.yakuman) sound.impact(power * 0.8); });
@@ -347,23 +339,13 @@ export class Fever {
         board.hit = performance.now();
         // 前の段より、長く、大きく、明るく
         const time = 700 + (level - 2) * 420;
-        glow = 0.1 + (level - 2) * 0.13;
+        gold.n = level;
         this.#light(level);
         if (before) { this.#dark(260); this.#play((sound) => sound.riser(0.26, 0.7 + level * 0.1)); await wait(260); }
         if (gone()) break;
-        this.#aurora(time + 250, 0.2 + (level - 2) * 0.22);
-        this.#cutin(limit, 'rainbow', { sub: before ? '昇格' : '', life: time, size: 0.95 + (level - 2) * 0.2, tilt: 0 });
-        this.#flash();
+        this.#show('昇格', time, { sub: before ? '昇格' : '', n: level });
         this.#jolt(22 + (level - 2) * 16);
         this.#play((sound) => sound.promote(level - 2, time / 1000));
-        for (let n = 0; n < level - 1; n++) {
-          this.#burst(this.#w * (level === 2 ? 0.5 : (n + 0.5) / (level - 1)), this.#h * 0.6, 50 + level * 22, PAINTS.rainbow, 700 + level * 70);
-          // 倍満からは稲妻、三倍満からは牌の雨も
-          if (level > 3) this.#bolt(n % 4);
-          if (level > 4) this.#rain(tiles, 26);
-          if (level > 2) this.#ring(this.#w / 2, this.#h * 0.44, any(PAINTS.rainbow), 620 + n * 120);
-        }
-        if (level > 3) this.#add(time, (age, part) => this.#beacons(age, part));
         await wait(time);
       }
       if (gone()) break;
@@ -378,13 +360,12 @@ export class Fever {
         if (gone()) break;
         board.stamp = score.title;
         board.hit = performance.now();
-        this.#aurora(plan.climb * 1.5 + 200, 0.35 + (tier - 2) * 0.14);
-        this.#cutin(score.title, 'rainbow', { life: plan.climb * 1.5, size: 1.1 + tier * 0.12 });
-        this.#flash();
+        // 満貫、跳満、倍満、三倍満、役満で、絵が違う
+        const scene = FULL.find((name) => name === score.title) ?? '役満';
+        this.#show(scene as SceneName, plan.title, { text: score.title });
         this.#jolt(30 + tier * 9);
         this.#play((sound) => { sound.impact(0.95 + tier * 0.07); sound.kyuin('発表', 1.15, sound.now + 0.03, 0, tier); sound.stab([-12, 0, 4, 7, 12].map((note) => note + tier), 1.4, 0.15); });
-        this.#burst(this.#w / 2, this.#h * 0.6, 80 + tier * 40, PAINTS.rainbow, 760);
-        await wait(plan.climb * 1.5 + 150);
+        await wait(plan.title);
       }
       // 7. 出し物。跳満から群れ、倍満から稲妻、三倍満から竜
       for (const act of plan.acts) {
@@ -396,7 +377,6 @@ export class Fever {
       if (gone()) break;
 
       // 8. 点が、回りながら上がる
-      if (tier > 1) this.#aurora(120_000, 0.14 + (tier - 2) * 0.06);
       this.#play((sound) => sound.riser((plan.roll * 46) / 1000, power));
       for (let n = 1; n <= plan.roll && !gone(); n++) {
         board.total = Math.round((points * ease(n / plan.roll)) / 100) * 100;
@@ -490,10 +470,9 @@ export class Fever {
     this.#light(tier);
     this.#dark(long + 200);
     this.#flash();
-    // 虹は、満貫からの色。点が高いほど、明るくて、数が多い
-    this.#aurora(long + 250, 0.4 + (tier - 2) * 0.15);
+    // 満貫は波紋、跳満は光の柱、倍満はトンネル、三倍満は万華鏡。虹が画面いっぱいに回るのは、役満だけ
+    if (tier > 5) this.#aurora(long + 250, 1); else this.#show(`光${tier}` as SceneName, long + 250);
     if (plan.beacon) this.#add(long, (age, part) => this.#beacons(age, part));
-    this.#beams(long, PAINTS.rainbow);
     this.#jolt(30 + tier * 9);
     this.#burst(this.#w / 2, this.#h * 0.44, 90 + tier * 36, PAINTS.rainbow, 760 + tier * 80);
     this.#play((sound) => sound.jackpot(tier - 2, long / 1000));
@@ -530,6 +509,22 @@ export class Fever {
   #add(life: number, draw: Effect['draw']) { this.#effects.push({ born: performance.now(), life, draw }); if (this.#effects.length > 60) this.#effects.shift(); }
   #jolt(power: number) { if (!this.#ground.still) this.#shake = Math.max(this.#shake, power); }
 
+  /** その場面だけの絵を出す。n は、あとから変えてもいい */
+  #show(name: SceneName, ms: number, now: Partial<Pick<Stage, 'text' | 'sub' | 'n' | 'color' | 'x' | 'y'>> = {}) {
+    // 「速く」では、絵も速く終わらせて、次の絵と重ならないようにする
+    const life = ms / 1000;
+    const speed = this.#ground.speed();
+    const full = FULL.includes(name);
+    this.#add(ms / speed, (age, part) => {
+      const pen = this.#pen;
+      const { still, draw } = SCENES[name];
+      pen.save();
+      if (full) pen.globalAlpha = Math.min(1, part * 14, (1 - part) * 8);
+      draw({ pen, w: this.#w, h: this.#h, t: this.#ground.still ? life * still : (age / 1000) * speed, life, text: '', sub: '', n: 0, color: '#ffffff', x: 0, y: 0, ...now });
+      pen.restore();
+    });
+  }
+
   /** 白く光らせる。1 秒に 1 回まで */
   #flash() {
     const now = performance.now();
@@ -540,15 +535,14 @@ export class Fever {
   #dark(life: number) { this.#add(life, (_age, part) => { this.#pen.fillStyle = `rgb(4 2 20 / ${0.72 * Math.min(1, part * 6, (1 - part) * 6)})`; this.#pen.fillRect(0, 0, this.#w, this.#h); }); }
 
   /** 画面いっぱいの虹。帯が回り、輪が次々に広がり、星がまたたく。明るさは急に変えず、色だけを流す */
-  #aurora(life: number, power: number | (() => number)) {
-    const now = typeof power === 'number' ? () => power : power;
-    const stars = Array.from({ length: Math.round(26 + (now() || 0.4) * 70) }, () => ({ x: Math.random(), y: Math.random(), size: 8 + Math.random() * 30, beat: 700 + Math.random() * 1100, from: Math.random() * 6 }));
+  #aurora(life: number, power: number) {
+    const stars = Array.from({ length: Math.round(26 + power * 70) }, () => ({ x: Math.random(), y: Math.random(), size: 8 + Math.random() * 30, beat: 700 + Math.random() * 1100, from: Math.random() * 6 }));
     this.#add(life, (age, part) => {
       const pen = this.#pen;
       const [w, h] = [this.#w, this.#h];
       const [x, y] = [w / 2, h * 0.44];
       const far = Math.hypot(w, h) * 0.62;
-      const show = Math.min(1, age / 180, (1 - part) * 6) * Math.min(1, now());
+      const show = Math.min(1, age / 180, (1 - part) * 6) * Math.min(1, power);
       if (show <= 0) return;
       const time = this.#ground.still ? 0 : age;
       pen.save();
@@ -618,8 +612,8 @@ export class Fever {
     });
   }
 
-  /** 帯が走って、太い文字が叩きつけられる */
-  #cutin(text: string, paint: Paint, { sub = '', seat = -1, life = 1200, size = 1, tilt = -0.04 }: { sub?: string; seat?: number; life?: number; size?: number; tilt?: number } = {}) {
+  /** 帯が走って、太い文字が叩きつけられる。「ツモ」と「ロン」だけ */
+  #cutin(text: string, paint: Paint, { sub, seat, life, size }: { sub: string; seat: number; life: number; size: number }) {
     this.#add(life, (age, part) => {
       const pen = this.#pen;
       const [w, h] = [this.#w, this.#h];
@@ -627,16 +621,16 @@ export class Fever {
       const leave = clamp((1 - part) * 7);
       const fit = Math.min(w / (text.length * 1.12), h * 0.3, 210) * Math.min(size, 1.9) * (size > 1 && text.length > 3 ? 0.72 : 1);
       const letter = Math.min(fit, (w * 0.94) / (text.length * 1.04));
-      const y = seat < 0 ? h * 0.44 : h * (0.44 + (seat === 0 ? 0.1 : seat === 2 ? -0.1 : 0));
+      const y = h * (0.44 + (seat === 0 ? 0.1 : seat === 2 ? -0.1 : 0));
       pen.save();
       pen.translate(w / 2, y);
-      if (!still) pen.rotate(tilt);
+      if (!still) pen.rotate(-0.04);
       const band = letter * 1.28 * leave;
       const run = still ? 1 : ease(age / 200);
       // 虹の字のときは、後ろの虹が見えるくらいに薄くする
       pen.fillStyle = `rgb(10 4 30 / ${paint === 'rainbow' ? 0.42 : 0.86})`;
       pen.fillRect(-w, -band / 2, w * 2 * run, band);
-      pen.fillStyle = seat < 0 ? '#ffd93b' : SEATS[seat]!;
+      pen.fillStyle = SEATS[seat]!;
       for (const side of [-1, 1]) pen.fillRect(-w, (side * band) / 2 - 3, w * 2 * run, 6);
       if (!still) {
         // 横に流れる線
@@ -652,7 +646,7 @@ export class Fever {
         pen.save();
         pen.globalAlpha = leave;
         const small = Math.min(34, (w * 0.9) / sub.length);
-        this.#plain(sub, w / 2, y + band / 2 + small * 1.5 + (still ? 0 : w * Math.abs(tilt) * 0.12), small);
+        this.#plain(sub, w / 2, y + band / 2 + small * 1.5 + (still ? 0 : w * 0.005), small);
         pen.restore();
       }
     });
