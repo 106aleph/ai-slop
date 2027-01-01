@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>CI の処理フロー（全部）</title>
+<title>CI とコードの図（全部）</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; }
   #view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
   #view:active { cursor: grabbing; }
   #view svg { display: block; position: absolute; }
   nav { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; }
+  .tabs { left: 16px; right: auto; bottom: 16px; }
+  .tabs a { display: flex; align-items: center; min-height: 46px; padding: 0 14px; border: 1px solid #8b949e; border-radius: 10px; background: #21262d; color: #fff; font: 600 16px system-ui, sans-serif; text-decoration: none; }
+  .tabs a[aria-current] { background: #fff; color: #0d1117; }
+  .tabs a:focus-visible { outline: 3px solid #79c0ff; }
+  #view [data-n] { cursor: pointer; }
+  @media (max-width: 520px) { .tabs { bottom: 72px; } }
   .home { position: fixed; left: 16px; top: 16px; display: flex; align-items: center; min-height: 48px; padding: 0 14px; border: 1px solid #8b949e; border-radius: 10px;
     background: #21262d; color: #fff; font: 600 16px system-ui, sans-serif; }
   .home:focus-visible { outline: 3px solid #79c0ff; }
@@ -23,6 +29,7 @@
 <body>
 <div id="view"></div>
 <a class="home" href="./">館内案内へ戻る</a>
+<nav class="tabs" aria-label="図を選ぶ"><a href="#ci">CI</a><a href="#deps">コードの依存関係</a></nav>
 <nav>
   <button id="out" aria-label="縮小">−</button>
   <button id="in" aria-label="拡大">＋</button>
@@ -31,10 +38,31 @@
 <script type="module">
 // 指 1 本で移動、2 本で拡大、ホイールで拡大、ダブルタップで拡大
 const view = document.getElementById('view');
-view.innerHTML = (await (await fetch('ci.svg')).text()).replace(/^[^]*?(?=<svg)/, '');
-const svg = view.querySelector('svg');
-const { width, height } = svg.viewBox.baseVal;
+let svg, width = 1, height = 1;
 let x = 0, y = 0, scale = 1;
+
+/** #ci か #deps で、見る図を選ぶ */
+async function load() {
+  const name = location.hash === '#deps' ? 'deps' : 'ci';
+  for (const link of document.querySelectorAll('.tabs a')) { if (link.hash === `#${name}`) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); }
+  view.innerHTML = (await (await fetch(`${name}.svg`)).text()).replace(/^[^]*?(?=<svg)/, '');
+  svg = view.querySelector('svg');
+  ({ width, height } = svg.viewBox.baseVal);
+  fit();
+}
+
+/** 箱を押すと、その箱とつながっているところだけが残る。もう一度か、何もないところを押すと戻る */
+function pick(box) {
+  const again = box?.classList.contains('at');
+  svg.classList.remove('pick');
+  for (const one of svg.querySelectorAll('.on, .at')) one.classList.remove('on', 'at');
+  if (!box || again) return;
+  const near = new Set([box.dataset.n]);
+  for (const wire of svg.querySelectorAll('.wire')) if (wire.dataset.a === box.dataset.n || wire.dataset.b === box.dataset.n) { wire.classList.add('on'); near.add(wire.dataset.a).add(wire.dataset.b); }
+  for (const one of svg.querySelectorAll('[data-n]')) if (near.has(one.dataset.n)) one.classList.add('on');
+  box.classList.add('at');
+  svg.classList.add('pick');
+}
 
 const fitScale = () => Math.min(innerWidth / width, innerHeight / height);
 function draw() {
@@ -59,6 +87,7 @@ function fit() {
 }
 
 const fingers = new Map();
+let moved = 0;
 const middle = () => {
   const all = [...fingers.values()];
   const cx = all.reduce((sum, p) => sum + p.x, 0) / all.length;
@@ -69,18 +98,25 @@ view.addEventListener('pointerdown', (event) => {
   if (fingers.size === 2) return;
   view.setPointerCapture(event.pointerId);
   fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  moved = 0;
 });
 view.addEventListener('pointermove', (event) => {
   if (!fingers.has(event.pointerId)) return;
   const before = middle();
   fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   const after = middle();
+  moved += Math.abs(after.cx - before.cx) + Math.abs(after.cy - before.cy);
   x += after.cx - before.cx;
   y += after.cy - before.cy;
   if (before.spread && after.spread) zoom(after.spread / before.spread, after.cx, after.cy);
   else draw();
 });
 for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, (event) => fingers.delete(event.pointerId));
+view.addEventListener('click', (event) => {
+  // 動かしたあとの指では、選ばない
+  if (moved > 6 || event.detail > 1) return;
+  pick(document.elementsFromPoint(event.clientX, event.clientY).find((one) => one.dataset?.n));
+});
 view.addEventListener('dblclick', (event) => zoom(2.5, event.clientX, event.clientY));
 view.addEventListener('wheel', (event) => {
   event.preventDefault();
@@ -90,7 +126,8 @@ document.getElementById('in').onclick = () => zoom(1.6);
 document.getElementById('out').onclick = () => zoom(1 / 1.6);
 document.getElementById('fit').onclick = fit;
 addEventListener('resize', draw);
-fit();
+addEventListener('hashchange', load);
+await load();
 </script>
 <script>(()=>{const press=(event)=>{if(event.target.closest?.('a[href="./"]'))return;removeEventListener('pointerdown',press);removeEventListener('keydown',press);try{const request=indexedDB.open('ai-slop-stamps',1);request.onupgradeneeded=()=>request.result.createObjectStore('stamps',{keyPath:'page'});request.onsuccess=()=>{const db=request.result;const work=db.transaction('stamps','readwrite');work.objectStore('stamps').add({page:location.pathname.split('/').pop(),at:Date.now()}).onerror=(error)=>error.preventDefault();work.oncomplete=()=>{db.close();new BroadcastChannel('ai-slop-stamps').postMessage('pressed')}};request.onerror=(error)=>error.preventDefault()}catch{}};addEventListener('pointerdown',press);addEventListener('keydown',press)})();</script>
 <script>navigator.serviceWorker?.register('sw.js').catch(() => {});</script>
