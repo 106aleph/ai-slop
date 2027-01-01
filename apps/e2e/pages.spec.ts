@@ -847,6 +847,16 @@ test('別館の部屋: 会議室から出る', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 育てる人工無能', async ({ page }) => {
+  const room = await enter(page, 'slopmuno');
+  const say = async (text: string) => { await room.getByLabel('話しかける').fill(text); await room.getByRole('button', { name: '送る' }).click(); };
+  await say('税金って何？');
+  await expect(room.getByText('税金を、私は知りません。', { exact: false })).toBeVisible();
+  await say('むずかしいものです');
+  await expect(room.getByText('税金は、むずかしいもの。覚えました。')).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

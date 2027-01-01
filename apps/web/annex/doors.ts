@@ -79,4 +79,6 @@ export const DOORS: Door[] = [
     art: box(18, 12, 64, 76, '#efe7f2', 4) + [0, 1, 2, 3, 4, 5].map((y) => [0, 1, 2, 3, 4, 5].map((x) => line(`M${24 + x * 9} ${20 + y * 11}l4 7l4-7`, 4, (x + y) % 3 ? '#5b2a6e' : '#e0483e')).join('')).join('') },
   { name: 'slopdasshutsu', lang: 'CSS', title: '会議室から出る', about: 'JavaScript を 1 行も使わない脱出ゲーム', wall: '#8a5228', live: true, words: '遊ぶ ゲーム 探す 考える',
     art: box(28, 8, 44, 80, '#a86b3c', 2) + box(36, 18, 28, 24, '#cfe3ea') + dot(64, 54, 4, '#ffd23f') + box(4, 40, 18, 26, '#59616e') + [46, 54].map((y) => [9, 14].map((x) => box(x, y, 3, 3, paper, 0)).join('')).join('') },
+  { name: 'slopmuno', lang: 'Clojure', title: '育てる人工無能', about: '話した言葉を覚えて、それらしい返事をする', wall: '#9fc3d8', live: true, words: '話す 育てる 友だち',
+    art: shape('M26 84V66Q12 56 14 38Q18 12 50 12Q84 12 84 44L92 58H84V72H66V84z', '#f3d3ad') + line('M34 34L50 26L66 38L52 52L34 46z', 3) + ([[34, 34], [50, 26], [66, 38], [52, 52], [34, 46]] as const).map(([x, y], i) => dot(x, y, 5, i === 2 ? '#d9363e' : paper)).join('') },
 ];

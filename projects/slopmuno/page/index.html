@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopmuno</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row"><div class="row" id="people" role="group" aria-label="話す相手"></div><button type="button" id="talk" aria-pressed="false">部長とポチを会わせる</button></div>
+  <div class="desk">
+    <div class="chat">
+      <ol id="log" aria-live="polite" tabindex="0" aria-label="会話"></ol>
+      <form id="form"><input id="text" maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="話しかける" placeholder="プリンは、飲み物です"><button class="main">送る</button></form>
+    </div>
+    <div class="head"><canvas id="mind" role="img" aria-label="頭の中。言葉のつながり"></canvas><p id="size"></p></div>
+  </div>
+  <div class="row"><button type="button" id="alone">ひとりごと</button><button type="button" id="forget">忘れてもらう</button></div>
+</main>
+<script type="application/json" id="seeds">/*seeds*/</script>
+<script>
+/*main*/
+</script>
+</body>
+</html>

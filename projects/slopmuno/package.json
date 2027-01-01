@@ -1,0 +1,9 @@
+{
+  "name": "slopmuno",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "squint-cljs": "0.16.220"
+  }
+}

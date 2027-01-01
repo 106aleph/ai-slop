@@ -46,6 +46,7 @@
 | [slopishi](slopishi/README.md) | Agda | 石取りゲーム。機械が負けないことを、Agda で証明してある |
 | [slopami](slopami/README.md) | Lua | 文で編む編みもの機。1 目ごとの色を Lua で決めて、編み図にする |
 | [slopdasshutsu](slopdasshutsu/README.md) | CSS | CSS だけで動く脱出ゲーム。会議室から出る |
+| [slopmuno](slopmuno/README.md) | Clojure | 言葉を教えて育てる人工無能。頭の中の、言葉のつながりも見える |
 
 どれも、次の 3 つがそろっています。
 
