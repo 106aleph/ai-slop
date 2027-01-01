@@ -13,6 +13,8 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import peggy from 'peggy';
 import { build as bundle } from 'esbuild';
+import { dark, picture, ROOMS } from './shared/rooms.ts';
+import { DOORS } from './annex/doors.ts';
 import { HEAD, SCRIPT } from './shared/offline.ts';
 import { compile } from './check/wasm.ts';
 import { files, pack } from '../extension/build.ts';
@@ -69,11 +71,19 @@ const grammar = (): Plugin => ({
   transform: (code, id) => id.endsWith('.peggy') ? { code: peggy.generate(code, { output: 'source', format: 'es' }), map: null, moduleType: 'js' } : null,
 });
 
+/** 入口のページに、本館と別館の部屋を並べる。スクリプトが動かなくても、行けるように */
+const rooms = (): Plugin => ({
+  name: 'rooms',
+  transformIndexHtml: (html) => html
+    .replace('<!-- 本館 -->', () => ROOMS.map((room) => `<li style="--wall: ${room.wall}; --on: ${dark(room.wall) ? '#fffdf6' : '#1b2230'}" data-words="${room.words}"><a href="${room.page}"><b>${room.floor}F</b><span>${room.name}</span><small>${room.about}</small>${picture(room)}</a></li>`).join('\n    '))
+    .replace('<!-- 別館 -->', () => DOORS.map((door) => `<a href="annex.html#${door.name}" style="--wall: ${door.wall}; --on: ${dark(door.wall) ? '#fffdf6' : '#1b2230'}" data-words="${door.words}"><svg viewBox="0 0 100 96" aria-hidden="true">${door.art}</svg>${door.title}</a>`).join('\n      ')),
+});
+
 for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 'index.html')))) {
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
+    plugins: [rooms(), engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
