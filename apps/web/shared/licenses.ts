@@ -21,10 +21,11 @@ const BUILT: Record<string, Omit<Part, 'name' | 'version' | 'rooms' | 'text'> & 
   Fable: { license: 'MIT', url: 'https://fable.io/', file: '../licenses/fable.txt' },
   Dart: { license: 'BSD-3-Clause', url: 'https://dart.dev/', file: '../licenses/dart.txt' },
   Nim: { license: 'MIT', url: 'https://nim-lang.org/', file: '../licenses/nim.txt' },
+  'ReScript runtime': { license: 'MIT', url: 'https://rescript-lang.org/', file: '../licenses/rescript.txt' },
 };
 
 /** 別館の、自分のページを持つ部屋（projects/ で組み立てたもの）に入っている部品 */
-const ANNEX = ['Zig', 'Fable', 'Dart', 'Nim'];
+const ANNEX = ['Zig', 'Fable', 'Dart', 'Nim', 'ReScript runtime'];
 
 /** npm のフォルダに許諾文が入っていない部品。配布元の原文を置いてある */
 const SPARE: Record<string, string> = {

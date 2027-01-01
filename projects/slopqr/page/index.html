@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopqr</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="desk">
+    <canvas id="code" role="img" aria-label="QR コード。指でなぞると汚れる"></canvas>
+    <div class="side">
+      <label class="say">QR コードにする文<textarea id="text" rows="2" maxlength="270" spellcheck="false">https://106aleph.github.io/ai-slop/annex.html</textarea></label>
+      <div><b id="strong">汚れへの強さ</b><div class="row" id="levels" role="group" aria-labelledby="strong"></div></div>
+      <div><b id="dirty">汚す</b><div class="row" role="group" aria-labelledby="dirty"><button type="button" id="ink" aria-pressed="true">黒ペン</button><button type="button" id="white" aria-pressed="false">白ペン</button><button type="button" id="dog">犬をのせる</button><button type="button" id="coffee">コーヒー</button><button type="button" id="tear">破る</button></div></div>
+      <div id="read" role="status"><b id="mark"></b><p id="said"></p></div>
+      <div id="blocks"></div>
+      <div class="row"><button type="button" id="clean">きれいにする</button><button type="button" id="save" class="main">画像で保存</button></div>
+    </div>
+  </div>
+</main>
+<script type="module">
+/*main*/
+</script>
+</body>
+</html>

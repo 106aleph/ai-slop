@@ -13,7 +13,7 @@ import { basename, dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CODE = /\.(ts|tsx|jsx|svelte|vue|mjs|js|peggy|wgsl|py|rs|go|c|h|cpp|hpp|hs|ml|ex|exs|pl|pm|php|rb|java|kt|sh|tf|sql|html|zig|frag|vert|v|dsp|fs|dart|nim|d)$/;
+const CODE = /\.(ts|tsx|jsx|svelte|vue|mjs|js|peggy|wgsl|py|rs|go|c|h|cpp|hpp|hs|ml|ex|exs|pl|pm|php|rb|java|kt|sh|tf|sql|html|zig|frag|vert|v|dsp|fs|dart|nim|d|res)$/;
 const TEST = /(^|\/)(tests?|t|e2e)\/|[._](test|spec)\.|(^|\/)test\.\w+$|Test\.java$|\/tests\.py$|(^|\/)(build|check)\.(mjs|sh)$/;
 
 /** 読む場所と、枠の名前と、色。上から順に、最初に合ったところに入る */
@@ -61,6 +61,7 @@ const NEAR = {
   '.dart': (name) => `import '[^']*\\b${name}\\.dart'`,
   '.nim': (name) => `^\\s*(import|include|from) .*\\b${name}\\b`,
   '.d': (name) => `^\\s*import .*\\b${name}\\b`,
+  '.res': (name) => `\\b${name}\\.`,
 };
 
 for (const file of files) {
