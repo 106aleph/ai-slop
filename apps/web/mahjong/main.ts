@@ -264,7 +264,8 @@ function showResult(game: Game, result: Result): Promise<void> {
     if (result.winners.length > 1) box.append(text('p', 'who', NAMES[player]!));
     const total = text('p', 'total', points.toLocaleString());
     total.append(text('small', '', '点'));
-    const rank = [score.title, score.yakuman ? '' : `${score.fu} 符 ${score.han} 翻`, liable === undefined ? '' : `包 ${NAMES[liable]}`].filter(Boolean).join('　');
+    const rank = text('p', 'rank', '');
+    rank.append(...[score.yakuman ? null : text('b', '', `${score.han} 翻`), score.title ? text('b', 'limit', score.title) : null, score.yakuman ? null : text('span', '', `${score.fu} 符`), liable === undefined ? null : text('span', '', `包 ${NAMES[liable]}`)].filter((one) => one !== null));
     const row = document.createElement('div');
     row.className = 'tiles';
     row.setAttribute('role', 'img');
@@ -286,7 +287,7 @@ function showResult(game: Game, result: Result): Promise<void> {
     const what = document.createElement('div');
     what.className = 'what';
     what.append(list, shown);
-    box.append(total, text('p', 'rank', rank), row, what);
+    box.append(total, rank, row, what);
     return box;
   }));
   if (!first && !result.aborted) { const ready = NAMES.filter((_, i) => result.tenpai[i]); $('detail').append(text('p', 'rank', ready.length ? `テンパイ　${ready.join('、')}` : '全員ノーテン')); }

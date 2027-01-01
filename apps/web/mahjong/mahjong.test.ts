@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
-import { climb, jackpotOf, planOf, tierOf } from './fever.ts';
+import { jackpotOf, limitOf, planOf, tierOf } from './fever.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
@@ -185,10 +185,8 @@ test('最後の成績は、五捨六入して、合わせて 0 になる', () =>
 });
 
 test('和了の演出は、満貫から 1 段ずつ上がる', () => {
-  assert.deepEqual(climb('倍満'), ['満貫', '跳満', '倍満']);
-  assert.deepEqual(climb('満貫'), ['満貫']);
-  assert.deepEqual(climb('2 倍役満'), ['2 倍役満']);
-  assert.deepEqual(climb(''), []);
+  // 途中で出す名前も、点の計算と同じ境目
+  for (const [han, fu, name] of [[3, 60, ''], [3, 70, '満貫'], [4, 30, ''], [4, 40, '満貫'], [5, 30, '満貫'], [6, 30, '跳満'], [7, 30, '跳満'], [8, 30, '倍満'], [10, 30, '倍満'], [11, 30, '三倍満'], [13, 30, '数え役満']] as const) assert.equal(limitOf(han, fu), name, `${han} 翻 ${fu} 符`);
 });
 
 test('Miai に見せる形: 牌の名前、隠す手牌、鳴き', async () => {
