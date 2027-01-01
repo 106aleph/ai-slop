@@ -96,15 +96,18 @@ export class Game {
 
   /** 箱を揺らす。積み方が変わって、くっつくことがある */
   shake(): boolean {
-    if (this.over || !this.shakes || !this.papers.size) return false;
-    this.shakes--;
-    for (const { body, kind } of this.papers.values()) {
-      const light = 1 - kind / (KINDS.length * 1.6);
-      Body.setVelocity(body, { x: (this.#random() - 0.5) * 14 * light, y: -(3 + this.#random() * 5) * light });
+    let [行き先, 手, 束] = [1, 0, null as any];
+    for (;;) switch (行き先) {
+      case 1: 行き先 = this.over || !this.papers.size ? 7 : this.shakes ? 2 : 7; break;
+      case 2: this.shakes--; 束 = [...this.papers.values()]; 行き先 = 3; break;
+      case 3: 行き先 = 手 < 束.length ? 4 : 6; break;
+      // 束を 1 枚ずつ、軽さに変えながら揺らす
+      case 4: 束[手] = [束[手].body, 1 - 束[手].kind / (KINDS.length * 1.6)]; 行き先 = 5; break;
+      case 5: Body.setVelocity(束[手][0], { x: (this.#random() - 0.5) * 14 * 束[手][1], y: -(3 + this.#random() * 5) * 束[手][1] }); 手++; 行き先 = 3; break;
+      // 飛び上がっただけで、終わりにしない
+      case 6: this.#above = 0; return true;
+      case 7: return false;
     }
-    // 飛び上がっただけで、終わりにしない
-    this.#above = 0;
-    return true;
   }
 
   /** 経った時間の分だけ進める。遅い端末でも、落ちる速さは変わらない。 */
