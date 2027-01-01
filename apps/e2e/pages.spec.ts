@@ -575,3 +575,14 @@ test('入口: 別館の部屋も、やりたいことで探せる', async ({ pag
   await expect(page.getByRole('link', { name: '縮めて戻す' })).toBeVisible();
   await expect(page.locator('li:visible')).toHaveCount(0);
 });
+
+test('部屋の帯: 下の階へ、上の階へ、歩いて行ける', async ({ page }) => {
+  await page.goto('reserve.html');
+  await expect(page.getByRole('link', { name: /^下の階/ })).toHaveCount(0);
+  for (const name of ['監視盤', 'CI とコードの図', 'スロップ検索', 'スロップ診断']) {
+    await page.getByRole('link', { name: /^上の階/ }).click();
+    await expect(page.locator('.sill h1')).toHaveText(name);
+  }
+  await page.getByRole('link', { name: /^下の階/ }).click();
+  await expect(page.locator('.sill h1')).toHaveText('スロップ検索');
+});
