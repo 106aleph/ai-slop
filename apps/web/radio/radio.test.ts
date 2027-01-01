@@ -47,7 +47,7 @@ test('MIDI ファイルにすると、音が全部入っていて、鳴りっぱ
     while (at < end) {
       time += read();
       const status = bytes[at++]!;
-      if (status === 255) { last = bytes[at++]!; at += read(); } else if (status >> 4 === 12) at++;
+      if (status === 255) { last = bytes[at++]!; const skip = read(); at += skip; } else if (status >> 4 === 12) at++;
       else { const key = bytes[at]!; at += 2; if (status >> 4 === 9) { assert.ok(!sounding.has(key), '同じ音が重なる'); sounding.add(key); notes++; } else assert.ok(sounding.delete(key), '鳴っていない音を止める'); }
     }
     assert.deepEqual([at, last, sounding.size], [end, 47, 0]);
