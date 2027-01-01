@@ -100,24 +100,13 @@ let stamped = new Set();
 document.getElementById('any').addEventListener('click', () => 案内(2));
 document.getElementById('find').addEventListener('submit', (event) => 案内(event.preventDefault() ?? 1));
 // スタンプラリーで押した印を、ここにも出す
-function stamps() {
+function stamps(手, 行き先 = 手?.type === 'pageshow' || !手 ? 0 : 1) {
+  // 読めるたびに、自分をもう一度呼ぶ
   try {
-    const request = indexedDB.open('ai-slop-stamps', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('stamps', { keyPath: 'page' });
-    request.onerror = (event) => event.preventDefault();
-    request.onsuccess = () => {
-      const db = request.result;
-      const all = db.transaction('stamps').objectStore('stamps').getAll();
-      all.onsuccess = () => {
-        db.close();
-        stamped = new Set(all.result.map(({ page }) => page));
-        for (const { row, page } of rows) {
-          const mark = row.querySelector('em');
-          if (!stamped.has(`${page}.html`)) mark?.remove();
-          else if (!mark) row.querySelector('small').append(Object.assign(document.createElement('em'), { textContent: '済' }));
-        }
-      };
-    };
+    if (行き先 === 0) { 手 = indexedDB.open('ai-slop-stamps', 1); 手.onupgradeneeded = () => 手.result.createObjectStore('stamps', { keyPath: 'page' }); 手.onerror = (event) => event.preventDefault(); 手.onsuccess = () => stamps(手.result, 1); return; }
+    if (行き先 === 1) { const 次 = 手.transaction('stamps').objectStore('stamps').getAll(); 次.onsuccess = () => { 手.close(); stamps(次.result, 2); }; return; }
+    stamped = new Set(手.map(({ page }) => page));
+    for (手 of rows) if (stamped.has(`${手.page}.html`) !== !!手.row.querySelector('em')) 手.row.querySelector('em')?.remove() ?? (stamped.has(`${手.page}.html`) && 手.row.querySelector('small').append(Object.assign(document.createElement('em'), { textContent: '済' })));
   } catch { /* 印を読めなくても、行ける */ }
 }
 // 戻るボタンで帰ってきたときも、読み直す
