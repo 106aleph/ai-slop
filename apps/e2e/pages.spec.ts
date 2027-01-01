@@ -527,14 +527,14 @@ test('麻雀: 役満の名前を付けて開くと、その演出が見られて
   const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
   await page.goto(`mahjong.html#${encodeURIComponent('国士無双')}`);
   if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
-  await page.getByRole('button', { name: '速く' }).click();
+  // 「速く」は押さない。役の名前が出ているのが 0.5 秒だけになり、絵が遅い CI では、1 コマも描かれないことがある
   for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
   await page.getByRole('button', { name: '打つ', exact: true }).click();
   // 演出のあいだだけ、押すと飛ばせる
   await expect(page.locator('#fever')).toHaveCSS('cursor', 'pointer');
   await expect(page.locator('#hand button')).toHaveCount(0);
   // 点数を出す前は、光と音だけ。手の高さも、役の名前も書かない。役を出すところで、初めて書く
-  await expect.poll(said, { timeout: 30_000 }).toContain('ロ');
+  await expect.poll(said, { timeout: 60_000 }).toContain('ロ');
   expect((await said()).filter((text) => /確定|満|士/.test(text))).toEqual([]);
   await expect.poll(said, { timeout: 60_000 }).toContain('士');
   await page.locator('#fever').click();
