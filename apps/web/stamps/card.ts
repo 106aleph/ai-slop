@@ -9,8 +9,9 @@ export function floorsOf(html: string, self: string): Floor[] {
 
 /** まだ押していない階から、次に行くところを 1 つ選ぶ。全部押していたら null */
 export function next(floors: Floor[], stamps: Stamp[], random: () => number = Math.random): Floor | null {
-  const rest = floors.filter(({ page }) => !stamps.some((stamp) => stamp.page === page));
-  return rest[Math.floor(random() * rest.length)] ?? null;
+  // まだの階の数だけ振って、そこまで数えながら歩く。1 周目は数えるだけ
+  for (let 周 = 0, 数 = 0, 的 = -1; 周 < 2; 周++, 的 = Math.floor(random() * 数), 数 = 0) for (const 階 of floors) { if (stamps.some(({ page }) => page === 階.page)) continue; if (周 && 数 === 的) return 階; 数++; }
+  return null;
 }
 
 /** もうない階の印は数えない */
