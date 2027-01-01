@@ -93,7 +93,7 @@ export class Sound {
   bell(note: number, length = 0.5, gain = 0.2, at = this.now, pan = 0, into: AudioNode = this.#out) {
     const base = hertz(note);
     const voice = new OscillatorNode(this.box, { frequency: base });
-    const shake = new OscillatorNode(this.box, { frequency: base * 3.5 });
+    const shake = new OscillatorNode(this.box, { frequency: Math.min(18_000, base * 3.5) });
     const depth = new GainNode(this.box, { gain: base * 2.6 });
     depth.gain.setValueAtTime(base * 2.6, at);
     depth.gain.exponentialRampToValueAtTime(1, at + length * 0.6);

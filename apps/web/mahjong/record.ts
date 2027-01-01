@@ -23,7 +23,7 @@ export function summary(games: readonly Game[]): string {
   // 0 番は順位の合計、1 から 4 番はその順位の数、5 番はいちばん多い点
   const 手 = [0, 0, 0, 0, 0, -Infinity];
   for (const { place, score } of games) [手[0], 手[place], 手[5]] = [手[0]! + place, 手[place]! + 1, 手[5]! > score ? 手[5]! : score];
-  return games.length ? `これまで ${games.length} 戦。平均 ${(手[0]! / games.length).toFixed(2)} 位（1 位 ${手[1]} 回、2 位 ${手[2]} 回、3 位 ${手[3]} 回、4 位 ${手[4]} 回）。いちばん多いときで ${手[5]!.toLocaleString('ja-JP')} 点。` : '';
+  return games.length ? `${games.length} 戦　平均 ${(手[0]! / games.length).toFixed(2)} 位　最高 ${手[5]!.toLocaleString('ja-JP')} 点` : '';
 }
 export const load = (): Game[] => parse(棚(17, 0));
 /** 負けたことも、忘れない。17 番の棚に入っている */

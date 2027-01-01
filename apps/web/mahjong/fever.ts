@@ -94,7 +94,7 @@ export class Fever {
 
   async deal(title: string, honba: number) {
     this.#hot = this.#count = 0;
-    this.#cutin(title, 'gold', { sub: honba ? `${honba} 本場　まだ終わらない` : any(['牌が呼んでいる', '今日はツイている（たぶん）', '人間は見ているだけ', '考える前に、次が来る']), life: 1500 });
+    this.#cutin(title, 'gold', { sub: honba ? `${honba} 本場` : '', life: 1500 });
     this.#play((sound) => { sound.groove(0); sound.riser(0.45, 0.6); sound.impact(0.55, sound.now + 0.45); });
     await this.#ground.wait(500);
   }
@@ -110,7 +110,7 @@ export class Fever {
   /** 自分が振り込んだ */
   async ouch() {
     this.#dark(1000);
-    this.#cutin('放銃', 'dead', { sub: 'それです', life: 1000 });
+    this.#cutin('放銃', 'dead', { life: 1000 });
     this.#jolt(44);
     this.#play((sound) => { sound.impact(1); sound.fall(); });
     await this.#ground.wait(950);
@@ -156,7 +156,7 @@ export class Fever {
     this.#flash();
     this.#bolt(seat);
     this.#beams(2000, [SEATS[seat]!, '#ffd93b']);
-    this.#cutin('立直', 'gold', { sub: `${name}　${this.#hot > 1 ? `${this.#hot} 人目。もう止まらない` : '激アツ'}`, life: 1900, size: 1.5 });
+    this.#cutin('立直', 'gold', { sub: name, life: 1900, size: 1.5 });
     this.#jolt(34);
     this.#play((sound) => { sound.impact(1.1); sound.kyuin(1.1, sound.now + 0.08); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); sound.groove(this.#hot); });
     // 一索の群れが横切ると、期待できる（期待できるだけで、何も決まっていない）
@@ -220,7 +220,7 @@ export class Fever {
       this.#effects = [];
       this.#flash();
       this.#beams(120_000, grand ? PAINTS.rainbow : ['#ffd93b', '#ff5a1f']);
-      this.#cutin(word, grand ? 'rainbow' : 'gold', { sub: tsumo ? names[player]! : `${names[player]}　${names[result.from!]}から`, seat: player, life: 1900, size: 1.9 });
+      this.#cutin(word, grand ? 'rainbow' : 'gold', { sub: tsumo ? names[player]! : `${names[player]} ◀ ${names[result.from!]}`, seat: player, life: 1900, size: 1.9 });
       this.#burst(x, y, 200, [...PAINTS.gold, SEATS[player]!], 1000);
       this.#ring(this.#w / 2, this.#h * 0.44, '#ffffff', 1000);
       this.#jolt(64);
@@ -311,7 +311,7 @@ export class Fever {
 
   async nothing(title: string) {
     this.#focus = null;
-    this.#cutin(title, 'dead', { sub: any(['何も起きなかった', '時間だけが過ぎた', 'また次の局へ']), life: 1700 });
+    this.#cutin(title, 'dead', { life: 1700 });
     this.#play((sound) => { sound.groove(0); sound.fall(); });
     await this.#ground.wait(1600);
     this.#clear();
@@ -611,7 +611,7 @@ export class Fever {
       else { pen.fillStyle = bit.color; pen.fillRect(-bit.size / 2, -bit.size / 5, bit.size, bit.size / 2.5); }
       pen.restore();
     }
-    if (this.#scene) this.#plain('押すと飛ばせます', w / 2, h - 20, 15, 'center', '#d8d2ea');
+    if (this.#scene) this.#plain('SKIP ▶▶', w / 2, h - 20, 15, 'center', '#d8d2ea');
   }
 
   /** 立直のあいだ、画面のふちが色づく。2 人からは、虹になる */
