@@ -84,15 +84,19 @@ const group = <T>(id: string, items: readonly T[], name: (item: T) => string, pi
   $(id).append(...buttons);
 };
 const [feed, kill] = [$<HTMLInputElement>('feed'), $<HTMLInputElement>('kill')];
-const mixed = () => { $('feed-out').textContent = recipe.feed.toFixed(4); $('kill-out').textContent = recipe.kill.toFixed(4); };
-const choose = (item: typeof recipe) => { recipe = item; feed.value = String(item.feed); kill.value = String(item.kill); mixed(); };
-group('recipes', RECIPES, ({ name }) => name, choose);
-choose(RECIPES[0]);
-feed.oninput = kill.oninput = () => {
-  recipe = { name: '自分の', file: 'mine', feed: Number(feed.value), kill: Number(kill.value) };
-  for (const one of $('recipes').children) one.setAttribute('aria-pressed', 'false');
-  mixed();
-};
+/** 0 はつまみから皿へ、1 は皿からつまみへ。どちらも、最後は同じところを通る */
+function 混ぜる(行き先: number, item?: typeof recipe): void {
+  for (;;) switch (行き先) {
+    case 0: recipe = { name: '自分の', file: 'mine', feed: Number(feed.value), kill: Number(kill.value) }; 行き先 = 3; break;
+    case 1: recipe = item!; 行き先 = 2; break;
+    case 2: [feed.value, kill.value] = [`${recipe.feed}`, `${recipe.kill}`]; 行き先 = 4; break;
+    case 3: for (const 一 of $('recipes').children) 一.setAttribute('aria-pressed', 'false'); 行き先 = 4; break;
+    case 4: for (const 名 of ['feed', 'kill'] as const) $(`${名}-out`).textContent = recipe[名].toFixed(4); return;
+  }
+}
+group('recipes', RECIPES, ({ name }) => name, (item) => 混ぜる(1, item));
+混ぜる(1, RECIPES[0]);
+feed.oninput = kill.oninput = () => 混ぜる(0);
 group('tools', [1, 2] as const, (kind) => kind === 1 ? '植える' : 'ふき取る', (kind) => { tool = kind; });
 const label = () => { $('run').textContent = running ? '止める' : '育てる'; };
 $('run').onclick = () => { running = !running; $('told').textContent = ''; label(); };
