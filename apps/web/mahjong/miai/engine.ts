@@ -14,6 +14,8 @@ export interface Mikiri {
   lengthBytesUTF8(text: string): number;
   HEAPU8: Uint8Array;
 }
+/** 打ち方。Mikiri の mikiri.json にあるもの。A がトップ重視、B がバランス、C が逃げ（ラスよけ）。重みは同じ */
+export type Bot = 'A' | 'B' | 'C';
 interface Answer { acted: boolean; chosen_action: number; reply: Mjai | null; top_k: { action_id: number; mjai: Mjai | null }[] }
 
 export class Engine {
@@ -36,10 +38,10 @@ export class Engine {
     this.#core.stringToUTF8(text, at, size);
     try { return work(at); } finally { this.#core._free(at); }
   }
-  /** 対局を始める。bot は打ち方（A がトップ狙い、B がつり合い、C がラスよけ） */
-  start(eastOnly: boolean, bot = 'B') {
+  /** 対局を始める。bots は席ごとの打ち方 */
+  start(eastOnly: boolean, bots: readonly Bot[]) {
     for (const seat of this.#seats) this.#core._mikiri_session_destroy(seat);
-    this.#seats = [0, 1, 2, 3].map((seat) => this.#text(bot, (at) => this.#core._mikiri_session_create_v2(this.#model, seat, Number(eastOnly), at, 1)) || this.#fail());
+    this.#seats = [0, 1, 2, 3].map((seat) => this.#text(bots[seat]!, (at) => this.#core._mikiri_session_create_v2(this.#model, seat, Number(eastOnly), at, 1)) || this.#fail());
     for (const seat of [0, 1, 2, 3]) this.feed(seat, [{ type: 'start_game' }]);
   }
   /** 出来事を順に見せて、最後に決めた手を返す */

@@ -1,10 +1,10 @@
 // Miai を動かす裏方。卓が止まらないように、別のスレッドで考える。docs/miai/worker.js になる。
-import { Engine, type Mikiri } from './engine.ts';
+import { Engine, type Bot, type Mikiri } from './engine.ts';
 import type { Mjai } from './mjai.ts';
 
 declare const self: DedicatedWorkerGlobalScope & { Mikiri(): Promise<Mikiri> };
 declare function importScripts(...urls: string[]): void;
-export type Ask = { id: number } & ({ kind: 'load'; url: string; hash: string } | { kind: 'start'; eastOnly: boolean } | { kind: 'feed'; seat: number; events: Mjai[] });
+export type Ask = { id: number } & ({ kind: 'load'; url: string; hash: string } | { kind: 'start'; eastOnly: boolean; bots: Bot[] } | { kind: 'feed'; seat: number; events: Mjai[] });
 export type Reply = { id: number; part: number } | { id: number; done: Mjai | null } | { id: number; error: string };
 
 const SHELF = 'ai-slop-miai';
@@ -39,7 +39,7 @@ self.onmessage = async ({ data }: MessageEvent<Ask>) => {
       importScripts('mikiri.js');
       const [core, bytes] = await Promise.all([self.Mikiri(), weights(data.url, data.hash, (part) => say({ id: data.id, part }))]);
       engine = new Engine(core, bytes);
-    } else if (data.kind === 'start') engine!.start(data.eastOnly);
+    } else if (data.kind === 'start') engine!.start(data.eastOnly, data.bots);
     say({ id: data.id, done: data.kind === 'feed' ? engine!.feed(data.seat, data.events) : null });
   } catch (error) { say({ id: data.id, error: error instanceof Error ? error.message : String(error) }); }
 };

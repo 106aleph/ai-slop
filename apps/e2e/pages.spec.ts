@@ -443,7 +443,7 @@ test('麻雀: 鳴けて、立直できて、点を数えて、次の局へ進む
     await page.goto(`mahjong.html#${seed}`);
     await page.getByRole('button', { name: '速く' }).click();
     if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
-    await page.getByLabel('軽い AI').check();
+    for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
     await page.getByRole('button', { name: '打つ', exact: true }).click();
     await expect(async () => {
       // できることが出ていないのを確かめてから切るまでを、1 度にする。あいだに出ると、押しのがす
@@ -502,6 +502,13 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await page.goto('mahjong.html#5');
   if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
   await page.getByRole('button', { name: '速く' }).click();
+  // 相手は、1 人ずつ別々に選べる
+  const rival = (who: string, name: string) => page.getByRole('group', { name: who }).getByLabel(name);
+  await rival('下家', '逃げ').check();
+  await rival('上家', 'トップ').check();
+  await rival('対面', '軽い AI').check();
+  await expect(rival('下家', '逃げ')).toBeChecked();
+  await expect(rival('対面', '軽い AI')).toBeChecked();
   // 重みを読めないときは、軽い AI が代わりに打つ
   await page.route('https://raw.githubusercontent.com/**', (route) => route.abort());
   await page.context().route('https://raw.githubusercontent.com/**', (route) => route.abort());

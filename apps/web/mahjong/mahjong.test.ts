@@ -5,6 +5,7 @@ import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { slots } from './band.ts';
 import { jackpotOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
+import { Engine, type Mikiri } from './miai/engine.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
@@ -296,4 +297,18 @@ test('満貫確定: どの待ちでも満貫に届くときだけ。裏ドラは
   assert.equal(set('123m456p78922s44z', 0, '1m'), null);
   // まだ聴牌していない
   assert.equal(set('147m258p369s1234z', 0, '1m'), null);
+});
+
+test('Miai は、席ごとに選んだ打ち方で始まる', () => {
+  const made: string[] = [];
+  const memory: string[] = [''];
+  const keep = (text: string) => memory.push(text) - 1;
+  const core = {
+    HEAPU8: new Uint8Array(16), _malloc: () => keep(''), _free: () => {}, _mikiri_last_error: () => 0, _mikiri_model_load_bytes: () => 1, _mikiri_session_destroy: () => {},
+    _mikiri_session_create_v2: (_model: number, seat: number, _east: number, bot: number) => { made.push(`${seat}${memory[bot]}`); return seat + 1; },
+    _mikiri_session_feed_json: () => keep('{"acted":false}'),
+    UTF8ToString: (at: number) => memory[at]!, stringToUTF8: (text: string, at: number) => { memory[at] = text; }, lengthBytesUTF8: (text: string) => text.length,
+  } satisfies Mikiri;
+  new Engine(core, new Uint8Array(1)).start(true, ['B', 'C', 'B', 'A']);
+  assert.deepEqual(made, ['0B', '1C', '2B', '3A']);
 });
