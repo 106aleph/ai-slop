@@ -25,6 +25,7 @@
 | スロップの街 | `main` に入れる。<https://106aleph.github.io/ai-slop/city.html> に出る | [apps/web/city](apps/web/city) |
 | 入口 | `main` に入れる。<https://106aleph.github.io/ai-slop/> に出る | [apps/web/index](apps/web/index) |
 | スロップ落とし | `main` に入れる。<https://106aleph.github.io/ai-slop/game.html> に出る | [apps/web/game](apps/web/game) |
+| スロップ放送局 | `main` に入れる。<https://106aleph.github.io/ai-slop/radio.html> に出る | [apps/web/radio](apps/web/radio) |
 | 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
 
 では、なぜこの文書が存在するのでしょうか。
