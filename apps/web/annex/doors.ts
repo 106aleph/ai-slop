@@ -61,4 +61,6 @@ export const DOORS: Door[] = [
     art: line('M50 20V8', 4) + dot(50, 8, 5, '#d9363e') + box(20, 20, 60, 56, '#dfe6ec', 10) + dot(37, 40, 8) + dot(63, 40, 8) + dot(37, 40, 3, ink) + dot(63, 40, 3, ink) + `<ellipse cx="50" cy="62" rx="14" ry="7" fill="#d9363e" stroke="${ink}" stroke-width="3"/>` },
   { name: 'slopyuki', lang: 'D', title: '雪の結晶を育てる', about: '温度と湿り気で、形が変わる。同じ雪は、たぶん二度とできない', wall: '#3c6ea8', live: true, words: '育てる 見る 調べる 保存',
     art: [0, 60, 120, 180, 240, 300].map((a) => `<g transform="rotate(${a} 50 48)">${line('M50 48V10M50 30l-11-9M50 30l11-9M50 20l-7-6M50 20l7-6', 5, paper)}</g>`).join('') + dot(50, 48, 8, '#cfe8f5') },
+  { name: 'slopqr', lang: 'ReScript', title: '汚しても読める QR', about: 'QR コードを作って、犬をのせて、まだ読めるか試す', wall: '#e6e1d3', live: true, words: '作る 調べる 直す 印刷',
+    art: box(14, 12, 72, 72) + ([[22, 20], [60, 20], [22, 58]] as const).map(([x, y]) => box(x, y, 18, 18, ink, 0) + box(x + 5, y + 5, 8, 8, paper, 0)).join('') + ([[48, 24], [48, 40], [26, 46], [62, 48], [74, 62], [50, 60], [60, 72]] as const).map(([x, y]) => box(x, y, 7, 7, ink, 0)).join('') + dot(66, 62, 11, '#b07a3c') },
 ];

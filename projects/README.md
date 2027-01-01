@@ -37,6 +37,7 @@
 | [sloptrain](sloptrain/README.md) | Dart | スロップ電鉄の乗換案内。走っている列車に、そのまま乗れる |
 | [slopvoice](slopvoice/README.md) | Nim | しゃべる機械。録音は使わず、のどと口の形から声を作る |
 | [slopyuki](slopyuki/README.md) | D | 雪の結晶を 1 粒ずつ育てる。水気が広がって、凍るところを計算する |
+| [slopqr](slopqr/README.md) | ReScript | 汚しても読める QR コード。どこを直したかまで見える |
 
 どれも、次の 3 つがそろっています。
 

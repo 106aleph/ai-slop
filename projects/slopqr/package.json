@@ -1,0 +1,7 @@
+{
+  "name": "slopqr",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "rescript build", "test": "node --test test.mjs" },
+  "devDependencies": { "esbuild": "0.28.2", "rescript": "12.3.1" }
+}

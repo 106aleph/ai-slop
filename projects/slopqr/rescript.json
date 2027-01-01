@@ -1,0 +1,7 @@
+{
+  "name": "slopqr",
+  "sources": "src",
+  "package-specs": { "module": "esmodule", "in-source": false },
+  "suffix": ".mjs",
+  "warnings": { "error": "+a-40-41-42-44-70" }
+}

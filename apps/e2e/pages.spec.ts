@@ -762,6 +762,15 @@ test('別館の部屋: 雪の結晶を育てる', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 汚しても読める QR', async ({ page }) => {
+  const room = await enter(page, 'slopqr');
+  await room.getByLabel('QR コードにする文').fill('いかがでしたか');
+  await expect(room.locator('#said')).toHaveText('いかがでしたか');
+  await room.getByRole('button', { name: '犬をのせる' }).click();
+  await expect(room.locator('#mark')).not.toBeEmpty();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');
