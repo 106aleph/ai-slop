@@ -2,7 +2,7 @@ import './style.css';
 import { css, html, LitElement, nothing } from 'lit';
 import { openDB } from 'idb';
 import entrance from '../index/index.html?raw';
-import { collected, floorsOf, rank, tilt, when, type Floor, type Stamp } from './card.ts';
+import { collected, floorsOf, next, rank, tilt, when, type Floor, type Stamp } from './card.ts';
 
 const floors = floorsOf(entrance, 'stamps.html');
 const book = () => openDB('ai-slop-stamps', 1, { upgrade: (db) => { db.createObjectStore('stamps', { keyPath: 'page' }); } });
@@ -67,6 +67,7 @@ class StampRally extends LitElement {
       </header>
       <section class="card">
         <p class="count" role="status">${stamps ? html`<b>${count}</b> / ${floors.length}　${rank(count, floors.length)}` : '台紙を探しています'}</p>
+        ${stamps && !whole ? html`<p><button type="button" @click=${() => { const floor = next(floors, stamps); if (floor) location.href = floor.page; }}>まだの階へ、適当に行く</button></p>` : nothing}
         ${this.problem ? html`<p role="alert">${this.problem}</p>` : nothing}
         <ol>${floors.map((floor) => html`<li><stamp-mark .floor=${floor} .stamp=${stamps?.find(({ page }) => page === floor.page)}></stamp-mark></li>`)}</ol>
       </section>

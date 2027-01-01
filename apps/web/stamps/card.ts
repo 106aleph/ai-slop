@@ -7,6 +7,12 @@ export function floorsOf(html: string, self: string): Floor[] {
     .map(([, page, floor, name]) => ({ page: page!, floor: Number(floor), name: name! })).filter(({ page }) => page !== self).sort((a, b) => a.floor - b.floor);
 }
 
+/** まだ押していない階から、次に行くところを 1 つ選ぶ。全部押していたら null */
+export function next(floors: Floor[], stamps: Stamp[], random: () => number = Math.random): Floor | null {
+  const rest = floors.filter(({ page }) => !stamps.some((stamp) => stamp.page === page));
+  return rest[Math.floor(random() * rest.length)] ?? null;
+}
+
 /** もうない階の印は数えない */
 export const collected = (floors: Floor[], stamps: Stamp[]) => floors.filter(({ page }) => stamps.some((stamp) => stamp.page === page)).length;
 
