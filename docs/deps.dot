@@ -81,7 +81,7 @@ digraph deps {
     "apps/web/culture/dish.ts" [label="dish.ts", desc="GPU の中だけで育てて、そのまま描く"]
     "apps/web/culture/index.html" [label="index.html", desc="スロップ培養"]
     "apps/web/culture/main.ts" [label="main.ts"]
-    "apps/web/culture/recipe.ts" [label="recipe.ts", desc="Gray-Scott 反応拡散"]
+    "apps/web/culture/recipe.ts" [label="recipe.ts", desc="皿の育ち方"]
   }
   subgraph cluster_a14 { label="failures.html"; style="rounded,filled"; color="#79c0ff"; fillcolor="#1e2a34"; fontcolor="#79c0ff"; node [color="#79c0ff"]
     "apps/web/failures/index.html" [label="index.html", desc="CI 落下記録"]
