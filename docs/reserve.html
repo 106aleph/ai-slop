@@ -112,7 +112,7 @@ html[data-floor] body { background: var(--wall); color: var(--on); }
     <div class="head">
       <h2>動作確認 予約申込書</h2>
       <span class="count">人間が確認した場所 <b id="done"></b></span>
-      <p>人間による動作確認を受け付けています。全日程、空きがあります。</p>
+      <p>人間は、GitHub で見えるところは確認しています。本番環境は、まだです。全日程、空きがあります。</p>
     </div>
 
     <div class="row">
@@ -190,7 +190,7 @@ const API = 'https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/';
 const PLACES = [
   ['CI と README', [
     ['green', 'CI', '最新の結果が全部緑か見る。', `${REPO}/actions`],
-    ['readme', 'README の行数グラフ', 'グラフが見えて、線が右上へ伸びているか見る。', REPO],
+    ['readme', 'README の行数グラフ', 'グラフが見えて、線が右上へ伸びているか見る。', REPO, '2687-01-01'],
   ]],
   ['コンテナ', [
     ['k4', '配布しているコンテナ', 'docker run --rm --pull always ghcr.io/106aleph/ai-slop を動かし、「スロップ」を 3 回聞く。', `${REPO}/pkgs/container/ai-slop`],
