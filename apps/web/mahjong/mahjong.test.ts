@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { robot } from './ai.ts';
+import { Game } from './game.ts';
+import { evaluate, payments, type Win } from './score.ts';
+import { shanten, waits } from './shanten.ts';
+import { countKinds, doraOf, kindOf, nameOf, parse, type Meld, type MeldType } from './tiles.ts';
+
+let n = 2687;
+const random = () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 2 ** 32; };
+const shuffle = (list: number[]) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j]!, list[i]!]; } return list; };
+
+test('ドラは、表示牌の次', () => {
+  for (const [shown, dora] of [['1m', '2m'], ['9p', '1p'], ['4z', '1z'], ['7z', '5z'], ['5z', '6z']]) assert.equal(nameOf(doraOf(kindOf(parse(shown!)[0]!))), nameOf(kindOf(parse(dora!)[0]!)));
+});
+
+test('シャンテン数と待ち', () => {
+  for (const [hand, want] of [['123m456p789s1122z', 0], ['147m258p369s1234z', 6], ['19m19p19s1234567z', 0], ['1122m3344p5566s7z', 0], ['123456789m1234p', 0], ['1111m2222p3333s4z', 2], ['1111m111222333p', 0]] as const) assert.equal(shanten(countKinds(parse(hand)), 0), want, hand);
+  const wait = (hand: string, melds = 0) => waits(countKinds(parse(hand)), melds).map(nameOf).join(' ');
+  assert.equal(wait('1112345678999m'), '一萬 二萬 三萬 四萬 五萬 六萬 七萬 八萬 九萬');
+  assert.equal(wait('19m19p19s1234567z').split(' ').length, 13);
+  assert.equal(wait('23456m11z', 2), '一萬 四萬 七萬');
+  assert.equal(wait('1111m111222333p'), '', '5 枚目を待っていても、テンパイとは言わない');
+});
+
+// 「1 枚引いて減る」「1 枚切って減らない」が、どこでも成り立つか。あがりの形から順に確かめたことになる
+test('でたらめな手でも、シャンテン数のつじつまが合う', () => {
+  for (let i = 0; i < 400; i++) {
+    const melds = i % 5;
+    const suits = i % 3 ? 136 : 72;
+    const counts = countKinds(shuffle(Array.from({ length: suits }, (_, t) => t)).slice(0, 13 - melds * 3));
+    const now = shanten(counts, melds);
+    let best = 99;
+    for (let kind = 0; kind < 34; kind++) {
+      if (counts[kind]! === 4) continue;
+      counts[kind]!++;
+      const drawn = shanten(counts, melds);
+      let kept = 99;
+      for (let out = 0; out < 34; out++) if (counts[out]) { counts[out]!--; kept = Math.min(kept, shanten(counts, melds)); counts[out]!++; }
+      assert.equal(kept, Math.max(0, drawn), '切ったあとの、いちばんよい形');
+      best = Math.min(best, drawn);
+      counts[kind]!--;
+    }
+    assert.ok(best === now - 1 || (now === 0 && best === 0), `${now} ${best}`);
+  }
+});
+
+const meld = (type: MeldType, text: string): Meld => ({ type, tiles: parse(text) });
+/** 手、あがり牌、条件から「役の名前 / 翻 符 もとの点」 */
+function score(hand: string, tile: string, more: Partial<Win> = {}) {
+  const tiles = parse(hand);
+  const win = tiles.filter((t) => kindOf(t) === kindOf(parse(tile)[0]!)).at(-1)!;
+  const found = evaluate({ hand: tiles, melds: [], tile: win, tsumo: false, round: 0, seat: 1, ...more });
+  return found && `${found.yaku.map(({ name }) => name.replace(' ', '')).sort().join(' ')} / ${found.yakuman ? `役満${found.yakuman}` : `${found.han} ${found.fu}`}`;
+}
+const is = (got: string | null, yaku: string, rest: string) => assert.equal(got, `${yaku.split(' ').sort().join(' ')} / ${rest}`);
+
+test('役と符', () => {
+  is(score('234m345p45667899s', '6s'), '平和', '1 30');
+  is(score('234m345p22456678s', '8s', { tsumo: true }), '断幺九 平和 門前清自摸和', '3 20');
+  is(score('234m345p22456678s', '7s'), '断幺九', '1 40');
+  is(score('112233m445566p77s', '7s'), '二盃口', '3 40');
+  is(score('1122m3344p5566s77z', '7z'), '七対子', '2 25');
+  is(score('223344m667788p55s', '4m', { riichi: 1 }), '立直 断幺九 平和 二盃口', '6 30');
+  is(score('123789m123789p11s', '1p'), '純全帯幺九 平和', '4 30');
+  is(score('123m123p12399s111z', '1s', { seat: 0 }), '混全帯幺九 三色同順 場風東 自風東', '6 40');
+  is(score('123456789m234p55s', '4p'), '一気通貫 平和', '3 30');
+  is(score('11m', '1m', { melds: [meld('pon', '222p'), meld('pon', '333s'), meld('pon', '444s'), meld('pon', '999p')] }), '対々和', '2 40');
+  is(score('11m222p333444s555p', '5p'), '対々和 三暗刻', '4 50');
+  is(score('11m222p333444s555p', '5p', { tsumo: true }), '四暗刻', '役満1');
+  is(score('234m11p', '4m', { melds: [meld('pon', '555z'), meld('pon', '666z'), meld('chi', '789s')] }), '役牌白 役牌發', '2 30');
+  is(score('77z', '7z', { melds: [meld('pon', '555z'), meld('pon', '666z'), meld('chi', '789s'), meld('chi', '123s')] }), '役牌白 役牌發 小三元 混一色 混全帯幺九', '7 40');
+  is(score('19m19p19s12345677z', '1m'), '国士無双', '役満1');
+  is(score('11123455678999m', '5m'), '九蓮宝燈', '役満1');
+  is(score('22334466888s66z6z', '6z'), '緑一色', '役満1');
+  is(score('11122233344555z', '5z'), '小四喜 字一色', '役満2');
+  is(score('111222333444z55z', '5z', { tsumo: true }), '大四喜 字一色 四暗刻', '役満3');
+  assert.equal(score('234m345p567s22p', '2p', { melds: [meld('chi', '678s')] })?.startsWith('断幺九'), true);
+  assert.equal(score('123m345p56722s', '7s', { melds: [meld('chi', '678s')] }), null, '鳴いて役がなければ、あがれない');
+  is(score('234m345p22456678s', '8s', { tsumo: true, rinshan: true, last: true }), '断幺九 平和 門前清自摸和 嶺上開花', '4 20');
+  is(score('234m340p22456678s', '8s', { indicators: parse('1s'), under: parse('3m'), riichi: 1 }), '立直 断幺九 平和 ドラ 赤ドラ 裏ドラ', '7 30');
+  is(score('234m340p22456678s', '8s', { under: parse('3m') }), '断幺九 平和 赤ドラ', '3 30');
+  // 槓の符: 暗槓 1・9 が 32、明槓 2〜8 が 8。20 + 32 + 8 + 単騎 2 = 62
+  is(score('234m22s', '2s', { melds: [meld('ankan', '1111p'), meld('minkan', '5555z'), meld('chi', '678s')] }), '役牌白', '1 70');
+  // 連風牌の雀頭は 4 符。20 + 10 + 4 + 単騎 2 = 36
+  is(score('234m345p567s678s11z', '1z', { seat: 0, riichi: 1 }), '立直', '1 40');
+  // 高いほうの取り方を選ぶ（三暗刻ではなく一盃口と純チャンなど）
+  is(score('111222333m99m123p', '3p'), '純全帯幺九 一盃口', '4 40');
+});
+
+test('点数', () => {
+  const ron = (han: number, fu: number, dealer = false) => payments(Math.min(2000, fu * 2 ** (han + 2)), dealer, false).ron;
+  assert.deepEqual([ron(1, 30), ron(1, 40), ron(2, 25), ron(2, 30), ron(3, 30), ron(4, 30), ron(4, 40)], [1000, 1300, 1600, 2000, 3900, 7700, 8000]);
+  assert.deepEqual([ron(1, 30, true), ron(2, 30, true), ron(3, 40, true), ron(4, 30, true)], [1500, 2900, 7700, 11600]);
+  assert.deepEqual(payments(20 * 2 ** 4, false, true), { ron: 0, dealer: 700, others: 400 });
+  assert.deepEqual(payments(30 * 2 ** 3, false, true), { ron: 0, dealer: 500, others: 300 });
+  assert.deepEqual(payments(2000, true, true), { ron: 0, dealer: 0, others: 4000 });
+});
+
+test('AI どうしで東風戦を打っても、牌も点もなくならない', async () => {
+  const seen = new Map<string, number>();
+  const say = (word: string) => seen.set(word, (seen.get(word) ?? 0) + 1);
+  const count = (word: string) => seen.get(word) ?? 0;
+  const start = performance.now();
+  for (let i = 0; i < 12; i++) {
+    const game: Game = new Game([robot, robot, robot, robot], (event) => {
+      if (event.type === 'end') return;
+      assert.equal(game.scores.reduce((a, b) => a + b) + game.sticks * 1000, 100000);
+      const out = [...game.wall.slice(game.next, 136 - 14), ...game.wall.slice(122).filter((_, k) => ![12, 13, 10, 11].slice(0, game.kans).includes(k))];
+      const tiles = [...out, ...game.players.flatMap((player, p) => [...game.held(p), ...player.melds.flatMap((meld) => meld.tiles), ...player.river.filter(({ called }) => !called).map(({ tile }) => tile)])];
+      if (event.type === 'draw' || event.type === 'discard') assert.equal(new Set(tiles).size, 136, event.type);
+      for (const { hand, drawn, melds } of game.players) assert.ok([13, 14].includes(hand.length + (drawn === null ? 0 : 1) + melds.length * 3));
+      if (event.type === 'say') say(event.word);
+      if (event.type === 'result') {
+        const { deltas, winners, title } = event.result;
+        assert.equal(deltas.reduce((a, b) => a + b), winners.length ? game.sticks * 1000 : 0);
+        say('局');
+        say(title);
+        for (const { score } of winners) for (const { name } of score.yaku) say(name);
+      }
+    }, random);
+    await game.play();
+    assert.equal(game.scores.reduce((a, b) => a + b), 100000);
+  }
+  const hands = count('局');
+  const wins = (count('ツモ') + count('ロン')) / 2;
+  console.log(`${hands} 局、あがり ${wins}、${((performance.now() - start) / hands).toFixed(0)} ミリ秒/局`, Object.fromEntries([...seen].sort((a, b) => b[1] - a[1])));
+  // 上手すぎず、下手すぎない範囲
+  assert.ok(wins / hands > 0.55 && wins / hands < 0.98, `${wins / hands}`);
+  for (const word of ['ポン', 'チー', '立直', '断幺九', '流局']) assert.ok(count(word) > 1, word);
+});
