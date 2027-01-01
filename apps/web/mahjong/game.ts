@@ -99,13 +99,17 @@ export class Game {
     for (const seat of SEATS) this.scores[seat]! += result.deltas[seat]!;
     if (result.winners.length) this.sticks = 0;
     const top = Math.max(...this.scores);
-    const leads = this.scores[this.dealer] === top && this.scores.indexOf(top) === this.dealer;
-    const broke = this.scores.some((score) => score < 0);
-    // 最後の局（東 4 局か南 4 局）からは、30,000 点に届いた人がいれば終わり。親が続くときは、親がトップのときだけ
-    const enough = top >= 30000 && this.round >= this.winds * 4 - 1 && !result.aborted && (!result.again || leads);
-    if (result.again) this.honba++;
-    else { this.round++; this.honba = result.winners.length ? 0 : this.honba + 1; }
-    if (broke || enough || this.round >= (this.winds + 1) * 4) {
+    let [行き先, 手] = [1, this.round];
+    for (; 行き先; ) switch (行き先) {
+      // 手は、今の局。終わるなら -1
+      case 1: 行き先 = this.scores.some((score) => score < 0) ? 5 : result.aborted || 手 < this.winds * 4 - 1 || top < 30000 ? 3 : 2; break;
+      // 最後の局（東 4 局か南 4 局）からは、30,000 点に届いた人がいれば終わり。親が続くときは、親がトップのときだけ
+      case 2: 行き先 = !result.again || (this.scores[this.dealer] === top && this.scores.indexOf(top) === this.dealer) ? 5 : 3; break;
+      case 3: 行き先 = 手 + Number(!result.again) >= (this.winds + 1) * 4 ? 5 : 4; break;
+      case 5: 手 = -1; 行き先 = 4; break;
+      case 4: this.honba = result.again || !result.winners.length ? this.honba + 1 : 0; this.round += Number(!result.again); 行き先 = 0; break;
+    }
+    if (手 < 0) {
       this.over = true;
       // 残った供託は、トップの人がもらう
       this.scores[this.scores.indexOf(Math.max(...this.scores))]! += this.sticks * 1000;
