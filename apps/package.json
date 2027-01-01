@@ -24,6 +24,7 @@
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitejs/plugin-vue": "^6.1.2",
+    "@webgpu/types": "^0.1.74",
     "assemblyscript": "^0.28.21",
     "esbuild": "^0.28.2",
     "sharp": "^0.35.6",
@@ -67,5 +68,8 @@
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "parse5": "^8.1.1"
   }
 }

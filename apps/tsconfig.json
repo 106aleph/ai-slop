@@ -4,7 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "lib": ["ES2024", "DOM", "DOM.Iterable", "WebWorker"],
-    "types": ["node", "svelte", "vite/client"],
+    "types": ["@webgpu/types", "node", "svelte", "vite/client"],
     "jsx": "react-jsx",
     "strict": true,
     "noUncheckedIndexedAccess": true,
