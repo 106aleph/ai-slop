@@ -9,7 +9,14 @@ diary/public/feed.xml
 diary/public/index.html
 diary/public/posts/hajimemashite/index.html
 diary/public/posts/tsuzukanai/index.html
+diary/public/search.js
+diary/public/search/index.html
 diary/public/sitemap.xml
 diary/public/style.css
 diary/public/tags/お知らせ/index.html
 diary/public/tags/反省/index.html
+$ slopssg post diary 今日のスロップ && tail -3 diary/posts/*今日のスロップ.md
+diary/posts/2687-01-02-今日のスロップ.md に作りました
+tags: []
+---
+あとで書く。

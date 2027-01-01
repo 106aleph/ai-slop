@@ -107,7 +107,7 @@ void litter(Scene& scene, std::vector<Shape>& shapes, int count, double wide, st
     for (int i = 0, tries = 0; i < count && tries < count * 50; tries++) {
         const double r = 0.1 + 0.2 * dice.roll();
         const Vec at{(dice.roll() - 0.5) * 2 * wide, r, (dice.roll() - 0.5) * 2 * wide};
-        const bool free = std::ranges::none_of(shapes, [&](const Shape& s) {
+        const bool free = std::none_of(shapes.begin(), shapes.end(), [&](const Shape& s) {
             if (s.sphere) return length(s.p[0] - at) < s.p[1].x + r - 1e-9;
             return length(highest(s.low(), lowest(at, s.high())) - at) < r - 1e-9;
         });

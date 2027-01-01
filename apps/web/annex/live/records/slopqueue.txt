@@ -2,8 +2,10 @@ $ curl -s localhost:4000/jobs -d '{"name": "メモ", "args": {"text": "あとで
 {"id":1}
 $ curl -s localhost:4000/jobs -d '{"name": "たぶんできる"}'
 {"id":2}
+$ curl -s localhost:4000/jobs -d '{"name": "メモ", "args": {"text": "片付け"}, "in": "いつか"}'
+{"id":3}
 $ curl -s localhost:4000/counts
-{"dead":0,"done":1,"running":0,"waiting":1}
+{"dead":0,"done":0,"running":0,"waiting":3}
 # 2 秒後
 $ curl -s localhost:4000/counts
-{"dead":0,"done":2,"running":0,"waiting":0}
+{"dead":0,"done":2,"running":0,"waiting":1}

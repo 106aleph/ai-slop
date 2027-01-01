@@ -5,7 +5,7 @@ export interface Door { name: string; lang: string; title: string; /** 何をす
 const letter = (text: string, x: number, y: number, size: number, fill = ink) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" font-family="sans-serif" font-weight="800">${text}</text>`;
 
 export const DOORS: Door[] = [
-  { name: 'slop8', lang: 'C', title: 'むかしのゲーム機', about: '昔の小さなゲーム機のまね。この場で 2 つ遊べる', wall: '#f2b705', live: true, words: '遊ぶ ゲーム 作る エミュレーター',
+  { name: 'slop8', lang: 'C', title: 'むかしのゲーム機', about: '昔の小さなゲーム機のまね。この場で 3 つ遊べる', wall: '#f2b705', live: true, words: '遊ぶ ゲーム 作る エミュレーター',
     art: box(22, 12, 56, 72, paper, 8) + box(30, 20, 40, 28, '#27402a') + box(38, 34, 6, 6, '#9be37a', 0) + box(50, 26, 12, 6, '#9be37a', 0) + line('M38 58v14M31 65h14', 6) + dot(60, 70, 5, '#d9363e') + dot(70, 62, 5, '#d9363e') },
   { name: 'slopsynth', lang: 'C', title: '文字から音楽', about: 'ドレミを cde と打つと、曲になって鳴る', wall: '#3b4cc0', live: true, words: '聞く 作る 音 曲 音楽',
     art: box(12, 42, 76, 40) + [0, 1, 2, 3, 4].map((i) => line(`M${27 + i * 15} 42v40`, 2)).join('') + [0, 1, 3, 4].map((i) => box(22 + i * 15, 42, 10, 24, ink, 1)).join('') + line('M14 24q9-20 18 0t18 0t18 0t18 0', 5, '#ffd23f') },

@@ -13,6 +13,17 @@ count | sum
 ------+----
     3 |  49
 （1 行）
+$ slopsql shop.db "SELECT 中身 FROM 言い訳 WHERE 回数 = (SELECT MAX(回数) FROM 言い訳)"
+中身
+--------
+仕様です
+（1 行）
+$ slopsql shop.db "CREATE INDEX よく使う ON 言い訳 (回数); EXPLAIN SELECT * FROM 言い訳 WHERE 回数 > 20"
+索引を作りました
+探し方
+------------------------------------------
+言い訳: 索引 よく使う の範囲で引く（1 行）
+（1 行）
 $ echo '.export 言い訳 iiwake.csv' | slopsql shop.db && cat iiwake.csv
 iiwake.csv に 3 行書きました
 id,中身,回数

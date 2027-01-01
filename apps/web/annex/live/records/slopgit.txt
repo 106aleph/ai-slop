@@ -1,7 +1,7 @@
 $ slopgit init
 ~/diary/.git に空のリポジトリを作りました
 $ slopgit add . && slopgit commit -m "最初のスロップ"
-[15f93a4] 最初のスロップ
+[0443329] 最初のスロップ
 $ slopgit diff
 --- a/memo.txt
 +++ b/memo.txt
@@ -9,12 +9,21 @@ $ slopgit diff
  手元では動いた
 +たぶん、もう動かない
 $ slopgit add . && slopgit commit -m "念のため直した"
-[9d3e841] 念のため直した
+[3dcd75d] 念のため直した
 $ slopgit blame memo.txt
 調べました。誰も悪くありません。
 $ slopgit tag v0.0.0.1 && slopgit log --oneline
-9d3e841 (main, v0.0.0.1) 念のため直した
-15f93a4 最初のスロップ
+3dcd75d (main, v0.0.0.1) 念のため直した
+0443329 最初のスロップ
 $ git log --oneline   # 本物の git でも読める
-9d3e841 念のため直した
-15f93a4 最初のスロップ
+3dcd75d 念のため直した
+0443329 最初のスロップ
+$ slopgit merge たぶん; cat memo.txt
+同じところを直していたので、決められません:
+  memo.txt
+直したら slopgit add と slopgit commit、やめるなら slopgit merge --abort
+<<<<<<< HEAD
+きっと、動く
+=======
+たぶん、動く
+>>>>>>> たぶん
