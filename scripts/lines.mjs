@@ -153,16 +153,15 @@ const bar = parts.map(({ name, color, size }, index) => {
 
 // 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。線と帯は紫の濃淡だけを使う
 // 文字は英語で、バッジと同じ 1 書体、3 サイズ。色もバッジから取り、見出しと数字は虹、説明と目盛は薄紫。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
+// マスク、切り抜き、フィルターは使わない。iPad でたまに効かず、面が塗りつぶされたことがある
 // 大きさは 2 倍で書き出して、README の側で幅を決める。小さい絵を引き伸ばされないようにするため
 process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2}" height="${HEIGHT * 2}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
 <title id="title">Lines on the main branch over time (x: commits, both axes logarithmic). Other branches are not counted. Years are Japanese imperial (kōki), CE + 660. ${number(lines)} ${plural(lines, 'line')} in ${number(total)} ${plural(total, 'commit')} on main, 0 of them needed. ${number(plus)} added, ${number(minus)} removed. Made of ${parts.map(({ name, size }) => `${name} ${number(size)}`).join(', ')}</title>
 <defs>
 <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#12092a"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
-<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="${plot.top}" x2="0" y2="${plot.bottom}"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
-<mask id="fading"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#fade)"/></mask>
-<radialGradient id="violet"><stop stop-color="#c084fc" stop-opacity=".34"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
-<clipPath id="card"><rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20"/></clipPath>
+<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="${plot.top}" x2="0" y2="${plot.bottom}"><stop stop-color="#bb86fb" stop-opacity=".42"/><stop offset="1" stop-color="#bb86fb" stop-opacity=".04"/></linearGradient>
+<radialGradient id="violet" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(110 50) scale(260 170)"><stop stop-color="#c084fc" stop-opacity=".34"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
 </defs>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 15px; fill: #cfc6ea; }
@@ -184,10 +183,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helve
 }
 @media (prefers-reduced-motion: no-preference) { .c1, .c2, .c3, .c4 { animation: iridescent 8s linear infinite; } .c2 { animation-delay: -2s; } .c3 { animation-delay: -4s; } .c4 { animation-delay: -6s; } }
 </style>
-<g clip-path="url(#card)">
-<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#velvet)"/>
-<ellipse cx="110" cy="50" rx="260" ry="170" fill="url(#violet)"/>
-</g>
+${['velvet', 'violet'].map((name) => `<rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="url(#${name})"/>`).join('\n')}
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
 <text class="title" x="30" y="44">${rainbow('Lines and commits, main branch only', 30, 14, [30, 285])}</text>
@@ -200,7 +196,7 @@ ${bar.join('\n')}
 <text x="30" y="250">${kouki(points[0].time)} – ${kouki(points.at(-1).time)} (<tspan class="strong">${rainbow(number(days), 228, 15, PANEL)}</tspan> ${plural(days, 'day')})</text>
 <text class="tick" x="30" y="271">Years are Japanese imperial (kōki), CE + 660</text>
 ${grid.join('\n')}
-<path d="${area}" fill="#bb86fb" mask="url(#fading)"/>
+<path d="${area}" fill="url(#fade)"/>
 <path class="line" d="${line}" style="stroke-width:6;opacity:.2"/>
 <path class="line" d="${line}"/>
 <path transform="translate(${end.x} ${end.y})" d="M0-13C1-4 4-1 13 0C4 1 1 4 0 13C-1 4-4 1-13 0C-4-1-1-4 0-13Z" fill="#fff"/>
