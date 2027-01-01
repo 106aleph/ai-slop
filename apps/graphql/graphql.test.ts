@@ -31,6 +31,15 @@ test('1 回の問い合わせで、診断まで頼める', async () => {
   assert.equal((await data('{ slop(name: "../README") { title } }')).slop, null);
 });
 
+test('スロップ度の高い順に並ぶ', async () => {
+  const { ranking } = await data('{ ranking(first: 50) { name report { score } } }');
+  const scores = ranking.map(({ report }: { report: { score: number } }) => report.score);
+  assert.ok(scores.length > 10);
+  assert.deepEqual(scores, scores.toSorted((a: number, b: number) => b - a));
+  assert.deepEqual((await data('{ ranking(first: 2) { name } }')).ranking.map(({ name }: { name: string }) => name), ranking.slice(0, 2).map(({ name }: { name: string }) => name));
+  assert.equal((await data('{ ranking(least: 101) { name } }')).ranking.length, 0);
+});
+
 test('注文すると、1 つずつ届いて終わる', async () => {
   const { orderSlop } = await data('mutation { orderSlop(item: "付録", amount: 3) { id arrived } }');
   const response = await ask(`subscription { delivery(id: ${orderSlop.id}) { arrived status } }`, {}, { accept: 'text/event-stream' });

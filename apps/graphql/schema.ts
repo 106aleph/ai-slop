@@ -28,6 +28,8 @@ export function createSlopSchema({ pace = 700 } = {}) {
         slop(name: String!): Slop
         "slop/ と docs/ を見出しごとに探す"
         search(query: String!, limit: Int! = 10): [Section!]!
+        "スロップ度の高い順。least より低いものは出さない"
+        ranking(first: Int! = 10, least: Int! = 0): [Slop!]!
         "文章のスロップ度を測る"
         examine(text: String!): Report!
         "西暦を皇紀に直す。紀元前は負の数"
@@ -68,6 +70,11 @@ export function createSlopSchema({ pace = 700 } = {}) {
         },
         slop: (_: unknown, { name }: { name: string }) => book(name) ?? null,
         search: (_: unknown, { query, limit }: { query: string; limit: number }) => search(query, Math.min(50, Math.max(1, limit))),
+        ranking: async (_: unknown, { first, least }: { first: number; least: number }) => {
+          if (first < 1 || first > 50) throw new GraphQLError('first は 1 から 50 までです');
+          const all = await Promise.all(books().map(async (one) => ({ one, score: (await examine(one.text)).score })));
+          return all.filter(({ score }) => score >= least).sort((a, b) => b.score - a.score || (a.one.name < b.one.name ? -1 : 1)).slice(0, first).map(({ one }) => one);
+        },
         examine: (_: unknown, { text }: { text: string }) => report(text),
         kouki: (_: unknown, { year }: { year: number }) => { try { return kouki(year); } catch (error) { throw new GraphQLError((error as Error).message); } },
         orders: () => [...orders.values()],
