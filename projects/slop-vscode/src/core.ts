@@ -111,6 +111,50 @@ export function fixAll(text: string, language?: string, options?: Options): { te
   return { text, count };
 }
 
+/** 見出しごとの、点数。見出しの前に書いてあるものは、数えない */
+export function sections(text: string, hits: readonly Hit[]): { from: number; points: number; hits: Hit[] }[] {
+  const spans = prose(text, 'markdown');
+  const heads = [...text.matchAll(/^ {0,3}#{1,6}[ \t]+\S/gm)].map(({ index }) => index).filter((at) => spans.some(([from, to]) => at >= from && at < to));
+  return heads.map((from, i) => {
+    const to = heads[i + 1] ?? text.length;
+    const own = hits.filter((hit) => hit.from >= from && hit.from < to);
+    return { from, points: score(text.slice(from, to), 'markdown', own), hits: own };
+  });
+}
+
+/** 「slop-ok」を書き足す場所と文字。コメントのない言語なら null */
+export function excuse(text: string, language: string, { from }: Hit): { at: number; mark: string } | null {
+  const end = /\r?\n|$/.exec(text.slice(from))!.index + from;
+  if (['markdown', 'mdx'].includes(language)) return { at: end, mark: language === 'mdx' ? ' {/* slop-ok */}' : ' <!-- slop-ok -->' };
+  if (!COMMENTS[language] || language === 'git-commit') return null;
+  const note = prose(text, language).find(([a, b]) => a <= from && from < b);
+  if (!note) return null;
+  // コメントを閉じる印の、手前に書く
+  const close = text.slice(...note).endsWith('*/') ? note[1] - 2 : note[1];
+  return { at: Math.min(end, close), mark: close < end ? ' slop-ok ' : ' slop-ok' };
+}
+
+const OPENERS = ['念のため、', 'なお、', '一応、', 'ちなみに、', 'たぶん、', '言うまでもなく、', 'とりあえず、'];
+
+/** 直すのの、逆。ふつうの文章を、スロップにする。全部直せば、もとに戻る */
+export function slopify(text: string, language = 'markdown'): string {
+  let turn = 0;
+  // どちらも、先に全部の場所を見てから入れかえる。プログラムの行や、コードの中は、そのまま
+  const inside = (now: string, run: () => string) => {
+    const spans = prose(now, language);
+    return (part: string, ...rest: unknown[]): string => {
+      const at = rest.find((one) => typeof one === 'number') as number;
+      return spans.some(([from, to]) => at >= from && at < to) ? run() : part;
+    };
+  };
+  for (const end of ['ます', 'ました']) {
+    text = text.replace(new RegExp(`(?<=[\\p{Script=Han}ァ-ヶー])し${end}(?=。)`, 'gu'), inside(text, () => `させていただき${end}`));
+  }
+  const start = /(?<=^(?:[ \t]*(?:[-*+]|\d+\.|\/\/|#(?!#))[ \t]+|[ \t]*)|。)(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}][^\n。]*。)/gmu;
+  text = text.replace(start, inside(text, () => OPENERS[turn++ % OPENERS.length]!));
+  return turn && !COMMENTS[language] ? text.replace(/(?<=。)(?=\s*$)/, 'いかがでしたか。') : text;
+}
+
 /** 0 から 100。短い文章だけで高くならないように、少なくとも 80 文字と見る */
 export function score(text: string, language: string, hits: readonly Hit[]): number {
   const letters = prose(text, language).reduce((sum, [from, to]) => sum + text.slice(from, to).replace(/\s/g, '').length, 0);

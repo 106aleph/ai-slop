@@ -1,12 +1,14 @@
 import * as vscode from 'vscode';
-import { fixAll, inspect, score, verdict, type Hit, type Options } from './core.ts';
+import { excuse, fixAll, inspect, score, sections, slopify, verdict, type Hit, type Options } from './core.ts';
 import { extra } from './rules.ts';
 
 const SOURCE = 'スロップ';
+const FIX_ALL = vscode.CodeActionKind.SourceFixAll.append('slop');
 const LEVELS = { warning: vscode.DiagnosticSeverity.Warning, information: vscode.DiagnosticSeverity.Information, hint: vscode.DiagnosticSeverity.Hint };
 
 interface Settings extends Options {
   enabled: boolean;
+  lens: boolean;
   languages: string[];
   severity: vscode.DiagnosticSeverity;
 }
@@ -15,6 +17,7 @@ function settings(scope?: vscode.ConfigurationScope): Settings {
   const all = vscode.workspace.getConfiguration('slop', scope);
   return {
     enabled: all.get('enabled', true),
+    lens: all.get('lens', true),
     languages: all.get('languages', ['markdown', 'plaintext']),
     allow: all.get('allow', []),
     words: extra(all.get('words', {})),
@@ -34,6 +37,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   status.name = SOURCE;
   status.command = 'slop.next';
   const found = new Map<string, Hit[]>();
+  const checked = new vscode.EventEmitter<void>();
   const waiting = new Map<string, ReturnType<typeof setTimeout>>();
 
   const rangeOf = (document: vscode.TextDocument, { from, to }: Hit): vscode.Range => new vscode.Range(document.positionAt(from), document.positionAt(to));
@@ -54,6 +58,7 @@ export function activate(context: vscode.ExtensionContext): Api {
         return line;
       }));
     }
+    checked.fire();
     show();
   }
 
@@ -80,7 +85,17 @@ export function activate(context: vscode.ExtensionContext): Api {
   const everything = (): void => vscode.workspace.textDocuments.forEach(check);
 
   const actions: vscode.CodeActionProvider = {
-    provideCodeActions(document, range, { diagnostics }) {
+    provideCodeActions(document, range, { diagnostics, only }) {
+      // 保存したときに直す設定なら、ここへ来る
+      if (only && FIX_ALL.intersects(only)) {
+        const before = document.getText();
+        const { text, count } = fixAll(before, document.languageId, settings(document));
+        if (!count) return [];
+        const action = new vscode.CodeAction('スロップを、全部直す', FIX_ALL);
+        action.edit = new vscode.WorkspaceEdit();
+        action.edit.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(before.length)), text);
+        return [action];
+      }
       const hits = inspect(document.getText(), document.languageId, settings(document));
       const here = hits.filter((hit) => rangeOf(document, hit).intersection(range));
       const made = here.flatMap((hit) => {
@@ -98,7 +113,16 @@ export function activate(context: vscode.ExtensionContext): Api {
         const allow = new vscode.CodeAction(`「${word}」を、これからは見のがす`, vscode.CodeActionKind.QuickFix);
         allow.command = { command: 'slop.allow', title: allow.title, arguments: [word] };
         allow.diagnostics = own;
-        return [...list, allow];
+        list.push(allow);
+        const sorry = excuse(document.getText(), document.languageId, hit);
+        if (sorry) {
+          const once = new vscode.CodeAction('わざと書いた、と印を付ける', vscode.CodeActionKind.QuickFix);
+          once.edit = new vscode.WorkspaceEdit();
+          once.edit.insert(document.uri, document.positionAt(sorry.at), sorry.mark);
+          once.diagnostics = own;
+          list.push(once);
+        }
+        return list;
       });
       if (here.length && hits.filter((hit) => hit.fix !== null).length > 1) {
         const all = new vscode.CodeAction('スロップを、全部直す', vscode.CodeActionKind.QuickFix);
@@ -106,6 +130,21 @@ export function activate(context: vscode.ExtensionContext): Api {
         made.push(all);
       }
       return made;
+    },
+  };
+
+  const lenses: vscode.CodeLensProvider = {
+    onDidChangeCodeLenses: checked.event,
+    provideCodeLenses(document) {
+      const own = settings(document);
+      if (!own.enabled || !own.lens || !own.languages.includes(document.languageId)) return [];
+      const text = document.getText();
+      if (text.length > 500_000) return [];
+      return sections(text, inspect(text, document.languageId, own)).filter(({ hits }) => hits.length).map(({ from, points, hits }) => {
+        const at = document.positionAt(from);
+        const full = Math.ceil(points / 10);
+        return new vscode.CodeLens(new vscode.Range(at, at), { title: `${'█'.repeat(full)}${'░'.repeat(10 - full)} ${points} 点（${hits.length} か所）`, command: 'slop.show', arguments: [document.uri, hits[0]!.from, hits[0]!.to] });
+      });
     },
   };
 
@@ -134,6 +173,21 @@ export function activate(context: vscode.ExtensionContext): Api {
       const range = rangeOf(editor.document, next);
       editor.selection = new vscode.Selection(range.start, range.end);
       editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+    },
+    async 'slop.show'(uri: vscode.Uri, from: number, to: number) {
+      const document = await vscode.workspace.openTextDocument(uri);
+      await vscode.window.showTextDocument(document, { selection: new vscode.Range(document.positionAt(from), document.positionAt(to)) });
+    },
+    async 'slop.slopify'() {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) return false;
+      const { document } = editor;
+      const before = document.getText();
+      // 何も選んでいなければ、全部
+      const range = editor.selection.isEmpty ? new vscode.Range(document.positionAt(0), document.positionAt(before.length)) : editor.selection;
+      const text = slopify(document.getText(range), document.languageId);
+      if (text === document.getText(range)) return void vscode.window.setStatusBarMessage('スロップにできる文が、ありません', 3000);
+      return editor.edit((edit) => edit.replace(range, text));
     },
     async 'slop.toggle'() {
       const all = vscode.workspace.getConfiguration('slop');
@@ -164,7 +218,9 @@ export function activate(context: vscode.ExtensionContext): Api {
   context.subscriptions.push(
     lines,
     status,
-    vscode.languages.registerCodeActionsProvider({ scheme: '*' }, actions, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
+    checked,
+    vscode.languages.registerCodeLensProvider(['markdown', 'mdx'], lenses),
+    vscode.languages.registerCodeActionsProvider({ scheme: '*' }, actions, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix, FIX_ALL] }),
     vscode.workspace.onDidOpenTextDocument(check),
     vscode.workspace.onDidChangeTextDocument(({ document }) => soon(document)),
     vscode.workspace.onDidCloseTextDocument((document) => {
