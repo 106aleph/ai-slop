@@ -193,7 +193,7 @@ func (p *Proxy) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 			if len(tried) > 0 {
 				status, words = http.StatusBadGateway, "サーバーにつながりませんでした"
 			}
-			http.Error(w, words, status)
+			l.sorry(w, words, status)
 			return
 		}
 		tried[b] = true
@@ -206,6 +206,18 @@ func (p *Proxy) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+}
+
+// sorry は、用意してあるおわびのページを見せる。なければ、わけだけを書く。
+func (l *lane) sorry(w http.ResponseWriter, words string, status int) {
+	if l.Route.sorry == nil {
+		http.Error(w, words, status)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_, _ = w.Write(l.Route.sorry)
 }
 
 // pass は 1 台に渡す。やり直してよい失敗なら false を返し、まだ何も書いていない。
@@ -243,10 +255,10 @@ func (p *Proxy) pass(w *watcher, r *http.Request, l *lane, b *Backend, more bool
 			}
 			var late interface{ Timeout() bool }
 			if errors.As(err, &late) && late.Timeout() {
-				http.Error(w, "サーバーが時間までに答えませんでした", http.StatusGatewayTimeout)
+				l.sorry(w, "サーバーが時間までに答えませんでした", http.StatusGatewayTimeout)
 				return
 			}
-			http.Error(w, "サーバーにつながりませんでした", http.StatusBadGateway)
+			l.sorry(w, "サーバーにつながりませんでした", http.StatusBadGateway)
 		},
 	}
 	proxy.ServeHTTP(w, r)

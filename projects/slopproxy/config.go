@@ -44,6 +44,8 @@ type Route struct {
 	Retries int      `json:"retries"` // つながらなかったとき、ほかで試す回数
 	Timeout Duration `json:"timeout"`
 	Limit   Limit    `json:"limit"`
+	Sorry   string   `json:"sorry"` // 行き先が全部だめなときに見せる HTML のファイル
+	sorry   []byte
 }
 
 // Server は回す先の 1 台。
@@ -119,6 +121,12 @@ func (c *Config) check() error {
 			}
 			if s.Weight < 0 {
 				say("%s: weight にマイナスは使えません", name)
+			}
+		}
+		if r.Sorry != "" {
+			var err error
+			if r.sorry, err = os.ReadFile(r.Sorry); err != nil {
+				say("%s: sorry を読めません: %v", name, err)
 			}
 		}
 		if r.Retries < 0 || r.Limit.PerSecond < 0 || r.Limit.Burst < 0 {
