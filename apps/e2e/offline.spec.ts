@@ -7,7 +7,7 @@ test('一度開けば、つながらないときも全部の階が開く', async
   await page.goto('');
   await expect(page.getByText('全部の階を、つながっていないときも開けます')).toBeVisible({ timeout: 20_000 });
   await context.setOffline(true);
-  for (const [name, title] of [['', '館内案内'], ['reserve.html', '動作確認 予約申込書'], ['check.html', 'スロップ診断'], ['search.html?q=スロップ', 'スロップ検索'], ['city.html', 'スロップの街'], ['game.html', 'スロップ落とし'], ['radio.html', 'スロップ放送局'], ['vending.html', 'スロップ自販機'], ['handwriting.html', '筆跡鑑定'], ['culture.html', 'スロップ培養'], ['stamps.html', 'スタンプラリー'], ['language.html', 'スロップ語'], ['admin.html', '']] as const) {
+  for (const [name, title] of [['', '館内案内'], ['reserve.html', '動作確認 予約申込書'], ['check.html', 'スロップ診断'], ['search.html?q=スロップ', 'スロップ検索'], ['city.html', 'スロップの街'], ['game.html', 'スロップ落とし'], ['radio.html', 'スロップ放送局'], ['vending.html', 'スロップ自販機'], ['handwriting.html', '筆跡鑑定'], ['culture.html', 'スロップ培養'], ['stamps.html', 'スタンプラリー'], ['language.html', 'スロップ語'], ['phone.html', 'スロップ糸電話'], ['admin.html', '']] as const) {
     await page.goto(name);
     await expect(page.locator('h1').first(), name).toContainText(title);
   }

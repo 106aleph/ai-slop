@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html', 'stamps.html', 'language.html', 'phone.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -195,6 +195,44 @@ test('スロップ語: 書いて、動かして、間違いを教わって、リ
   await page.reload();
   await run.click();
   await expect(said).toHaveText(['渡した']);
+});
+
+test('糸電話: 2 つの窓をつないで、話して、切れる', async ({ page, context, browserName }) => {
+  await page.goto('phone.html');
+  test.skip(await page.evaluate(() => typeof RTCPeerConnection === 'undefined'), 'このブラウザーには WebRTC がない');
+  const other = await context.newPage();
+  // コピーしたものを読む許可は、ブラウザーごとに違う。書き込む先を差し替えて受け取る
+  for (const one of [page, other]) await one.addInitScript(() => { navigator.clipboard.writeText = async (text) => { document.documentElement.dataset.copied = text; }; });
+  const copied = async (one: typeof page) => {
+    await one.getByRole('button', { name: 'リンクをコピー' }).click();
+    await expect(one.locator('html')).toHaveAttribute('data-copied', /#/);
+    return (await one.locator('html').getAttribute('data-copied'))!;
+  };
+  await page.reload();
+  await page.getByRole('button', { name: '糸を垂らす' }).click();
+  await expect(page.getByRole('img', { name: 'つなぐための QR コード' })).toBeVisible();
+  await other.goto(await copied(page));
+  const answer = await copied(other);
+  await page.getByLabel('リンクをもらったなら').fill('変な言葉');
+  await page.getByRole('button', { name: 'つなぐ' }).click();
+  await expect(page.locator('#status')).toHaveText('糸電話の符丁ではありません。');
+  await page.getByLabel('リンクをもらったなら').fill(answer);
+  await page.getByRole('button', { name: 'つなぐ' }).click();
+  for (const one of [page, other]) await expect(one.locator('#status')).toHaveText('つながりました。', { timeout: 15_000 });
+  await page.getByLabel('糸に向かって言う').fill('<b>もしもし</b>');
+  await page.getByRole('button', { name: '言う' }).click();
+  await expect(other.locator('#said')).toHaveText('<b>もしもし</b>');
+  await other.getByRole('button', { name: '糸を引く' }).click();
+  await expect(page.locator('#status')).toHaveText('相手が糸を引きました。');
+  if (browserName === 'chromium') {
+    // 両方が同時に話し始めても、もつれない
+    await Promise.all([page, other].map((one) => one.getByRole('button', { name: '声で話す' }).click()));
+    for (const one of [page, other]) await expect.poll(() => one.locator('#ear').evaluate((ear: HTMLAudioElement) => ear.currentTime)).toBeGreaterThan(0.5);
+    await page.getByRole('button', { name: '声を止める' }).click();
+    await expect(other.locator('#status')).toHaveText('相手が声で話すのをやめました。');
+  }
+  await other.getByRole('button', { name: '糸を切る' }).click();
+  await expect(page.locator('#status')).toHaveText('糸が切れました。');
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
