@@ -13,3 +13,6 @@ trap 'rm -rf "$tmp"' EXIT
 grep -q '続きませんでした' "$tmp/diary/public/index.html"
 # 自分の README も HTML にしてみる
 ruby -Ku -Eutf-8 -Ilib -rslopssg -e 'puts Slopssg::Markdown.html(File.read("README.md"))' | grep -q '<h1 id="slopssg">'
+# 言葉の設定がない環境でも、日本語の題名で書ける
+LC_ALL=C ./slopssg post "$tmp/diary" 今日も書いた
+LC_ALL=C ./slopssg build --strict "$tmp/diary"

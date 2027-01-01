@@ -2,6 +2,7 @@
 
 require 'cgi'
 require 'fileutils'
+require 'json'
 require 'time'
 require 'tmpdir'
 require 'yaml'
@@ -14,11 +15,13 @@ module Slopssg
 
   # フォルダ 1 つ分のホームページ
   class Site
-    attr_reader :root, :settings, :pages
+    # 切れているリンク。作り終えたあとで見る
+    attr_reader :root, :settings, :pages, :broken
 
     DEFAULTS = { 'title' => '名前のないホームページ', 'url' => '', 'language' => 'ja', 'description' => '' }.freeze
 
-    def initialize(root, drafts: false)
+    def initialize(root, drafts: false, strict: false)
+      @strict = strict
       @root = File.expand_path(root)
       @drafts = drafts
     end
@@ -34,6 +37,9 @@ module Slopssg
         fresh = File.join(work, 'site')
         FileUtils.mkdir_p(fresh)
         write_all(fresh)
+        @broken = find_broken(fresh)
+        raise Error, [*@broken, 'リンクが切れているので、作りませんでした'].join("\n") if @strict && !@broken.empty?
+
         FileUtils.touch(mark(fresh))
         FileUtils.chmod(0o755, fresh)
         FileUtils.mv(target, File.join(work, 'old')) if File.exist?(target)
@@ -82,7 +88,7 @@ module Slopssg
     end
 
     def summarize(html)
-      text = CGI.unescapeHTML(html[%r{<p>(.*?)</p>}m, 1].to_s.gsub(/<[^>]*>/, '')).tr("\n", ' ')
+      text = Markdown.plain(html[%r{<p>(.*?)</p>}m, 1].to_s).tr("\n", ' ')
       text.size > 120 ? "#{text[0, 119]}…" : text
     end
 
@@ -95,6 +101,10 @@ module Slopssg
       end
       tags.each do |tag, found|
         put(target, "tags/#{tag_path(tag)}/index.html", layout('tag', generated("tags/#{tag_path(tag)}/", tag), "タグ #{tag}", posts: found))
+      end
+      if @templates.key?('search')
+        put(target, 'search/index.html', layout('search', generated('search/', '探す'), '探すページ'))
+        put(target, 'search.js', "const PAGES = #{JSON.generate(@pages.map { |page| { title: page.title, address: page.address, text: Markdown.plain(page.html).split.join(' ') } })};\n")
       end
       put(target, 'feed.xml', feed)
       put(target, 'sitemap.xml', sitemap)
@@ -111,9 +121,51 @@ module Slopssg
       place = page.post? ? self.posts.index { |post| post.equal?(page) } : nil
       older = place && self.posts[place + 1]
       newer = place&.positive? ? self.posts[place - 1] : nil
-      values = { site: @settings, page:, posts:, older:, newer:, tags:, up:, link: ->(address) { address.empty? && up.empty? ? './' : "#{up}#{address}" }, tag_link: ->(tag) { "#{up}tags/#{tag_path(tag)}/" } }
+      values = { site: @settings, page:, posts:, older:, newer:, tags:, up:, contents: contents(page), grass: method(:grass), link: ->(address) { address.empty? && up.empty? ? './' : "#{up}#{address}" }, tag_link: ->(tag) { "#{up}tags/#{tag_path(tag)}/" } }
       inner = template(name, source).render(values.merge(content: page.html))
       name == 'default' || !@templates.key?('default') ? inner : @templates['default'].render(values.merge(content: inner))
+    end
+
+    # ページの中のリンクを全部たどる。行き先のページと、その中の場所があるか
+    def find_broken(target)
+      texts = Hash.new { |all, file| all[file] = File.read(file, encoding: 'UTF-8') }
+      @pages.flat_map do |page|
+        from = File.join(target, page.address)
+        texts[File.join(from, 'index.html')].scan(/<[^>]*?\s(?:href|src)="([^"]*)"/).flatten.uniq.filter_map do |address|
+          to, place = CGI.unescapeHTML(address).split('#', 2)
+          next if to.to_s.match?(%r{\A(?:[a-z][a-z\d+.-]*:|//)}i)
+
+          to = CGI.unescapeURIComponent(to.to_s.split('?').first.to_s)
+          file = to.empty? ? File.join(from, 'index.html') : File.expand_path(to.start_with?('/') ? ".#{to}" : to, to.start_with?('/') ? target : from)
+          file = File.join(file, 'index.html') if File.directory?(file)
+          next "#{page.source}: #{CGI.unescapeHTML(address)} がありません" unless File.file?(file)
+          next if place.to_s.empty? || !file.end_with?('.html')
+
+          "#{page.source}: #{CGI.unescapeHTML(address)} という場所が、ページの中にありません" unless texts[file].include?(%( id="#{CGI.escapeHTML(CGI.unescapeURIComponent(place))}"))
+        end
+      end
+    end
+
+    # 見出しの一覧。3 つより少なければ、要らない
+    def contents(page)
+      found = page.headings.select { |heading| heading.level.between?(2, 3) }
+      return '' if found.size < 3
+
+      %(<nav class="contents" aria-label="目次"><ul>#{found.map { |h| %(<li class="h#{h.level}"><a href="##{CGI.escapeHTML(h.id)}">#{CGI.escapeHTML(h.text)}</a></li>) }.join}</ul></nav>)
+    end
+
+    # 書いた日に色が付く。横が週、縦が曜日。最後の記事までの半年
+    def grass
+      days = posts.group_by(&:date)
+      return '' if days.empty?
+
+      last = days.keys.max
+      first = last - last.wday - (7 * 25)
+      cells = (first..last).map do |day|
+        count = days[day]&.size.to_i
+        %(<rect x="#{(day - first).to_i / 7 * 12}" y="#{day.wday * 12}" width="10" height="10" class="g#{[count, 3].min}">#{"<title>#{day}: #{count} 本</title>" if count.positive?}</rect>)
+      end
+      %(<svg class="grass" viewBox="0 0 310 82" role="img" aria-label="この半年で書いた日は #{days.keys.count { |day| day >= first }} 日">#{cells.join}</svg>)
     end
 
     def template(name, source) = @templates[name] || raise(Error, "#{source}: layouts/#{name}.erb がありません")

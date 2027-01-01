@@ -15,13 +15,34 @@ class MarkdownTest < Minitest::Test
       "# 見出し #\n本文\n続き" => %(<h1 id="見出し">見出し</h1>\n<p>本文\n続き</p>),
       "a\n***\nb" => "<p>a</p>\n<hr>\n<p>b</p>",
       "> a\nb\n> - c" => "<blockquote>\n<p>a\nb</p>\n<ul>\n<li>c</li>\n</ul>\n</blockquote>",
-      "```rb x\n<a>\n# 見出しではない\n```\nb" => %(<pre><code class="language-rb">&lt;a&gt;\n# 見出しではない\n</code></pre>\n<p>b</p>),
+      "```rb x\n<a>\n# 見出しではない\n```\nb" => %(<pre><code class="language-rb">&lt;a&gt;\n<span class="com"># 見出しではない</span>\n</code></pre>\n<p>b</p>),
       "~~~\n```\n閉じない" => "<pre><code>```\n閉じない\n</code></pre>",
       "    a\n\n      b\n\nc" => "<pre><code>a\n\n  b\n</code></pre>\n<p>c</p>",
       "| a | b |\n|:--|--:|\n| `x\\|y` | 2 |\n| 3 |" => %(<table>\n<thead>\n<tr><th style="text-align: left">a</th><th style="text-align: right">b</th></tr>\n</thead>\n<tbody>\n<tr><td style="text-align: left"><code>x|y</code></td><td style="text-align: right">2</td></tr>\n<tr><td style="text-align: left">3</td><td style="text-align: right"></td></tr>\n</tbody>\n</table>),
       '#タグ' => '<p>#タグ</p>',
       '' => ''
     }.each { |text, want| assert_equal want, html(text), text }
+  end
+
+  def test_notes_and_ruby
+    assert_equal %(<p>あ<sup><a href="#note-1" id="ref-1">1</a></sup>い<sup><a href="#note-2" id="ref-2">2</a></sup>う<sup><a href="#note-1">1</a></sup>[^ない]</p>\n<section class="notes" aria-label="注">\n<ol>\n<li id="note-1"><em>甲</em><sup><a href="#note-3" id="ref-3">3</a></sup> <a href="#ref-1" aria-label="本文に戻る">↩</a></li>\n<li id="note-2">乙 <a href="#ref-2" aria-label="本文に戻る">↩</a></li>\n<li id="note-3">丙 <a href="#ref-3" aria-label="本文に戻る">↩</a></li>\n</ol>\n</section>),
+                 html("あ[^a]い[^b]う[^a][^ない]\n\n[^b]: 乙\n[^a]: *甲*[^c]\n[^c]: 丙\n[^使わない]: 丁")
+    assert_equal '<p><ruby>仕様<rt>バグ</rt></ruby>です。｜《》 《題》</p>', html('｜仕様《バグ》です。｜《》 《題》')
+    page = Slopssg::Markdown.new
+    page.render("# ｜念《ねん》のため[^1]\n\n[^1]: x")
+    assert_equal '念のため', page.headings.first.text
+  end
+
+  def test_code_is_painted
+    assert_includes html("```ruby\ndef a = 'x' # 注\n```"), %(<span class="key">def</span> a = <span class="str">&#39;x&#39;</span> <span class="com"># 注</span>)
+    assert_includes html("```bash\necho $# a#b\n```"), 'echo $# a#b'
+    assert_includes html("```rust\nfn f<'a>(x: &'a str) {} // 注\n```"), '&#39;a str) {} <span class="com">// 注</span>'
+    assert_includes html("```知らない言葉\nif 1\n```"), ">if 1\n<"
+    dice = Random.new(660)
+    1000.times do
+      code = Array.new(dice.rand(30)) { ['"', "'", '`', '\\', '#', '//', '/*', '*/', '--', ' ', "\n", 'if', '<b>', '12', '卵', '&'].sample(random: dice) }.join.gsub(/^`+/, '')
+      %w[ruby rust js sql].each { |name| assert_equal "#{code}\n".lines, CGI.unescapeHTML(html("~~~~ #{name}\n#{code}\n~~~~")[%r{<code[^>]*>(.*)</code>}m, 1].gsub(%r{</?span[^>]*>}, '')).lines, code }
+    end
   end
 
   def test_lists
@@ -64,7 +85,7 @@ class MarkdownTest < Minitest::Test
   # どんな文字の並びでも、止まらず、開いたものは閉じる
   def test_junk
     dice = Random.new(2687)
-    letters = ['*', '_', '`', '[', ']', '(', ')', '!', '<', '>', '~', '#', '-', ' ', '  ', "\n", '|', '\\', 'a', '卵', '1.', ':', '"', 'https://a']
+    letters = ['｜a《b》', '[^1]', "\n[^1]: ", '*', '_', '`', '[', ']', '(', ')', '!', '<', '>', '~', '#', '-', ' ', '  ', "\n", '|', '\\', 'a', '卵', '1.', ':', '"', 'https://a']
     3000.times do
       text = Array.new(dice.rand(40)) { letters.sample(random: dice) }.join
       REXML::Document.new("<x>#{html(text).gsub(/<(br|hr|img[^>]*)>/, '<\1/>').gsub(/<input type="checkbox" disabled( checked)?>/, '')}</x>")
@@ -110,6 +131,9 @@ class SiteTest < Minitest::Test
     checked = 0
     Dir.glob('**/*.html', base: @out).each do |file|
       read(file).scan(/(?:href|src)="([^"]+)"/).flatten.reject { |to| to.start_with?('http') }.each do |to|
+        to, place = to.split('#', 2)
+        next assert_includes(read(file), %( id="#{place}")) if to.empty?
+
         full = File.expand_path(to, File.join(@out, File.dirname(file)))
         full = File.join(full, 'index.html') if to.end_with?('/')
         assert File.file?(full), "#{file} の #{to} が切れている"
@@ -156,6 +180,43 @@ class SiteTest < Minitest::Test
     put 'layouts/post.erb', "a\n<%= nai %>"
     refuse 'post.erb の 2 行目'
     assert_equal before, read('index.html'), '失敗したら、前のものが残る'
+  end
+
+  def test_broken_links
+    assert_equal 0, build
+    refute_includes @said.string, 'ありません'
+    put 'pages/x.md', "# 見出し\n[a](../about/) [b](#見出し) [c](/style.css) [d](#%E8%A6%8B%E5%87%BA%E3%81%97) [e](https://a.b/) [f](../nai/) [g](../about/#nai) [h](nai.png?x)"
+    assert_equal 0, build
+    assert_equal ['pages/x.md: ../nai/ がありません', 'pages/x.md: ../about/#nai という場所が、ページの中にありません', 'pages/x.md: nai.png?x がありません'], @said.string.lines(chomp: true).drop(1)
+    before = read('x/index.html')
+    put 'pages/x.md', "変えた [f](../nai/)"
+    assert_equal 1, command('build', @root, '-o', @out, '--strict')
+    assert_equal before, read('x/index.html')
+  end
+
+  def test_post_search_and_grass
+    assert_equal 0, command('post', @root, '今日も "書いた" / たぶん'), @said.string
+    assert_equal 1, command('post', @root, '今日も "書いた" / たぶん')
+    assert_equal 0, command('post', @root, '..')
+    assert_equal 0, build, @said.string
+    year = Date.today.year + 660
+    assert_includes read('index.html'), '今日も &quot;書いた&quot; / たぶん'
+    assert_match(/class="g2"><title>#{year}-\d\d-\d\d: 2 本/, read('index.html'))
+    REXML::Document.new(read('index.html')[%r{<svg.*?</svg>}m])
+    pages = JSON.parse(read('search.js')[/\[.*\]/m])
+    assert_equal 5, pages.size
+    assert_includes pages.find { |page| page['title'] == 'はじめました' }['text'], '次のものを、毎日書きます'
+    FileUtils.rm(File.join(@root, 'layouts/search.erb'))
+    put 'layouts/default.erb', '<%== content %>'
+    build
+    refute File.exist?(File.join(@out, 'search.js')), '前からあるホームページには、勝手に足さない'
+  end
+
+  def test_contents
+    put 'posts/x.md', "---\ndate: 2687-01-01\n---\n# 題\n## 一\n### <二>\n## 三"
+    build
+    assert_includes read('posts/x/index.html'), '<li class="h2"><a href="#一">一</a></li><li class="h3"><a href="#二">&lt;二&gt;</a></li>'
+    refute_includes read('posts/hajimemashite/index.html'), 'class="contents"'
   end
 
   def test_neighbors

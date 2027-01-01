@@ -2,4 +2,6 @@
 # frozen_string_literal: true
 
 require_relative 'lib/slopssg'
-exit Slopssg::Command.run(ARGV)
+# 日本語の名前を、環境の言葉の設定に関係なく扱う
+Encoding.default_external = Encoding::UTF_8
+exit Slopssg::Command.run(ARGV.map { |word| word.dup.force_encoding(Encoding::UTF_8) })
