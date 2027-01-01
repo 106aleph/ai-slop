@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 for file in slopdns lib/Slopdns/*.pm; do perl -Ilib -wc "$file" 2>&1 | grep -v 'syntax OK' && exit 1; done
 prove -l t
+./slopdns --check zones/slop.zone
+if ./slopdns --check <(printf '%s\n' "\$ORIGIN x." "@ SOA a b 1 2 3 4 5") > /dev/null; then echo "NS がないのに通した"; exit 1; fi
 
 work=$(mktemp -d)
 port=$((20000 + RANDOM % 20000))

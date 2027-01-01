@@ -3,7 +3,7 @@ package Slopdns::Zone;
 use v5.36;
 use utf8;
 use Encode qw(encode_utf8);
-use Slopdns::Name qw(to_ascii);
+use Slopdns::Name qw(to_ascii to_unicode);
 use Socket qw(inet_pton AF_INET AF_INET6);
 
 sub load ($class, $path) {
@@ -93,6 +93,31 @@ sub parse ($class, $text, $path = 'ゾーン') {
 
 sub covers ($self, $name) {
     return $name eq $self->{origin} || $self->{origin} eq '.' || substr($name, -length($self->{origin}) - 1) eq ".$self->{origin}";
+}
+
+# 読めはするが、たぶん間違いのところ。人が読む文で返す
+sub doubts ($self) {
+    my @found;
+    my $names = $self->{names};
+    my $say = sub ($name, $why) { push @found, to_unicode($name) . ": $why" };
+    $say->($self->{origin}, 'NS がありません') if !$names->{ $self->{origin} }{NS};
+    for my $name (sort keys %$names) {
+        for my $record (map { @{ $names->{$name}{$_} // [] } } qw(CNAME NS MX SRV)) {
+            my ($type, $to) = ($record->{type}, ref $record->{value} ? $record->{value}[-1] : $record->{value});
+            next if !$self->covers($to);
+            my $there = $to eq $name && $type eq 'CNAME' ? undef : $self->answer($to, 'A');
+            my $shown = to_unicode($to);
+            if    (!$there)                         { $say->($name, '自分を指す CNAME です') }
+            elsif ($there->{rcode} eq 'NXDOMAIN')   { $say->($name, "$type の行き先「$shown」がありません") }
+            elsif (my @alias = grep { $_->{type} eq 'CNAME' } @{ $there->{answer} }) {
+                my $last = $alias[-1]{value};
+                if    ($type ne 'CNAME') { $say->($name, "$type の行き先「$shown」が、別名です。本当の名前を書いてください") }
+                elsif (grep { $_->{name} eq $last } @alias) { $say->($name, 'CNAME が、ぐるぐる回っています') }
+            }
+            elsif ($type ne 'CNAME' && !@{ $there->{answer} } && !@{ $self->answer($to, 'AAAA')->{answer} }) { $say->($name, "$type の行き先「$shown」に、番地がありません") }
+        }
+    }
+    return @found;
 }
 
 # TXT の中の {皇紀} などを、いまの値にする
