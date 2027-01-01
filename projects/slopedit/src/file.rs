@@ -3,6 +3,7 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 /// 読む。なければ、空の新しいファイル
 pub fn read(path: &Path) -> io::Result<String> {
@@ -11,6 +12,11 @@ pub fn read(path: &Path) -> io::Result<String> {
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(String::new()),
         Err(e) => Err(e),
     }
+}
+
+/// 最後に書かれた時間。なければ None
+pub fn stamp(path: &Path) -> Option<SystemTime> {
+    fs::metadata(path).and_then(|m| m.modified()).ok()
 }
 
 /// 隣に新しく書いてから、名前を入れかえる

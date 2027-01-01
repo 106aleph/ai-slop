@@ -78,6 +78,18 @@ with tempfile.TemporaryDirectory() as folder:
     with open(os.path.join(folder, "new.txt")) as f:
         assert f.read() == "新しい"
 
+    # 2 つ開いて、マウスで選んで消し、次のファイルへ
+    s = Session(memo, os.path.join(folder, "new.txt"))
+    assert "ほか 1 つ" in s.read(0.5)
+    s.type("\x1b[<0;5;1M\x1b[<32;9;1M\x1b[<0;9;1m\x7f\x13")
+    s.type("\x14\x1b[1;5F！\x13\x11")
+    assert s.finish() == 0
+    assert "\x1b[?1002l" in s.out.decode(errors="replace"), "マウスを返す"
+    with open(memo) as f:
+        assert f.read().startswith("目\n二行目")
+    with open(os.path.join(folder, "new.txt")) as f:
+        assert f.read() == "新しい！"
+
     bad = os.path.join(folder, "sjis.txt")
     with open(bad, "wb") as f:
         f.write("日本".encode("shift_jis"))

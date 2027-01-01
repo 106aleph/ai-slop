@@ -8,9 +8,12 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-fn run(path: Option<PathBuf>) -> io::Result<()> {
-    let text = path.as_deref().map_or(Ok(String::new()), file::read)?;
-    let mut editor = editor::Editor::new(&text, path, terminal::size());
+fn run(paths: Vec<PathBuf>) -> io::Result<()> {
+    let mut editor = editor::Editor::new("", None, terminal::size());
+    // 後ろから開くと、最初のファイルが手前に来る
+    for path in paths.into_iter().rev() {
+        editor.open(path.clone()).map_err(|why| io::Error::new(why.kind(), format!("{}: {why}", path.display())))?;
+    }
     let raw = terminal::Raw::start()?;
     let mut keys = terminal::Keys::default();
     let mut fresh = true;
@@ -44,11 +47,11 @@ fn run(path: Option<PathBuf>) -> io::Result<()> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    if args.len() > 1 || args.first().is_some_and(|a| a == "--help") {
-        eprintln!("使い方: slopedit [ファイル]");
+    if args.iter().any(|a| a == "--help") {
+        eprintln!("使い方: slopedit [ファイル...]");
         return ExitCode::from(2);
     }
-    match run(args.into_iter().next().map(PathBuf::from)) {
+    match run(args.into_iter().map(PathBuf::from).collect()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
             eprintln!("{why}");

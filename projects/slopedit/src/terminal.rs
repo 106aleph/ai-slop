@@ -44,8 +44,8 @@ impl Raw {
                 return Err(io::Error::last_os_error());
             }
             libc::signal(libc::SIGWINCH, on_resize as *const () as libc::sighandler_t);
-            // 別の画面に切りかえ、はりつけを見分けられるようにする
-            print!("\x1b[?1049h\x1b[?2004h");
+            // 別の画面に切りかえ、はりつけとマウスを見分けられるようにする
+            print!("\x1b[?1049h\x1b[?2004h\x1b[?1002h\x1b[?1006h");
             Ok(Raw(old))
         }
     }
@@ -53,7 +53,7 @@ impl Raw {
 
 impl Drop for Raw {
     fn drop(&mut self) {
-        print!("\x1b[?2004l\x1b[?1049l\x1b[?25h");
+        print!("\x1b[?1006l\x1b[?1002l\x1b[?2004l\x1b[?1049l\x1b[?25h");
         let _ = io::stdout().flush();
         // SAFETY: 始めるときに受け取った値を、そのまま返すだけ
         unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSAFLUSH, &self.0) };
@@ -139,19 +139,56 @@ fn parse(b: &[u8], idle: bool) -> Option<(Option<Key>, usize)> {
         Some(_) => return Some((Some(Key::Escape), 1)),
     };
     let Some(end) = end else { return idle.then_some((None, b.len())) };
-    let key = match &b[2..end] {
+    if b[2] == b'<' {
+        return Some((mouse(&b[3..end]), end));
+    }
+    // 「1;5C」のように、一緒に押していたキーが付いていることがある。1 は Shift、2 は Alt、4 は Ctrl
+    let inside = &b[2..end];
+    if let Some(at) = inside.iter().position(|c| *c == b';') {
+        let held = inside[at + 1..inside.len() - 1].iter().fold(0usize, |n, c| (n * 10 + usize::from(c.wrapping_sub(b'0'))) % 1000).saturating_sub(1);
+        let key = match (inside[inside.len() - 1], held & 6 != 0) {
+            (b'A', _) => Key::Up,
+            (b'B', _) => Key::Down,
+            (b'C', false) => Key::Right,
+            (b'D', false) => Key::Left,
+            (b'H', false) => Key::Home,
+            (b'F', false) => Key::End,
+            (b'C', true) => Key::WordRight,
+            (b'D', true) => Key::WordLeft,
+            (b'H', true) => Key::Top,
+            (b'F', true) => Key::Bottom,
+            _ => return Some((None, end)),
+        };
+        return Some((Some(if held & 1 == 1 { Key::Select(Box::new(key)) } else { key }), end));
+    }
+    let key = match inside {
         b"A" => Some(Key::Up),
         b"B" => Some(Key::Down),
         b"C" => Some(Key::Right),
         b"D" => Some(Key::Left),
         b"H" | b"1~" | b"7~" => Some(Key::Home),
         b"F" | b"4~" | b"8~" => Some(Key::End),
+        b"Z" => Some(Key::BackTab),
         b"3~" => Some(Key::Delete),
         b"5~" => Some(Key::PageUp),
         b"6~" => Some(Key::PageDown),
         _ => None,
     };
     Some((key, end))
+}
+
+/// 「ボタン;桁;行」と、押した（M）か離した（m）か
+fn mouse(b: &[u8]) -> Option<Key> {
+    let text = std::str::from_utf8(b).ok()?;
+    let mut parts = text[..text.len() - 1].split(';').map(|n| n.parse::<usize>().ok());
+    let (button, x, y) = (parts.next()??, parts.next()??.saturating_sub(1), parts.next()??.saturating_sub(1));
+    match button & !0b11100 {
+        0 if text.ends_with('M') => Some(Key::Click(x, y)),
+        32 => Some(Key::Drag(x, y)),
+        64 => Some(Key::Wheel(-3)),
+        65 => Some(Key::Wheel(3)),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -177,6 +214,8 @@ mod tests {
         assert_eq!(read(&[b"\x1b"]), [Key::Escape]);
         assert_eq!(read(&[b"\x13\x00\x7f"]), [Key::Ctrl('s'), Key::Ctrl('@'), Key::Backspace]);
         assert_eq!(read(&[b"\x1b[200~\x11a\r", b"b\x1b[201~c"]), [Key::Paste("\x11a\rb".into()), Key::Char('c')], "はりつけの中の ^Q で、終わらない");
+        assert_eq!(read(&[b"\x1b[1;2A\x1b[1;5C\x1b[1;6D\x1b[Z"]), [Key::Select(Box::new(Key::Up)), Key::WordRight, Key::Select(Box::new(Key::WordLeft)), Key::BackTab]);
+        assert_eq!(read(&[b"\x1b[<0;5;2M\x1b[<32;6;2", b"M\x1b[<0;6;2m\x1b[<65;1;1M\x1b[<;M\x1b[<0;0;0M"]), [Key::Click(4, 1), Key::Drag(5, 1), Key::Wheel(3), Key::Click(0, 0)]);
         assert_eq!(read(&[b"\xff\xe5a"]), [Key::Char('a')], "壊れた字は捨てる");
     }
 }
