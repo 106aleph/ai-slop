@@ -34,6 +34,18 @@ jobs:
             echo "開けます: $url"
           done
 
+      # 入口が開いても、ログインできるとは限らない。画面に書いてある合言葉で、表まで見えるか試す
+      - name: Adminer にログインして、いい感じの表が見えるか確認する
+        run: |
+          screen=http://localhost:18081/
+          login=$(curl -sS -c cookies.txt "$screen")
+          token=$(grep -oP 'name=.token. value=.\K[^"'"'"']+' <<< "$login" | head -1 || true)
+          curl -sSL -b cookies.txt -c cookies.txt -o tables.html \
+            --data-urlencode 'auth[driver]=pgsql' --data-urlencode 'auth[server]=slop-db' --data-urlencode 'auth[username]=slop' \
+            --data-urlencode 'auth[password]=slop' --data-urlencode 'auth[db]=slop' --data-urlencode "token=$token" "$screen"
+          grep -q 'いい感じ' tables.html || { sed 's/<[^>]*>/ /g' tables.html | tr -s ' \n' | head -40; exit 1; }
+          echo "表が見えました"
+
       - name: Kubernetes の画面から Job が見えるか確認する
         run: |
           curl -fsS http://localhost:14466/clusters/default/apis/batch/v1/namespaces/slop/jobs > jobs.json
