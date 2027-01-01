@@ -47,9 +47,9 @@ fieldset label { position: relative; cursor: pointer; } fieldset input { positio
 fieldset span { display: grid; place-content: center; justify-items: center; min-height: 54px; border-radius: 15px; font-weight: 700; line-height: 1.25; } fieldset small { color: var(--soft); font-size: .8rem; font-weight: 400; }
 fieldset input:checked + span { background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .18); } fieldset input:focus-visible + span { outline: 3px solid #0a62d0; outline-offset: 2px; }
 /* 相手の 3 人。1 人が 1 段で、左の 3 つが Miai、右の 1 つが軽い AI */
-.rival, .kinds { grid-template-columns: 3em repeat(4, 1fr); } .kinds { display: grid; margin-top: 14px; padding: 0 4px; gap: 4px; line-height: 1.3; }
-.kinds b { grid-column: 2 / 5; text-align: center; } .kinds small { grid-column: 2 / 5; color: var(--soft); text-align: center; } .kinds + .rival { margin-top: 6px; }
-.rival { grid-auto-flow: row; align-items: center; margin-top: 6px; } .rival > b { font-size: .9rem; text-align: center; } .rival span { font-size: .78rem; white-space: nowrap; } .rival svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.both { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rival { grid-template-columns: 3em repeat(4, 1fr); } .kinds { margin-top: 12px; padding: 0 25% 0 3em; line-height: 1.3; text-align: center; white-space: nowrap; } .kinds small { margin-left: 8px; color: var(--soft); }
+.rival { grid-auto-flow: row; align-items: center; margin-top: 6px; } .rival > b { font-size: .9rem; line-height: 1.25; text-align: center; } .rival > b small { display: block; font-size: .68rem; } .rival span { font-size: .78rem; white-space: nowrap; } .rival svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #start > div { width: min(420px, 100%); } #start h2 { text-align: center; } .go { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 20px; } .go .main { margin: 0; padding: 0; }
 #loading { width: 100%; height: 8px; margin-top: 16px; accent-color: #0a62d0; } #trouble { margin-top: 14px; font-weight: 700; }
 details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); line-height: 44px; text-align: center; cursor: pointer; } details ul { margin: 4px 0 0; padding-left: 1.3em; } details a { color: #0a4fa8; }
@@ -120,6 +120,8 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
   #result.one .total { grid-column: 1; margin: 0; font-size: 3.2rem; text-align: right; } #result.one .rank { grid-column: 2; align-items: center; justify-content: flex-start; margin: 0; }
   .one .tiles { --size: min(46px, calc((min(980px, 100vw - 32px) - 80px) / var(--wide) - 1px)); margin: 12px 0 30px; } .one .seated { width: min(100%, 290px); } .one #go { margin-top: 14px; }
 }
+/* iPad の横とスマホ: 始まりの板も、なるべく 1 画面に収める */
+@media (max-height: 860px) { #start > div { padding-block: 20px 12px; } #start .rival span { min-height: 46px; } #start .go { margin-top: 14px; } #start details { margin-top: 6px; } }
 @media (max-height: 480px) { #actions button { min-height: 44px; } }
 @media (max-width: 420px) { .yaku.two { column-gap: 16px; font-size: .92rem; } }
 @media (prefers-reduced-motion: reduce) { #says b, .sheet > div { animation: none; } }

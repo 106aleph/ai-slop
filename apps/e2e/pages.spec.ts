@@ -534,6 +534,13 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await rival('対面', '軽い AI').check();
   await expect(rival('下家', '逃げ')).toBeChecked();
   await expect(rival('対面', '軽い AI')).toBeChecked();
+  // 自分の席の AI は、選ぶまでは相手に合わせる。選んだら、そのまま
+  await expect(rival('自分', 'バランス')).toBeChecked();
+  for (const who of ['下家', '上家']) await rival(who, '軽い AI').check();
+  await expect(rival('自分', '軽い AI')).toBeChecked();
+  await rival('自分', 'トップ').check();
+  await rival('下家', '逃げ').check();
+  await expect(rival('自分', 'トップ')).toBeChecked();
   // 重みを読めないときは、軽い AI が代わりに打つ
   await page.route('https://raw.githubusercontent.com/**', (route) => route.abort());
   await page.context().route('https://raw.githubusercontent.com/**', (route) => route.abort());
