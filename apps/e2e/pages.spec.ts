@@ -593,7 +593,7 @@ test('部屋の帯: 下の階へ、上の階へ、歩いて行ける', async ({ 
 
 test('落下記録: 言葉と種類で探せて、SQL でも調べられる', async ({ page }) => {
   await page.goto('failures.html');
-  await expect(page.locator('#said')).toHaveText('2 件');
+  await expect(page.locator('#said')).toHaveText('全部で 2 件');
   await page.getByLabel('落ちた理由を探す').fill('水そう');
   await expect(page.locator('#said')).toHaveText('2 件のうち 1 件');
   await expect(page.locator('#list li')).toContainText('20 分後に直りました');

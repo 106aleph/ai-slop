@@ -28,7 +28,7 @@ function card(one: Failure, words: string[]) {
   // 長いので、開いたときに入れる
   more.addEventListener('toggle', () => { if (!log.childNodes.length) log.append(...marked(one.log, words)); });
   const fixed = one.fixed_at ? make('p', 'fixed', `${took(one.at, one.fixed_at)}後に直りました: `, link(`https://github.com/106aleph/ai-slop/commit/${one.fixed_sha}`, one.fixed_title || '直したコミット')) : make('p', 'open', 'このブランチでは、まだ通っていません');
-  return make('li', '', make('p', 'kind', one.kind), make('h2', '', ...marked(first, words)), ...rest.map((line) => make('p', 'why', ...marked(line, words))), make('p', 'where', `${one.workflow} › ${one.step || one.name}　${day(one.at)}`), make('p', 'from', link(one.url, one.title || one.branch)), fixed, more);
+  return make('li', '', make('p', 'kind', one.kind), make('h2', '', ...marked(first, words)), ...rest.map((line) => make('p', 'why', ...marked(line, words))), make('p', 'where', `${one.workflow} › ${one.step || one.name}　${day(one.at)}`), make('p', 'from', link(one.url, one.title || one.branch)), fixed, ...(one.log ? [more] : []));
 }
 /** 探した言葉に、線を引く */
 function marked(text: string, words: string[]): (Node | string)[] {
@@ -53,7 +53,7 @@ try {
     const { sql, values } = query(word.value, kind);
     const found = ask(sql, values) as unknown as Failure[];
     $('list').replaceChildren(...found.map((one) => card(one, words)));
-    said.textContent = found.length ? `${words.length || kind ? `${total} 件のうち ` : ''}${found.length} 件` : 'その理由では、まだ落ちていません。';
+    said.textContent = found.length ? `${words.length || kind ? `${total} 件のうち ` : '全部で '}${found.length} 件` : 'その理由では、まだ落ちていません。';
     const at = new URL(location.href);
     if (word.value) at.searchParams.set('q', word.value); else at.searchParams.delete('q');
     history.replaceState(null, '', at);
