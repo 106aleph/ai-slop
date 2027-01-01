@@ -1,0 +1,48 @@
+// 別館の部屋。入口のページと、別館のページが使う。projects/ にフォルダを足したら、ここに足す（足し忘れるとテストが落ちる）。
+import { box, dot, ink, line, paper, shape } from '../shared/rooms.ts';
+
+export interface Door { name: string; lang: string; title: string; about: string; wall: string; art: string; words: string; /** ページの中で、本当に動くもの */ live?: boolean }
+const letter = (text: string, x: number, y: number, size: number, fill = ink) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" font-family="sans-serif" font-weight="800">${text}</text>`;
+
+export const DOORS: Door[] = [
+  { name: 'slop8', lang: 'C', title: 'むかしのゲーム機', about: 'CHIP-8 のエミュレーター。アセンブラーと自作のゲーム付き', wall: '#f2b705', live: true, words: '遊ぶ ゲーム 作る エミュレーター',
+    art: box(22, 12, 56, 72, paper, 8) + box(30, 20, 40, 28, '#27402a') + box(38, 34, 6, 6, '#9be37a', 0) + box(50, 26, 12, 6, '#9be37a', 0) + line('M38 58v14M31 65h14', 6) + dot(60, 70, 5, '#d9363e') + dot(70, 62, 5, '#d9363e') },
+  { name: 'slopsynth', lang: 'C', title: '文字から音楽', about: 'ドレミを文字で書くと、音にしてくれるシンセサイザー', wall: '#3b4cc0', live: true, words: '聞く 作る 音 曲 音楽',
+    art: box(12, 42, 76, 40) + [0, 1, 2, 3, 4].map((i) => line(`M${27 + i * 15} 42v40`, 2)).join('') + [0, 1, 3, 4].map((i) => box(22 + i * 15, 42, 10, 24, ink, 1)).join('') + line('M14 24q9-20 18 0t18 0t18 0t18 0', 5, '#ffd23f') },
+  { name: 'slopray', lang: 'C++', title: '光で描く絵', about: '光の道を 1 本ずつたどって、ガラスや金属を描く', wall: '#8fc7e8', live: true, words: '眺める 作る 絵 描く',
+    art: shape('M8 84L30 56h60L92 84z', '#56708a') + dot(40, 50, 24, '#c9d2dc') + dot(33, 42, 7) + dot(72, 62, 14, '#d9363e') + dot(68, 57, 4, '#ffb3b3') + line('M92 8L50 40', 4, '#ffd23f') },
+  { name: 'slopwasm', lang: 'Haskell', title: '日本語のコンパイラ', about: '日本語で書いたプログラムが、WebAssembly になる', wall: '#7a4fc4', live: true, words: '作る 書く プログラム 言語',
+    art: box(14, 14, 72, 66, paper, 6) + letter('くり返す', 50, 38, 15) + line('M28 50h44M50 46v10', 4, '#7a4fc4') + letter('00 61 73', 50, 72, 13, '#7a4fc4') },
+  { name: 'slopsheet', lang: 'TypeScript', title: '皇紀の表計算', about: '31 KB の HTML 1 枚で動く表計算。皇紀も計算できる', wall: '#2d9d5f', live: true, words: '作る 書く 計算 表',
+    art: box(12, 16, 76, 64) + box(12, 16, 76, 14, '#1b2230') + line('M12 46h76M12 62h76M36 16v64M62 16v64', 3, '#a9b4ac') + box(37, 47, 24, 14, '#ffd23f', 0) },
+  { name: 'slopgit', lang: 'Go', title: 'Git をもう一度', about: '本物と同じ形で記録する、小さな Git', wall: '#e8643c', words: '作る 調べる 履歴',
+    art: line('M28 14v62M28 54c0-16 40-8 40-28', 6) + dot(28, 18, 9) + dot(28, 46, 9) + dot(28, 76, 9) + dot(68, 24, 9, '#ffd23f') },
+  { name: 'slopsql', lang: 'Rust', title: 'SQL データベース', about: 'ファイル 1 つに入る。標準ライブラリだけ', wall: '#1aa7b8', words: '調べる 作る データベース',
+    art: [66, 44, 22].map((y) => shape(`M20 ${y - 8}v16c0 12 60 12 60 0v-16z`, paper) + `<ellipse cx="50" cy="${y - 8}" rx="30" ry="9" fill="#ffd23f" stroke="${ink}" stroke-width="3"/>`).join('') },
+  { name: 'slopzip', lang: 'Rust', title: '縮めて戻す', about: '本物の gzip で開ける圧縮ツール', wall: '#ef7fb0', words: '作る 圧縮',
+    art: box(20, 20, 60, 60) + line('M50 20v42', 6, '#1b2230') + [26, 36, 46, 56].map((y) => line(`M44 ${y}h12`, 3, '#ffd23f')).join('') + box(42, 60, 16, 14, '#d9363e') + line('M4 50h12M96 50H84', 5) },
+  { name: 'slopreversi', lang: 'Java', title: 'リバーシと AI', about: '12 手先まで読む相手と打つ', wall: '#17745a', words: '遊ぶ ゲーム 勝つ',
+    art: box(14, 12, 72, 72, '#0f5c45') + line('M38 12v72M62 12v72M14 36h72M14 60h72', 2, '#7fc7ae') + dot(26, 24, 9) + dot(50, 48, 9) + dot(74, 48, 9) + dot(50, 24, 9, ink) + dot(26, 48, 9, ink) + dot(74, 72, 9, ink) },
+  { name: 'slopssg', lang: 'Ruby', title: 'サイトを作る', about: 'Markdown のフォルダが、ホームページになる', wall: '#d9363e', words: '作る 書く ホームページ',
+    art: box(10, 16, 80, 64) + box(10, 16, 80, 14, ink) + dot(18, 23, 3, '#ffd23f') + box(18, 38, 30, 34, '#8fc7e8') + line('M56 42h26M56 54h26M56 66h16', 4) },
+  { name: 'slopgpt', lang: 'Python', title: '小さな GPT', about: 'スロップだけを読んで育つ。言うことに意味はない', wall: '#9aa48b', words: '作る 育てる 話す AI',
+    art: [[20, 24], [20, 50], [20, 76], [50, 36], [50, 64], [80, 50]].map(([x, y], i, all) => all.filter(([a]) => a === x! + 30).map(([a, b]) => line(`M${x} ${y}L${a} ${b}`, 2)).join('') + dot(x!, y!, 8, i === 5 ? '#d9363e' : paper)).join('') },
+  { name: 'slopproxy', lang: 'Go', title: '止まっても平気', about: '止まったサーバーを避けて、頼みを振り分ける', wall: '#56708a', words: 'サーバー',
+    art: line('M8 50h26M34 50L64 22M34 50h30M34 50l30 28', 5, '#ffd23f') + box(62, 12, 30, 20) + box(62, 40, 30, 20, '#d9363e') + box(62, 68, 30, 20) + line('M70 44l14 12M84 44L70 56', 4, paper) },
+  { name: 'slopirc', lang: 'Kotlin', title: '日本語のチャット', about: '日本語の部屋が作れる IRC サーバー', wall: '#b98a4e', words: '話す 友だち サーバー',
+    art: box(8, 14, 56, 36, paper, 8) + shape('M20 48l-4 14l18-14z') + box(36, 48, 56, 30, '#ffd23f', 8) + shape('M78 76l6 12l-20-12z', '#ffd23f') + letter('#', 36, 41, 26) },
+  { name: 'slopregex', lang: 'OCaml', title: '止まらない正規表現', about: '意地悪な式でも、あっという間に終わる grep', wall: '#f6c9a0', words: '調べる 探す',
+    art: line('M22 50h20M58 50h16M50 40c-12-24 12-24 2 0', 4) + dot(16, 50, 10) + dot(50, 50, 10, '#ffd23f') + dot(82, 50, 12, '#2d9d5f') + dot(82, 50, 6) },
+  { name: 'slopwiki', lang: 'PHP', title: 'だれでも直せる wiki', about: 'JavaScript なし。全部の履歴が残る', wall: '#e9eef2', words: '書く 調べる 話す',
+    art: box(18, 12, 54, 70) + line('M28 28h34M28 42h34M28 56h20', 4) + line('M28 42h16', 4, '#1f7fd1') + `<g transform="rotate(40 74 60)">${box(68, 34, 12, 40, '#f2b705')}${shape('M68 74h12l-6 12z')}</g>` },
+  { name: 'slopqueue', lang: 'Elixir', title: 'あとでやる', about: '電源が落ちても、本当にあとでやる', wall: '#7a4fc4', words: '時間 予約',
+    art: dot(50, 48, 36) + dot(50, 48, 30, '#efe7ff') + line('M50 48V26M50 48l16 10', 5) + dot(50, 48, 5, '#d9363e') },
+  { name: 'slopdns', lang: 'Perl', title: '名前を教える', about: '日本語の名前が使える DNS サーバー', wall: '#1a6cb8', words: '調べる 探す サーバー',
+    art: dot(50, 48, 36, '#bfe3ff') + line('M50 12v72M14 48h72M50 12c-26 20-26 52 0 72M50 12c26 20 26 52 0 72', 3) + box(28, 38, 44, 20, '#d9363e') + letter('.slop', 50, 53, 15, paper) },
+  { name: 'slopedit', lang: 'Rust', title: '端末のエディター', about: 'スロップな言葉に、自動で色がつく', wall: '#171d2b', words: '書く 直す',
+    art: box(10, 14, 80, 68, '#2b3550') + line('M20 30h14M20 44h34M20 58h20', 5, '#dfe6f5') + line('M40 30h28M46 58h18', 5, '#ffd23f') + box(70, 52, 4, 14, paper, 0) },
+  { name: 'slop-action', lang: 'JavaScript', title: 'PR を見張る', about: 'スロップを足すと、点数がコメントで付く', wall: '#4a5346', words: '調べる 直す',
+    art: box(12, 16, 76, 46, paper, 6) + shape('M26 60l-2 18l20-18z') + [0, 1, 2, 3, 4].map((i) => box(20 + i * 12, 28, 10, 10, i < 4 ? '#d9363e' : '#d5d9de', 0)).join('') + line('M20 50h44', 4) },
+  { name: 'slop-vscode', lang: 'TypeScript', title: '波線を引く', about: '書いたそばから、スロップに波線が付く', wall: '#1aa7b8', words: '書く 直す 拡張機能',
+    art: box(12, 18, 76, 60) + letter('念のため', 50, 48, 17) + line('M17 58q4-7 8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0', 4, '#d9363e') },
+];
