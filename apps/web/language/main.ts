@@ -144,20 +144,14 @@ function play() {
         if (next.value.type === 'step' && slow()) { rest = performance.now() + 450; editor.dispatch({ effects: [here.of(next.value.line), EditorView.scrollIntoView(editor.state.doc.line(next.value.line).from)] }); break; }
         if (next.value.type === 'say') { say(next.value.text); break; }
         if (next.value.type === 'ask') {
-          // 答えるまで、先へ進まない
-          say(next.value.text);
-          $('ask').querySelector('label')!.textContent = next.value.text;
-          $('ask').hidden = false;
-          $<HTMLInputElement>('reply').focus();
-          $<HTMLFormElement>('ask').onsubmit = (event) => {
-            event.preventDefault();
-            const field = $<HTMLInputElement>('reply');
-            reply = field.value;
-            field.value = '';
-            $('ask').hidden = true;
-            say(reply, 'mine');
-            frame = requestAnimationFrame(turn);
-          };
+          // 答えるまで、先へ進まない。答えると、ここに戻ってきたように見えるが、戻ってはいない
+          const [手, 紙] = [$<HTMLInputElement>('reply'), $<HTMLFormElement>('ask')];
+          for (let 行き先 = 1; 行き先; 行き先 = [0, 4, 0, 2, 3][行き先]!) {
+            if (行き先 === 1) say(next.value.text);
+            if (行き先 === 4) 紙.querySelector('label')!.textContent = next.value.text;
+            if (行き先 === 3) { 紙.hidden = false; 手.focus(); }
+            if (行き先 === 2) 紙.onsubmit = (event) => { event.preventDefault(); 紙.hidden = true; say(reply = 手.value, 'mine'); 手.value = ''; frame = requestAnimationFrame(turn); };
+          }
           return;
         }
       }

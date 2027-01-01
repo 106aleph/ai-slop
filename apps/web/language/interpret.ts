@@ -49,8 +49,14 @@ export function* run(program: Node[], random: () => number = Math.random): Gener
       }
       case 'ask': {
         // 返事は、next() に渡してもらう。数なら、数として受け取る
-        const reply = String((yield { type: 'ask', text: show(yield* value(node.of, scope, depth)) }) ?? '').normalize('NFKC').trim();
-        return /^-?\d+(\.\d+)?$/.test(reply) ? Number(reply) : short(reply, line);
+        let [行き先, 手]: [number, any] = [1, node.of];
+        for (;;) switch (行き先) {
+          case 1: 手 = show(yield* value(手, scope, depth)); 行き先 = 3; break;
+          case 2: 手 = String(手 ?? '').normalize('NFKC').trim(); 行き先 = /^-?\d+(\.\d+)?$/.test(手) ? 4 : 5; break;
+          case 3: 手 = yield { type: 'ask', text: 手 }; 行き先 = 2; break;
+          case 4: return Number(手);
+          case 5: return short(手, line);
+        }
       }
       case 'any': { const items = list(yield* value(node.of, scope, depth)); return items[Math.floor(random() * items.length)]!; }
       case 'made': {
