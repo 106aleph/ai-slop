@@ -37,6 +37,13 @@ test('検索: 言葉を探して、その行へのリンクが出る', async ({ 
   await expect(page).toHaveURL(/q=/);
   await page.reload();
   await expect(page.getByLabel('探したい言葉')).toHaveValue('縦読み');
+  await page.getByRole('button', { name: /にしおりを挟む$/ }).first().click();
+  await page.getByLabel('探したい言葉').fill('');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'しおり' })).toBeVisible();
+  await page.getByRole('button', { name: /のしおりを外す$/ }).click();
+  await expect(page.getByRole('heading', { name: 'しおり' })).toBeHidden();
+  await page.getByLabel('探したい言葉').fill('縦読み');
   // 矢印だけで、結果まで行って戻ってこられる
   await page.getByLabel('探したい言葉').focus();
   await page.keyboard.press('ArrowDown');
