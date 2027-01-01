@@ -10,15 +10,16 @@
 このリポジトリにデプロイ先はありません。したがって、この手順書を実行しても何もデプロイされません。
 
 ……と書いていたのですが、その後デプロイ先がいくつもできました。急ぐ方は、この表だけ読んで帰ってください。
+`https://106aleph.github.io/` に出るものは、全部 11 章の手順です。
 
 | デプロイ先 | やること | 詳細 |
 |---|---|---|
 | API | `main` に push する | 5 章 |
 | コンテナ（ghcr.io） | リリースを公開する | 6 章 |
-| GitHub の wiki | `wiki/` を直して `main` に入れる。最初の 1 ページだけは、GitHub の画面で作る | [wiki/](wiki/Home.md) |
+| GitHub の wiki | `wiki/` を直して `main` に入れる | 12 章 |
 | Kubernetes | `bash k8s/run.sh` | 7 章 |
 | PostgreSQL、Kubernetes、MicroVM | `tofu -chdir=infra apply` | 8 章 |
-| 画面だけ全部 | `bash admin/open.sh` | [auth/](auth/README.md) |
+| 画面だけ全部 | `bash admin/open.sh` | 13 章 |
 | 管理画面（触れる形） | `main` に入れる。<https://106aleph.github.io/ai-slop/admin.html> に出る | [docs/ADMIN_PANEL_DEPLOY.md](docs/ADMIN_PANEL_DEPLOY.md) |
 | 人間の動作確認の予約 | `main` に入れる。<https://106aleph.github.io/ai-slop/reserve.html> に出る | [docs/reserve.html](docs/reserve.html) |
 | 文書の検索 | `main` に入れる。<https://106aleph.github.io/ai-slop/search.html> に出る | [apps/web/search](apps/web/search) |
@@ -39,13 +40,14 @@
 | 別館 | `main` に入れる。<https://106aleph.github.io/ai-slop/annex.html> に出る | [apps/web/annex](apps/web/annex) |
 | CI 落下記録 | `main` に入れる。<https://106aleph.github.io/ai-slop/failures.html> に出る。記録は CI が足す | [apps/web/failures](apps/web/failures) |
 | CI とコードの図 | `main` に入れる。<https://106aleph.github.io/ai-slop/ci.html> に出る | [docs/ci.dot](docs/ci.dot) |
-| 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | [ledger/](ledger/README.md) |
+| 無駄行台帳 | `docker compose up -d --build --wait slop-ledger` | 13 章と [ledger/](ledger/README.md) |
+| 行数のグラフ、落下記録、麻雀の重み | `main` ではないブランチに置く | 14 章 |
 
 では、なぜこの文書が存在するのでしょうか。
 答えは簡単です。**デプロイ手順書があると、それっぽく見えるから**です。
 
 AI SLOP において、存在しない環境のための手順書を書くのは伝統的な作法です。
-この文書は、実際のデプロイ業務に役立つことは一切ありませんでしたが、5 章から 8 章だけ役に立つようになりました。ご迷惑をおかけします。
+この文書は、実際のデプロイ業務に役立つことは一切ありませんでしたが、5 章から 8 章と、11 章から 15 章だけ役に立つようになりました。ご迷惑をおかけします。
 
 ## 1. デプロイ対象
 
@@ -56,6 +58,7 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | `junk/slop.sh` | `ghcr.io/106aleph/ai-slop` | 不要なのに配布しています |
 | `junk/` のほぼ全部 | Docker の中の Kubernetes | 終わると何も残りません |
 | `docs/` | GitHub Pages | 読まれないのに公開しています。開けるのは、[入口](https://106aleph.github.io/ai-slop/)から行ける階と別館です |
+| `wiki/` | GitHub の wiki | `main` に入ると写ります |
 | `scripts/tally.mjs` | ローカル | 集計するだけです |
 | `deploy.md` | デプロイしません | 読まれません |
 | この表 | デプロイしません | 表です |
@@ -65,8 +68,8 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 デプロイを始める前に、以下を満たしてください。
 
 - [ ] GitHub アカウントを持っている
-- [ ] このリポジトリをクローンしている
-- [ ] Node.js が入っている（なくても Docker があればよい）
+- [ ] このリポジトリを、履歴ごとクローンしている（`--depth` を付けると、集計が断ります）
+- [ ] Node.js 22.18 以上と Python 3 が入っている（なくても Docker があればよい。公開ページを作り直すなら要る）
 - [ ] Docker が入っている（なくても Node.js があればよい）
 - [ ] やる気がある（なくてもよい）
 - [ ] デプロイ先がある（できてしまいました）
@@ -80,6 +83,8 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | 本番環境（API） | `https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/index` | あります | サーバーは GitHub のものです |
 | 本番環境（コンテナ） | `ghcr.io/106aleph/ai-slop` | あります | スロップを 3 回出力します |
 | 本番環境（画面） | `https://106aleph.github.io/ai-slop/admin.html` | あります | 監視盤の公開版です。スイッチは偽物です |
+| 本番環境（公開ページ） | `https://106aleph.github.io/ai-slop/` | あります | 入口です。ほかの階と別館へ行けます |
+| 本番環境（wiki） | `https://github.com/106aleph/ai-slop/wiki` | あります | `wiki/` の写しです |
 | 夢の中の環境 | 夢 | あります | たまにデプロイします |
 
 ## 4. デプロイ前チェックリスト
@@ -93,8 +98,28 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 - [ ] `Dockerfile` がビルドできる
 - [ ] `docker compose -f compose.yaml config -q` が通る
 - [ ] `docker compose -f junk/compose.yaml config -q` が通る
+- [ ] PR のチェックが全部通っている（下の表）
 - [ ] 本当にデプロイする必要があるのか、胸に手を当てて考える
 - [ ] 必要がないことを確認したうえで、デプロイする
+
+ブランチの保護はないので、チェックが落ちていてもマージできてしまいます。自分の目で見てください。
+
+| 変えたもの | 見るチェック |
+|---|---|
+| 何でも | CI、CodeQL、Compose、Lint、Policy、Slop Report |
+| `apps/`、`docs/` の公開ページ | Web |
+| `projects/` | Projects |
+| `relay/` | Relay |
+| `junk/` | Infra（`slop.sh` は Package と MicroVM、`Dockerfile` は Package と Images、`iikanji/` と `excuses/` は Panel も） |
+| `compose.yaml` | Images、Infra、Panel、Screens |
+| `Dockerfile` | Images、Infra、Panel |
+| `admin/`、`grafana/`、`ledger/` | Panel、Screens |
+| `k8s/` | Infra、Screens（`compose.yaml` と `run.sh` は Panel も） |
+| `infra/` | Infra |
+| `microvm/` | Infra、MicroVM、Panel |
+| `bulk/` | Screens |
+
+Lines、Wiki、Failures と「pages build and deployment」は、`main` に入ってから動きます。
 
 ## 5. デプロイ手順（API）
 
@@ -131,11 +156,14 @@ docker run --rm --pull always ghcr.io/106aleph/ai-slop
 スロップが 3 回出力されれば成功です。3 回より多い場合は、お得です。
 push が `denied` で失敗した場合は、Actions の画面で「Re-run failed jobs」を押してください。初回はそれで直りました。理由は不明です。
 
-リリースを作り直さずに配布だけやり直す場合は、タグを指定して実行します。
+リリースを作り直さずに配布だけやり直す場合は、最新リリースのタグを指定して実行します。
 
 ```sh
-gh workflow run package.yml -f tag=v0.0.0.09
+gh workflow run package.yml -f tag="$(gh release view --json tagName -q .tagName)"
 ```
+
+どのタグを指定しても、`latest` はその版に付け替わります。前の版のタグを指定すると、前の版が `latest` になります。
+ここの例は、17.0 に改訂するまで `v0.0.0.09` でした。そのとおりに動かすと、いちばん小さい数字に戻ります。
 
 ## 7. デプロイ手順（Kubernetes）
 
@@ -223,11 +251,171 @@ docker compose run --rm tally
 `compose.yaml` には不要なサービスが大量に含まれていますが、それらを起動する必要はありません。
 起動すると時間とリソースの無駄になりますが、スロップなのでそれでもよいです。
 
-## 11. ロールバック手順
+## 11. デプロイ手順（公開ページ）
+
+GitHub Pages は、`main` の `docs/` をそのまま公開します。ビルドはしてくれません。
+そのため、作り直した `docs/` も一緒にコミットします。忘れると、CI の Web が落ちて教えてくれます。
+
+1. `apps/web/` のソースを直す
+2. 作り直す
+
+   ```sh
+   cd apps
+   npm ci
+   npm run build
+   ```
+
+3. 型とテストを通す
+
+   ```sh
+   npm run check
+   npm test
+   ```
+
+4. リポジトリのいちばん上に戻って `npm test` を通し、`docs/` もコミットする
+5. PR を出して `main` にマージする
+6. Actions の「pages build and deployment」が成功するのを待ち、ページを開いて確かめる
+
+公開まで数分、キャッシュが切れるまで 10 分ほどかかることがあります。
+「pages build and deployment」が取り消されていても、慌てなくて大丈夫です。続けてマージすると、古いほうは止まり、新しいほうがまとめて公開します。
+
+### 直すところと、作り直し方
+
+`docs/` には、手で直してよいものと、直しても上書きされるものが混ざっています。見た目では区別できません。
+
+| 公開されるもの | 直すところ | 作り直すコマンド |
+|---|---|---|
+| 下に書いていない `docs/*.html` | `apps/web/` | `cd apps && npm run build` |
+| `docs/admin.html` | `admin/index.html`、`admin/replica.html` | `node scripts/public-panel.mjs` |
+| `docs/reserve.html`、`docs/ci.html` | そのファイル | 上の帯だけ `npm run build` が入れる |
+| `docs/annex/slopsheet.html` | `projects/slopsheet/` | `apps/web/annex/live/build.sh` |
+| `docs/licenses/index.html` | `apps/web/licenses/`、`apps/web/shared/licenses.ts` | `cd apps && npm run build` |
+| `docs/slop-marker.zip` | `apps/extension/` | `cd apps && npm run build` |
+| `docs/sw.js`、`docs/miai/worker.js` | `apps/web/offline/`、`apps/web/mahjong/miai/` | `cd apps && npm run build` |
+| `docs/ci.svg` | `docs/ci.dot` | `scripts/ci-figure.mjs` の先頭に書いてある |
+| `docs/deps.svg` | コードそのもの | `node scripts/deps.mjs` のあと、`scripts/ci-figure.mjs` に `deps` を付ける |
+
+### ページを増やすとき
+
+`apps/web/名前/index.html` を置くと、`npm run build` が `docs/名前.html` を作ります。作っただけでは、誰もたどり着けません。
+
+- [ ] `apps/web/shared/rooms.ts` に階を足す（入口、上の帯、wiki の館内案内に出る）
+- [ ] この文書の 0 章の表、`AGENTS.md`、`docs/DETAILED_DESIGN.md` に足す（忘れるとテストが落ちる）
+- [ ] `docs/ci.dot` に箱を足して、図を作り直す
+
+### 一度開いた人の手元
+
+どのページも、一度開くと Service Worker が残りのページまで手元に置きます。つながらないときのためです。
+つながっているときは先に新しいほうを取りに行くので、古いページが残り続けることはありません。ただし、6 秒待っても届かないときは、手元の古いほうを出します。
+
+## 12. デプロイ手順（GitHub の wiki）
+
+`wiki/` を直して `main` に入れると、`wiki.yml` が GitHub の wiki に写します。
+
+1. `wiki/` の文書を直す。部屋の一覧は自動で入るので、書かない
+2. 写る前の形を、手元で確かめる
+
+   ```sh
+   node scripts/wiki.mjs /tmp/ai-slop-wiki
+   ```
+
+3. PR を出して `main` にマージする
+4. Actions の「Wiki」が成功したら、[wiki](https://github.com/106aleph/ai-slop/wiki) を開いて確かめる
+
+- wiki の画面では直さないでください。次に写すとき、同じ名前のページは `wiki/` の中身に戻ります
+- `wiki/` からファイルを消しても、wiki のページは残ります。消すときは、wiki の画面でも消してください
+- 最初の 1 ページだけは、GitHub の画面で作ります。ここではもう作ってあるので、フォークした人だけの作業です
+
+写すだけやり直す場合は、次のとおりです。
+
+```sh
+gh workflow run wiki.yml
+```
+
+## 13. デプロイ手順（画面と台帳）
+
+手元のマシンに、画面を全部建てます。必要なのは Docker です。
+
+```sh
+bash admin/open.sh        # 全部開く
+bash admin/open.sh down   # 全部閉じる（データは残る）
+```
+
+| 画面 | URL | ログイン |
+|---|---|---|
+| Kubernetes | <http://localhost:14466> | いりません |
+| いい感じの監視（Grafana） | <http://localhost:13000/d/iikanji> | 見るだけなら、いりません |
+| 無駄行台帳 | <http://localhost:18000> | `slop` / `slop` |
+| PostgreSQL（Adminer） | <http://localhost:18081/?pgsql=slop-db&username=slop&db=slop> | パスワードは `slop` |
+| Prometheus | <http://localhost:19090> | いりません |
+| RabbitMQ | <http://localhost:15672> | `slop` / `slop` |
+| SeaweedFS | <http://localhost:19001> | いりません |
+| メール | <http://localhost:18025> | いりません |
+| OpenTofu | `admin/infra.html` | `tofu apply` したあとに `open.sh` を動かすと、できる |
+
+Kubernetes だけ建たない環境でも、ほかの画面は開きます。終了コードで見分けられます。
+
+| 終了コード | 意味 |
+|---:|---|
+| 0 | 全部開いた |
+| 3 | Kubernetes だけ建たなかった |
+| 4 | Kubernetes は建ったが、スロップを分散できなかった |
+| それ以外 | 開けなかった |
+
+台帳だけでよければ、次で足ります。
+
+```sh
+docker compose up -d --build --wait slop-ledger
+```
+
+監視盤のスイッチを本物にする場合は、別に動かします。18888 番が使われていたら、`SLOP_PANEL_PORT` で変えられます。
+
+```sh
+node admin/server.mjs
+```
+
+**どの画面も、外には公開しないでください。** パスワードが簡単で、監視盤のスイッチは Docker を動かせます。ここも冗談ではありません。
+
+## 14. `main` ではないブランチに置いているもの
+
+`main` に入れると重くなるものと、CI が書くものは、別のブランチに置いています。公開ページや README は、ここを直接読みに来ます。
+
+| ブランチ | 中身 | 置く人 | 使う人 |
+|---|---|---|---|
+| `stats` | README の行数グラフ | `lines.yml`（`main` に入るたび） | README |
+| `ci-failures` | CI が落ちた理由のデータベース | `failures.yml`（CI が落ちるか止まったときと、1 日 1 回） | CI 落下記録 |
+| `models` | 麻雀の AI「Miai」の重みと許諾文 | 人の手 | 3D麻雀 |
+
+- `stats` と `ci-failures` は、毎回 1 コミットで上書きされます。手で直しても、次の実行で消えます
+- どれも `main` には混ぜないでください
+- `models` のファイルを、同じ名前のまま入れ替えないでください。ページは中身を確かめてから使うので、合わなくなると、Miai が来なくなります。新しい重みは別の名前で足し、`apps/web/mahjong/miai/client.ts` の名前とハッシュを一緒に直します
+- `models` の許諾文と作者名は消さないでください
+
+作り直すだけなら、次のとおりです。
+
+```sh
+gh workflow run lines.yml
+gh workflow run failures.yml
+```
+
+## 15. ロールバック手順
 
 ### API
 
 戻したいコミットを `git revert` して、`main` に入れます。数分で元に戻ります。
+
+### 公開ページ
+
+戻したいコミットを `git revert` します。`docs/` の生成物がぶつかったら、手で直さずに、`cd apps && npm run build` で作り直してください。
+マージしたあとは、11 章と同じように待ちます。
+
+### wiki
+
+`wiki/` を `git revert` して `main` に入れると、写し直されます。足したページは残るので、画面で消してください。
+
+### `main` ではないブランチ
+
+`stats` と `ci-failures` は履歴を持たないので、戻せません。`stats` は `main` から作り直せます。`ci-failures` は、GitHub に残っている実行の分しか集め直せません。
 
 ### コンテナ
 
@@ -237,7 +425,7 @@ docker compose run --rm tally
 gh workflow run package.yml -f tag=v0.0.10
 ```
 
-v0.0.0.09 から v0.0.10 に戻す場合、数字は上がります。混乱しますが、正常です。
+v0.0.0.09 から v0.0.10 に戻す場合、数字は上がります。混乱しますが、正常です。使うだけなら、戻さなくても `ghcr.io/106aleph/ai-slop:v0.0.10` のように版を指定できます。
 
 ### Kubernetes
 
@@ -263,7 +451,7 @@ tofu -chdir=infra destroy
 3. もう一度 `git revert HEAD` したくなるのを堪える
 4. 堪えられなかった場合は戻しすぎに注意する
 
-## 12. 監視
+## 16. 監視
 
 - 監視対象: 「いい感じ」の残り時間
 - 監視盤: `node admin/server.mjs` を動かして、表示された URL を開く（URL は人に教えないでください）
@@ -272,7 +460,7 @@ tofu -chdir=infra destroy
 - ログ: <http://localhost:14466> から Job を選ぶ
 - 人間の目視: GitHub で見えるところは、しています。本番環境（3 章）は、まだ見ていません。記録したのは 2 か所です（スロップの街と README、皇紀 2687-01-01）。残りの[予約](https://106aleph.github.io/ai-slop/reserve.html)は受け付けています
 
-## 13. インシデント対応
+## 17. インシデント対応
 
 | 事象 | 対応 |
 |---|---|
@@ -282,6 +470,12 @@ tofu -chdir=infra destroy
 | 文量が足りないと言われた | 付録を追加する |
 | 整理されすぎていると言われた | 設計書を追加する |
 | デプロイされていないことに気づいた | 5 分待つ。だめなら Actions を見る |
+| `docs/ もコミットしてください` と出て、Web が落ちた | `cd apps && npm ci && npm run build` を動かして、変わった `docs/` もコミットする |
+| 公開ページが古いまま | 「pages build and deployment」を見る。成功していたら 10 分待って、開き直す |
+| `docs/deps.dot が古いです` と言われた | 足したファイルを `git add` してから `node scripts/deps.mjs` を動かし、`docs/deps.svg` も作り直す（11 章） |
+| `wiki がまだありません` と言われた | フォークした先に wiki がない。画面で最初の 1 ページを作って、「Wiki」をやり直す |
+| 古い版が `latest` になった | 最新リリースのタグを指定して、配布し直す（6 章） |
+| `port is already allocated` と言われた | 同じポートを使っているものを止める。ポートの一覧は 13 章 |
 | `shallow clone では集計できません` と言われた | `git fetch --unshallow` してから、もう一度 `apply` する |
 | `privileged` で断られ、Kubernetes が建たない | その環境では建ちません。ほかの画面はもう開いているので、そちらを使う |
 | `failed to find cpuset cgroup` と言われ、Kubernetes が建たない | Docker が cgroup なしで動いています。cgroup を使える Docker でないと建ちません。ほかの画面は使えます |
@@ -289,7 +483,7 @@ tofu -chdir=infra destroy
 | `apply` が途中で失敗した | 原因を直して、もう一度 `apply` する。建ったものはそのまま残る |
 | デプロイされていることに気づいた | こちらも驚いています |
 
-## 14. SLA（サービスレベルアグリーメント）
+## 18. SLA（サービスレベルアグリーメント）
 
 | 項目 | 目標値 | 実績 |
 |---|---:|---:|
@@ -309,14 +503,15 @@ tofu -chdir=infra destroy
 
 くわしくは [`docs/DEPLOY_LOG.md`](docs/DEPLOY_LOG.md) をご覧ください。Muse の手順は、あとから届いた [`docs/ADMIN_PANEL_DEPLOY.md`](docs/ADMIN_PANEL_DEPLOY.md) にあります。
 
-## 15. セキュリティ
+## 19. セキュリティ
 
 - 秘密情報はデプロイしません（API もコンテナも、誰でも見られます）
 - 秘密鍵はイメージに焼き込みません
-- 認証情報はリポジトリに含めません
+- 手元の画面と `admin/server.mjs` は、外に公開しません（13 章）
+- 認証情報はリポジトリに含めません。手元の画面の `slop` / `slop` は、隠すほどのものではないので書いてあります
 - デプロイ手順書に秘密情報を書かないこと（この文書にはありません）
 
-## 16. コスト
+## 20. コスト
 
 | 項目 | 費用 |
 |---|---:|
@@ -325,10 +520,10 @@ tofu -chdir=infra destroy
 | 人件費 | 節約できています |
 | 読んだ時間 | 返ってきません |
 
-## 17. よくある質問
+## 21. よくある質問
 
 **Q. 結局どこにデプロイされるのですか？**
-A. GitHub と GitHub Pages と ghcr.io と、Docker の中の Kubernetes です。何度でも同じことをお答えするつもりでしたが、答えが変わりました。
+A. GitHub と GitHub Pages と wiki と ghcr.io と、Docker の中の Kubernetes です。何度でも同じことをお答えするつもりでしたが、答えが変わりました。
 
 **Q. 本番環境はいつ作られますか？**
 A. できています。予定にはありませんでした。
@@ -339,7 +534,7 @@ A. 必要になってしまいました。
 **Q. なぜ deploy.md を追加したのですか？**
 A. AI SLOP だからです。
 
-## 18. 用語集
+## 22. 用語集
 
 - **デプロイ**: このリポジトリでは「push すること」とほぼ同じ意味です
 - **本番環境**: 存在します。他人のサーバーに
@@ -348,7 +543,7 @@ A. AI SLOP だからです。
 - **監視**: 見ること。見ていません
 - **SLA**: 決めても守る対象がありません
 
-## 19. 変更履歴
+## 23. 変更履歴
 
 | 版 | 日付（皇紀） | 変更内容 |
 |---|---|---|
@@ -368,8 +563,9 @@ A. AI SLOP だからです。
 | 14.0 | 2686-12-31 | 監視盤のスイッチを初めて押されたため、年内に改訂 |
 | 15.0 | 2687-01-01 | 人間が初めて動作確認したため、元日に改訂 |
 | 16.0 | 2687-01-01 | 人間が、GitHub で見えるところは前から確認していたと分かったため、元日にもう一度改訂 |
+| 17.0 | 2687-01-01 | いちばん多いデプロイ先の手順が 1 行しかなかったため、4 章分を追加。元日に 3 回目の改訂 |
 
-## 20. まとめ
+## 24. まとめ
 
 以上が `deploy.md` です。
 デプロイ手順だけがあったところに、デプロイするものとデプロイ先があとから付いてきました。

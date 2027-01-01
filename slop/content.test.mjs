@@ -352,6 +352,13 @@ test('予約フォームで選べる場所は、CI の図で人間の確認を�
   for (const [, script] of page.matchAll(/<script>([^]*?)<\/script>/gi)) assert.doesNotThrow(() => new Script(script));
 });
 
+test('deploy.md の章は番号順に並び、「○ 章」と書いた先がある', () => {
+  const guide = read('deploy.md');
+  const chapters = [...guide.matchAll(/^## (\d+)\. /gm)].map(([, number]) => Number(number));
+  assert.deepEqual(chapters, chapters.map((_, i) => i));
+  for (const [, number] of guide.matchAll(/(\d+) 章(?!分)/g)) assert.ok(chapters.includes(Number(number)), `${number} 章がない`);
+});
+
 test('deploy.md の変更履歴は、版も日付も順番どおり', () => {
   const rows = [...read('deploy.md').matchAll(/^\| (\d+)\.(\d+) \| (\d{4}-\d\d-\d\d) \|/gm)].map(([, major, minor, date]) => ({ version: major * 1000 + Number(minor), date }));
   assert.ok(rows.length > 1);
