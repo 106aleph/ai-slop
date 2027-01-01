@@ -32,3 +32,15 @@ claude mcp add ai-slop -- node "$PWD/apps/mcp/server.ts"
 ```
 
 「ai-slop でいちばんスロップなファイルを探して」のように頼んでください。
+
+## GraphQL の API
+
+```bash
+node apps/graphql/server.ts
+```
+
+表示された URL を開くと、ブラウザーで問い合わせを試せます。自分のマシンからしか使えません。
+
+- `slops`、`slop`、`search`、`examine`、`kouki`: 読む、探す、診断する、皇紀に直す
+- `orderSlop`: スロップを注文する
+- `delivery`: 注文したスロップが、1 つずつ届くのを見る

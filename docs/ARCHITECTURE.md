@@ -118,6 +118,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/city/` | ファイルを 1 つずつ建物にした街を、回したり近づいたりして眺める。公開先は `docs/city.html` | React、Three.js（React Three Fiber）、D3 |
 | `web/index/` | 公開ページの入口。ホーム画面に置けて、一度開けば、つながらないときも全部のページが開く。公開先は `docs/index.html` | PWA、Service Worker、Workbox、esbuild |
 | `mcp/` | AI がスロップを読む、探す、自分の文章を診断する。読むだけで、何も書き換えない | Model Context Protocol、Zod |
+| `graphql/` | スロップの一覧、検索、診断を 1 回の問い合わせで頼む。注文すると 1 つずつ届く | GraphQL（Yoga）、Hono、Server-Sent Events |
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
