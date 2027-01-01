@@ -1,0 +1,37 @@
+name: スロップ判定
+description: PR で足された文章が、どのくらいスロップかを調べて、コメントで知らせます
+author: aleph
+branding:
+  icon: coffee
+  color: green
+inputs:
+  token:
+    description: PR を読み、コメントを書くためのトークン
+    default: ${{ github.token }}
+  paths:
+    description: 調べるファイル（1 行に 1 つ。`!` で始めると除く）
+    default: |
+      **/*.md
+      **/*.mdx
+      **/*.txt
+      !**/CHANGELOG.md
+  words:
+    description: 足したい言葉（1 行に 1 つ。`言葉 = 理由` とも書ける）
+    default: ''
+  allow:
+    description: 見のがす言葉（1 行に 1 つ）
+    default: ''
+  fail-above:
+    description: 点数がこれより高ければ、失敗にする（0 から 100。空なら失敗にしない）
+    default: ''
+  comment:
+    description: コメントを書くか（true か false）
+    default: 'true'
+outputs:
+  score:
+    description: 点数（0 から 100）
+  count:
+    description: 見つけた数
+runs:
+  using: node24
+  main: src/main.mjs
