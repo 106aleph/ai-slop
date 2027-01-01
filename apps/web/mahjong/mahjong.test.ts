@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
-import { climb } from './fever.ts';
+import { climb, planOf, tierOf } from './fever.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
@@ -219,6 +219,15 @@ test('Miai に見せる形: 牌の名前、隠す手牌、鳴き', async () => {
   obey.note(game2, { type: 'draw', player: 0, tile: parse('5s')[0]! });
   const options = { tsumo: false, riichi: parse('5s'), ankan: [], kakan: [], nine: false, discards: game2.held(0) };
   assert.deepEqual(await obey.turn(game2, 0, options), { type: 'discard', tile: parse('5s')[0], riichi: true });
+});
+
+test('和了の演出は、点が高いほど、長くて派手', () => {
+  const tier = (han: number, fu: number) => tierOf({ basic: han >= 13 ? 8000 : han >= 11 ? 6000 : han >= 8 ? 4000 : han >= 6 ? 3000 : Math.min(2000, fu * 2 ** (han + 2)), yakuman: 0 });
+  assert.deepEqual([tier(1, 30), tier(3, 30), tier(5, 30), tier(6, 30), tier(8, 30), tier(11, 30), tier(13, 30), tierOf({ basic: 8000, yakuman: 1 })], [0, 1, 2, 3, 4, 5, 6, 6]);
+  // 役が 3 つの手で、全部の時間を足す
+  const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.shout + plan.lay * 13 + 3 * (plan.yaku + 180) + plan.acts.length * 1500 + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
+  for (let i = 1; i < length.length; i++) assert.ok(length[i]! > length[i - 1]! + 1000, String(length));
+  assert.ok(length[0]! < 6000 && length[6]! > 25_000, String(length));
 });
 
 test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {
