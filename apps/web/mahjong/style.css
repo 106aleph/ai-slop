@@ -78,6 +78,7 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
 #points.seats tr:nth-child(1) { left: 50%; top: 90.9%; } #points.seats tr:nth-child(2) { left: 86%; top: 50%; } #points.seats tr:nth-child(3) { left: 50%; top: 9.1%; } #points.seats tr:nth-child(4) { left: 14%; top: 50%; }
 #points.seats .gain { border-color: #1fa45c; background: #e9f8ef; } #points.seats .loss { border-color: #f0a3a0; background: #fff3f2; }
 #points.seats .sticks { position: absolute; left: calc(100% + 8px); top: 50%; color: var(--soft); font-size: .8rem; white-space: nowrap; translate: 0 -50%; } #points.seats tr:nth-child(even) .sticks { left: 50%; top: calc(100% + 14px); translate: -50% -50%; }
+#points.seats .sticks { position: absolute; left: calc(100% + 8px); top: 50%; color: var(--soft); font-size: .8rem; white-space: nowrap; translate: 0 -50%; } #points.seats tr:nth-child(2) .sticks { left: 50%; top: calc(100% + 14px); translate: -50% -50%; }
 #points.places .me { background: #eef4fd; }
 #points td { padding: 0; font-variant-numeric: tabular-nums; }
 #points.seats td:first-child { font-size: max(12px, 3.6cqw); } #points.seats .me td:first-child { font-weight: 700; } #points.seats td:nth-child(2) { font-size: 4.7cqw; font-weight: 700; } #points.seats td:nth-child(3) { font-size: 4cqw; font-weight: 700; }
@@ -93,6 +94,7 @@ details { margin-top: 16px; } summary { min-height: 44px; color: var(--soft); li
   #result.one > div { display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; width: min(980px, 100%); }
   .one h2, .one .total, .one .rank, .one .tiles { grid-column: 1 / -1; } .one #detail, .one .win { display: contents; }
   .one .tiles { --size: min(56px, calc((min(980px, 100vw - 32px) - 80px) / var(--wide) - 1px)); } .one .board { align-self: center; margin-top: 0; } .one .seated { width: min(100%, 350px); } .one #go { grid-column: 1 / -1; justify-self: center; max-width: 340px; }
+  .one .tiles { --size: min(56px, calc((min(980px, 100vw - 32px) - 80px) / var(--wide) - 1px)); } .one .board { align-self: center; margin-top: 0; } .one #go { grid-column: 1 / -1; justify-self: center; max-width: 340px; }
 }
 @media (max-width: 620px) {
   header .sill .home ~ a { display: none; } header .sill h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } header .sill b { min-width: 42px; font-size: 1rem; } header .sill .home { width: 5em; padding: 0 4px; font-size: .72rem; } .tools { gap: 0; padding: 0; } .tools button { width: 40px; }
