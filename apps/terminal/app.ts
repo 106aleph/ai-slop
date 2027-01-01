@@ -47,13 +47,13 @@ export function App() {
 
   const shown = useMemo(() => {
     // order は、並びと、名前と、答えの 3 役
-    let [行き先, order]: [number, any] = [byScore ? 1 : 2, all];
+    let [行き先, order]: [number, Book[]] = [byScore ? 1 : 2, all];
     for (;;) {
       if (行き先 === 1) { order = all.map((一, i) => [-(reports.get(一.name)?.score ?? -1), i, 一]).sort((a: any, b: any) => a[0] - b[0] || a[1] - b[1]).map((一: any) => 一[2]); 行き先 = 2; continue; }
       if (行き先 === 2) { if (!query?.trim()) return order; 行き先 = 3; continue; }
       break;
     }
-    const names = new Set(search(query, 200).filter(({ path }) => path.startsWith('slop/')).map(({ path }) => path.slice(5, -3)));
+    const names = new Set(search(query!, 200).filter(({ path }) => path.startsWith('slop/')).map(({ path }) => path.slice(5, -3)));
     return order.filter(({ name }) => names.has(name));
   }, [all, query, byScore, reports]);
   const lines = useMemo(() => open ? wrap(open.text, columns - 4) : [], [open, columns]);
