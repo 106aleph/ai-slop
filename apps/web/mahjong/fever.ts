@@ -232,7 +232,8 @@ export class Fever {
     this.#stage(true);
     this.#play((sound) => sound.groove(0));
     const gone = () => !this.#on || !this.#ground.live() || this.#skipped;
-    for (const { player, hand, melds, tile, score, points } of result.winners) {
+    if (result.winners.length > 1) await this.#together(result.winners.map(({ player }) => player), result.winners[0]!.tile, result.from ?? 0, gone);
+    for (const [order, { player, hand, melds, tile, score, points }] of result.winners.entries()) {
       if (gone()) break;
       this.#clear();
       const tier = tierOf(score);
@@ -273,19 +274,22 @@ export class Fever {
 
       // 3. あがり牌を叩きつけると、牌の種類ごとに、違うことが起きる。中なら、ビームを撃つ。そのあと、1 文字ずつ叩きつけてから、全部
       const { scene, n } = prizeOf(tile);
-      const proof = 1380 + tier * 70;
+      // 2 人目からは、同じ牌なので、くり返さない
+      const proof = order ? 0 : 1380 + tier * 70;
       this.#focus = null;
       this.#effects = [];
       this.#hero = null;
-      this.#show(scene, proof, { n, tile: sprite(tile) });
-      this.#jolt(14 + tier * 5);
-      this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); sound.prize(scene, n, this.#ground.speed()); });
-      await wait(scene === '中' ? 620 : 300);
-      if (gone()) break;
-      // 光ったり、撃ったりする瞬間に、卓ごと揺らす
-      this.#jolt(scene === '中' ? 60 : 26);
-      await wait(proof - (scene === '中' ? 620 : 300));
-      if (gone()) break;
+      if (proof) this.#show(scene, proof, { n, tile: sprite(tile) });
+      if (proof) {
+        this.#jolt(14 + tier * 5);
+        this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); sound.prize(scene, n, this.#ground.speed()); });
+        await wait(scene === '中' ? 620 : 300);
+        if (gone()) break;
+        // 光ったり、撃ったりする瞬間に、卓ごと揺らす
+        this.#jolt(scene === '中' ? 60 : 26);
+        await wait(proof - (scene === '中' ? 620 : 300));
+        if (gone()) break;
+      }
       const word = tsumo ? 'ツモ' : 'ロン';
       if (plan.slams) for (const letter of word) {
         this.#effects = [];
@@ -479,6 +483,41 @@ export class Fever {
     this.#bits = [];
   }
 
+  /** その席のほうの、画面の端に近いところ。光が長く走って見えるように、席の前より外へ出す */
+  #edgeOf(seat: number) {
+    const [near, mine] = [[0, 1, 2, 3].map((one) => this.#ground.front(one)), this.#ground.front(seat)];
+    const [cx, cy] = [near.reduce((sum, { x }) => sum + x, 0) / 4, near.reduce((sum, { y }) => sum + y, 0) / 4];
+    const far = Math.hypot(mine.x - cx, mine.y - cy) || 1;
+    const long = Math.max(far * 1.8, Math.min(this.#w, this.#h) * 0.46) / far;
+    return { x: Math.min(this.#w * 0.93, Math.max(this.#w * 0.07, cx + (mine.x - cx) * long)), y: Math.min(this.#h * 0.92, Math.max(this.#h * 0.08, cy + (mine.y - cy) * long)) };
+  }
+  /** 2 人、3 人が、同じ 1 枚で同時にロンした。それぞれの席から、その牌に光が走る。字は出さない */
+  async #together(players: readonly number[], tile: number, from: number, gone: () => boolean) {
+    const { wait, front, sprite, speed } = this.#ground;
+    const count = players.length;
+    this.#clear();
+    this.#hero = { sprite: sprite(tile), from: this.#ground.spot(tile) ?? { ...front(from), wide: 30 }, leapt: 0, hit: 0, tier: count };
+    const long = count > 2 ? 3000 : 1900;
+    this.#dark(long / speed(), 0.6);
+    this.#leap();
+    const { x, y, wide } = this.#stand();
+    this.#show(count > 2 ? '三つ巴' : '挟み撃ち', long, { x, y, n: wide, tile: sprite(tile), seats: players.map((player) => ({ ...this.#edgeOf(player), color: SEATS[player]! })) });
+    this.#play((sound) => sound.together(count, speed()));
+    const colors = players.map((player) => SEATS[player]!);
+    // ぶつかる瞬間と、牌が分かれる（三家和なら、吸い込まれる）瞬間
+    let spent = 0;
+    for (const at of count > 2 ? [1350, 2450] : [420, 1200]) {
+      await wait(at - spent);
+      spent = at;
+      if (gone()) return;
+      this.#hit();
+      this.#jolt(count > 2 ? 60 : 44);
+      this.#burst(x, y, 60 * count, colors, 800);
+      for (const [i, color] of colors.entries()) this.#ring(x, y, color, 700 + i * 160);
+    }
+    await wait(long - spent);
+  }
+
   /** あがった瞬間。ふちの電球がつき、玉がこぼれる。点数を出す前なので、字は 1 つも出さない */
   async #jackpot(tier: number, gone: () => boolean) {
     const { wait, still } = this.#ground;
@@ -518,9 +557,17 @@ export class Fever {
     this.#focus = null;
   }
 
-  async nothing(title: string) {
+  /** 流局。three は、三家和の 3 人と、その 1 枚 */
+  async nothing(title: string, three?: { players: readonly number[]; tile: number; from: number }) {
     this.#focus = null;
     this.#play((sound) => sound.groove(0));
+    if (three) {
+      this.#skipped = false;
+      this.#stage(true);
+      await this.#together(three.players, three.tile, three.from, () => !this.#on || !this.#ground.live() || this.#skipped);
+      this.#clear();
+      this.#stage(false);
+    }
     this.#word(title, this.#w / 2, this.#h * 0.42, 1300, 1.4);
     await this.#ground.wait(1300);
     this.#clear();
@@ -530,7 +577,11 @@ export class Fever {
   /** ふちの電球と、上の帯の色。0 なら消す */
   #light(tier: number) { this.#lamps = tier; document.documentElement.classList.toggle('jackpot', tier > 0); }
   /** あがりの演出のあいだだけ、押すと飛ばせるようにする */
-  #stage(on: boolean) { this.#scene = on; this.#canvas.style.pointerEvents = on ? 'auto' : ''; this.#canvas.style.cursor = on ? 'pointer' : ''; }
+  #stage(on: boolean) {
+    // 見本では、まだ 1 コマも描いていない。場所を決める前に、大きさを測っておく
+    [this.#w, this.#h] = [this.#ground.host.clientWidth, this.#ground.host.clientHeight];
+    this.#scene = on; this.#canvas.style.pointerEvents = on ? 'auto' : ''; this.#canvas.style.cursor = on ? 'pointer' : '';
+  }
 
   // ---- 部品 ----
 
@@ -539,7 +590,7 @@ export class Fever {
 
   #next(from: readonly SceneName[]) { const name = pick(from, this.#shown.get(from)); this.#shown.set(from, name); return name; }
   /** その場面だけの絵を出す。n は、あとから変えてもいい */
-  #show(name: SceneName, ms: number, now: Partial<Pick<Stage, 'text' | 'sub' | 'n' | 'color' | 'x' | 'y' | 'tile'>> = {}) {
+  #show(name: SceneName, ms: number, now: Partial<Pick<Stage, 'text' | 'sub' | 'n' | 'color' | 'x' | 'y' | 'tile' | 'seats'>> = {}) {
     // 「速く」では、絵も速く終わらせて、次の絵と重ならないようにする
     const life = ms / 1000;
     const speed = this.#ground.speed();

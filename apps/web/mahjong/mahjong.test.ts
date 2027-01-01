@@ -14,7 +14,7 @@ import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
 import { GLOWS, OMENS, pick, prizeOf, SCENES, styleOf, SURES, type SceneName } from './scenes.ts';
-import { LEGENDS, sampleOf } from './yakuman.ts';
+import { LEGENDS, sampleOf, togetherOf } from './yakuman.ts';
 
 let n = 2687;
 const random = () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 2 ** 32; };
@@ -171,6 +171,38 @@ function stacked(front: number[]): () => number {
   for (let i = 135; i > 0; i--) { const j = now.indexOf(want[i]!); [now[i], now[j]] = [now[j]!, now[i]!]; rolls.push((j + 0.5) / (i + 1)); }
   return () => rolls.shift() ?? 0;
 }
+test('同じ牌で 2 人があがれば、2 人ともあがり、積み棒は近い人だけがもらう。3 人なら、三家和で流れる', async () => {
+  const tiles = parse('5p 34p678m234s567s88s 46p234m456m678s22s 67p234m345s678s33m');
+  const pool = Array.from({ length: 136 }, (_, tile) => tile).filter((tile) => !tiles.includes(tile));
+  const hands = [[tiles[0]!, ...pool.splice(0, 12)], ...[1, 14, 27].map((at) => tiles.slice(at, at + 13))];
+  const front: number[] = [];
+  for (let lap = 0; lap < 4; lap++) for (const hand of hands) front.push(...hand.slice(lap * 4, lap * 4 + (lap < 3 ? 4 : 1)));
+  for (const count of [3, 2]) {
+    const out: Brain = { turn: () => ({ type: 'discard', tile: tiles[0]! }), call: (_game, me, options) => options.ron && me <= count ? { type: 'ron' } : { type: 'pass' } };
+    const game = new Game([out, out, out, out], () => {}, stacked(front));
+    Object.assign(game, { honba: 1, sticks: 2 });
+    const result = await game.hand();
+    if (count === 3) { assert.deepEqual([result.title, result.aborted, result.winners.length], ['三家和', true, 0]); continue; }
+    assert.deepEqual([result.title, result.aborted, result.from], ['ロン', false, 0]);
+    assert.deepEqual(result.winners.map(({ player }) => player), [1, 2, 3].slice(0, count));
+    assert.equal(result.deltas[0], -result.winners.reduce((sum, { points }) => sum + points, 0));
+    assert.equal(result.deltas[1], result.winners[0]!.points + 2000);
+    assert.equal(result.deltas[2], result.winners[1]!.points);
+  }
+});
+
+test('ダブロンの見本は、2 人が同じ牌であがる', () => {
+  for (const [name, count] of [['ダブロン', 2]] as const) {
+    const wins = togetherOf(name)!;
+    assert.equal(new Set(wins.map(({ seat }) => seat)).size, count);
+    assert.equal(new Set(wins.map(({ tile }) => tile)).size, 1);
+    const used = wins.flatMap(({ hand, tile }) => hand.filter((one) => one !== tile));
+    assert.equal(new Set(used).size, count * 13);
+    for (const win of wins) assert.ok(evaluate(win), name);
+  }
+  assert.equal(togetherOf('大三元'), null);
+});
+
 /** 下家（1 番）が白、發、中を順に鳴く。中を鳴かせるのは上家でも対面でもない 3 番 */
 async function dragons(ron: boolean): Promise<Result> {
   const all = parse('5566777z234m9s135p');
@@ -303,7 +335,7 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
         return key.startsWith('create') ? shade : key === 'measureText' ? { width: 50 } : undefined;
       }),
     });
-    SCENES[name].draw({ pen: pen as unknown as CanvasRenderingContext2D, w, h, t, life: 2, text: '三倍満', sub: '1 翻', n: 3, color: '#ff3b6b', x: w / 2, y: h });
+    SCENES[name].draw({ pen: pen as unknown as CanvasRenderingContext2D, w, h, t, life: 2, text: '三倍満', sub: '1 翻', n: 3, color: '#ff3b6b', x: w / 2, y: h, seats: [[0, h / 2], [w / 2, 0], [w, h / 2]].map(([x, y], i) => ({ x: x!, y: y!, color: ['#ff3b6b', '#2fa8ff', '#33d17a'][i]! })) });
     assert.equal(done.filter((key) => key === 'save').length, done.filter((key) => key === 'restore').length, name);
     return done;
   };
@@ -316,6 +348,7 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
     const done = record(name, t, w, h);
     if (silent.has(name)) assert.ok(!done.includes('fillText') && !done.includes('strokeText'), name);
   }
+  for (const name of ['挟み撃ち', '三つ巴'] as const) for (const t of [0.5, 1, 1.9]) assert.ok(!record(name, t, 390, 844).some((key) => key === 'cover' || key.endsWith('Text')), name);
   // あがった瞬間の光は、画面を塗りつぶさない。卓とあがり牌が、ずっと見えるように
   for (const name of Object.values(GLOWS).flat()) for (const t of [0.3, 1, 1.7]) assert.ok(!record(name, t, 390, 844).includes('cover'), name);
   // あがり牌。字牌と、一の牌と、赤い五は、1 枚ずつ違う。ほかは、牌の数だけ、ものが出る

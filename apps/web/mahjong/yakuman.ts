@@ -895,3 +895,10 @@ export function sampleOf(yaku: string): Win | null {
   const kind = kindOf(parse(tile)[0]!);
   return { hand: tiles, melds: [], tile: tiles.filter((one) => kindOf(one) === kind).at(-1)!, tsumo: false, round: 0, seat: 0, ...more };
 }
+/** ダブロンの見本。自分と対面が、同じ五筒であがる。その名前でなければ null */
+export function togetherOf(name: string): Win[] | null {
+  if (name !== 'ダブロン') return null;
+  const tiles = parse('5p 34p678m234s567s99s 46p123m456m789s11s');
+  const tile = tiles[0]!;
+  return [0, 2].map((seat, i) => ({ hand: [...tiles.slice(1 + i * 13, 14 + i * 13), tile], melds: [], tile, tsumo: false, round: 0, seat, riichi: 1 }));
+}

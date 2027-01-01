@@ -410,9 +410,9 @@ export class Sound {
     }
   }
   /** 刃や筆が、空気を切る音 */
-  slash(power = 1, at = this.now, length = 0.5) {
-    this.#hiss(at, length, this.#to(0.9 * power, at, length, { wet: 0.6, attack: 0.02 }), 'bandpass', 9000, 900, 1.2);
-    if (power > 0.9) for (const [note, pan] of [[38, -0.4], [43.3, 0.4], [47.7, 0]] as const) this.#osc('sine', hertz(note), hertz(note), at, 1.5, this.#to(0.06 * power, at, 1.5, { wet: 0.8, pan }));
+  slash(power = 1, at = this.now, length = 0.5, pan = 0) {
+    this.#hiss(at, length, this.#to(0.9 * power, at, length, { wet: 0.6, attack: 0.02, pan }), 'bandpass', 9000, 900, 1.2);
+    if (power > 0.9) for (const [note, side] of [[38, -0.4], [43.3, 0.4], [47.7, 0]] as const) this.#osc('sine', hertz(note), hertz(note), at, 1.5, this.#to(0.06 * power, at, 1.5, { wet: 0.8, pan: side }));
   }
   /** 遠くで大勢が歌う声。「ア」の口の形に、山を 2 つ作る */
   voices(notes: readonly number[], length = 2, gain = 0.15, at = this.now) {
@@ -537,6 +537,23 @@ export class Sound {
       case '筒子': for (let i = 0; i < n; i++) this.coin(late(0.15 + i * 0.05), i * 0.2 - 0.8, 0.14); this.wind(0.8 / speed, 0.8, 0, late(0.8)); break;
       case '索子': for (let i = 0; i < n; i++) this.knock(0.9, i * 2, late(0.2 + Math.abs(i - (n - 1) / 2) * 0.06), i * 0.2 - 0.8); this.rumble(0.7 / speed, 0.7, late(0.1)); break;
     }
+  }
+  /** 同時のあがり。ダブロンは、左右から 2 つ走ってきて、ぶつかる。三家和は、太鼓が 3 つ回ってきて、銅鑼が鳴り、吸い込まれて消える */
+  together(count: number, speed = 1, at = this.now) {
+    const late = (seconds: number) => at + seconds / speed;
+    if (count < 3) {
+      for (const pan of [-0.9, 0.9]) { this.#osc('sawtooth', pan < 0 ? 180 : 240, pan < 0 ? 1500 : 2000, at, 0.42, this.#to(0.2, at, 0.42, { wet: 0.4, pan, attack: 0.3 })); this.#hiss(at, 0.42, this.#to(0.5, at, 0.42, { wet: 0.4, pan, attack: 0.3 }), 'bandpass', 700, 6000, 1.4); }
+      // ドドン
+      for (const beat of [0.4, 0.56]) { this.impact(1.1, late(beat)); this.taiko(1.2, beat > 0.5 ? 0 : 4, late(beat)); }
+      this.crash(1, late(0.56));
+      for (const pan of [-0.6, 0.6]) this.slash(0.8, late(1.2), 0.35, pan);
+      this.stab([-12, 0, 7, 12], 1, 0.15, late(1.2));
+      return;
+    }
+    for (const [i, pan] of [-0.8, 0.8, 0, -0.8, 0.8, 0].entries()) { this.taiko(0.8 + i * 0.09, i * 2, late(i * 0.22)); this.slash(0.4 + i * 0.07, late(i * 0.22), 0.2, pan); }
+    this.impact(1.3, late(1.35)); this.gong(1.1, late(1.35)); this.drop(0.9, late(1.35));
+    this.#hiss(late(1.95), 0.5 / speed, this.#to(0.6, late(1.95), 0.5 / speed, { wet: 0.5, attack: 0.4 / speed }), 'bandpass', 5200, 260, 1.2);
+    this.taiko(1.3, -5, late(2.45)); this.stab([-17, -5, -2, 3], 1.1, 0.13, late(2.45));
   }
   boom(at = this.now, pan = 0) {
     this.#osc('sine', 110, 30, at, 0.6, this.#to(0.6, at, 0.6, { wet: 0.5, pan }), 0.25);
