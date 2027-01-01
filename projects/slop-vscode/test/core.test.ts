@@ -34,6 +34,16 @@ test('プログラムでは、コメントだけを見る', () => {
   assert.deepEqual(words('たぶん', 'plaintext'), ['たぶん']);
 });
 
+test('わざと書いたところは、見のがす', () => {
+  const words = (text: string, language?: string) => inspect(text, language).map(({ word }) => word);
+  assert.equal(words('たぶん<!-- slop-ok -->\nたぶん').length, 1);
+  assert.deepEqual(words('<!-- slop-ok-next -->\nたぶん\nたぶん'), ['たぶん']);
+  assert.equal(words('// たぶん slop-ok\n// たぶん', 'typescript').length, 1);
+  assert.equal(words('たぶん\n<!-- slop-ok-next -->').length, 1);
+  assert.equal(words('slop-okay たぶん').length, 1);
+  assert.equal(fixAll('たぶん<!-- slop-ok -->').count, 0);
+});
+
 test('設定', () => {
   assert.deepEqual(inspect('たぶん、一応', 'markdown', { allow: ['たぶん'] }).map((h) => h.word), ['一応']);
   const own = extra({ 利活用: '$&利用', 'a.b': 'c', ' ': 'x' });
