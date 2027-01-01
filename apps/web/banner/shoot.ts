@@ -58,7 +58,6 @@ for (let i = 0; i < FRAMES; i++) {
     car.style.top = `${top(low) + (top(Math.min(rows - 1, low + 1)) - top(low)) * (row - low)}px`;
     const near = Math.round(row);
     const open = Math.abs(row - near) < 0.05;
-    car.querySelector('b')!.textContent = `${rooms[Math.min(rooms.length - 1, near * 2)]}F`;
     for (const [n, item] of items.entries()) { const on = open && Math.floor(n / 2) === near; item.classList.toggle('on', on); item.classList.toggle('off', !on); }
     for (const [n, one] of [...document.querySelectorAll('.rooms s')].entries()) one.classList.toggle('lit', n === (i * 3) % 20);
   }, { part: i / FRAMES, i, rows, rooms: ROOMS.map(({ floor }) => floor) });
