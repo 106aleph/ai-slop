@@ -51,6 +51,17 @@ const engine = (): Plugin => ({
   },
 });
 
+/** style-mod は、入れ子の CSS の「&」を、最初の 1 つしか置き換えない。全部置き換える */
+const nesting = (): Plugin => ({
+  name: 'nesting',
+  transform(code, id) {
+    if (!id.includes('/style-mod/')) return null;
+    const replaced = code.replace('part.replace(/&/, sel)', 'part.replaceAll("&", () => sel)');
+    if (replaced === code) throw new Error('style-mod の「&」の置き換えが見つかりません');
+    return { code: replaced, map: null };
+  },
+});
+
 /** スロップ語の文法を、読み取るプログラムに変える */
 const grammar = (): Plugin => ({
   name: 'grammar',
@@ -61,7 +72,7 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [engine(), grammar(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
+    plugins: [engine(), grammar(), nesting(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), wording(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });

@@ -62,7 +62,7 @@ const editor = new EditorView({
       colors, syntaxHighlighting(style), check, EditorView.lineWrapping,
       autocompletion({ override: [(context) => { const word = context.matchBefore(/[ぁ-んァ-ヴー一-龠]+/); return word || context.explicit ? { from: word?.from ?? context.pos, options: snippets } : null; }] }),
       keymap.of([{ key: 'Mod-Enter', run: () => { play(); return true; } }, ...defaultKeymap, ...historyKeymap]),
-      EditorView.contentAttributes.of({ 'aria-label': 'スロップ語のプログラム' }),
+      EditorView.contentAttributes.of({ 'aria-label': 'スロップ語のプログラム', tabindex: '0' }),
       EditorView.updateListener.of((update) => { if (update.docChanged) mark(); }),
     ],
   }),
