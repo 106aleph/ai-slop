@@ -124,6 +124,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
 | `web/game/` | 同じ文書をぶつけて大きくするゲーム。最後はスロップになる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
 | `web/radio/` | コミットを古い順に曲にして流す。コミット 1 つが 1 小節。公開先は `docs/radio.html` | Tone.js（Web Audio）、読み上げ（Web Speech） |
+| `web/vending/` | お金を入れて缶を買うと、リポジトリのスロップが 1 行書いてある。たまに当たる。公開先は `docs/vending.html` | Vue、XState（状態機械）、Tailwind CSS |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板 `docs/banner.webp` の下絵は `web/banner/` にあります。階を増やしたら、撮り直してください。
