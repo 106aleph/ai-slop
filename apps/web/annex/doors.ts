@@ -67,4 +67,6 @@ export const DOORS: Door[] = [
     art: shape('M12 18h76v62H12z', '#fbf6e6') + line('M30 34q18-14 34 0t-4 26q-20 10-32-4t2-22M38 40q10-7 18 0t-3 13q-10 5-16-2t1-11', 3, '#b07a48') + line('M58 52q8 8 16 8t14 8', 5, '#2f7fae') + line('M12 70q20-10 34 0t30 10', 6) + line('M12 70q20-10 34 0t30 10', 3, '#f3c552') },
   { name: 'slopkame', lang: 'WebAssembly', title: 'カメに絵をかかせる', about: '「100 すすむ 90 みぎ」と書くと、カメが歩いて絵になる', wall: '#2f7355', live: true, words: '作る 描く 書く',
     art: `<ellipse cx="50" cy="50" rx="27" ry="22" fill="#8fc46f" stroke="${ink}" stroke-width="3"/>` + dot(84, 50, 9, '#c9e29b') + dot(32, 28, 7, '#c9e29b') + dot(66, 28, 7, '#c9e29b') + dot(32, 72, 7, '#c9e29b') + dot(66, 72, 7, '#c9e29b') + line('M50 30L36 50L50 70L64 50z', 3) + dot(87, 47, 2, ink) },
+  { name: 'slopsuiri', lang: 'Prolog', title: 'プリンを食べたのはだれ', about: '手がかりから犯人を当てる。わけも教えてくれる', wall: '#7450a0', live: true, words: '遊ぶ 考える 探す',
+    art: shape('M28 58l7-32h30l7 32z', '#ffd965') + shape('M33 34l2-10h30l2 10z', '#8a4a1f') + box(18, 58, 64, 7) + dot(66, 62, 15, '#dff3ff') + line('M77 73L90 86', 8) },
 ];
