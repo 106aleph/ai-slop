@@ -4,7 +4,7 @@ require 'cgi'
 require 'strscan'
 
 module Slopssg
-  # Markdown を HTML にする。見出し、段落、一覧、引用、コード、表、リンク、画像、強調がわかる。
+  # Markdown を HTML にする。見出し、段落、一覧、引用、コード、表、リンク、画像、強調、注、ふりがながわかる。
   class Markdown
     Heading = Struct.new(:level, :text, :id)
 
@@ -12,15 +12,20 @@ module Slopssg
 
     def self.html(text) = new.render(text)
 
+    # 印を取って、文字だけにする。ふりがなと、注の番号は残さない
+    def self.plain(html) = CGI.unescapeHTML(html.gsub(%r{<rt>.*?</rt>|<sup>.*?</sup>|<[^>]*>}m, ''))
+
     def initialize
       @headings = []
       @links = {}
+      @notes = {}
+      @used = []
       @ids = Hash.new(0)
     end
 
     def render(text)
       lines = text.encode(universal_newline: true).gsub("\t", '    ').lines(chomp: true)
-      blocks(collect_links(lines)).join("\n") + "\n"
+      [*blocks(collect_links(lines)), *notes].join("\n") + "\n"
     end
 
     private
@@ -41,6 +46,10 @@ module Slopssg
         end
         fence = line[FENCE, 1]
         next false if fence
+        if (found = line.match(/\A {0,3}\[\^([^\]\s]+)\]: *(.+)\z/))
+          @notes[found[1]] ||= found[2]
+          next true
+        end
         next false unless (found = line.match(/\A {0,3}\[([^\]]+)\]: *(\S+)(?: +"(.*)")? *\z/))
 
         @links[found[1].downcase] ||= [found[2], found[3]]
@@ -71,14 +80,68 @@ module Slopssg
       mark = found[1]
       body = lines.drop(1).take_while { |l| !(l.strip.start_with?(mark) && l.strip.delete(mark[0]).empty?) }
       name = found[2].split.first
-      out << %(<pre><code#{%( class="language-#{escape(name)}") if name}>#{body.map { |l| "#{escape(l)}\n" }.join}</code></pre>)
+      out << %(<pre><code#{%( class="language-#{escape(name)}") if name}>#{paint(body.map { |l| "#{l}\n" }.join, name.to_s.downcase)}</code></pre>)
       lines.drop(body.size + 2)
+    end
+
+    # 本文で使った順に、最後に並べる。注の中の注は、うしろに足されていく
+    def notes
+      return [] if @used.empty?
+
+      items = []
+      items << %(<li id="note-#{items.size + 1}">#{inline(@notes[@used[items.size]])} <a href="#ref-#{items.size + 1}" aria-label="本文に戻る">↩</a></li>) while items.size < @used.size
+      [%(<section class="notes" aria-label="注">\n<ol>\n#{items.join("\n")}\n</ol>\n</section>)]
+    end
+
+    def note(name)
+      first = !@used.include?(name)
+      @used << name if first
+      number = @used.index(name) + 1
+      %(<sup><a href="#note-#{number}"#{%( id="ref-#{number}") if first}>#{number}</a></sup>)
+    end
+
+    SHARP = %w[ruby rb python py sh bash yaml yml toml perl elixir r dockerfile make].freeze
+    DASH = %w[sql haskell hs lua].freeze
+    SLASH = %w[c cpp h js javascript ts typescript rust rs go java kotlin kt php swift css scss json].freeze
+    # 1 文字だけを ' で囲む言葉。' が名前の一部になることもある
+    LETTER = %w[c cpp h rust rs go java kotlin kt haskell hs].freeze
+    WORDS = %w[
+      and as async await begin break case catch char class const continue def default defer del delete do done double elif else elsif end ensure enum esac except export extends
+      extern false fi final finally float fn for foreach from fun func function goto if impl implements import in instanceof int interface is lambda let loop match mod module mut
+      new next nil none not null or package pass pub public private protected raise redo ref rescue retry return self sizeof static struct super switch then this throw throws
+      trait true try type typedef typeof undef unless unsafe until use using val var void volatile when where while with yield
+      select insert update values into set create table order by group having limit join on
+    ].to_h { |word| [word, true] }.freeze
+
+    # コードに色を付ける。言葉の細かい決まりまでは見ない。文字は、足しも引きもしない
+    def paint(source, name)
+      comment = if SHARP.include?(name) then /#.*/
+                elsif DASH.include?(name) then /--.*/
+                elsif SLASH.include?(name) then %r{//[^\n]*|/\*.*?(?:\*/|\z)}m
+                else return escape(source)
+                end
+      string = LETTER.include?(name) ? /"(?:\\.|[^"\\\n])*"|'(?:\\.[^'\n]*|[^'\\\n])'/ : /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/m
+      scan = StringScanner.new(source)
+      out = +''
+      fresh = true
+      span = ->(kind) { out << %(<span class="#{kind}">#{escape(scan.matched)}</span>) }
+      until scan.eos?
+        # # は、言葉の頭にあるときだけ注釈。$# や a#b は、ちがう
+        if (fresh || comment.source != '#.*') && scan.scan(comment) then span.('com')
+        elsif scan.scan(string) then span.('str')
+        elsif scan.scan(/\d[\w.]*/) then span.('num')
+        elsif scan.scan(/[\p{Alpha}_][\p{Word}]*[?!]?/) then WORDS[scan.matched.downcase] ? span.('key') : out << escape(scan.matched)
+        else out << escape(scan.getch)
+        end
+        fresh = scan.matched.match?(/\s\z/)
+      end
+      out
     end
 
     def heading(lines, found, out)
       level = found[1].size
       html = inline(found[2].to_s)
-      plain = CGI.unescapeHTML(html.gsub(/<[^>]*>/, ''))
+      plain = Markdown.plain(html)
       base = plain.downcase.gsub(/[^\p{Word}\- ]/, '').strip.tr(' ', '-')
       base = '見出し' if base.empty?
       count = @ids[base]
@@ -187,9 +250,13 @@ module Slopssg
         elsif scan.scan(STRONG) then out << "<strong>#{inline(scan[2], depth + 1)}</strong>"
         elsif scan.scan(/~~(?=\S)(.+?)(?<=\S)~~/m) then out << "<del>#{inline(scan[1], depth + 1)}</del>"
         elsif scan.scan(EMPHASIS) then out << "<em>#{inline(scan[1] || scan[2], depth + 1)}</em>"
+        elsif (found = scan.check(/\[\^([^\]\s]+)\]/)) && @notes.key?(found[2..-2])
+          scan.pos += found.bytesize
+          out << note(found[2..-2])
+        elsif scan.scan(/｜([^《》｜\n]+)《([^《》\n]+)》/) then out << "<ruby>#{escape(scan[1])}<rt>#{escape(scan[2])}</rt></ruby>"
         elsif (html = reference(scan, depth)) then out << html
         # 印になりうる文字まで、まとめて進む。言葉の途中の _ は、印にしない
-        else out << escape(scan.scan(/(?:\p{Alnum}_+(?=\p{Alnum})|(?!https?:)[^\\`<*_~!\[ \n]| (?! *\n))+/) || scan.getch)
+        else out << escape(scan.scan(/(?:\p{Alnum}_+(?=\p{Alnum})|(?!https?:)[^\\`<*_~!\[｜ \n]| (?! *\n))+/) || scan.getch)
         end
       end
       out

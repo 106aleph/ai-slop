@@ -1,0 +1,22 @@
+<h1><%= page.title %></h1>
+<input id="words" type="search" aria-label="探す言葉" autofocus>
+<ul class="posts" id="found"></ul>
+<script src="<%= up %>search.js"></script>
+<script>
+const words = document.getElementById('words');
+const same = (text) => text.normalize('NFKC').toLowerCase();
+function search() {
+  const wanted = same(words.value).split(/\s+/).filter(Boolean);
+  const found = PAGES.filter((page) => wanted.length && wanted.every((word) => same(page.title + ' ' + page.text).includes(word)));
+  document.getElementById('found').replaceChildren(...found.map((page) => {
+    const item = document.createElement('li');
+    const link = Object.assign(document.createElement('a'), { href: '<%= up %>' + page.address + 'index.html', textContent: page.title });
+    const at = Math.max(0, page.text.toLowerCase().indexOf(wanted[0]));
+    const near = Object.assign(document.createElement('p'), { textContent: (at > 20 ? '…' : '') + page.text.slice(Math.max(0, at - 20), at + 80) });
+    item.append(link, near);
+    return item;
+  }));
+}
+words.oninput = search;
+search();
+</script>

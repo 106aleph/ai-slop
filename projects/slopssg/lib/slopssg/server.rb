@@ -37,6 +37,7 @@ module Slopssg
       count = @site.build(@target)
       @trouble = nil
       @out.puts "#{count} ページ作りました"
+      @out.puts @site.broken
     rescue Error => e
       @trouble = e.message
       @out.puts e.message
