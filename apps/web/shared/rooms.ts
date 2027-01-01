@@ -11,6 +11,8 @@ export const shape = (d: string, fill = paper) => `<path d="${d}" fill="${fill}"
 const tile = (x: number, y: number, mark: string) => `<g transform="translate(${x} ${y})">${box(0, 5, 30, 42, '#e59a1b', 5)}${box(0, 0, 30, 41, paper, 5)}${mark}</g>`;
 
 export const ROOMS: Room[] = [
+  { floor: 18, page: 'failures.html', name: 'CI 落下記録', about: '落ちた理由を、全部から探せる', wall: '#2b3350', words: '調べる 探す 見る 直す データベース',
+    art: box(26, 12, 20, 74, '#56708a', 1) + [20, 34, 48, 62].map((y) => box(31, y, 4, 7, '#ffd23f', 0) + box(38, y, 4, 7, '#ffd23f', 0)).join('') + line('M52 18c30 2 42 18 44 40', 4, '#ffe9a8') + line('M88 50l9 10l8-11', 4, '#ffe9a8') + `<g transform="rotate(24 118 64)">${box(104, 50, 28, 28, '#d9363e', 4)}${line('M111 57l14 14M125 57l-14 14', 5, paper)}</g>` + line('M60 86h84', 4, '#56708a') },
   { floor: 17, page: 'mahjong.html', name: '3D麻雀', about: '強い AI と打つ。見ているだけでもいい', wall: '#17745a', words: '遊ぶ ゲーム 勝つ 眺める 麻雀 全自動',
     art: tile(26, 34, dot(15, 20, 9, '#c9261f') + dot(15, 20, 4)) + tile(62, 34, line('M15 9v24M8 15h14v11H8z', 4, '#c9261f')) + tile(98, 34, line('M15 9v11M8 22v11M22 22v11', 5, '#157a45')) },
   { floor: 16, page: 'marker.html', name: 'スロップ蛍光ペン', about: 'よそのページにも線を引ける', wall: '#f2b705', words: '調べる 書く 直す 拡張機能',
