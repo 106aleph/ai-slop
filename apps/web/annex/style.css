@@ -17,7 +17,7 @@ button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; 
 #doors a { position: relative; display: grid; justify-items: center; align-content: end; min-height: 168px; padding: 12px 8px 14px; background: var(--wall); color: var(--on); text-align: center; text-decoration: none; box-shadow: inset 0 -8px 0 rgb(0 0 0 / .2); }
 #doors svg { width: 88px; margin-bottom: 6px; transition: transform .2s; }
 #doors a:hover svg { transform: translateY(-5px); }
-#doors b { font-size: 1.05rem; line-height: 1.3; } #doors small { font-size: .88rem; line-height: 1.3; }
+#doors b { font-size: 1.05rem; line-height: 1.3; } #doors small { margin-top: 4px; font-size: .88rem; line-height: 1.4; }
 #doors i { position: absolute; top: 0; left: 0; padding: 1px 8px; background: #fffdf6; color: #a01721; font-size: .82rem; font-style: normal; font-weight: 700; }
 #doors a[aria-current] { box-shadow: inset 0 0 0 6px #fffdf6, inset 0 -14px 0 rgb(0 0 0 / .2); }
 main { padding-bottom: 8px; }
@@ -35,6 +35,23 @@ h2 { font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.25; }
 pre { margin: 0; padding: 16px; overflow-x: auto; font: 14.5px/1.6 ui-monospace, Menlo, Consolas, "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace; }
 .terminal, .out { background: #10152a; color: #dfe6f5; } .typed { color: #ffd23f; } .note { color: #9fd6a8; }
 .code { margin-top: 14px; max-height: 420px; background: #e9eef2; }
+/* 動かせない部屋の見本。左から右へ、何を渡すと何が出てくるか */
+.story { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin: 0 0 18px; padding: 0; list-style: none; }
+.story > li { position: relative; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.story > li + li::before { position: absolute; top: 50%; left: -28px; border: 11px solid transparent; border-left: 16px solid #d9363e; content: ''; }
+.story p { margin-bottom: 6px; font-weight: 700; line-height: 1.45; }
+.screen { display: grid; align-content: center; min-height: 190px; padding: 14px; border: 3px solid #1b2230; border-radius: 6px; background: #e9eef2; overflow-wrap: anywhere; }
+.file { border: 2px solid #1b2230; background: #fff; } .file > b { display: block; padding: 2px 10px; background: #1b2230; color: #fffdf6; font-size: .88rem; } .file .line { padding: 3px 10px; }
+.story mark { padding: 1px 3px; background: #ffd23f; color: #1b2230; } .story .plus { background: #c9efd3; } .story .wave { padding: 0; background: none; text-decoration: underline wavy #d9363e 2px; text-underline-offset: 4px; }
+.big { font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.35; text-align: center; }
+.story table { width: 100%; border-collapse: collapse; background: #fff; } .story th, .story td { padding: 4px 8px; border: 2px solid #1b2230; text-align: left; } .story th { background: #1b2230; color: #fffdf6; }
+.log .line { position: relative; padding: 8px 0 8px 30px; } .log .line::before { position: absolute; top: 0; bottom: 0; left: 8px; width: 5px; background: #e8643c; content: ''; } .log .line::after { position: absolute; top: 13px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #e8643c; content: ''; }
+.bar i { display: block; width: var(--part); height: 54px; margin: 4px 0; background: #ef7fb0; }
+.says { margin: 5px 0; } .says b { display: block; font-size: .84rem; line-height: 1.3; } .says span { display: inline-block; padding: 4px 12px; border-radius: 12px; background: #fff; } .says.me { text-align: right; } .says.me span { background: #ffe9a8; }
+.servers { display: grid; gap: 10px; } .server { padding: 8px 12px; border-left: 12px solid #2d9d5f; background: #fff; } .server b { display: block; } .server.off { border-color: #d9363e; color: #a01721; }
+.site { padding: 14px; background: #fff; box-shadow: 0 3px 10px rgb(0 0 0 / .25); } .site b { display: block; font-size: 1.3rem; } .site span { padding: 1px 8px; background: #d9363e; color: #fff; font-size: .84rem; } .words { height: 7px; margin-top: 10px; background: #c9d0d8; } .short { width: 60%; }
+.reversi { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; width: min(100%, 190px); margin: auto; padding: 4px; background: #0f5c45; } .reversi i { aspect-ratio: 1; border-radius: 50%; background: #11151d; } .reversi .white { background: #fffdf6; }
+summary { width: fit-content; min-height: 44px; padding: 8px 0; font-weight: 700; cursor: pointer; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; } .row:first-child { margin-top: 0; }
 .ask { display: flex; gap: 8px; align-items: center; } .ask[hidden] { display: none; }
 .ask input { width: 5em; min-height: 46px; padding: 0 10px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; }
@@ -49,5 +66,6 @@ canvas { display: block; width: 100%; }
 iframe { display: block; width: 100%; height: 620px; border: 2px solid #1b2230; background: #fff; }
 footer { padding: 20px 0 48px; }
 @media (max-width: 860px) { #doors { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 760px) { .story { grid-template-columns: 1fr; gap: 30px; } .story > li + li::before { top: -24px; left: calc(50% - 11px); border: 11px solid transparent; border-top: 16px solid #d9363e; } .screen { min-height: 0; } }
 @media (max-width: 640px) { #doors { grid-template-columns: repeat(2, 1fr); gap: 7px; padding: 9px; } #doors a { min-height: 146px; } #doors svg { width: 72px; } #room { border-width: 7px; } }
 @media (prefers-reduced-motion: reduce) { #doors svg { transition: none; } }
