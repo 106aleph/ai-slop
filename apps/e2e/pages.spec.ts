@@ -222,15 +222,13 @@ test('培養: 植えると広がり、ふき取ると消える', async ({ page }
   await expect.poll(spread, { timeout: 20_000 }).toBeGreaterThan(1);
   const photo = page.waitForEvent('download');
   await page.getByRole('button', { name: '写真を保存' }).click();
-  expect((await photo).suggestedFilename()).toBe('slop-dots.png');
+  expect((await photo).suggestedFilename()).toBe('slop-agate.png');
   await page.getByText('自分で混ぜる').click();
-  await page.getByLabel('えさの量').fill('0.01');
-  await page.getByLabel('減りやすさ').fill('0.068');
-  await expect(page.getByRole('button', { name: '水玉' })).toHaveAttribute('aria-pressed', 'false');
-  // えさを減らしすぎると、育たない
-  await expect.poll(spread, { timeout: 15_000 }).toBeLessThan(0.1);
-  await page.getByRole('button', { name: '水玉' }).click();
-  await expect(page.getByLabel('減りやすさ')).toHaveValue('0.0649');
+  await page.getByLabel('広がる速さ').fill('0');
+  await page.getByLabel('帯の細かさ').fill('0.2');
+  await expect(page.getByRole('button', { name: 'めのう' })).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: '水紋' }).click();
+  await expect(page.getByLabel('広がる速さ')).toHaveValue('3');
   await page.getByRole('button', { name: '皿を替える' }).click();
   await page.getByRole('button', { name: '全部ふき取る' }).click();
   await expect.poll(spread, { timeout: 20_000 }).toBe(0);
