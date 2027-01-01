@@ -7,6 +7,7 @@ import { build } from 'vite';
 import type { Plugin } from 'vite';
 import tailwind from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
+import solid from 'vite-plugin-solid';
 import react from '@vitejs/plugin-react';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -43,7 +44,7 @@ for (const page of readdirSync(web).filter((name) => existsSync(join(web, name, 
   const outDir = join(web, 'dist', page);
   await build({
     root: join(web, page), configFile: false, logLevel: 'warn',
-    plugins: [engine(), svelte({ configFile: false }), react(), vue(), tailwind(), uuid(), viteSingleFile()],
+    plugins: [engine(), svelte({ configFile: false }), solid({ include: /handwriting\/.+\.tsx$/ }), react({ exclude: /handwriting\// }), vue(), tailwind(), uuid(), viteSingleFile()],
     worker: { plugins: () => [engine()] },
     build: { outDir, emptyOutDir: true, target: 'es2022' },
   });
