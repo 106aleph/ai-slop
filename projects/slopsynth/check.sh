@@ -9,6 +9,19 @@ make -s clean
 make -s slopsynth
 mkdir -p build
 ./slopsynth songs/slop.mml build/slop.wav
+# 曲を絵にする。てきとうな曲も、音、MIDI、絵にして、MIDI からまた音にする
+./slopsynth songs/slop.mml build/slop.svg
+cmp build/slop.svg songs/slop.svg
+./slopsynth --slop 7 > build/any.mml
+for to in wav mid svg; do ./slopsynth build/any.mml "build/any.$to"; done
+./slopsynth build/any.mid build/again.wav
+python3 - build/slop.svg build/any.svg <<'PY'
+import sys
+import xml.etree.ElementTree as tree
+
+for path in sys.argv[1:]:
+    print(path, len(tree.parse(path).getroot()), "個の形")
+PY
 # ほかのプログラム（Python の wave）で開けるか
 python3 - build/slop.wav <<'PY'
 import sys
