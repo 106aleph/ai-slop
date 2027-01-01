@@ -1,17 +1,20 @@
 #!/usr/bin/env node
-// CI の図（docs/ci.svg）を docs/ci.dot から作り直す。
-// 使い方: npm install --no-save elkjs && node scripts/ci-figure.mjs && rm -r node_modules（Graphviz の dot コマンドもいる）
+// CI の図（docs/ci.svg）を docs/ci.dot から、コードの依存関係の図（docs/deps.svg）を docs/deps.dot から作り直す。
+// 使い方: npm install --no-save elkjs && node scripts/ci-figure.mjs [deps] && rm -r node_modules（Graphviz の dot コマンドもいる）
 //
 // Graphviz の配線は、近くを通る線を束ねて重ねてしまう。そこで Graphviz には .dot を読ませるだけにして、
 // 配置と配線は ELK に任せる。線 1 本ごとに出入り口と通り道が別なので、線どうしは交差しても重ならない。
 
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const { default: ELK } = await import('elkjs/lib/elk.bundled.js');
 const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
-const graph = JSON.parse(execFileSync('dot', ['-Tdot_json', path('docs/ci.dot')], { encoding: 'utf8', maxBuffer: 1024 ** 3 }));
+const NAME = process.argv[2] === 'deps' ? 'deps' : 'ci';
+const TITLE = { ci: 'CI の処理フロー（全部）', deps: 'コードの依存関係（全部）' }[NAME];
+const graph = JSON.parse(execFileSync('dot', ['-Tdot_json', path(`docs/${NAME}.dot`)], { encoding: 'utf8', maxBuffer: 1024 ** 3 }));
 
 const SEED = Number(process.env.SEED ?? 1);
 const PER_ROW = 5; // Relay の走者を 1 段に並べる人数
@@ -57,13 +60,13 @@ for (const object of objects.filter((item) => !item.name.startsWith('cluster_') 
 const cluster = (name) => clusters.find((item) => item.name === `cluster_${name}`);
 const legend = cluster('legend');
 const runners = cluster('runners');
-const inside = (id, group) => parentOf.get(id) === group._gvid;
+const inside = (id, group) => group !== undefined && parentOf.get(id) === group._gvid;
 
 // 走者は折り返しながら並べる。隣としか線がつながらないので、中の配線は自分で引く
 const track = [...boxes.keys()].filter((id) => inside(id, runners));
 const cell = {
-  width: Math.max(...track.map((id) => boxes.get(id).width)) + 34,
-  height: Math.max(...track.map((id) => boxes.get(id).height)) + 30,
+  width: Math.max(0, ...track.map((id) => boxes.get(id).width)) + 34,
+  height: Math.max(0, ...track.map((id) => boxes.get(id).height)) + 30,
 };
 const seat = (index) => {
   const row = Math.floor(index / PER_ROW);
@@ -126,7 +129,7 @@ const build = (parent) => [
     })),
 ];
 
-const layout = await new ELK().layout({
+const layoutOf = (children, lines) => new ELK().layout({
   id: 'root',
   layoutOptions: {
     'elk.algorithm': 'layered',
@@ -147,9 +150,44 @@ const layout = await new ELK().layout({
     'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
     'elk.padding': '[top=30,left=30,bottom=30,right=30]',
   },
-  children: build(undefined),
-  edges: elkEdges,
+  children,
+  edges: lines,
 });
+
+/** つながっていないところは、別々に配置して、大きいものから段に詰める。全部を 1 段に並べると、横に長くなりすぎる */
+async function arrange() {
+  const tops = build(undefined);
+  const home = new Map(); // 出入り口 → いちばん外の箱
+  const mark = (node, top) => { for (const { id } of node.ports ?? []) home.set(id, top); (node.children ?? []).forEach((child) => mark(child, top)); };
+  for (const top of tops) mark(top, top.id);
+  const group = new Map(tops.map(({ id }) => [id, id]));
+  const head = (id) => (group.get(id) === id ? id : head(group.get(id)));
+  for (const { sources, targets } of elkEdges) group.set(head(home.get(sources[0])), head(home.get(targets[0])));
+  const parts = await Promise.all([...Map.groupBy(tops, ({ id }) => head(id))].map(([name, children]) =>
+    layoutOf(children, elkEdges.filter(({ sources }) => head(home.get(sources[0])) === name))));
+  if (parts.length === 1) return parts[0];
+  parts.sort((a, b) => b.width * b.height - a.width * a.height);
+  const widest = parts[0].width;
+  const rest = parts.slice(1).sort((a, b) => b.height - a.height);
+  let [x, y, tall] = [0, parts[0].height, 0];
+  const shift = (part, dx, dy) => {
+    const move = (point) => { point.x += dx; point.y += dy; };
+    const walk = (node) => { move(node); (node.children ?? []).forEach(walk); };
+    part.children.forEach(walk);
+    for (const { sections, labels } of part.edges) {
+      (labels ?? []).forEach(move);
+      for (const { startPoint, bendPoints, endPoint } of sections) [startPoint, ...(bendPoints ?? []), endPoint].forEach(move);
+    }
+  };
+  for (const part of rest) {
+    if (x + part.width > widest) { [x, y, tall] = [0, y + tall, 0]; }
+    shift(part, x, y);
+    x += part.width;
+    tall = Math.max(tall, part.height);
+  }
+  return { width: widest, height: y + tall, children: parts.flatMap(({ children }) => children), edges: parts.flatMap(({ edges: lines }) => lines) };
+}
+const layout = await arrange();
 
 const place = new Map();
 const walk = (node) => {
@@ -168,9 +206,10 @@ const text = (x, y, body, { size, color = '#ffffff', bold = false, anchor = 'mid
 function drawBox(id, x, y, width, height) {
   const { object, name, desc, size, diamond } = boxes.get(id);
   const paint = `fill="${object.fillcolor ?? '#21262d'}" stroke="${object.color ?? '#8b949e'}" stroke-width="${object.penwidth ?? 1.2}"${object.style === 'dashed' ? ' stroke-dasharray="6 4"' : ''}`;
+  const mark = `data-n="${id}"`;
   shapes.push(diamond
-    ? `<path d="M${x} ${y + height / 2}L${x + width / 2} ${y}L${x + width} ${y + height / 2}L${x + width / 2} ${y + height}Z" ${paint}/>`
-    : `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="9" ${paint}/>`);
+    ? `<path ${mark} d="M${x} ${y + height / 2}L${x + width / 2} ${y}L${x + width} ${y + height / 2}L${x + width / 2} ${y + height}Z" ${paint}/>`
+    : `<rect ${mark} x="${x}" y="${y}" width="${width}" height="${height}" rx="9" ${paint}/>`);
   let line = y + (height - name.length * (size + 3) - desc.length * 14) / 2;
   for (const row of name) texts.push(text(x + width / 2, (line += size + 3) - 3, row, { size, bold: true }));
   for (const row of desc) texts.push(text(x + width / 2, (line += 14) - 2, row, { size: 11, color: '#d0d7de' }));
@@ -193,6 +232,7 @@ function route(points) {
 const heads = new Set();
 const CHAIN = '18 4 2 4'; // 一点鎖線
 function drawWire(points, edge) {
+  const ends = `data-a="${edge.tail}" data-b="${edge.head}"`;
   const color = edge.color ?? '#c9d1d9';
   // 破線は短く、一点鎖線は長くして、線の途中だけを見ても区別できるようにする
   const dash = edge.style === 'dashed' ? ' stroke-dasharray="7 4"' : '';
@@ -201,10 +241,10 @@ function drawWire(points, edge) {
   const head = edge.dir === 'none' ? '' : ` marker-end="url(#${{ まだ: 'yet', 済み: 'done' }[edge.check] ?? `h${color.slice(1)}`})"`;
   heads.add(color);
   if (edge.borrow) {
-    wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="1.3" stroke-dasharray="${CHAIN}" marker-start="${ring}" marker-end="${ring}"/>`);
+    wires.push(`<path class="wire" ${ends} d="${route(points)}" stroke="${color}" stroke-width="1.3" stroke-dasharray="${CHAIN}" marker-start="${ring}" marker-end="${ring}"/>`);
     return;
   }
-  wires.push(`<path class="wire" d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
+  wires.push(`<path class="wire" ${ends} d="${route(points)}" stroke="${color}" stroke-width="${edge.penwidth ?? 1.3}"${dash}${head}/>`);
 }
 
 for (const item of clusters.filter((one) => one !== legend).sort((a, b) => depth(a) - depth(b))) {
@@ -279,7 +319,7 @@ for (const [i, a] of segments.entries()) {
   }
   const [x1, x2] = span(a.from.x, a.to.x);
   const [y1, y2] = span(a.from.y, a.to.y);
-  for (const [id, spot] of [...boxes.keys(), runners._gvid].map((key) => [key, place.get(`n${key}`)])) {
+  for (const [id, spot] of [...boxes.keys(), ...(runners ? [runners._gvid] : [])].map((key) => [key, place.get(`n${key}`)])) {
     if (!spot || a.ends.includes(id)) continue;
     if (x2 > spot.x + 1 && x1 < spot.x + spot.width - 1 && y2 > spot.y + 1 && y1 < spot.y + spot.height - 1) {
       problems.push(`線が箱を突き抜けています: ${a.name} が ${objects[id].name} を`);
@@ -290,7 +330,7 @@ if (problems.length > 0) {
   console.error([...new Set(problems)].join('\n'));
   // 配置は乱数のたねで変わる。重なったら、たねを変えてやり直す。重なった図は書き出さない
   if (SEED >= 20) process.exit(1);
-  execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, SEED: SEED + 1 } });
+  execFileSync(process.execPath, [fileURLToPath(import.meta.url), NAME], { stdio: 'inherit', env: { ...process.env, SEED: SEED + 1 } });
   process.exit();
 }
 
@@ -330,8 +370,8 @@ legendItems.unshift(`<rect width="${legendWidth}" height="${legendHeight}" rx="1
 const TOP = Math.ceil(legendHeight * LEGEND_SCALE + 30);
 const width = Math.ceil(Math.max(layout.width, legendWidth * LEGEND_SCALE + 60));
 const height = Math.ceil(layout.height + TOP);
-writeFileSync(path('docs/ci.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" data-overlaps="${new Set(problems).size}" role="img" aria-labelledby="title">
-<title id="title">CI の処理フロー（全部）</title>
+writeFileSync(path(`docs/${NAME}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" data-overlaps="${new Set(problems).size}" data-source="${createHash('sha256').update(readFileSync(path(`docs/${NAME}.dot`))).digest('hex')}" role="img" aria-labelledby="title">
+<title id="title">${TITLE}</title>
 <defs>
 ${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${color}"/></marker><marker id="o${color.slice(1)}" viewBox="0 0 12 12" refX="11.3" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle cx="6" cy="6" r="4.4" fill="#0d1117" stroke="${color}" stroke-width="1.8"/></marker>`).join('\n')}
 <marker id="yet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L9 9M9 1L1 9" stroke="#ffffff" stroke-width="2"/></marker>
@@ -340,6 +380,10 @@ ${[...heads].map((color) => `<marker id="h${color.slice(1)}" viewBox="0 0 10 10"
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
 .wire { fill: none; }
+.pick .wire:not(.on) { opacity: .06; }
+.pick .wire.on { stroke-width: 4; }
+.pick [data-n]:not(.on) { opacity: .35; }
+.pick [data-n].at { stroke: #ffffff; stroke-width: 5; }
 </style>
 <rect width="${width}" height="${height}" fill="#0d1117"/>
 <g transform="translate(30 24) scale(${LEGEND_SCALE})">
