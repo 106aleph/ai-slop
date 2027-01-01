@@ -1,5 +1,5 @@
-import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
-import { EditorState } from '@codemirror/state';
+import { Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
+import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { HighlightStyle, StreamLanguage, bracketMatching, syntaxHighlighting } from '@codemirror/language';
 import { autocompletion, closeBrackets, snippetCompletion } from '@codemirror/autocomplete';
@@ -48,6 +48,17 @@ const check = linter((view) => {
   }
 }, { delay: 400 });
 
+// 今動かしている行に、色を付ける。0 なら消す
+const here = StateEffect.define<number>();
+const now = StateField.define({
+  create: () => Decoration.none,
+  update(marks, { effects, state }) {
+    for (const effect of effects) if (effect.is(here)) return effect.value && effect.value <= state.doc.lines ? Decoration.set(Decoration.line({ class: 'cm-now' }).range(state.doc.line(effect.value).from)) : Decoration.none;
+    return marks;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
 function start(): string {
   try { if (location.hash.length > 1) return new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); } catch { /* 壊れたリンク。見本を出す */ }
   return SAMPLES[0]![1];
@@ -59,7 +70,7 @@ const editor = new EditorView({
     doc: start(),
     extensions: [
       lineNumbers(), history(), drawSelection(), bracketMatching(), closeBrackets(), highlightActiveLine(), highlightActiveLineGutter(),
-      colors, syntaxHighlighting(style), check, EditorView.lineWrapping,
+      colors, syntaxHighlighting(style), now, check, EditorView.lineWrapping,
       autocompletion({ override: [(context) => { const word = context.matchBefore(/[ぁ-んァ-ヴー一-龠]+/); return word || context.explicit ? { from: word?.from ?? context.pos, options: snippets } : null; }] }),
       keymap.of([{ key: 'Mod-Enter', run: () => { play(); return true; } }, ...defaultKeymap, ...historyKeymap]),
       EditorView.contentAttributes.of({ 'aria-label': 'スロップ語のプログラム', tabindex: '0' }),
@@ -100,6 +111,7 @@ function stop(text: string) {
   $('ask').hidden = true;
   cancelAnimationFrame(frame);
   frame = 0;
+  editor.dispatch({ effects: here.of(0) });
   button.textContent = '動かす';
   status(text);
 }
@@ -119,7 +131,9 @@ function play() {
   button.textContent = '止める';
   status('動いています');
   let reply: string | undefined;
+  let rest = 0;
   const turn = () => {
+    if (performance.now() < rest) { frame = requestAnimationFrame(turn); return; }
     // 1 コマに 1 回しゃべるまで進める。ずっと黙っているプログラムでも、画面は固まらない
     const until = performance.now() + 8;
     try {
@@ -127,6 +141,7 @@ function play() {
         const next = running.next(reply);
         reply = undefined;
         if (next.done) { stop(report(next.value)); return; }
+        if (next.value.type === 'step' && slow()) { rest = performance.now() + 450; editor.dispatch({ effects: [here.of(next.value.line), EditorView.scrollIntoView(editor.state.doc.line(next.value.line).from)] }); break; }
         if (next.value.type === 'say') { say(next.value.text); break; }
         if (next.value.type === 'ask') {
           // 答えるまで、先へ進まない
@@ -156,6 +171,8 @@ function play() {
   };
   frame = requestAnimationFrame(turn);
 }
+const slow = () => $('slow').getAttribute('aria-pressed') === 'true';
+$('slow').onclick = () => { $('slow').setAttribute('aria-pressed', String(!slow())); editor.dispatch({ effects: here.of(0) }); };
 button.onclick = () => { if (frame) stop('止めました。'); else play(); };
 
 $('share').onclick = async () => {
