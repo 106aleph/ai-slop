@@ -19,20 +19,21 @@
 - スロップを問い合わせたり、注文したりできる GraphQL の API（#364）。`api/v1` と違って、サーバーがあります
 - エディターの中でスロップに波線を引く言語サーバー（#366）。「たぶん」や「念のため」は、その場で消せます
 - 何人かで同時に書ける寄せ書き（#368）。同じ文を同時に直しても、文字は消えません
+- 同じ文書をぶつけると大きくなるゲーム <https://106aleph.github.io/ai-slop/game.html>（#370）。最後はスロップになります。本当に遊べます
+- リポジトリのコミットを曲にして流す放送局 <https://106aleph.github.io/ai-slop/radio.html>（#372）。同じコミットは、いつも同じ曲になります
+- 缶を買うとスロップが 1 行読める自販機 <https://106aleph.github.io/ai-slop/vending.html>（#374）。お釣りも出ます。お金は本物ではありません
+- 文を見て、どの AI が書いたか当てる筆跡鑑定 <https://106aleph.github.io/ai-slop/handwriting.html>（#378）。その場で学習するモデルと勝負します。モデルは、知らない文の 6 割くらいを当てます
+- 皿をなぞると模様が育つスロップ培養 <https://106aleph.github.io/ai-slop/culture.html>（#380）。WebGPU で 26 万マスを育てます
+- 各階を回ると印がたまるスタンプラリー <https://106aleph.github.io/ai-slop/stamps.html>（#382）。全部の階で何か触ると、賞状が出ます
+- 端末の中でスロップを選んで読める端末版（#384）。`node apps/terminal/main.ts` で動きます
 
 ### Changed
 
 - README に CI の図を載せるのをやめて、入口のページへのリンクにしました（#352）。見逃されたので、3D の街が回る看板にしました（#356）。図は入口から開けます
-- 同じ文書をぶつけると大きくなるゲーム <https://106aleph.github.io/ai-slop/game.html>（#370）。最後はスロップになります。本当に遊べます
-- リポジトリのコミットを曲にして流す放送局 <https://106aleph.github.io/ai-slop/radio.html>（#372）。同じコミットは、いつも同じ曲になります
-- 缶を買うとスロップが 1 行読める自販機 <https://106aleph.github.io/ai-slop/vending.html>（#374）。お釣りも出ます。お金は本物ではありません
 
 ### Fixed
 
 - README の看板を撮り直しても、古い看板が見え続ける問題（#376）。絵が変わると、ファイル名も変わるようにしました
-- 文を見て、どの AI が書いたか当てる筆跡鑑定 <https://106aleph.github.io/ai-slop/handwriting.html>（#378）。その場で学習するモデルと勝負します。モデルは、知らない文の 6 割くらいを当てます
-- 皿をなぞると模様が育つスロップ培養 <https://106aleph.github.io/ai-slop/culture.html>（#380）。WebGPU で 26 万マスを育てます
-- 各階を回ると印がたまるスタンプラリー <https://106aleph.github.io/ai-slop/stamps.html>（#382）。全部の階で何か触ると、賞状が出ます
 
 ## [2.6.87] - 2687-01-01
 
