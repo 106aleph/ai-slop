@@ -89,14 +89,16 @@ function tip() {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') || behind > 6 ? ms * 0.2 : ms));
 
 let speaker: Sound | null = null;
-const clack = (strength = 1) => { if (on('sound')) speaker?.clack(strength); };
+/** 今、鳴らせる効果音。止まっているあいだの分は、たまって一度に鳴らないように、捨てる */
+const loud = () => on('sound') && speaker && (speaker.box.state === 'running' || speaker.box.currentTime === 0) ? speaker : null;
+const clack = (strength = 1) => { loud()?.clack(strength); };
 // 音を切ったら、鳴っている曲も止める
 $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove(0); speaker?.song(null); } });
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
   host: $('stage'), table: $('table'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), thick: (kind) => thick(table.art, kind), speed: () => on('fast') ? 5 : 1,
-  still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: () => on('sound') ? speaker : null, wait: (ms) => wait(ms), live: () => on('show'),
+  still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
 function party() {
@@ -371,7 +373,7 @@ async function tell(event: Happening) {
   const now = game!;
   miai?.note(now, event);
   if (fever.on && await cheer(now, event)) return;
-  if (event.type === 'deal') { speaker?.song(null); $('doras').replaceChildren(); if (on('sound')) speaker?.shuffle(); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
+  if (event.type === 'deal') { speaker?.song(null); $('doras').replaceChildren(); loud()?.shuffle(); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
     table.show(now);
     setTimeout(() => clack(), on('fast') ? 40 : 130);
     status();
@@ -401,7 +403,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     told = 0;
     speaker?.song(null);
     $('doras').replaceChildren();
-    if (on('sound')) speaker?.shuffle();
+    loud()?.shuffle();
     await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.kyoku}局`, now.honba)]);
     doras(now);
     table.show(now);
@@ -561,6 +563,27 @@ async function invite() {
 }
 /** 音は、押した瞬間でないと鳴らせるようにならない */
 const warm = () => { try { speaker ??= new Sound(new AudioContext()); } catch { /* 音が出せなくても遊べる */ } };
+/**
+ * 止まった音を、起こす。iPhone と iPad は、ほかのアプリの音、電話、画面の消灯で、ページの音を丸ごと止めて、戻ってきても止めたままにすることがある。
+ * 起こしても時計が進まなければ、作り直す。作り直すのは、押したときだけ。押した瞬間でないと、鳴らせるようにならないため
+ */
+let stuck: { time: number; since: number } | null = null;
+function rouse(pressed: boolean) {
+  const box = speaker?.box as AudioContext | undefined;
+  if (!box || document.hidden) return;
+  const now = performance.now();
+  if (!stuck || box.currentTime !== stuck.time) stuck = { time: box.currentTime, since: now };
+  else if (pressed && now - stuck.since > 1000) {
+    [speaker, stuck] = [null, null];
+    void box.close().catch(() => { /* もう閉じている */ });
+    warm();
+    return;
+  }
+  if (box.state !== 'running') void box.resume().catch(() => { /* 次に押したときに、もう一度 */ });
+}
+for (const name of ['pointerup', 'click', 'keydown']) document.addEventListener(name, () => rouse(true), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => rouse(false));
+for (const name of ['pageshow', 'focus']) window.addEventListener(name, () => rouse(false));
 if (canDraw) $('begin').onclick = async () => {
   warm();
   await invite();

@@ -315,12 +315,14 @@ export class Sound {
   /** 電気が落ちる音。length 秒のあいだ、何も聞こえなくなる */
   cut(length = 1, at = this.now) {
     const { gain } = this.#out;
+    // 短すぎると、戻す予約が、消す予約より先に来て、ずっと無音になる
+    const back = at + Math.max(0.2, length);
     for (const type of ['square', 'sawtooth'] as const) this.#osc(type, 2400, 45, at, 0.12, this.#to(0.5, at, 0.12, { wet: 0, attack: 0.001 }), 0.1);
     this.#hiss(at, 0.06, this.#to(0.8, at, 0.06, { wet: 0, attack: 0.001 }), 'highpass', 3000);
     gain.setValueAtTime(1.5, at + 0.13);
     gain.linearRampToValueAtTime(0, at + 0.15);
-    gain.setValueAtTime(0, at + length);
-    gain.linearRampToValueAtTime(1.5, at + length + 0.01);
+    gain.setValueAtTime(0, back);
+    gain.linearRampToValueAtTime(1.5, back + 0.01);
   }
   /** 鉄の玉が、じゃらじゃら出てくる */
   balls(length = 1, rate = 30, at = this.now) {
