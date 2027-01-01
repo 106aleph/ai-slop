@@ -2,3 +2,5 @@
 bulk/** linguist-generated
 api/v1/numbers linguist-generated
 docs/miai/mikiri.js linguist-generated
+apps/web/annex/live/*.mjs linguist-generated
+docs/annex/** linguist-generated
