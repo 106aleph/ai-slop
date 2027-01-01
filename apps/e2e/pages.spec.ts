@@ -958,3 +958,52 @@ test('落下記録: 言葉と種類で探せて、SQL でも調べられる', as
   await page.getByRole('button', { name: '調べる', exact: true }).click();
   await expect(page.locator('#told')).toContainText(/readonly|read-only/i);
 });
+
+test('麻雀: 音が止められても、押せば、また鳴る', async ({ page }) => {
+  test.setTimeout(180_000);
+  // 出口の手前に耳を付けて、本当に波が出ているかを聞く
+  await page.addInitScript(() => {
+    const boxes: AudioContext[] = [];
+    const ears: AnalyserNode[] = [];
+    const connect = AudioNode.prototype.connect as (this: AudioNode, ...rest: unknown[]) => AudioNode;
+    AudioNode.prototype.connect = function (this: AudioNode, ...rest: unknown[]) {
+      if (rest[0] instanceof AudioDestinationNode) { const ear = new AnalyserNode(this.context, { fftSize: 32768 }); ears.push(ear); boxes.push(this.context as AudioContext); connect.call(this, ear); }
+      return connect.apply(this, rest);
+    } as typeof AudioNode.prototype.connect;
+    const loud = () => { const ear = ears.at(-1); if (!ear) return 0; const wave = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(wave); return wave.reduce((most, x) => Math.max(most, Math.abs(x)), 0); };
+    Object.assign(window, { boxes, loud });
+  });
+  const loud = () => page.evaluate(() => (window as unknown as { loud(): number }).loud());
+  const boxes = (job: 'count' | 'stop' | 'jam') => page.evaluate(async (what) => {
+    const { boxes: all } = window as unknown as { boxes: AudioContext[] };
+    const box = all.at(-1)!;
+    // 起こしても起きない、こわれ方もある
+    if (what === 'jam') box.resume = async () => {};
+    if (what !== 'count') await box.suspend();
+    return all.length;
+  }, job);
+  // 役満は、いちばん音が多い。途中の、一瞬の無音からも戻る
+  await page.goto(`mahjong.html#${encodeURIComponent('国士無双')}`);
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  await page.getByRole('button', { name: '速く' }).click();
+  for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
+  await page.getByRole('button', { name: '打つ', exact: true }).click();
+  await expect.poll(loud, { timeout: 30_000 }).toBeGreaterThan(0.05);
+  await page.locator('#fever').click();
+  await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
+  // 全自動なら、牌の音が続く
+  await page.getByRole('button', { name: '全自動' }).click();
+  await expect.poll(loud, { timeout: 30_000 }).toBeGreaterThan(0.01);
+
+  await boxes('stop');
+  await page.locator('body').dispatchEvent('pointerup');
+  await expect.poll(loud, { timeout: 30_000 }).toBeGreaterThan(0.01);
+  expect(await boxes('count')).toBe(1);
+
+  await boxes('jam');
+  await page.locator('body').dispatchEvent('pointerup');
+  await page.waitForTimeout(1200);
+  await page.locator('body').dispatchEvent('pointerup');
+  await expect.poll(() => boxes('count')).toBe(2);
+  await expect.poll(loud, { timeout: 30_000 }).toBeGreaterThan(0.01);
+});
