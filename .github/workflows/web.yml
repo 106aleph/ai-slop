@@ -59,6 +59,22 @@ jobs:
           npm run build
           git diff --exit-code -- ../docs || { echo "apps/ で npm run build を実行して、docs/ もコミットしてください"; exit 1; }
 
+  takeout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/package-lock.json
+
+      - name: 本館の部屋を 1 つずつ持って帰って、館の外で動かす
+        working-directory: apps
+        run: npm run takeout
+
   # 1 台で順番に触ると 5 分以上かかるので、ブラウザーごとに分けて、同時に触る。麻雀だけ長いので、さらに分ける
   browsers:
     runs-on: ubuntu-latest

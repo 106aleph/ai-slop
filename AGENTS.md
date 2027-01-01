@@ -77,6 +77,7 @@
 - `apps/`: npm の道具で作った、本当に動くもの。`cd apps && npm ci` してから使います。`web/` を直したら、`npm run build` で `docs/` のページを作り直す。
   麻雀の AI「Miai」の重みは `models` ブランチにある。`main` に混ぜない。許諾文と作者名を消さない。重みは MIT ではなく、Miai Model License 1.0 のまま。
   ページに入れた部品の許諾文は、`npm run build` が `docs/licenses/` に集める。許諾文のない部品を足すと止まるので、配布元の原文を `apps/web/licenses/` に置く。
+  本館の部屋は `web/takeout.ts` で 1 つずつ持って帰れる。読み込みの行に出てこないファイルを部屋で使ったら、`EXTRA` に足して、`npm run takeout` で確かめる。
   `行き先` と `鍋` が出てくるところは、わざとスパゲティにしてある。親切で直さないこと。
 - `projects/`: それだけで 1 つのリポジトリになるもの。ほかのフォルダには頼らない。足すときは `README.md`、テスト、`check.sh` をそろえる。
 - `wiki/`: GitHub の wiki の元。`main` に入ると、自動で写る。wiki のほうを直しても上書きされるので、ここを直す。部屋の一覧は自動で入る。

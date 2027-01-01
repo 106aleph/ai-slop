@@ -228,6 +228,7 @@ GitHub Pages にあります。どれもサーバーは要りません。
 - `docs/check.html`: スロップ診断（`apps/web/check/` から作る）
 - `docs/city.html`: スロップの街（`apps/web/city/` から作る）
 - `docs/index.html`: 入口（`apps/web/index/` から作る）
+- 本館のどの部屋も、上の帯の手提げ袋から持って帰れる（`apps/web/takeout.ts`）。`ci`、`admin`、`reserve` は組み立てずに開き、ほかは `npm install` と `npm start` で動く。麻雀だけは、幅 700 以下では袋を出さない（道具のボタンで埋まっているため）
 - `docs/licenses/`: 使っている部品と、その許諾文（`apps/web/shared/licenses.ts` が、組み立ての記録から作る）
 - `docs/game.html`: スロップ落とし（`apps/web/game/` から作る）
 - `docs/radio.html`: スロップ放送局（`apps/web/radio/` から作る）
