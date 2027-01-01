@@ -4,7 +4,7 @@ import { expect, test } from './github.ts';
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
 
-const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html'];
+const PAGES = ['', 'search.html', 'check.html', 'city.html', 'reserve.html', 'admin.html', 'game.html', 'radio.html', 'vending.html', 'handwriting.html', 'culture.html'];
 
 for (const name of PAGES) {
   test(`${name || '入口'}: 横にはみ出さず、読み上げでも使える`, async ({ page }) => {
@@ -130,6 +130,24 @@ test('筆跡鑑定: 学習が終わって、最後まで勝負できる', async 
   await expect(page.getByRole('heading', { name: /勝ちです|引き分けです/ })).toBeVisible();
   await page.getByLabel('あなたの文は').fill('念のため、確認しておきました。');
   await expect(page.locator('.mine .bars li')).toHaveCount(5);
+});
+
+test('培養: 植えると広がり、ふき取ると消える', async ({ page }) => {
+  await page.goto('culture.html');
+  const spread = async () => Number.parseFloat(await page.locator('#grown').innerText());
+  await expect(page.getByText('マスを育てています')).toBeVisible();
+  await expect.poll(spread, { timeout: 20_000 }).toBeGreaterThan(1);
+  const photo = page.waitForEvent('download');
+  await page.getByRole('button', { name: '写真を保存' }).click();
+  expect((await photo).suggestedFilename()).toBe('slop-dots.png');
+  await page.getByRole('button', { name: '全部ふき取る' }).click();
+  await expect.poll(spread, { timeout: 20_000 }).toBe(0);
+  const box = (await page.locator('#dish').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(spread, { timeout: 20_000 }).toBeGreaterThan(0);
 });
 
 test('予約: 申し込むと控えが出て、開き直しても残っている', async ({ page }) => {
