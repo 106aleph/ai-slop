@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { fixFor } from './fix.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compile } from './wasm.ts';
@@ -39,4 +40,14 @@ test('ふつうの文は異常なし、本物のスロップは引っかかる',
   assert.equal(judge(examine('')).verdict, '検体がありません');
   const slop = judge(examine(readFileSync(new URL('../../../docs/ROADMAP.md', import.meta.url), 'utf8')));
   assert.ok(slop.score >= 25, `ロードマップが ${slop.score} 点`);
+});
+
+test('スロップを消しても、読める文が残る', () => {
+  const fixed = (text: string, word: string) => { const from = text.indexOf(word); const fix = fixFor(text, from, from + word.length); return fix && text.slice(0, fix.from) + fix.text + text.slice(fix.to); };
+  assert.equal(fixed('たぶん、雨です。', 'たぶん'), '雨です。');
+  assert.equal(fixed('おそらく 5 分です。', 'おそらく'), '5 分です。');
+  assert.equal(fixed('すぐ終わると思われます。', 'と思われます'), 'すぐ終わる。');
+  assert.equal(fixed('実現できたと言えるでしょう。', 'と言えるでしょう'), '実現できた。');
+  assert.equal(fixed('これが要点と言えるでしょう。', 'と言えるでしょう'), 'これが要点です。');
+  assert.equal(fixed('革新的です。', '革新的'), null);
 });

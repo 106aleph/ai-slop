@@ -2,7 +2,8 @@
 // エディターの中でスロップを見つける言語サーバー。標準入出力で話すので、LSP に対応したエディターならどれでも使える。
 import { createConnection, TextDocuments, ProposedFeatures, TextDocumentSyncKind, CodeActionKind, DiagnosticSeverity, CodeActionTriggerKind, type CodeAction, type TextEdit } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { inspect, type Fix } from './rules.ts';
+import type { Fix } from '../web/check/fix.ts';
+import { inspect } from './rules.ts';
 
 const connection = createConnection(ProposedFeatures.all, process.stdin, process.stdout);
 const documents = new TextDocuments(TextDocument);
