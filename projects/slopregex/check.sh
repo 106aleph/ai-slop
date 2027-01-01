@@ -21,5 +21,8 @@ for pattern in 'let rec [a-z_]+' '^ +\|' '[0-9]{2,}' '(fun|match) .*->' 'in$' '[
   diff <($run "$pattern" src/*.ml) <(LC_ALL=C.UTF-8 grep -E "$pattern" src/*.ml) > /dev/null || { echo "grep と違う: $pattern"; exit 1; }
   diff <($run -o "$pattern" src/main.ml) <(LC_ALL=C.UTF-8 grep -oE "$pattern" src/main.ml) > /dev/null || { echo "grep -o と違う: $pattern"; exit 1; }
 done
+for n in 1 2 5; do
+  diff <($run -n -C $n 'Queue' src/main.ml src/syntax.ml) <(LC_ALL=C.UTF-8 grep -n -C $n 'Queue' src/main.ml src/syntax.ml) || { echo "grep -C $n と違う"; exit 1; }
+done
 $run --dot '(a|b)*abb' | head -5
 echo "本物の grep と、同じ答えになりました"

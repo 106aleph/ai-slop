@@ -1,9 +1,10 @@
-let usage = {|使い方: slopregex [-i] [-v] [-n] [-o] [-c] [-r 置き換え] 正規表現 [ファイル...]
+let usage = {|使い方: slopregex [-i] [-v] [-n] [-o] [-c] [-C 行数] [-r 置き換え] 正規表現 [ファイル...]
        slopregex --dot 正規表現
 
   -i  大文字と小文字を区別しない    -v  合わない行を出す
   -n  行の番号も出す                -o  合ったところだけを出す
   -c  合った行の数だけを出す        -r  合ったところを置き換えて出す
+  -C  前後の行も、この数だけ出す
   --dot  中の仕組みを Graphviz の形で出す
 
 ファイルを書かなければ、標準入力から読みます。合う行があれば 0、なければ 1 で終わります。|}
@@ -11,9 +12,10 @@ let usage = {|使い方: slopregex [-i] [-v] [-n] [-o] [-c] [-r 置き換え] �
 let die code text = prerr_endline text; exit code
 
 let () =
-  let ignore_case = ref false and invert = ref false and number = ref false and only = ref false and count = ref false and dot = ref false and by = ref None in
+  let ignore_case = ref false and invert = ref false and number = ref false and only = ref false and count = ref false and dot = ref false and by = ref None and around = ref 0 in
   let rec read = function
     | "-r" :: text :: rest -> by := Some text; read rest
+    | "-C" :: text :: rest -> (match int_of_string_opt text with Some n when n >= 0 && n <= 10000 -> around := n; read rest | _ -> die 2 usage)
     | "--dot" :: rest -> dot := true; read rest
     | "--" :: rest -> rest
     | flag :: rest when String.length flag > 1 && flag.[0] = '-' ->
@@ -34,18 +36,33 @@ let () =
         let any = ref false and trouble = ref false and many = List.length files > 1 in
         let scan name input =
           let hits = ref 0 and line = ref 0 in
+          (* 前の行は取っておいて、合ったときに出す。後ろの行は、あと何行出すかを数える *)
+          let before = Queue.create () and after = ref 0 and last = ref 0 in
+          let show mark at text = print_endline ((if many then name ^ mark else "") ^ (if !number then string_of_int at ^ mark else "") ^ text); last := at in
+          let context = !around > 0 && not (!count || !only) in
           (try
              while true do
                let text = input_line input in
                incr line;
                if Automaton.matches re text <> !invert then begin
                  any := true;
+                 if context then begin
+                   let first = match Queue.peek_opt before with Some (at, _) -> at | None -> !line in
+                   if !last > 0 && first > !last + 1 then print_endline "--";
+                   Queue.iter (fun (at, text) -> show "-" at text) before;
+                   Queue.clear before;
+                   after := !around;
+                   last := !line
+                 end;
                  incr hits;
                  let head = (if many then name ^ ":" else "") ^ if !number then string_of_int !line ^ ":" else "" in
                  if !count then ()
                  else if !only && not !invert then List.iter (fun (a, b) -> if b > a then print_endline (head ^ String.sub text a (b - a))) (Automaton.find_all re text)
                  else print_endline (head ^ match !by with Some by -> Automaton.replace re text by | None -> text)
                end
+               else if context then
+                 if !after > 0 then begin decr after; show "-" !line text end
+                 else begin Queue.add (!line, text) before; if Queue.length before > !around then ignore (Queue.pop before) end
              done
            with End_of_file -> ());
           if !count then Printf.printf "%s%d\n" (if many then name ^ ":" else "") !hits
