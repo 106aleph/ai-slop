@@ -5,6 +5,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { book, books, examine, kouki, search } from '../library/slop.ts';
+import { inspect, repair } from '../lsp/rules.ts';
 
 const server = new McpServer({ name: 'ai-slop', version: '1.0.0' }, { instructions: 'AI が書いたスロップを読んだり、文章のスロップ度を測ったりできます。読むだけで、何も書き換えません。' });
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -25,6 +26,14 @@ server.registerTool('examine_text', { title: 'スロップ診断', description: 
     const { score, verdict, items, hits } = await examine(text);
     const words = [...new Set(hits.map(({ from, length }) => text.slice(from, from + length)))];
     return say([`スロップ度: ${score}（${verdict}）`, ...items.map((item) => `${item.grade} ${item.name}: ${item.value}（基準 ${item.normal}）${item.grade === 'A' ? '' : ` ${item.advice}`}`), `引っかかった言葉: ${words.join('、') || 'なし'}`].join('\n'));
+  });
+
+server.registerTool('fix_text', { title: 'スロップを消す', description: '「たぶん」「念のため」など、そのまま消しても文が壊れない言葉を消した文章を返す。コードの中は変えない。残ったものは、場所と理由を返す', inputSchema: { text: z.string().min(1).max(200_000) }, annotations: readOnly },
+  async ({ text }) => {
+    const fixed = await repair(text);
+    const { findings } = await inspect(fixed.text);
+    const left = findings.slice(0, 20).map(({ from, message }) => `- ${fixed.text.slice(0, from).split('\n').length} 行目: ${message}`);
+    return { content: [{ type: 'text', text: fixed.text }, { type: 'text', text: [`${fixed.count} か所を消しました。`, ...(left.length ? [`自分で考えて直すところが ${findings.length} か所あります。`, ...left] : [])].join('\n') }] };
   });
 
 server.registerTool('to_kouki', { title: '皇紀に直す', description: '西暦の年を皇紀に直す。紀元前は負の数', inputSchema: { year: z.number().int() }, annotations: readOnly },

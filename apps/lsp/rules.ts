@@ -19,6 +19,18 @@ export async function inspect(text: string): Promise<{ findings: Finding[]; scor
   return { findings, score, verdict };
 }
 
+/** そのまま消しても壊れないところを、全部直す。直した文に、新しく見つかることもあるので、なくなるまで。 */
+export async function repair(text: string): Promise<{ text: string; count: number }> {
+  let count = 0;
+  for (let round = 0; round < 5; round++) {
+    const fixes = (await inspect(text)).findings.flatMap(({ fix }) => fix ? [fix] : []);
+    if (!fixes.length) break;
+    for (const { from, to, text: after } of fixes.reverse()) text = text.slice(0, from) + after + text.slice(to);
+    count += fixes.length;
+  }
+  return { text, count };
+}
+
 /** コードの中は、スロップでも指摘しない。 */
 function codeRanges(text: string): [number, number][] {
   return [...text.matchAll(/^(```|~~~)[^]*?^\1|`[^`\n]+`/gm)].map(({ index, 0: found }) => [index, index + found.length]);
