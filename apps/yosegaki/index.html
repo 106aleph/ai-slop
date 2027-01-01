@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' fill='%23fff' stroke='%23c9a227' stroke-width='2'/%3E%3C/svg%3E">
+<title>寄せ書き</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #7d1f2b; color: #fff; font: 16px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+main { display: grid; grid-template-columns: minmax(0, min(86vh, 820px)) minmax(220px, 300px); gap: clamp(16px, 4vw, 48px); justify-content: center; align-items: center; min-height: 100vh; padding: clamp(12px, 3vw, 32px); }
+#card { position: relative; container-type: inline-size; aspect-ratio: 1; background: #fffdf6; outline: 6px solid #c9a227; outline-offset: -6px; color: #1c1c1c; touch-action: none; cursor: copy; overflow: hidden; }
+#card > h1 { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; font: 700 11cqw/1.2 "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; color: #c0392b; opacity: .22; pointer-events: none; }
+.note { position: absolute; width: 27cqw; transform: translate(-50%, -50%); color: var(--ink); cursor: default; }
+.note textarea { display: block; width: 100%; padding: .6cqw 1cqw; border: 1px dashed transparent; background: none; color: inherit; font: 700 2.9cqw/1.4 "Klee One", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Noto Sans CJK JP", sans-serif; resize: none; overflow: hidden; }
+.note:hover textarea, .note textarea:focus { border-color: currentColor; }
+.note textarea::placeholder { color: inherit; opacity: .5; }
+.by { display: flex; align-items: center; justify-content: flex-end; gap: 1cqw; padding: 0 1cqw; font-size: max(11px, 1.9cqw); }
+.by span { margin-right: auto; cursor: grab; padding: 4px 8px 4px 0; touch-action: none; }
+.by button { min-width: 32px; min-height: 32px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; visibility: hidden; }
+.note:hover .by button, .note:focus-within .by button { visibility: visible; }
+.hand { position: absolute; z-index: 5; padding: 1px 6px; background: var(--ink); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; transition: left .08s linear, top .08s linear; }
+aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+aside p { margin: 0; }
+label { display: grid; gap: 4px; font-weight: 700; }
+input { width: 100%; min-width: 0; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 0; font: inherit; }
+fieldset { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
+legend { margin-bottom: 4px; padding: 0; font-weight: 700; }
+fieldset label { position: relative; width: 44px; height: 44px; background: var(--ink); border: 3px solid #fff; cursor: pointer; }
+fieldset input { position: absolute; inset: 0; min-height: 0; opacity: 0; cursor: pointer; }
+fieldset label:has(:checked) { box-shadow: 0 0 0 4px #e8c547; }
+:focus-visible, fieldset label:has(:focus-visible) { outline: 3px solid #e8c547; outline-offset: 3px; }
+aside button { min-height: 48px; padding: 0 16px; border: 0; background: #e8c547; color: #1c1c1c; font: inherit; font-weight: 700; cursor: pointer; }
+#state { min-height: 1.6em; font-weight: 700; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); min-height: 0; } .note { width: 38cqw; } .note textarea { font-size: max(13px, 3.6cqw); } }
+@media (prefers-reduced-motion: reduce) { .hand { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="card" aria-label="色紙"><h1>寄せ書き</h1></section>
+  <aside>
+    <p id="state" role="status">つないでいます</p>
+    <label>お名前<input id="name" maxlength="20" autocomplete="nickname"></label>
+    <fieldset id="colors"><legend>ペンの色</legend></fieldset>
+    <button id="write" type="button">書き込む</button>
+    <p>色紙の空いているところを押しても、書き込めます。名前をつまむと動かせます。同じ文を何人かで直しても、文字は消えません。</p>
+  </aside>
+</main>
+<script type="module" src="/client.js"></script>
+</body>
+</html>
