@@ -1,12 +1,30 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type ThreeEvent, useThree } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
-import { Color, type InstancedMesh, Object3D, Vector3 } from 'three';
+import { CanvasTexture, Color, type InstancedMesh, Object3D, RepeatWrapping, Vector3 } from 'three';
 import { KINDS, SIZE, type Building, type City } from './plan.ts';
 
-interface Props { city: City; picked: Building | null; kind: number | null; onPick(building: Building | null): void }
+interface Props { city: City; picked: Building | null; kind: number | null; night: boolean; onPick(building: Building | null): void }
 
-function Buildings({ city: { buildings }, picked, kind, onPick }: Props) {
+/** 窓の明かり。ついている部屋と、消えている部屋がある */
+function windows(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 128;
+  const pen = canvas.getContext('2d')!;
+  pen.fillStyle = '#000';
+  pen.fillRect(0, 0, 64, 128);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
+    const lit = (x * 7 + y * 13 + x * y) % 5;
+    pen.fillStyle = lit < 2 ? '#fff' : lit === 2 ? '#777' : '#000';
+    pen.fillRect(x * 16 + 4, y * 16 + 4, 8, 7);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  return texture;
+}
+
+function Buildings({ city: { buildings }, picked, kind, night, onPick }: Props) {
+  const lights = useMemo(windows, []);
   const mesh = useRef<InstancedMesh>(null);
   const [hovered, setHovered] = useState(-1);
   const invalidate = useThree((state) => state.invalidate);
@@ -47,7 +65,7 @@ function Buildings({ city: { buildings }, picked, kind, onPick }: Props) {
       onClick={(event) => { const i = at(event); if (event.delta <= 4) onPick(buildings[i] ?? null); }}
     >
       <boxGeometry />
-      <meshStandardMaterial roughness={0.85} />
+      <meshStandardMaterial key={String(night)} roughness={0.85} {...(night ? { emissive: '#ffd07a', emissiveMap: lights, emissiveIntensity: 0.9 } : {})} />
     </instancedMesh>
   );
 }
@@ -78,12 +96,12 @@ function Gaze({ picked }: { picked: Building | null }) {
 export function Scene(props: Props) {
   const { blocks } = props.city;
   const streets = useMemo(() => blocks.filter(({ level }) => level === 1), [blocks]);
-  const { picked } = props;
+  const { picked, night } = props;
   return (
     <Canvas shadows="percentage" frameloop="demand" dpr={[1, 2]} camera={{ fov: 38, near: 1, far: 900 }} onPointerMissed={() => props.onPick(null)}>
-      <color attach="background" args={['#a9c4d0']} />
-      <hemisphereLight args={['#ffffff', '#7b8f99', 1.5]} />
-      <directionalLight position={[60, 90, 25]} intensity={2.4} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-far={260} shadow-normalBias={0.12} />
+      <color attach="background" args={[night ? '#0b1420' : '#a9c4d0']} />
+      <hemisphereLight args={night ? ['#3f5d94', '#0b1420', 1.1] : ['#ffffff', '#7b8f99', 1.5]} />
+      <directionalLight position={[60, 90, 25]} intensity={night ? 0.35 : 2.4} color={night ? '#9fb8ff' : '#ffffff'} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-far={260} shadow-normalBias={0.12} />
       <mesh position={[0, -0.6, 0]} receiveShadow><boxGeometry args={[SIZE + 8, 1, SIZE + 8]} /><meshStandardMaterial color="#5f7680" /></mesh>
       {blocks.map(({ name, x, z, width, depth, level }) => (
         <mesh key={name} position={[x, 0.02 + level * 0.06, z]} receiveShadow><boxGeometry args={[width, 0.2, depth]} /><meshStandardMaterial color={level % 2 ? '#d8dedf' : '#bcc7ca'} /></mesh>
