@@ -102,6 +102,11 @@ test('ゲーム: 落とすと積もって、点が入る', async ({ page }) => {
     await page.mouse.click(box.x + box.width / 2, box.y + 30);
     expect(Number(await page.locator('#score').innerText())).toBeGreaterThan(0);
   }).toPass({ intervals: [600], timeout: 20_000 });
+  await page.getByRole('button', { name: '休む' }).click();
+  await expect(page.locator('#news')).toHaveText('休んでいます');
+  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: '続ける' }).click();
+  await expect(page.getByRole('button', { name: '休む' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('放送局: 流すと、本当に音が出て、次のコミットへ進む', async ({ page, browserName }) => {
