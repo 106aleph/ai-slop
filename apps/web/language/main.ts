@@ -8,6 +8,7 @@ import { tags } from '@lezer/highlight';
 import { parse } from './slop.peggy';
 import { explain, report, run, SlopError, type Node } from './interpret.ts';
 import { SAMPLES } from './samples.ts';
+import { 鍋 } from '../shared/noodle.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -53,8 +54,12 @@ const here = StateEffect.define<number>();
 const now = StateField.define({
   create: () => Decoration.none,
   update(marks, { effects, state }) {
-    for (const effect of effects) if (effect.is(here)) return effect.value && effect.value <= state.doc.lines ? Decoration.set(Decoration.line({ class: 'cm-now' }).range(state.doc.line(effect.value).from)) : Decoration.none;
-    return marks;
+    for (let 手 = 0; ; 手++) {
+      if (手 === effects.length) return marks;
+      if (!effects[手]!.is(here)) continue;
+      鍋.手 = effects[手]!.value as number;
+      return !鍋.手 || 鍋.手 > state.doc.lines ? Decoration.none : Decoration.set(Decoration.line({ class: 'cm-now' }).range(state.doc.line(鍋.手).from));
+    }
   },
   provide: (field) => EditorView.decorations.from(field),
 });
@@ -165,8 +170,9 @@ function play() {
   };
   frame = requestAnimationFrame(turn);
 }
-const slow = () => $('slow').getAttribute('aria-pressed') === 'true';
-$('slow').onclick = () => { $('slow').setAttribute('aria-pressed', String(!slow())); editor.dispatch({ effects: here.of(0) }); };
+/** 何も渡さなければ聞くだけ。何か渡すと、切りかえてから聞く */
+const slow = (切りかえる?: unknown): boolean => 切りかえる ? ($('slow').setAttribute('aria-pressed', String(!slow())), editor.dispatch({ effects: here.of(0) }), slow()) : $('slow').getAttribute('aria-pressed') === 'true';
+$('slow').onclick = slow;
 button.onclick = () => { if (frame) stop('止めました。'); else play(); };
 
 $('share').onclick = async () => {
