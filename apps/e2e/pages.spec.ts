@@ -870,6 +870,16 @@ test('別館の部屋: 表で育てる温室', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: 席替えを考える機械', async ({ page }) => {
+  const room = await enter(page, 'slopseki');
+  await room.getByRole('button', { name: '席替えする' }).click();
+  await expect(room.locator('#said')).not.toBeEmpty();
+  await room.getByRole('button', { name: 'かなわない会議' }).click();
+  await room.getByRole('button', { name: '席替えする' }).click();
+  await expect(room.locator('#wishes .bad').first()).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

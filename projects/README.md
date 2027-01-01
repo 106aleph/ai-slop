@@ -48,6 +48,7 @@
 | [slopdasshutsu](slopdasshutsu/README.md) | CSS | CSS だけで動く脱出ゲーム。会議室から出る |
 | [slopmuno](slopmuno/README.md) | Clojure | 言葉を教えて育てる人工無能。頭の中の、言葉のつながりも見える |
 | [slopniwa](slopniwa/README.md) | SQL | データベースの中の温室。花の遺伝も、くきの伸び方も、注文も SQL |
+| [slopseki](slopseki/README.md) | PureScript | 席替えを考える機械。みんなの願いがかなう並びを、全部の中からさがす |
 
 どれも、次の 3 つがそろっています。
 
