@@ -264,7 +264,8 @@ function dice(): () => number {
 async function play() {
   const random = dice();
   for (;;) {
-    game = new Game([human, robot, robot, robot], tell, random);
+    const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
+    game = new Game([human, robot, robot, robot], tell, random, winds);
     await game.play();
     $('title').textContent = '終わりました';
     $('detail').replaceChildren();

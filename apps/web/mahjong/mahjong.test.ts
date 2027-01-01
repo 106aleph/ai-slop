@@ -129,3 +129,18 @@ test('AI どうしで東風戦を打っても、牌も点もなくならない',
   assert.ok(wins / hands > 0.55 && wins / hands < 0.98, `${wins / hands}`);
   for (const word of ['ポン', 'チー', '立直', '断幺九', '流局']) assert.ok(count(word) > 1, word);
 });
+
+test('半荘戦は、南 4 局まで続いて、西場で必ず終わる', async () => {
+  const last: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    let round = 0;
+    const game: Game = new Game([robot, robot, robot, robot], () => { if (!game.over) ({ round } = game); }, random, 2);
+    await game.play();
+    assert.equal(game.scores.reduce((a, b) => a + b), 100000);
+    // 南 4 局より前に終わるのは、誰かの点がなくなったときだけ
+    assert.ok(round >= 7 || game.scores.some((score) => score < 0), `${round}: ${game.scores}`);
+    assert.ok(round < 12);
+    last.push(round);
+  }
+  assert.ok(Math.max(...last) >= 7, String(last));
+});
