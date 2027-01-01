@@ -1,6 +1,6 @@
 // eval を使わずに動かすための部品。CSP で eval を止めているので要る
 import 'pixi.js/unsafe-eval';
-import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle, Sprite, type Texture } from 'pixi.js';
 import { listCommits, REPO, type Commit } from '../shared/github.ts';
 import { at, KINDS, knock, stock, swim, type Fish, type Food } from './school.ts';
 import './style.css';
@@ -143,6 +143,17 @@ $('feed').onclick = () => {
   for (let i = 0; i < 14; i++) food.push({ x: Math.min(width - 20, Math.max(20, middle + (Math.random() - 0.5) * Math.min(260, width * 0.6))), y: -Math.random() * 40, speed: 24 + Math.random() * 20 });
   food = food.slice(-120);
   status('エサをまきました。水が少し汚れます。');
+};
+$('photo').onclick = () => {
+  // 画面の外にはみ出した魚で、写真が広がらないようにする
+  const photo = app.renderer.extract.canvas({ target: app.stage, frame: new Rectangle(0, 0, app.screen.width, app.screen.height), resolution: 2 }) as HTMLCanvasElement;
+  photo.toBlob((blob) => {
+    if (!blob) { status('写真を撮れませんでした。'); return; }
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'slop-aquarium.png' });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    status('写真を撮りました。フラッシュは、たいていません。');
+  });
 };
 /** その種類だけを、はっきり見せる */
 function choose(kind: number) {
