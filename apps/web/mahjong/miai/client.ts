@@ -1,4 +1,5 @@
 // 強い麻雀 AI「Miai」を呼ぶところ。Miai Mahjong by nanomena（https://riichi.miai.moe/）
+import type { Bot } from './engine.ts';
 import type { Mjai } from './mjai.ts';
 import type { Ask, Reply } from './worker.ts';
 
@@ -50,6 +51,6 @@ export class Miai {
       return new Miai(team.filter((one, i) => { const fine = !i || ready[i - 1]!.status === 'fulfilled'; if (!fine) one.stop(); return fine; }));
     } catch (error) { for (const one of team) one.stop(); throw error; }
   }
-  async start(eastOnly: boolean) { await Promise.all(this.#team.map((one) => one.ask({ kind: 'start', eastOnly }))); }
+  async start(eastOnly: boolean, bots: Bot[]) { await Promise.all(this.#team.map((one) => one.ask({ kind: 'start', eastOnly, bots }))); }
   feed = (seat: number, events: Mjai[]) => this.#team[seat % this.#team.length]!.ask({ kind: 'feed', seat, events });
 }
