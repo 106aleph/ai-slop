@@ -118,7 +118,7 @@ async function take() {
           <p class="mt-3 text-sm">原材料: <a class="underline" :href="`https://github.com/106aleph/ai-slop/blob/main/slop/${taken.item.file}.md`">slop/{{ taken.item.file }}.md</a></p>
         </section>
         <p v-if="context.bought">ここまでに {{ context.bought }} 本買いました。<button type="button" class="ml-2 min-h-11 underline" @click="print">レシートを出す</button></p>
-        <pre v-if="slip" aria-label="レシート" role="region" tabindex="0" class="overflow-x-auto bg-white p-4 font-mono text-sm leading-relaxed shadow-md">{{ slip }}</pre>
+        <pre v-if="slip" aria-label="レシート" role="region" tabindex="0" class="slip w-fit max-w-full overflow-x-auto bg-white p-4 text-sm leading-relaxed shadow-md">{{ slip }}</pre>
         <p><a class="underline" href="https://github.com/106aleph/ai-slop">リポジトリ</a></p>
       </div>
     </div>
