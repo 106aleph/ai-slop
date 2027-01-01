@@ -246,8 +246,8 @@ digraph ci {
     n1 [step="行数を数えてグラフにする", label="全コミットの行数を数える", desc="git の記録を最初から足し上げて、\n両対数グラフの SVG を描く"]; n2 [label="main が進んだ？", shape=diamond]; n3 [step="stats ブランチに置く", label="stats ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
     n1 -> n2; n2 -> n3 [label="いいえ"] }
 
-  subgraph cluster_failures { label="Failures"; when="CI が落ちる、毎日 9:17"; style="rounded,filled"; color="#d92b1c"; node [color="#d92b1c"]; edge [color="#d92b1c"]
-    f1 [step="今までの記録を持ってくる", label="今までの記録を\n持ってくる", desc="ci-failures ブランチの\nSQLite のファイル"]; f2 [step="落ちた理由を集める", label="落ちた理由を集める", desc="ログから理由の行だけを取り出して、\n種類を付けて書き足す。\n直った時刻も書く"]; f3 [step="ci-failures ブランチに置く", label="ci-failures ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
+  subgraph cluster_failures { label="Failures"; when="CI が落ちる、止められる、毎日 9:17"; style="rounded,filled"; color="#d92b1c"; node [color="#d92b1c"]; edge [color="#d92b1c"]
+    f1 [step="今までの記録を持ってくる", label="今までの記録を\n持ってくる", desc="ci-failures ブランチの\nSQLite のファイル"]; f2 [step="落ちた理由を集める", label="落ちた理由を集める", desc="ログから理由の行だけを取り出して、\n種類を付けて書き足す。\n人が止めた分と、直った時刻も書く"]; f3 [step="ci-failures ブランチに置く", label="ci-failures ブランチを\n上書き", desc="履歴を持たない\n1 コミットだけの置き場"]
     f1 -> f2 -> f3 }
 
   subgraph cluster_wiki { label="Wiki"; when="main"; style="rounded,filled"; color="#1a8a3a"; node [color="#1a8a3a"]; edge [color="#1a8a3a"]

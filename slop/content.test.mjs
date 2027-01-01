@@ -201,7 +201,7 @@ test('CI の図に、すべてのワークフローと Job が載っている', 
     const [, minute, hour, weekday] = on.match(/cron: "(\d+) (\d+) \* \* (.)"/) ?? [];
     const when = [
       on.includes('  release:') && 'リリース', on.includes('  pull_request:') && 'PR', on.includes('  push:') && 'main',
-      on.includes('  workflow_run:') && 'CI が落ちる',
+      on.includes('  workflow_run:') && 'CI が落ちる、止められる',
       weekday && `${weekday === '*' ? '毎日' : `毎週${'日月火水木金土'[weekday]}曜`} ${Number(hour) + 9}:${minute.padStart(2, '0')}`,
     ].filter(Boolean).join('、');
     assert.ok(figure.includes(`>きっかけ: ${when}</text>`) && read('docs/ci.dot').includes(`label="${name}"; when="${when}"`), `図の ${name} のきっかけは「${when}」`);

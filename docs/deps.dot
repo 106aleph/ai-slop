@@ -207,7 +207,7 @@ digraph deps {
   }
   subgraph cluster_a32 { label="ワークフロー"; style="rounded,filled"; color="#5b6675"; node [color="#5b6675"]
     ".github/workflows/ci.yml" [label="ci.yml"]
-    ".github/workflows/failures.yml" [label="failures.yml", desc="落ちた CI の理由を集めて、SQLite \nのまま ci-failures ブランチに置…"]
+    ".github/workflows/failures.yml" [label="failures.yml", desc="落ちた CI の理由と、人が止めた CI を\n集めて、SQLite のまま ci-fail…"]
     ".github/workflows/infra.yml" [label="infra.yml"]
     ".github/workflows/lines.yml" [label="lines.yml", desc="行数のグラフを描いて stats ブランチに\n置く"]
     ".github/workflows/lint.yml" [label="lint.yml"]

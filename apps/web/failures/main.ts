@@ -1,6 +1,6 @@
 import './style.css';
 import start from '@sqlite.org/sqlite-wasm';
-import { day, query, took, type Failure } from './query.ts';
+import { day, query, STOPPED, took, type Failure } from './query.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SOURCE = 'https://raw.githubusercontent.com/106aleph/ai-slop/ci-failures/failures.sqlite';
@@ -22,13 +22,14 @@ async function open() {
 
 function card(one: Failure, words: string[]) {
   const [first = '', ...rest] = one.reason.split('\n');
+  const stopped = one.kind === STOPPED;
   const log = make('pre', '');
   log.tabIndex = 0;
   const more = make('details', '', make('summary', '', 'ログ'), log);
   // 長いので、開いたときに入れる
   more.addEventListener('toggle', () => { if (!log.childNodes.length) log.append(...marked(one.log, words)); });
-  const fixed = one.fixed_at ? make('p', 'fixed', `${took(one.at, one.fixed_at)}後に直りました: `, link(`https://github.com/106aleph/ai-slop/commit/${one.fixed_sha}`, one.fixed_title || '直したコミット')) : make('p', 'open', 'このブランチでは、まだ通っていません');
-  return make('li', '', make('p', 'kind', one.kind), make('h2', '', ...marked(first, words)), ...rest.map((line) => make('p', 'why', ...marked(line, words))), make('p', 'where', `${one.workflow} › ${one.step || one.name}　${day(one.at)}`), make('p', 'from', link(one.url, one.title || one.branch)), fixed, ...(one.log ? [more] : []));
+  const fixed = one.fixed_at ? make('p', 'fixed', `${took(one.at, one.fixed_at)}後に${stopped ? '通りました' : '直りました'}: `, link(`https://github.com/106aleph/ai-slop/commit/${one.fixed_sha}`, one.fixed_title || (stopped ? '通ったコミット' : '直したコミット'))) : make('p', 'open', 'このブランチでは、まだ通っていません');
+  return make('li', stopped ? 'stopped' : '', make('p', 'kind', one.kind), make('h2', '', ...marked(first, words)), ...rest.map((line) => make('p', 'why', ...marked(line, words))), make('p', 'where', `${one.workflow} › ${one.step || one.name}　${day(one.at)}`), make('p', 'from', link(one.url, one.title || one.branch)), fixed, ...(one.log ? [more] : []));
 }
 /** 探した言葉に、線を引く */
 function marked(text: string, words: string[]): (Node | string)[] {
@@ -38,9 +39,9 @@ function marked(text: string, words: string[]): (Node | string)[] {
 }
 
 const SAMPLES: Record<string, string> = {
-  'よく落ちるところ': "SELECT workflow || ' › ' || step AS 場所, count(*) AS 回数\nFROM failures GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
-  '直すのに時間がかかったもの': "SELECT round((julianday(fixed_at) - julianday(at)) * 1440) AS 分, kind AS 種類, title AS 題\nFROM failures WHERE fixed_at IS NOT NULL ORDER BY 1 DESC LIMIT 10",
-  '落ちやすい時間': "SELECT strftime('%H', at, '+9 hours') || ' 時' AS 時間, count(*) AS 回数\nFROM failures GROUP BY 1 ORDER BY 1",
+  'よく落ちるところ': "SELECT workflow || ' › ' || step AS 場所, count(*) AS 回数\nFROM failures WHERE kind <> '自分で止めた' GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
+  '直すのに時間がかかったもの': "SELECT round((julianday(fixed_at) - julianday(at)) * 1440) AS 分, kind AS 種類, title AS 題\nFROM failures WHERE fixed_at IS NOT NULL AND kind <> '自分で止めた' ORDER BY 1 DESC LIMIT 10",
+  '落ちやすい時間': "SELECT strftime('%H', at, '+9 hours') || ' 時' AS 時間, count(*) AS 回数\nFROM failures WHERE kind <> '自分で止めた' GROUP BY 1 ORDER BY 1",
 };
 
 try {
