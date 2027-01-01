@@ -68,6 +68,10 @@ test('診断: 健康な文章と、スロップを見分ける', async ({ page }
   await page.getByRole('button', { name: 'Muse' }).click();
   await expect(page.getByText('スロップです', { exact: true })).toBeVisible();
   await expect(page.locator('.text mark').first()).toBeVisible();
+  await page.getByLabel('ファイルを開く').setInputFiles({ name: 'memo.md', mimeType: 'text/markdown', buffer: Buffer.from('後日検討します。') });
+  await expect(page.getByLabel('検体', { exact: true })).toHaveValue('後日検討します。');
+  await page.getByLabel('ファイルを開く').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([0x89, 0x50, 0, 0xff]) });
+  await expect(page.getByText('photo.png は、文章として読めませんでした')).toBeVisible();
   await page.getByLabel('検体').fill('たぶん、念のため雨です。革新的です。');
   await page.getByRole('button', { name: '消せるスロップを消す（2 か所）' }).click();
   await expect(page.getByLabel('検体')).toHaveValue('雨です。革新的です。');
