@@ -1,5 +1,5 @@
 // 役と点数。一般的なルール（喰いタンあり、後付けあり、赤 3 枚、一発と裏ドラあり、連風牌の雀頭は 4 符）。
-import { countKinds, doraOf, ENDS, isEnd, isHonor, isKan, isRed, kindOf, suitOf, type Meld } from './tiles.ts';
+import { countKinds, doraOf, ENDS, isEnd, isHonor, isKan, isRed, kindOf, NORTH, suitOf, type Meld, type Seats } from './tiles.ts';
 
 export interface Win {
   /** 手の中の牌。あがった牌も入れる */
@@ -20,6 +20,10 @@ export interface Win {
   /** めくれている表示牌 */
   indicators?: number[];
   under?: number[];
+  /** 3 人なら、萬子のドラの数え方が変わる */
+  seats?: Seats;
+  /** 抜いた北の枚数 */
+  norths?: number;
 }
 export interface Yaku { name: string; han: number }
 export interface Score { yaku: Yaku[]; han: number; fu: number; yakuman: number; /** もとになる点。子のロンは 4 倍、親のロンは 6 倍 */ basic: number; title: string }
@@ -82,9 +86,12 @@ export function evaluate(win: Win): Score | null {
   add(great, kinds.every((kind) => [19, 20, 21, 23, 25, 32].includes(kind)), '緑一色', 1);
 
   const dora: Yaku[] = [];
-  const hits = (indicators: number[] = []) => indicators.reduce((sum, tile) => sum + tiles.filter((t) => kindOf(t) === doraOf(kindOf(tile))).length, 0);
+  const norths = win.norths ?? 0;
+  // 抜いた北は、それだけでドラ。北がドラの表示なら、その分も重なる
+  const hits = (indicators: number[] = []) => indicators.map((tile) => doraOf(kindOf(tile), win.seats)).reduce((sum, kind) => sum + tiles.filter((t) => kindOf(t) === kind).length + (kind === NORTH ? norths : 0), 0);
   const count = (name: string, n: number) => add(dora, n, name, n);
   count('ドラ', hits(win.indicators));
+  count('抜きドラ', norths);
   count('赤ドラ', tiles.filter(isRed).length);
   count('裏ドラ', win.riichi ? hits(win.under) : 0);
 
@@ -169,10 +176,11 @@ export function evaluate(win: Win): Score | null {
   return best;
 }
 
-/** 最後の成績。30,000 点を引いて、五捨六入する。端数と、はじめに預けた 20 は、トップのもの */
+/** 最後の成績。30,000 点（3 人なら 40,000 点）を引いて、五捨六入する。端数と、はじめに預けた分は、トップのもの */
 export function finals(scores: readonly number[]): number[] {
   const top = scores.indexOf(Math.max(...scores));
-  const list = scores.map((score) => Math.sign(score - 30000) * Math.floor((Math.abs(score - 30000) / 100 + 4) / 10));
+  const goal = scores.length === 3 ? 40000 : 30000;
+  const list = scores.map((score) => Math.sign(score - goal) * Math.floor((Math.abs(score - goal) / 100 + 4) / 10));
   list[top] = -list.reduce((sum, one, seat) => seat === top ? sum : sum + one, 0);
   return list;
 }

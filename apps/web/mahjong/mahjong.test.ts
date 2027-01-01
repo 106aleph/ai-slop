@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { parse as readRecord, placeOf, summary } from './record.ts';
+import { only, parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { slots } from './band.ts';
 import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
@@ -10,7 +10,7 @@ import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
-import { countKinds, doraOf, kindOf, lay, nameOf, parse, type Meld, type MeldType } from './tiles.ts';
+import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
 import { LEGENDS, sampleOf } from './yakuman.ts';
 
 let n = 2687;
@@ -227,10 +227,10 @@ test('Miai に見せる形: 牌の名前、隠す手牌、鳴き', async () => {
   }
   // 答えは、今できることの中から選び直す
   const game2 = new Game([robot, robot, robot, robot], () => {}, random);
-  game2.players = [0, 1, 2, 3].map(() => ({ hand: parse('123m456p1122z'), drawn: parse('5s')[0]!, melds: [], river: [], riichi: 0, ippatsu: false, missed: false }));
+  game2.players = [0, 1, 2, 3].map(() => ({ hand: parse('123m456p1122z'), drawn: parse('5s')[0]!, melds: [], river: [], norths: [], riichi: 0, ippatsu: false, missed: false }));
   const obey = new Player(() => Promise.resolve({ type: 'reach_dahai', pai: '5s', tsumogiri: true }));
   obey.note(game2, { type: 'draw', player: 0, tile: parse('5s')[0]! });
-  const options = { tsumo: false, riichi: parse('5s'), ankan: [], kakan: [], nine: false, discards: game2.held(0) };
+  const options = { tsumo: false, riichi: parse('5s'), ankan: [], kakan: [], north: [], nine: false, discards: game2.held(0) };
   assert.deepEqual(await obey.turn(game2, 0, options), { type: 'discard', tile: parse('5s')[0], riichi: true });
 });
 
@@ -308,7 +308,7 @@ test('成績は、おかしなものを除いて、平均と順位を出す', ()
 
 test('満貫確定: どの待ちでも満貫に届くときだけ。裏ドラは数えない', () => {
   const game = new Game([robot, robot, robot, robot]);
-  game.players = [0, 1, 2, 3].map(() => ({ hand: [], drawn: null, melds: [], river: [], riichi: 0, ippatsu: false, missed: false }));
+  game.players = [0, 1, 2, 3].map(() => ({ hand: [], drawn: null, melds: [], river: [], norths: [], riichi: 0, ippatsu: false, missed: false }));
   const me = game.players[1]!;
   const set = (hand: string, riichi: 0 | 1, indicators: string, under = '') => { me.hand = parse(hand); me.riichi = riichi; Object.defineProperties(game, { indicators: { value: parse(indicators), configurable: true }, under: { value: parse(under), configurable: true } }); return game.promised(1); };
   // 清一色の両面待ち
@@ -333,4 +333,122 @@ test('Miai は、席ごとに選んだ打ち方で始まる', () => {
   } satisfies Mikiri;
   new Engine(core, new Uint8Array(1)).start(true, ['B', 'C', 'B', 'A']);
   assert.deepEqual(made, ['0B', '1C', '2B', '3A']);
+});
+
+test('3 人: 牌も点もなくならず、チーはなく、北を抜く', async () => {
+  const seen = new Map<string, number>();
+  const say = (word: string) => seen.set(word, (seen.get(word) ?? 0) + 1);
+  const count = (word: string) => seen.get(word) ?? 0;
+  for (let i = 0; i < 16; i++) {
+    const game: Game = new Game([robot, robot, robot], (event) => {
+      if (event.type === 'end') return;
+      assert.equal(game.scores.reduce((a, b) => a + b) + game.sticks * 1000, 105000);
+      const spent = new Set([...Array(game.next).keys(), ...game.spent]);
+      assert.equal(spent.size, game.next + game.kans + game.norths, '同じ牌を 2 度引かない');
+      // 表示牌の場所の牌は、誰も引かない
+      assert.ok([...game.indicators, ...game.under].every((tile) => !spent.has(game.wall.indexOf(tile))));
+      const tiles = [...game.wall.filter((_, at) => !spent.has(at)), ...game.players.flatMap((player, p) => [...game.held(p), ...player.norths, ...player.melds.flatMap((meld) => meld.tiles), ...player.river.filter(({ called }) => !called).map(({ tile }) => tile)])];
+      if (event.type === 'draw' || event.type === 'discard') { assert.equal(tiles.length, 108); assert.equal(new Set(tiles).size, 108); assert.ok(tiles.every((tile) => inUse(kindOf(tile), 3))); }
+      for (const { hand, drawn, melds } of game.players) assert.ok([13, 14].includes(hand.length + (drawn === null ? 0 : 1) + melds.length * 3));
+      if (event.type === 'say') say(event.word);
+      if (event.type === 'result') {
+        const { deltas, flows, winners, title } = event.result;
+        const moved = deltas.map((_, seat) => flows.reduce((sum, { from, to, points }) => sum + (to === seat ? points : 0) - (from === seat ? points : 0), 0));
+        assert.deepEqual(moved.map((sum, seat) => deltas[seat]! - sum), [0, 1, 2].map((seat) => seat === winners[0]?.player ? game.sticks * 1000 : 0));
+        say(title === '流局' ? '流局' : winners.length ? 'あがり' : 'ほか');
+        for (const { score } of winners) for (const { name } of score.yaku) say(name);
+      }
+    }, random, i % 2 ? 2 : 1);
+    await game.play();
+    assert.equal(game.scores.length, 3);
+    assert.equal(game.scores.reduce((a, b) => a + b), 105000);
+  }
+  assert.equal(count('チー'), 0);
+  for (const word of ['四家立直', '四風連打', '三家和']) assert.equal(count(word), 0, word);
+  for (const word of ['北', 'ポン', '立直', 'あがり', '流局', '抜きドラ']) assert.ok(count(word) > 1, word);
+});
+
+test('3 人: 抜いた北はドラで、役にはならない。一萬の次が九萬', () => {
+  assert.deepEqual(['1m', '9m', '9p', '4z'].map((shown) => nameOf(doraOf(kindOf(parse(shown)[0]!), 3))), ['九萬', '一萬', '一筒', '東']);
+  const three = { seats: 3, riichi: 1 } as const;
+  is(score('999m345p22456678s', '8s', { ...three, norths: 2, indicators: parse('1m') }), '立直 抜きドラ ドラ', '6 40');
+  // 西が表示されていれば、抜いた北は 1 枚で 2 つ分
+  is(score('234p345p22456678s', '8s', { ...three, norths: 2, indicators: parse('3z') }), '立直 平和 断幺九 抜きドラ ドラ', '7 30');
+  assert.equal(score('123p345p56722s', '7s', { seats: 3, norths: 1, melds: [meld('pon', '888s')] }), null, '北だけでは、あがれない');
+});
+
+/** 決まった手を持たせて、親（0 番）に北を抜かせる */
+async function pulled(call: 'ron' | 'pass') {
+  const first = [parse('19m19p147s123567z'), parse('111p222p333p444s4z'), parse('19p258s369p1122z5z')];
+  const used = new Set<number>();
+  // 同じ牌を 2 人に配らない
+  const hands = first.map((hand, seat) => hand.slice(0, 13).map((tile) => { const kind = kindOf(seat === 0 && tile === hand[12] ? 120 : tile); const one = [0, 1, 2, 3].map((n) => kind * 4 + n).find((t) => !used.has(t))!; used.add(one); return one; }));
+  const front: number[] = [];
+  for (let lap = 0; lap < 4; lap++) for (const seat of [0, 1, 2]) front.push(...hands[seat]!.slice(lap * 4, lap * 4 + (lap < 3 ? 4 : 1)));
+  const want = [...front, ...Array.from({ length: 136 }, (_, tile) => tile).filter((tile) => inUse(kindOf(tile), 3) && !front.includes(tile))];
+  const now = Array.from({ length: 136 }, (_, tile) => tile).filter((tile) => inUse(kindOf(tile), 3));
+  const rolls: number[] = [];
+  for (let i = 107; i > 0; i--) { const j = now.indexOf(want[i]!); [now[i], now[j]] = [now[j]!, now[i]!]; rolls.push((j + 0.5) / (i + 1)); }
+  const asked: string[] = [];
+  const brain: Brain = {
+    turn: (_game, _me, { north, tsumo, discards }) => tsumo ? { type: 'tsumo' } : north.length ? { type: 'north', tile: north[0]! } : { type: 'discard', tile: discards.at(-1)! },
+    call: (game, me, options) => { if (options.ron) asked.push(`${me} ${nameOf(kindOf(options.tile))} ${game.players[0]!.norths.length}`); return { type: options.ron ? call : 'pass' }; },
+  };
+  const game = new Game([brain, brain, brain], () => {}, () => rolls.shift() ?? 0);
+  const result = await game.hand();
+  return { game, result, asked };
+}
+
+test('3 人: 抜いた北でロンできる。見送ったら、抜いた人が代わりを引く', async () => {
+  const { result, asked } = await pulled('ron');
+  assert.equal(asked[0], '1 北 1');
+  assert.deepEqual([result.title, result.from, result.winners[0]!.player], ['ロン', 0, 1]);
+  assert.ok(!result.winners[0]!.score.yaku.some(({ name }) => name === '槍槓'));
+  const passed = await pulled('pass');
+  assert.equal(passed.asked[0], '1 北 1');
+  assert.ok(passed.game.players[0]!.norths.length >= 1);
+  assert.notEqual(passed.result.winners[0]?.tile !== undefined && kindOf(passed.result.winners[0].tile), NORTH);
+});
+
+test('3 人: 流局は 2,000 点を分け合い、最後の成績は 40,000 点を引く', async () => {
+  // テンパイしても、あがらない人たち
+  const idle: Brain = { turn: (game, me, options) => robot.turn(game, me, { ...options, tsumo: false, nine: false }), call: () => ({ type: 'pass' }) };
+  const seen = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    const { title, tenpai, deltas } = await new Game([idle, idle, idle], () => {}, random).hand();
+    if (title !== '流局') continue;
+    const count = tenpai.filter(Boolean).length;
+    assert.deepEqual(deltas, tenpai.map((one) => count % 3 === 0 ? 0 : one ? 2000 / count : -2000 / (3 - count)));
+    seen.add(String(count));
+  }
+  assert.ok(seen.has('1') && seen.has('2'), [...seen].join());
+  assert.deepEqual(finals([52300, 40000, 12700]), [27, 0, -27]);
+  assert.deepEqual(finals([35000, 35000, 35000]), [10, -5, -5]);
+});
+
+test('3 人: 上家から鳴いた牌は、左に横向きで置く', () => {
+  const [a, b, c] = parse('555p') as [number, number, number];
+  for (const [seat, from, place] of [[0, 1, 2], [0, 2, 0], [1, 2, 2], [1, 0, 0], [2, 0, 2], [2, 1, 0]] as const) assert.equal(lay({ type: 'pon', tiles: [a, b, c], called: a, from }, seat, 3).row.indexOf(a), place, `${seat} ${from}`);
+});
+
+test('3 人の成績は、4 人の成績と分けて数える', () => {
+  const games = readRecord('[{"place":1,"score":40000,"winds":1},{"place":3,"score":9000,"winds":1,"seats":3},{"place":2,"score":1,"winds":1,"seats":5}]');
+  assert.equal(games.length, 2);
+  assert.equal(summary(only(games, 3)), '1 戦　平均 3.00 位　最高 9,000 点');
+  assert.equal(summary(only(games, 4)), '1 戦　平均 1.00 位　最高 40,000 点');
+});
+
+test('3 人: Miai には 3 席分だけ見せて、北抜きの答えを受け取る', async () => {
+  const seen: Mjai[][] = [[], [], [], []];
+  const miai = new Player((seat, events) => { seen[seat]!.push(...events); return Promise.resolve(events.at(-1)!.type === 'tsumo' && events.at(-1)!.actor === seat ? { type: 'kita', actor: seat, pai: 'N' } : null); });
+  // 1 回では、北が 1 枚も来ないこともある
+  for (let i = 0; i < 4; i++) {
+    const game: Game = new Game([miai, robot, robot], (event) => miai.note(game, event), random);
+    await game.play();
+  }
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(seen.map(({ length }) => length > 0), [true, true, true, false]);
+  const starts = seen[0]!.filter(({ type }) => type === 'start_kyoku');
+  for (const { scores, tehais, kyoku, oya } of starts) { assert.equal((scores as number[]).length, 3); assert.equal((tehais as string[][]).length, 3); assert.equal(kyoku, Number(oya) + 1); }
+  assert.ok(seen[0]!.some(({ type, actor, pai }) => type === 'kita' && actor === 0 && pai === 'N'));
 });
