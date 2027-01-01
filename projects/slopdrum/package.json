@@ -1,0 +1,8 @@
+{
+  "name": "slopdrum",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@grame/faustwasm": "0.25.4"
+  }
+}

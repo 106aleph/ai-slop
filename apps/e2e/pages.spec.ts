@@ -719,6 +719,15 @@ test('別館の部屋: 手作りの CPU', async ({ page }) => {
   await tidy(page);
 });
 
+test('別館の部屋: リズムマシン', async ({ page }) => {
+  const room = await enter(page, 'slopdrum');
+  await room.getByRole('button', { name: 'おまかせ' }).click();
+  await room.getByText('楽譜', { exact: true }).click();
+  await room.getByRole('button', { name: 'この楽譜にする' }).click();
+  await expect(room.getByText('読みました。')).toBeVisible();
+  await tidy(page);
+});
+
 test('入口: 別館の部屋も、やりたいことで探せる', async ({ page }) => {
   await page.goto('');
   await page.getByLabel('何をしたいですか').fill('圧縮');

@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button, select { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
+button { cursor: pointer; } button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+.big { min-width: 8.5em; font-size: 1.15rem; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+canvas { display: block; width: 100%; height: 80px; background: #10152a; }
+label { font-weight: 700; }
+
+/* 太鼓の並んだ盤。1 行が 1 つの楽器 */
+#grid { display: grid; gap: 6px; padding: 12px; border-radius: 8px; background: #1b2230; }
+.track { display: grid; grid-template-columns: 7.2em repeat(16, 1fr); gap: 4px; align-items: center; }
+.track .name { min-height: 40px; padding: 0 8px; border: 0; background: var(--c); color: #1b2230; font-size: .95rem; text-align: left; }
+.track .step { min-width: 0; min-height: 40px; padding: 0; border: 0; border-radius: 4px; background: #3a445c; color: #1b2230; font-size: .8rem; }
+.track .step:nth-child(8n + 2), .track .step:nth-child(8n + 3), .track .step:nth-child(8n + 4), .track .step:nth-child(8n + 5) { background: #55617e; }
+.track .step:not([data-loud="."]) { background: var(--c); } .track .step[data-loud="o"] { background: color-mix(in srgb, var(--c) 55%, #1b2230); color: #fff; } .track .step[data-loud="X"] { box-shadow: inset 0 0 0 4px #fffdf6; }
+.track .step.now { outline: 3px solid #fff; outline-offset: -1px; } .track .step:focus-visible { outline: 4px solid #8fc7ff; }
+#knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 20px; } #knobs input { display: block; width: 100%; margin: 0; height: 32px; accent-color: #1b2230; }
+summary { width: fit-content; min-height: 44px; padding: 8px 0; font-weight: 700; cursor: pointer; }
+textarea { display: block; width: 100%; margin-bottom: 10px; padding: 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: inherit; font: 14.5px/1.55 ui-monospace, Menlo, Consolas, "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace; white-space: pre; }
+#said:empty { display: none; }
+@media (max-width: 640px) { body { padding: 10px; } #grid { padding: 8px; gap: 10px; } .track { grid-template-columns: repeat(8, 1fr); } .track .name { grid-column: 1 / -1; min-height: 32px; } }

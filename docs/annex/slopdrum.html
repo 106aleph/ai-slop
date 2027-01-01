@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; worker-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopdrum</title>
+<style>* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; background: #fffdf6; color: #1b2230; font: 17px/1.6 "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+p { margin: 0; }
+main { display: grid; gap: 14px; }
+button, select { min-height: 46px; padding: 0 14px; border: 2px solid #1b2230; border-radius: 4px; background: #fffdf6; color: inherit; font: inherit; font-weight: 700; }
+button { cursor: pointer; } button:hover:not(:disabled, [aria-pressed="true"], .main) { background: #ffe9a8; }
+button.main, button[aria-pressed="true"] { background: #1b2230; color: #fffdf6; } button.main:hover { background: #39435c; }
+.big { min-width: 8.5em; font-size: 1.15rem; }
+:focus-visible { outline: 4px solid #1f5fd1; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+canvas { display: block; width: 100%; height: 80px; background: #10152a; }
+label { font-weight: 700; }
+
+/* 太鼓の並んだ盤。1 行が 1 つの楽器 */
+#grid { display: grid; gap: 6px; padding: 12px; border-radius: 8px; background: #1b2230; }
+.track { display: grid; grid-template-columns: 7.2em repeat(16, 1fr); gap: 4px; align-items: center; }
+.track .name { min-height: 40px; padding: 0 8px; border: 0; background: var(--c); color: #1b2230; font-size: .95rem; text-align: left; }
+.track .step { min-width: 0; min-height: 40px; padding: 0; border: 0; border-radius: 4px; background: #3a445c; color: #1b2230; font-size: .8rem; }
+.track .step:nth-child(8n + 2), .track .step:nth-child(8n + 3), .track .step:nth-child(8n + 4), .track .step:nth-child(8n + 5) { background: #55617e; }
+.track .step:not([data-loud="."]) { background: var(--c); } .track .step[data-loud="o"] { background: color-mix(in srgb, var(--c) 55%, #1b2230); color: #fff; } .track .step[data-loud="X"] { box-shadow: inset 0 0 0 4px #fffdf6; }
+.track .step.now { outline: 3px solid #fff; outline-offset: -1px; } .track .step:focus-visible { outline: 4px solid #8fc7ff; }
+#knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 20px; } #knobs input { display: block; width: 100%; margin: 0; height: 32px; accent-color: #1b2230; }
+summary { width: fit-content; min-height: 44px; padding: 8px 0; font-weight: 700; cursor: pointer; }
+textarea { display: block; width: 100%; margin-bottom: 10px; padding: 12px; border: 2px solid #1b2230; border-radius: 4px; background: #fff; color: inherit; font: 14.5px/1.55 ui-monospace, Menlo, Consolas, "BIZ UDGothic", "Noto Sans Mono CJK JP", monospace; white-space: pre; }
+#said:empty { display: none; }
+@media (max-width: 640px) { body { padding: 10px; } #grid { padding: 8px; gap: 10px; } .track { grid-template-columns: repeat(8, 1fr); } .track .name { grid-column: 1 / -1; min-height: 32px; } }</style>
+</head>
+<body>
+<main>
+  <div class="row"><button type="button" class="main big" id="go">▶ 鳴らす</button><button type="button" id="guess">おまかせ</button><span class="row" id="songs" role="group" aria-label="見本"></span></div>
+  <canvas id="wave" width="1000" height="90" role="img" aria-label="音の形"></canvas>
+  <div class="row" id="bars" role="group" aria-label="小節"></div>
+  <div id="grid"></div>
+  <label class="note">ベースの音 <select id="note"></select></label>
+  <div id="knobs"></div>
+  <div class="row"><button type="button" id="save">音にして保存</button><button type="button" id="clear">この小節を消す</button></div>
+  <details><summary>楽譜</summary><textarea id="text" rows="14" spellcheck="false" autocapitalize="off" aria-label="楽譜"></textarea><div class="row"><button type="button" id="read">この楽譜にする</button></div></details>
+  <p id="said" role="status"></p>
+</main>
+<script type="text/plain" id="wasm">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eCI6IDE1NiwiaW5pdCI6IDMyMCwibWluIjogODAsIm1heCI6IDMwMDAsInN0ZXAiOiAwLjAwMX0seyJ0eXBlIjogIm5lbnRyeSIsImxhYmVsIjogImJhc3Nfbm90ZSIsInZhcm5hbWUiOiAiZkVudHJ5MiIsInNob3J0bmFtZSI6ICJiYXNzX25vdGUiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9iYXNzX25vdGUiLCJpbmRleCI6IDIwMCwiaW5pdCI6IDU1LCJtaW4iOiAyMCwibWF4IjogNDAwLCJzdGVwIjogMC4wMX0seyJ0eXBlIjogImhzbGlkZXIiLCJsYWJlbCI6ICJiYXNzX3ZvbHVtZSIsInZhcm5hbWUiOiAiZkhzbGlkZXI1Iiwic2hvcnRuYW1lIjogImJhc3Nfdm9sdW1lIiwiYWRkcmVzcyI6ICIvc2xvcGRydW0vYmFzc192b2x1bWUiLCJpbmRleCI6IDI4NCwiaW5pdCI6IDAuOCwibWluIjogMCwibWF4IjogMSwic3RlcCI6IDAuMDF9LHsidHlwZSI6ICJuZW50cnkiLCJsYWJlbCI6ICJiZWxsIiwidmFybmFtZSI6ICJmRW50cnk4Iiwic2hvcnRuYW1lIjogImJlbGwiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9iZWxsIiwiaW5kZXgiOiA5MDg0LCJpbml0IjogMCwibWluIjogMCwibWF4IjogMSwic3RlcCI6IDAuMDF9LHsidHlwZSI6ICJoc2xpZGVyIiwibGFiZWwiOiAiYmVsbF92b2x1bWUiLCJ2YXJuYW1lIjogImZIc2xpZGVyMTQiLCJzaG9ydG5hbWUiOiAiYmVsbF92b2x1bWUiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9iZWxsX3ZvbHVtZSIsImluZGV4IjogOTExNiwiaW5pdCI6IDAuOCwibWluIjogMCwibWF4IjogMSwic3RlcCI6IDAuMDF9LHsidHlwZSI6ICJuZW50cnkiLCJsYWJlbCI6ICJjbGFwIiwidmFybmFtZSI6ICJmRW50cnk0Iiwic2hvcnRuYW1lIjogImNsYXAiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9jbGFwIiwiaW5kZXgiOiA0ODgsImluaXQiOiAwLCJtaW4iOiAwLCJtYXgiOiAxLCJzdGVwIjogMC4wMX0seyJ0eXBlIjogImhzbGlkZXIiLCJsYWJlbCI6ICJjbGFwX3ZvbHVtZSIsInZhcm5hbWUiOiAiZkhzbGlkZXI5Iiwic2hvcnRuYW1lIjogImNsYXBfdm9sdW1lIiwiYWRkcmVzcyI6ICIvc2xvcGRydW0vY2xhcF92b2x1bWUiLCJpbmRleCI6IDg3MzIsImluaXQiOiAwLjgsIm1pbiI6IDAsIm1heCI6IDEsInN0ZXAiOiAwLjAxfSx7InR5cGUiOiAibmVudHJ5IiwibGFiZWwiOiAiaGF0IiwidmFybmFtZSI6ICJmRW50cnk1Iiwic2hvcnRuYW1lIjogImhhdCIsImFkZHJlc3MiOiAiL3Nsb3BkcnVtL2hhdCIsImluZGV4IjogODg3NiwiaW5pdCI6IDAsIm1pbiI6IDAsIm1heCI6IDEsInN0ZXAiOiAwLjAxfSx7InR5cGUiOiAiaHNsaWRlciIsImxhYmVsIjogImhhdF92b2x1bWUiLCJ2YXJuYW1lIjogImZIc2xpZGVyMTEiLCJzaG9ydG5hbWUiOiAiaGF0X3ZvbHVtZSIsImFkZHJlc3MiOiAiL3Nsb3BkcnVtL2hhdF92b2x1bWUiLCJpbmRleCI6IDg5MjgsImluaXQiOiAwLjgsIm1pbiI6IDAsIm1heCI6IDEsInN0ZXAiOiAwLjAxfSx7InR5cGUiOiAibmVudHJ5IiwibGFiZWwiOiAia2ljayIsInZhcm5hbWUiOiAiZkVudHJ5MCIsInNob3J0bmFtZSI6ICJraWNrIiwiYWRkcmVzcyI6ICIvc2xvcGRydW0va2ljayIsImluZGV4IjogNDAsImluaXQiOiAwLCJtaW4iOiAwLCJtYXgiOiAxLCJzdGVwIjogMC4wMX0seyJ0eXBlIjogImhzbGlkZXIiLCJsYWJlbCI6ICJraWNrX2xvbmciLCJ2YXJuYW1lIjogImZIc2xpZGVyMiIsInNob3J0bmFtZSI6ICJraWNrX2xvbmciLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9raWNrX2xvbmciLCJpbmRleCI6IDg0LCJpbml0IjogMC40NSwibWluIjogMC4xLCJtYXgiOiAxLjUsInN0ZXAiOiAwLjAwMX0seyJ0eXBlIjogImhzbGlkZXIiLCJsYWJlbCI6ICJraWNrX3R1bmUiLCJ2YXJuYW1lIjogImZIc2xpZGVyMSIsInNob3J0bmFtZSI6ICJraWNrX3R1bmUiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9raWNrX3R1bmUiLCJpbmRleCI6IDI0LCJpbml0IjogNDgsIm1pbiI6IDMwLCJtYXgiOiA5MCwic3RlcCI6IDAuMDAxfSx7InR5cGUiOiAiaHNsaWRlciIsImxhYmVsIjogImtpY2tfdm9sdW1lIiwidmFybmFtZSI6ICJmSHNsaWRlcjMiLCJzaG9ydG5hbWUiOiAia2lja192b2x1bWUiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9raWNrX3ZvbHVtZSIsImluZGV4IjogMTM2LCJpbml0IjogMC44LCJtaW4iOiAwLCJtYXgiOiAxLCJzdGVwIjogMC4wMX0seyJ0eXBlIjogImhzbGlkZXIiLCJsYWJlbCI6ICJtYXN0ZXIiLCJ2YXJuYW1lIjogImZIc2xpZGVyMCIsInNob3J0bmFtZSI6ICJtYXN0ZXIiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9tYXN0ZXIiLCJpbmRleCI6IDAsImluaXQiOiAxLjEsIm1pbiI6IDAsIm1heCI6IDIsInN0ZXAiOiAwLjAxfSx7InR5cGUiOiAibmVudHJ5IiwibGFiZWwiOiAib3BlbiIsInZhcm5hbWUiOiAiZkVudHJ5NiIsInNob3J0bmFtZSI6ICJvcGVuIiwiYWRkcmVzcyI6ICIvc2xvcGRydW0vb3BlbiIsImluZGV4IjogODkwOCwiaW5pdCI6IDAsIm1pbiI6IDAsIm1heCI6IDEsInN0ZXAiOiAwLjAxfSx7InR5cGUiOiAiaHNsaWRlciIsImxhYmVsIjogIm9wZW5fbG9uZyIsInZhcm5hbWUiOiAiZkhzbGlkZXIxMCIsInNob3J0bmFtZSI6ICJvcGVuX2xvbmciLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9vcGVuX2xvbmciLCJpbmRleCI6IDg4OTYsImluaXQiOiAwLjQ1LCJtaW4iOiAwLjEsIm1heCI6IDEuMiwic3RlcCI6IDAuMDAxfSx7InR5cGUiOiAiaHNsaWRlciIsImxhYmVsIjogInJvb20iLCJ2YXJuYW1lIjogImZIc2xpZGVyMTUiLCJzaG9ydG5hbWUiOiAicm9vbSIsImFkZHJlc3MiOiAiL3Nsb3BkcnVtL3Jvb20iLCJpbmRleCI6IDkxMjgsImluaXQiOiAwLjE4LCJtaW4iOiAwLCJtYXgiOiAxLCJzdGVwIjogMC4wMDF9LHsidHlwZSI6ICJuZW50cnkiLCJsYWJlbCI6ICJzbmFyZSIsInZhcm5hbWUiOiAiZkVudHJ5MyIsInNob3J0bmFtZSI6ICJzbmFyZSIsImFkZHJlc3MiOiAiL3Nsb3BkcnVtL3NuYXJlIiwiaW5kZXgiOiAzMjQsImluaXQiOiAwLCJtaW4iOiAwLCJtYXgiOiAxLCJzdGVwIjogMC4wMX0seyJ0eXBlIjogImhzbGlkZXIiLCJsYWJlbCI6ICJzbmFyZV9sb25nIiwidmFybmFtZSI6ICJmSHNsaWRlcjciLCJzaG9ydG5hbWUiOiAic25hcmVfbG9uZyIsImFkZHJlc3MiOiAiL3Nsb3BkcnVtL3NuYXJlX2xvbmciLCJpbmRleCI6IDQxMiwiaW5pdCI6IDAuMiwibWluIjogMC4wNSwibWF4IjogMC42LCJzdGVwIjogMC4wMDF9LHsidHlwZSI6ICJoc2xpZGVyIiwibGFiZWwiOiAic25hcmVfdHVuZSIsInZhcm5hbWUiOiAiZkhzbGlkZXI2Iiwic2hvcnRuYW1lIjogInNuYXJlX3R1bmUiLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS9zbmFyZV90dW5lIiwiaW5kZXgiOiAzMDAsImluaXQiOiAxLCJtaW4iOiAwLjYsIm1heCI6IDEuOCwic3RlcCI6IDAuMDAxfSx7InR5cGUiOiAiaHNsaWRlciIsImxhYmVsIjogInNuYXJlX3ZvbHVtZSIsInZhcm5hbWUiOiAiZkhzbGlkZXI4Iiwic2hvcnRuYW1lIjogInNuYXJlX3ZvbHVtZSIsImFkZHJlc3MiOiAiL3Nsb3BkcnVtL3NuYXJlX3ZvbHVtZSIsImluZGV4IjogNDMyLCJpbml0IjogMC44LCJtaW4iOiAwLCJtYXgiOiAxLCJzdGVwIjogMC4wMX0seyJ0eXBlIjogIm5lbnRyeSIsImxhYmVsIjogInRvbSIsInZhcm5hbWUiOiAiZkVudHJ5NyIsInNob3J0bmFtZSI6ICJ0b20iLCJhZGRyZXNzIjogIi9zbG9wZHJ1bS90b20iLCJpbmRleCI6IDg5NTIsImluaXQiOiAwLCJtaW4iOiAwLCJtYXgiOiAxLCJzdGVwIjogMC4wMX0seyJ0eXBlIjogImhzbGlkZXIiLCJsYWJlbCI6ICJ0b21fdHVuZSIsInZhcm5hbWUiOiAiZkhzbGlkZXIxMiIsInNob3J0bmFtZSI6ICJ0b21fdHVuZSIsImFkZHJlc3MiOiAiL3Nsb3BkcnVtL3RvbV90dW5lIiwiaW5kZXgiOiA4OTQwLCJpbml0IjogMTIwLCJtaW4iOiA2MCwibWF4IjogMzAwLCJzdGVwIjogMC4wMDF9LHsidHlwZSI6ICJoc2xpZGVyIiwibGFiZWwiOiAidG9tX3ZvbHVtZSIsInZhcm5hbWUiOiAiZkhzbGlkZXIxMyIsInNob3J0bmFtZSI6ICJ0b21fdm9sdW1lIiwiYWRkcmVzcyI6ICIvc2xvcGRydW0vdG9tX3ZvbHVtZSIsImluZGV4IjogODk5MiwiaW5pdCI6IDAuOCwibWluIjogMCwibWF4IjogMSwic3RlcCI6IDAuMDF9XX1dfQ==</script>
+<script type="application/json" id="layout">{"size":82932,"spots":{"bass":172,"bass_cut":156,"bass_note":200,"bass_volume":284,"bell":9084,"bell_volume":9116,"clap":488,"clap_volume":8732,"hat":8876,"hat_volume":8928,"kick":40,"kick_long":84,"kick_tune":24,"kick_volume":136,"master":0,"open":8908,"open_long":8896,"room":9128,"snare":324,"snare_long":412,"snare_tune":300,"snare_volume":432,"tom":8952,"tom_tune":8940,"tom_volume":8992}}</script>
+<script type="application/json" id="texts">{"break":"// つんのめる 2 小節。はねていて、少しいいかげん\n速さ 92\nはね 0.24\nいいかげん 0.25\nつまみ kick_long 0.3\nつまみ kick_tune 56\nつまみ snare_long 0.26\nつまみ bass_cut 260\n\n小節\n大太鼓 X..x......Xx....\n小太鼓 ....X..o.o..X..o\nハット x.xox.xox.xox.xo\nベース ミ1 . . ミ1 . . ソ1 . . . ラ1 ソ1 . . . .\n\n小節\n大太鼓 X..x...x..X.....\n小太鼓 ....X..o.o..X.ox\nハット x.xox.xox.xox...\n開いたハット ..............x.\nベース ミ1 . . ミ1 . . ソ1 . . . シ1 ラ1 . ソ1 . .","kaigi":"// 長い会議。だいたい寝ている\n速さ 70\nはね 0.33\nいいかげん 0.6\nつまみ bass_cut 180\nつまみ kick_long 0.7\nつまみ room 0.7\n\n小節\n大太鼓 X.......x.......\n手拍子 ........x......o\nハット ..o...o...o...o.\nベース ラ1 . . . . . . . ファ1 . . . . . ソ1 .\n\n小節\n大太鼓 X.....o.x.......\n手拍子 ........x.......\nハット ..o...o...o.....\nベル   ..............x.\nベース レ2 . . . . . . . ミ1 . . . . . . .","matsuri":"// 祭り。ドン、ドン、ドンカカカッカ\n速さ 132\nいいかげん 0.15\nつまみ kick_tune 72\nつまみ kick_long 0.9\nつまみ tom_tune 150\nつまみ room 0.5\n\n小節\n大太鼓 X...X...X.......\n小太鼓 ..........xxx.x.\nベル   x..xx.x.x..xx.x.\n\n小節\n大太鼓 X..xX..xX...X...\nタム   ..x...x...xx..xx\nベル   x..xx.x.x..xx.x.","yotsuuchi":"// 四つ打ち。大太鼓は、絶対に休まない\n速さ 124\nつまみ bass_cut 420\nつまみ room 0.22\n\n小節\n大太鼓 X...X...X...X...\n手拍子 ....X.......X...\nハット o.o.o.o.o.o.o.oo\n開いたハット ..x...x...x...x.\nベース . . ラ1 . . . ラ1 ラ1 . . ド2 . . . レ2 .\n\n小節\n大太鼓 X...X...X...X...\n手拍子 ....X.......X..o\nハット o.o.o.o.o.o.o.oo\n開いたハット ..x...x...x...x.\nベル   ...x..x...x.....\nベース . . ファ1 . . . ファ1 ファ1 . . ソ1 . . . ソ1 ミ2"}</script>
+<script type="text/plain" id="player">// 楽譜どおりに叩くところ。音そのものは、Faust から作った WebAssembly が出す
+const TRACKS = [['kick', '大太鼓'], ['snare', '小太鼓'], ['hat', 'ハット'], ['open', '開いたハット'], ['clap', '手拍子'], ['tom', 'タム'], ['bell', 'ベル'], ['bass', 'ベース']];
+const STEPS = 16;
+const LOUD = { X: 1, x: 0.7, o: 0.35 };
+const NOTES = { ド: 0, レ: 2, ミ: 4, ファ: 5, ソ: 7, ラ: 9, シ: 11 };
+/** 「ラ1」「ド#2」を、音の高さ（MIDI の番号）にする */
+const pitch = (name) => { const found = /^(ファ|[ドレミソラシ])(#?)([0-4])$/.exec(name); return found && NOTES[found[1]] + (found[2] ? 1 : 0) + (Number(found[3]) + 1) * 12; };
+const empty = () => Object.fromEntries(TRACKS.map(([key]) => [key, Array(STEPS).fill('.')]));
+
+/** 楽譜を読む。まちがいは、行の番号で教える */
+function read(text) {
+  const song = { tempo: 120, swing: 0, loose: 0, knobs: {}, bars: [] };
+  const wrong = (line, why) => Object.assign(new Error(`${line} 行目: ${why}`), { line });
+  const HEAD = { 速さ: ['tempo', 40, 240], はね: ['swing', 0, 0.6], いいかげん: ['loose', 0, 1] };
+  for (const [i, raw] of text.normalize('NFKC').split('\n').entries()) {
+    const [name, ...rest] = raw.replace(/\/\/.*/, '').trim().split(/\s+/), line = i + 1;
+    if (!name) continue;
+    if (name === '小節') { song.bars.push(empty()); continue; }
+    if (Object.hasOwn(HEAD, name)) { const [key, least, most] = HEAD[name], value = Number(rest[0]); if (!(value >= least && value <= most)) throw wrong(line, `${name}は、${least} から ${most} までです`); song[key] = value; continue; }
+    if (name === 'つまみ') { const value = Number(rest[1]); if (!/^[a-z_]+$/.test(rest[0] ?? '') || !Number.isFinite(value)) throw wrong(line, '「つまみ room 0.3」のように書いてください'); song.knobs[rest[0]] = value; continue; }
+    const key = TRACKS.find(([, title]) => title === name)?.[0];
+    if (!key) throw wrong(line, `「${name}」は、ありません`);
+    if (!song.bars.length) song.bars.push(empty());
+    const steps = key === 'bass' ? rest : [...rest.join('')];
+    if (steps.length !== STEPS) throw wrong(line, `${STEPS} 個いるのに、${steps.length} 個あります`);
+    const bad = steps.find((one) => one !== '.' && (key === 'bass' ? pitch(one) === null : !Object.hasOwn(LOUD, one)));
+    if (bad) throw wrong(line, `「${bad}」は、読めません`);
+    song.bars.at(-1)[key] = steps;
+  }
+  if (!song.bars.length) song.bars.push(empty());
+  return song;
+}
+const write = ({ tempo, swing, loose, knobs, bars }) => [`速さ ${tempo}`, `はね ${swing}`, `いいかげん ${loose}`, ...Object.entries(knobs).map(([name, value]) => `つまみ ${name} ${value}`),
+  ...bars.flatMap((bar) => ['', '小節', ...TRACKS.filter(([key]) => bar[key].some((one) => one !== '.')).map(([key, title]) => `${title} ${key === 'bass' ? bar[key].join(' ') : bar[key].join('').replace(/(....)(?=.)/g, '$1 ')}`)])].join('\n') + '\n';
+
+class Player {
+  constructor(bytes, layout, rate) {
+    this.rate = rate; this.spots = layout.spots;
+    const { exports } = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { _sinf: Math.sin, _cosf: Math.cos, _expf: Math.exp } });
+    this.faust = exports;
+    // 楽器の覚え書きのうしろに、できた音を置く
+    const at = Math.ceil(layout.size / 16) * 16, need = at + 16 + 2 * 4 * Player.BLOCK;
+    if (exports.memory.buffer.byteLength < need) exports.memory.grow(Math.ceil((need - exports.memory.buffer.byteLength) / 65536));
+    this.out = at;
+    new Int32Array(exports.memory.buffer, at, 2).set([at + 16, at + 16 + 4 * Player.BLOCK]);
+    this.sides = [0, 1].map((side) => new Float32Array(exports.memory.buffer, at + 16 + side * 4 * Player.BLOCK, Player.BLOCK));
+    exports.init(0, rate);
+    this.events = []; this.now = 0; this.playing = false; this.seed = 2687;
+  }
+  knob(name, value) { if (Object.hasOwn(this.spots, name)) this.faust.setParamValue(0, this.spots[name], value); }
+  /** 次の小節から、ではなく、次の 1 つから新しい楽譜になる */
+  use(song) { this.song = song; for (const [name, value] of Object.entries(song.knobs)) this.knob(name, value); }
+  start(at = 0) { this.step = at; this.next = this.now; this.playing = true; }
+  stop() { this.playing = false; this.events = []; for (const [key] of TRACKS) this.knob(key, 0); }
+  dice() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 2 ** 32; }
+  hit(key, loud, at = this.now, note) {
+    this.events.push({ at, key, value: loud, note }, { at: at + 40, key, value: 0 });
+    this.events.sort((a, b) => a.at - b.at);
+  }
+  plan() {
+    const { song } = this, long = this.rate * 15 / song.tempo, bar = song.bars[Math.floor(this.step / STEPS) % song.bars.length], i = this.step % STEPS;
+    for (const [key] of TRACKS) {
+      const mark = bar[key][i];
+      if (mark === '.') continue;
+      const late = (i % 2 ? song.swing * long : 0) + this.dice() * song.loose * 0.03 * this.rate;
+      const note = key === 'bass' ? 440 * 2 ** ((pitch(mark) - 69) / 12) : undefined;
+      this.hit(key, Math.max(0.05, (LOUD[mark] ?? 0.8) * (1 - this.dice() * song.loose * 0.5)), Math.round(this.next + late), note);
+    }
+    this.step++; this.next += long;
+  }
+  /** 音を作って、左と右に書く。1 つずつ、決まった時刻ちょうどに叩く */
+  render(left, right) {
+    for (let done = 0; done < left.length;) {
+      while (this.playing && this.next < this.now + left.length - done) this.plan();
+      while (this.events.length && this.events[0].at <= this.now) { const { key, value, note } = this.events.shift(); if (note) this.knob('bass_note', note); this.knob(key, value); }
+      const until = this.events.length ? Math.ceil(this.events[0].at - this.now) : Infinity;
+      const size = Math.max(1, Math.min(Player.BLOCK, left.length - done, until));
+      this.faust.compute(0, size, 0, this.out);
+      left.set(this.sides[0].subarray(0, size), done); right.set(this.sides[1].subarray(0, size), done);
+      done += size; this.now += size;
+    }
+  }
+}
+Player.BLOCK = 128;
+
+/** 何周かして、余韻が消えるまで */
+function record(bytes, layout, song, rounds = 2, rate = 44100) {
+  const player = new Player(bytes, layout, rate);
+  player.use(song); player.start();
+  const play = Math.round(rate * 15 / song.tempo * STEPS * song.bars.length * rounds), all = play + rate * 1.5;
+  const sides = [new Float32Array(all), new Float32Array(all)];
+  player.render(...sides.map((side) => side.subarray(0, play)));
+  player.playing = false; player.events = player.events.filter(({ value }) => !value);
+  player.render(...sides.map((side) => side.subarray(play)));
+  return sides;
+}
+function wav([left, right], rate = 44100) {
+  const view = new DataView(new ArrayBuffer(44 + left.length * 4)), word = (at, text) => [...text].forEach((one, i) => view.setUint8(at + i, one.charCodeAt(0)));
+  word(0, 'RIFF'); view.setUint32(4, 36 + left.length * 4, true); word(8, 'WAVEfmt ');
+  for (const [at, value, wide] of [[16, 16, 4], [20, 1, 2], [22, 2, 2], [24, rate, 4], [28, rate * 4, 4], [32, 4, 2], [34, 16, 2]]) view[wide === 4 ? 'setUint32' : 'setUint16'](at, value, true);
+  word(36, 'data'); view.setUint32(40, left.length * 4, true);
+  for (let i = 0; i < left.length; i++) for (const [side, one] of [left[i], right[i]].entries()) view.setInt16(44 + i * 4 + side * 2, Math.round(Math.max(-1, Math.min(1, one)) * 32767), true);
+  return new Uint8Array(view.buffer);
+}
+
+/** おまかせ。決まりは「1 拍目は大太鼓、2 拍目と 4 拍目は小太鼓。あとは、たぶん」 */
+function guess(dice = Math.random) {
+  const maybe = (part) => dice() < part, any = (list) => list[Math.floor(dice() * list.length)];
+  const scale = any([['ラ1', 'ド2', 'レ2', 'ミ2', 'ソ1'], ['ミ1', 'ソ1', 'ラ1', 'シ1', 'レ2'], ['ド2', 'レ#2', 'ファ1', 'ソ1', 'ラ#1']]);
+  const four = maybe(0.5), busy = 0.25 + dice() * 0.6;
+  const first = empty();
+  for (let i = 0; i < STEPS; i++) {
+    if (i === 0 || (four ? i % 4 === 0 : i % 2 === 0 && maybe(0.3))) first.kick[i] = i % 4 ? 'x' : 'X';
+    if (i === 4 || i === 12) first[four && maybe(0.5) ? 'clap' : 'snare'][i] = 'X'; else if (i % 2 && maybe(busy * 0.2)) first.snare[i] = 'o';
+    if (four && i % 4 === 2) first.open[i] = 'x'; else if (i % 2 === 0 || maybe(busy * 0.6)) first.hat[i] = i % 4 ? any(['x', 'o']) : 'x';
+    if (maybe(i % 4 === 0 ? 0.55 : busy * 0.45)) first.bass[i] = i ? any(scale) : scale[0];
+    if (maybe(0.04)) first.bell[i] = 'x';
+  }
+  const last = structuredClone(first);
+  for (let i = 12; i < STEPS; i++) if (maybe(0.7)) { last.tom[i] = 'x'; last.hat[i] = '.'; }
+  return { tempo: Math.round(88 + dice() * 52), swing: any([0, 0, 0.15, 0.3]), loose: any([0, 0.1, 0.2]), knobs: { kick_long: 0.3 + dice() * 0.5, bass_cut: Math.round(150 + dice() * 700), room: 0.1 + dice() * 0.3 }, bars: [first, structuredClone(first), structuredClone(first), last] };
+}</script>
+<script type="module">
+// 楽譜どおりに叩くところ。音そのものは、Faust から作った WebAssembly が出す
+const TRACKS = [['kick', '大太鼓'], ['snare', '小太鼓'], ['hat', 'ハット'], ['open', '開いたハット'], ['clap', '手拍子'], ['tom', 'タム'], ['bell', 'ベル'], ['bass', 'ベース']];
+const STEPS = 16;
+const LOUD = { X: 1, x: 0.7, o: 0.35 };
+const NOTES = { ド: 0, レ: 2, ミ: 4, ファ: 5, ソ: 7, ラ: 9, シ: 11 };
+/** 「ラ1」「ド#2」を、音の高さ（MIDI の番号）にする */
+const pitch = (name) => { const found = /^(ファ|[ドレミソラシ])(#?)([0-4])$/.exec(name); return found && NOTES[found[1]] + (found[2] ? 1 : 0) + (Number(found[3]) + 1) * 12; };
+const empty = () => Object.fromEntries(TRACKS.map(([key]) => [key, Array(STEPS).fill('.')]));
+
+/** 楽譜を読む。まちがいは、行の番号で教える */
+function read(text) {
+  const song = { tempo: 120, swing: 0, loose: 0, knobs: {}, bars: [] };
+  const wrong = (line, why) => Object.assign(new Error(`${line} 行目: ${why}`), { line });
+  const HEAD = { 速さ: ['tempo', 40, 240], はね: ['swing', 0, 0.6], いいかげん: ['loose', 0, 1] };
+  for (const [i, raw] of text.normalize('NFKC').split('\n').entries()) {
+    const [name, ...rest] = raw.replace(/\/\/.*/, '').trim().split(/\s+/), line = i + 1;
+    if (!name) continue;
+    if (name === '小節') { song.bars.push(empty()); continue; }
+    if (Object.hasOwn(HEAD, name)) { const [key, least, most] = HEAD[name], value = Number(rest[0]); if (!(value >= least && value <= most)) throw wrong(line, `${name}は、${least} から ${most} までです`); song[key] = value; continue; }
+    if (name === 'つまみ') { const value = Number(rest[1]); if (!/^[a-z_]+$/.test(rest[0] ?? '') || !Number.isFinite(value)) throw wrong(line, '「つまみ room 0.3」のように書いてください'); song.knobs[rest[0]] = value; continue; }
+    const key = TRACKS.find(([, title]) => title === name)?.[0];
+    if (!key) throw wrong(line, `「${name}」は、ありません`);
+    if (!song.bars.length) song.bars.push(empty());
+    const steps = key === 'bass' ? rest : [...rest.join('')];
+    if (steps.length !== STEPS) throw wrong(line, `${STEPS} 個いるのに、${steps.length} 個あります`);
+    const bad = steps.find((one) => one !== '.' && (key === 'bass' ? pitch(one) === null : !Object.hasOwn(LOUD, one)));
+    if (bad) throw wrong(line, `「${bad}」は、読めません`);
+    song.bars.at(-1)[key] = steps;
+  }
+  if (!song.bars.length) song.bars.push(empty());
+  return song;
+}
+const write = ({ tempo, swing, loose, knobs, bars }) => [`速さ ${tempo}`, `はね ${swing}`, `いいかげん ${loose}`, ...Object.entries(knobs).map(([name, value]) => `つまみ ${name} ${value}`),
+  ...bars.flatMap((bar) => ['', '小節', ...TRACKS.filter(([key]) => bar[key].some((one) => one !== '.')).map(([key, title]) => `${title} ${key === 'bass' ? bar[key].join(' ') : bar[key].join('').replace(/(....)(?=.)/g, '$1 ')}`)])].join('\n') + '\n';
+
+class Player {
+  constructor(bytes, layout, rate) {
+    this.rate = rate; this.spots = layout.spots;
+    const { exports } = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { _sinf: Math.sin, _cosf: Math.cos, _expf: Math.exp } });
+    this.faust = exports;
+    // 楽器の覚え書きのうしろに、できた音を置く
+    const at = Math.ceil(layout.size / 16) * 16, need = at + 16 + 2 * 4 * Player.BLOCK;
+    if (exports.memory.buffer.byteLength < need) exports.memory.grow(Math.ceil((need - exports.memory.buffer.byteLength) / 65536));
+    this.out = at;
+    new Int32Array(exports.memory.buffer, at, 2).set([at + 16, at + 16 + 4 * Player.BLOCK]);
+    this.sides = [0, 1].map((side) => new Float32Array(exports.memory.buffer, at + 16 + side * 4 * Player.BLOCK, Player.BLOCK));
+    exports.init(0, rate);
+    this.events = []; this.now = 0; this.playing = false; this.seed = 2687;
+  }
+  knob(name, value) { if (Object.hasOwn(this.spots, name)) this.faust.setParamValue(0, this.spots[name], value); }
+  /** 次の小節から、ではなく、次の 1 つから新しい楽譜になる */
+  use(song) { this.song = song; for (const [name, value] of Object.entries(song.knobs)) this.knob(name, value); }
+  start(at = 0) { this.step = at; this.next = this.now; this.playing = true; }
+  stop() { this.playing = false; this.events = []; for (const [key] of TRACKS) this.knob(key, 0); }
+  dice() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 2 ** 32; }
+  hit(key, loud, at = this.now, note) {
+    this.events.push({ at, key, value: loud, note }, { at: at + 40, key, value: 0 });
+    this.events.sort((a, b) => a.at - b.at);
+  }
+  plan() {
+    const { song } = this, long = this.rate * 15 / song.tempo, bar = song.bars[Math.floor(this.step / STEPS) % song.bars.length], i = this.step % STEPS;
+    for (const [key] of TRACKS) {
+      const mark = bar[key][i];
+      if (mark === '.') continue;
+      const late = (i % 2 ? song.swing * long : 0) + this.dice() * song.loose * 0.03 * this.rate;
+      const note = key === 'bass' ? 440 * 2 ** ((pitch(mark) - 69) / 12) : undefined;
+      this.hit(key, Math.max(0.05, (LOUD[mark] ?? 0.8) * (1 - this.dice() * song.loose * 0.5)), Math.round(this.next + late), note);
+    }
+    this.step++; this.next += long;
+  }
+  /** 音を作って、左と右に書く。1 つずつ、決まった時刻ちょうどに叩く */
+  render(left, right) {
+    for (let done = 0; done < left.length;) {
+      while (this.playing && this.next < this.now + left.length - done) this.plan();
+      while (this.events.length && this.events[0].at <= this.now) { const { key, value, note } = this.events.shift(); if (note) this.knob('bass_note', note); this.knob(key, value); }
+      const until = this.events.length ? Math.ceil(this.events[0].at - this.now) : Infinity;
+      const size = Math.max(1, Math.min(Player.BLOCK, left.length - done, until));
+      this.faust.compute(0, size, 0, this.out);
+      left.set(this.sides[0].subarray(0, size), done); right.set(this.sides[1].subarray(0, size), done);
+      done += size; this.now += size;
+    }
+  }
+}
+Player.BLOCK = 128;
+
+/** 何周かして、余韻が消えるまで */
+function record(bytes, layout, song, rounds = 2, rate = 44100) {
+  const player = new Player(bytes, layout, rate);
+  player.use(song); player.start();
+  const play = Math.round(rate * 15 / song.tempo * STEPS * song.bars.length * rounds), all = play + rate * 1.5;
+  const sides = [new Float32Array(all), new Float32Array(all)];
+  player.render(...sides.map((side) => side.subarray(0, play)));
+  player.playing = false; player.events = player.events.filter(({ value }) => !value);
+  player.render(...sides.map((side) => side.subarray(play)));
+  return sides;
+}
+function wav([left, right], rate = 44100) {
+  const view = new DataView(new ArrayBuffer(44 + left.length * 4)), word = (at, text) => [...text].forEach((one, i) => view.setUint8(at + i, one.charCodeAt(0)));
+  word(0, 'RIFF'); view.setUint32(4, 36 + left.length * 4, true); word(8, 'WAVEfmt ');
+  for (const [at, value, wide] of [[16, 16, 4], [20, 1, 2], [22, 2, 2], [24, rate, 4], [28, rate * 4, 4], [32, 4, 2], [34, 16, 2]]) view[wide === 4 ? 'setUint32' : 'setUint16'](at, value, true);
+  word(36, 'data'); view.setUint32(40, left.length * 4, true);
+  for (let i = 0; i < left.length; i++) for (const [side, one] of [left[i], right[i]].entries()) view.setInt16(44 + i * 4 + side * 2, Math.round(Math.max(-1, Math.min(1, one)) * 32767), true);
+  return new Uint8Array(view.buffer);
+}
+
+/** おまかせ。決まりは「1 拍目は大太鼓、2 拍目と 4 拍目は小太鼓。あとは、たぶん」 */
+function guess(dice = Math.random) {
+  const maybe = (part) => dice() < part, any = (list) => list[Math.floor(dice() * list.length)];
+  const scale = any([['ラ1', 'ド2', 'レ2', 'ミ2', 'ソ1'], ['ミ1', 'ソ1', 'ラ1', 'シ1', 'レ2'], ['ド2', 'レ#2', 'ファ1', 'ソ1', 'ラ#1']]);
+  const four = maybe(0.5), busy = 0.25 + dice() * 0.6;
+  const first = empty();
+  for (let i = 0; i < STEPS; i++) {
+    if (i === 0 || (four ? i % 4 === 0 : i % 2 === 0 && maybe(0.3))) first.kick[i] = i % 4 ? 'x' : 'X';
+    if (i === 4 || i === 12) first[four && maybe(0.5) ? 'clap' : 'snare'][i] = 'X'; else if (i % 2 && maybe(busy * 0.2)) first.snare[i] = 'o';
+    if (four && i % 4 === 2) first.open[i] = 'x'; else if (i % 2 === 0 || maybe(busy * 0.6)) first.hat[i] = i % 4 ? any(['x', 'o']) : 'x';
+    if (maybe(i % 4 === 0 ? 0.55 : busy * 0.45)) first.bass[i] = i ? any(scale) : scale[0];
+    if (maybe(0.04)) first.bell[i] = 'x';
+  }
+  const last = structuredClone(first);
+  for (let i = 12; i < STEPS; i++) if (maybe(0.7)) { last.tom[i] = 'x'; last.hat[i] = '.'; }
+  return { tempo: Math.round(88 + dice() * 52), swing: any([0, 0, 0.15, 0.3]), loose: any([0, 0.1, 0.2]), knobs: { kick_long: 0.3 + dice() * 0.5, bass_cut: Math.round(150 + dice() * 700), room: 0.1 + dice() * 0.3 }, bars: [first, structuredClone(first), structuredClone(first), last] };
+}
+
+const $ = (id) => document.getElementById(id);
+const wasm = Uint8Array.from(atob($('wasm').textContent), (one) => one.charCodeAt(0)), layout = JSON.parse($('layout').textContent), texts = JSON.parse($('texts').textContent);
+const COLORS = ['#ff7b54', '#ffd23f', '#8fc7e8', '#b7e3ff', '#ff9ec4', '#c9a2ff', '#f6c9a0', '#9be37a'];
+const KNOBS = [['tempo', '速さ', 60, 180, 1], ['swing', 'はね', 0, 0.6, 0.01], ['loose', 'いいかげんさ', 0, 1, 0.01], ['kick_tune', '大太鼓の高さ', 30, 90, 1, 48], ['kick_long', '大太鼓の長さ', 0.1, 1.5, 0.01, 0.45], ['snare_long', '小太鼓の長さ', 0.05, 0.6, 0.01, 0.2], ['tom_tune', 'タムの高さ', 60, 300, 1, 120], ['bass_cut', 'ベースの明るさ', 80, 3000, 10, 320], ['room', '部屋の広さ', 0, 1, 0.01, 0.18]];
+const NAMES = { yotsuuchi: '四つ打ち', break: 'つんのめる', matsuri: '祭り', kaigi: '長い会議' };
+const PITCHES = ['ミ1', 'ファ1', 'ファ#1', 'ソ1', 'ソ#1', 'ラ1', 'ラ#1', 'シ1', 'ド2', 'ド#2', 'レ2', 'レ#2', 'ミ2', 'ファ2', 'ソ2', 'ラ2'];
+let song = read(texts.yotsuuchi), bar = 0, playing = false, sound, node, meter, step = -1;
+
+// 音の係。画面が忙しくても、途切れない
+const WORKLET = `${$('player').textContent}
+registerProcessor('slopdrum', class extends AudioWorkletProcessor {
+  constructor({ processorOptions: { wasm, layout } }) {
+    super();
+    this.player = new Player(wasm, layout, sampleRate); this.told = -1;
+    this.port.onmessage = ({ data: [order, ...given] }) => this.player[order](...given);
+  }
+  process(inputs, [[left, right]]) {
+    this.player.render(left, right ?? left);
+    if (this.player.step !== this.told) { this.told = this.player.step; this.port.postMessage(this.told); }
+    return true;
+  }
+});`;
+async function wake() {
+  if (!sound) {
+    sound = new AudioContext({ latencyHint: 'interactive' });
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+    // ファイルをじかに開いたときは、blob: を読めないブラウザーがある
+    try { await sound.audioWorklet.addModule(url); } catch { await sound.audioWorklet.addModule(`data:text/javascript;charset=utf-8,${encodeURIComponent(WORKLET)}`); }
+    URL.revokeObjectURL(url);
+    node = new AudioWorkletNode(sound, 'slopdrum', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm, layout } });
+    meter = new AnalyserNode(sound, { fftSize: 2048 });
+    node.connect(meter).connect(sound.destination);
+    node.port.onmessage = ({ data }) => { step = data - 1; if (playing) follow(); };
+    tell();
+  }
+  await sound.resume();
+}
+const order = (...words) => node?.port.postMessage(words);
+const tell = () => { order('use', song); $('text').value = write(song); };
+
+const rows = TRACKS.map(([key, title], i) => {
+  const row = document.createElement('div'), name = Object.assign(document.createElement('button'), { type: 'button', className: 'name', textContent: title });
+  row.className = 'track'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', title); row.style.setProperty('--c', COLORS[i]);
+  name.setAttribute('aria-label', `${title}を鳴らしてみる`);
+  name.addEventListener('click', async () => { await wake(); order('hit', key, 0.9, undefined, key === 'bass' ? 440 * 2 ** ((pitch($('note').value) - 69) / 12) : undefined); });
+  const steps = Array.from({ length: STEPS }, (_, at) => {
+    const one = Object.assign(document.createElement('button'), { type: 'button', className: 'step' });
+    // 押すたびに、ふつう、強く、弱く、なし
+    one.addEventListener('click', () => { const line = song.bars[bar][key], now = line[at]; line[at] = key === 'bass' ? now === $('note').value ? '.' : $('note').value : { '.': 'x', x: 'X', X: 'o', o: '.' }[now]; draw(); tell(); });
+    return one;
+  });
+  row.append(name, ...steps); $('grid').append(row);
+  return { key, title, steps };
+});
+function draw() {
+  for (const { key, title, steps } of rows) for (const [at, one] of steps.entries()) {
+    const mark = song.bars[bar][key][at];
+    one.dataset.loud = mark; one.textContent = key === 'bass' && mark !== '.' ? mark : '';
+    one.setAttribute('aria-label', `${title} ${at + 1}: ${{ '.': 'なし', x: 'ふつう', X: '強く', o: '弱く' }[mark] ?? mark}`);
+  }
+  $('bars').replaceChildren(...song.bars.map((_, i) => { const one = Object.assign(document.createElement('button'), { type: 'button', textContent: `${i + 1} 小節目` }); one.setAttribute('aria-pressed', String(i === bar)); one.addEventListener('click', () => { bar = i; held = true; draw(); $('bars').children[i].focus(); }); return one; }),
+    ...song.bars.length < 8 ? [button('足す', () => { song.bars.splice(bar + 1, 0, structuredClone(song.bars[bar])); bar++; draw(); tell(); })] : [], ...song.bars.length > 1 ? [button('減らす', () => { song.bars.splice(bar, 1); bar = Math.min(bar, song.bars.length - 1); draw(); tell(); })] : []);
+  for (const [name,,,,, usual] of KNOBS) { const knob = $(`knob-${name}`); knob.value = name in song ? song[name] : song.knobs[name] ?? usual; }
+}
+const button = (text, act) => { const one = Object.assign(document.createElement('button'), { type: 'button', textContent: text }); one.addEventListener('click', act); return one; };
+// 自分で小節を選んだあとは、勝手にめくらない
+let held = false, shown = [];
+function follow() {
+  if (!(step >= 0)) return;
+  const where = Math.floor(step / STEPS) % song.bars.length;
+  if (!held && where !== bar) { bar = where; draw(); }
+  for (const one of shown) one.classList.remove('now');
+  shown = where === bar ? rows.map(({ steps }) => steps[step % STEPS]) : [];
+  for (const one of shown) one.classList.add('now');
+}
+for (const [name, title, least, most, grain] of KNOBS) {
+  const knob = Object.assign(document.createElement('input'), { type: 'range', id: `knob-${name}`, min: least, max: most, step: grain }), label = document.createElement('label');
+  knob.addEventListener('input', () => { if (name in song) song[name] = Number(knob.value); else song.knobs[name] = Number(knob.value); tell(); });
+  label.append(title, knob); $('knobs').append(label);
+}
+$('note').append(...PITCHES.map((name) => new Option(name, name, name === 'ラ1', name === 'ラ1')));
+
+const change = (next) => { song = next; bar = 0; held = false; order('stop'); draw(); tell(); if (playing) order('start'); };
+const press = (on) => { playing = on; $('go').textContent = on ? '■ 止める' : '▶ 鳴らす'; };
+async function play() { await wake(); held = false; order('use', song); order('start'); press(true); frame(); }
+$('go').addEventListener('click', () => { if (playing) { order('stop'); press(false); for (const one of shown) one.classList.remove('now'); } else void play(); });
+$('guess').addEventListener('click', () => { change(guess()); $('said').textContent = ''; if (!playing) void play(); });
+$('songs').append(...Object.entries(NAMES).map(([key, name]) => button(name, () => { const standard = Object.fromEntries(KNOBS.filter(([one]) => !(one in song)).map(([one,,,,, usual]) => [one, usual])); const next = read(texts[key]); next.knobs = { ...standard, ...next.knobs }; change(next); if (!playing) void play(); })));
+$('clear').addEventListener('click', () => { for (const [key] of TRACKS) song.bars[bar][key].fill('.'); draw(); tell(); });
+$('read').addEventListener('click', () => { try { change(read($('text').value)); $('said').textContent = '読みました。'; } catch (error) { if (!error.line) throw error; $('said').textContent = error.message; } });
+$('save').addEventListener('click', () => {
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([wav(record(wasm, layout, song))], { type: 'audio/wav' })), download: 'slopdrum.wav' });
+  link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+const wave = $('wave'), pen = wave.getContext('2d'), points = new Float32Array(1000);
+function frame() {
+  pen.fillStyle = '#10152a'; pen.fillRect(0, 0, 1000, 90);
+  pen.strokeStyle = '#ffd23f'; pen.lineWidth = 3; pen.beginPath();
+  meter?.getFloatTimeDomainData(points);
+  for (let i = 0; i < 1000; i += 2) pen.lineTo(i, 45 - points[i] * 48);
+  pen.stroke();
+  if (playing) requestAnimationFrame(frame);
+}
+draw(); frame(); $('text').value = write(song);
+</script>
+</body>
+</html>

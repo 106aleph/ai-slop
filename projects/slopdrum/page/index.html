@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; worker-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>slopdrum</title>
+<style>/*style*/</style>
+</head>
+<body>
+<main>
+  <div class="row"><button type="button" class="main big" id="go">▶ 鳴らす</button><button type="button" id="guess">おまかせ</button><span class="row" id="songs" role="group" aria-label="見本"></span></div>
+  <canvas id="wave" width="1000" height="90" role="img" aria-label="音の形"></canvas>
+  <div class="row" id="bars" role="group" aria-label="小節"></div>
+  <div id="grid"></div>
+  <label class="note">ベースの音 <select id="note"></select></label>
+  <div id="knobs"></div>
+  <div class="row"><button type="button" id="save">音にして保存</button><button type="button" id="clear">この小節を消す</button></div>
+  <details><summary>楽譜</summary><textarea id="text" rows="14" spellcheck="false" autocapitalize="off" aria-label="楽譜"></textarea><div class="row"><button type="button" id="read">この楽譜にする</button></div></details>
+  <p id="said" role="status"></p>
+</main>
+<script type="text/plain" id="wasm">/*wasm*/</script>
+<script type="application/json" id="layout">/*layout*/</script>
+<script type="application/json" id="texts">/*texts*/</script>
+<script type="text/plain" id="player">/*player*/</script>
+<script type="module">
+/*player*/
+
+/*main*/
+</script>
+</body>
+</html>
