@@ -37,6 +37,7 @@
 - 日本語で書けるプログラミング言語 <https://106aleph.github.io/ai-slop/language.html>（#386）。「たぶん」は半分の確率でやり、「そのうち」はやりません
 - 同じ Wi-Fi にいる 2 台をじかにつなぐ糸電話 <https://106aleph.github.io/ai-slop/phone.html>（#388）。文字と声で話せます。あいだにサーバーはありません
 - コミット 1 つが魚 1 匹になって泳ぐ水族館 <https://106aleph.github.io/ai-slop/aquarium.html>（#390）。「機能」は金魚、「修正」はフグ、「文書」はイワシです
+- どのページでもスロップに線を引ける、ブラウザーの拡張機能 <https://106aleph.github.io/ai-slop/marker.html>（#392）。押したときだけ、そのページだけを読みます。中身はどこにも送りません
 
 ## [2.6.87] - 2687-01-01
 

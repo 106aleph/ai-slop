@@ -122,6 +122,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `lsp/` | エディターの中で、スロップに波線を引き、消し方を出す。ファイルの先頭にスロップ度を出す | Language Server Protocol |
 | `terminal/` | 端末の中で、スロップを選ぶ、読む、探す。1 冊ずつスロップ度も出す | Ink（端末用の React） |
 | `language/` | `web/language/` と同じスロップ語を、端末から動かす | Node.js |
+| `extension/` | よそのページでもスロップに線を引く。`docs/slop-marker.zip` になる | 拡張機能（Manifest V3）、fflate |
 | `yosegaki/` | 何人かで同時に書ける寄せ書き。切れている間に書いたものも、つながると混ざる | Yjs（CRDT）、WebSocket |
 | `e2e/` | 公開ページを、3 種類のブラウザーで本当に触って確かめる。読み上げで使えるかも見る | Playwright、axe |
 | `web/game/` | 同じ文書をぶつけて大きくするゲーム。最後はスロップになる。公開先は `docs/game.html` | Matter.js（物理エンジン）、Canvas |
@@ -133,6 +134,7 @@ GitHub の Languages 欄に名前が出るのは上位 6 言語だけなので�
 | `web/language/` | 日本語のプログラムを書いて、その場で動かす。「たぶん」は半分の確率でやり、「念のため」は 2 回やる。公開先は `docs/language.html` | Peggy（構文解析）、CodeMirror |
 | `web/phone/` | 同じ Wi-Fi にいる 2 台をじかにつないで、文字と声で話す。あいだにサーバーはない。公開先は `docs/phone.html` | WebRTC、jsQR |
 | `web/aquarium/` | コミット 1 つを魚 1 匹にして泳がせる。つつくと、何のコミットかわかる。エサもまける。公開先は `docs/aquarium.html` | PixiJS（WebGL） |
+| `web/marker/` | スロップに線を引く。ここで試して、拡張機能としてブラウザーに入れられる。公開先は `docs/marker.html` | CSS Custom Highlight API、WebAssembly |
 
 `web/` のページは、開いたときに GitHub から中身を読むので、文書を直しても作り直す必要はありません。
 README の看板は、階を増やしたら `npm run banner` で撮り直します。絵が変わるとファイル名も変わるので、古い絵が残って見えることはありません。

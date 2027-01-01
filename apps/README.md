@@ -61,6 +61,10 @@ node apps/language/main.ts ファイル.slop
 
 日本語で書いたプログラムを動かします。書き方は <https://106aleph.github.io/ai-slop/language.html> の「書き方」にあります。
 
+## ブラウザーの拡張機能
+
+<https://106aleph.github.io/ai-slop/marker.html> で配っています。`npm run build` で `docs/slop-marker.zip` を作り直します。
+
 ## 言語サーバー
 
 エディターで文章を書いていると、スロップに波線が付きます。「たぶん」「念のため」などは、その場で消せます。
