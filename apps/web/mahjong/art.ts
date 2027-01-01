@@ -154,6 +154,14 @@ export function atlas(): HTMLCanvasElement {
   return canvas;
 }
 
+/** 光るドラ。牌の上を、虹の帯が走る */
+export function shiny(tile: HTMLElement): HTMLElement {
+  const one = document.createElement('span');
+  one.className = 'dora';
+  one.append(tile);
+  return one;
+}
+
 /** 画面の部品として出す、小さい牌 */
 export function small(source: HTMLCanvasElement, tile: number, side = false): HTMLCanvasElement {
   const canvas = document.createElement('canvas');

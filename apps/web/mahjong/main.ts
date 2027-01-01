@@ -1,5 +1,5 @@
 import { respond, robot, think, visible } from './ai.ts';
-import { small } from './art.ts';
+import { shiny, small } from './art.ts';
 import { drawFlows } from './flow.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
@@ -10,7 +10,7 @@ import { waits } from './shanten.ts';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { finals } from './score.ts';
-import { countKinds, doraOf, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
+import { countKinds, doraOf, isRed, kindOf, lay, nameOf, tileName, WINDS, type Meld } from './tiles.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -231,7 +231,7 @@ function doras(game: Game) {
   const label = document.createElement('span');
   label.textContent = 'ドラ';
   const kinds = game.indicators.map((tile) => doraOf(kindOf(tile)));
-  $('doras').replaceChildren(label, ...kinds.map((kind) => small(table.art, kind * 4 + 1)));
+  $('doras').replaceChildren(label, ...kinds.map((kind) => shiny(small(table.art, kind * 4 + 1))));
   $('doras').setAttribute('role', 'img');
   $('doras').setAttribute('aria-label', `ドラ ${kinds.map(nameOf).join(' ')}`);
 }
@@ -271,12 +271,15 @@ function showResult(game: Game, result: Result): Promise<void> {
     row.className = 'tiles';
     row.setAttribute('role', 'img');
     row.setAttribute('aria-label', `${hand.map(tileName).join(' ')}、あがり牌 ${tileName(tile)}`);
-    const last = small(table.art, tile);
+    // この人のドラ。リーチしていれば、裏ドラも
+    const lucky = new Set([...game.indicators, ...(game.players[player]!.riichi ? game.under : [])].map((t) => doraOf(kindOf(t))));
+    const show = (t: number) => isRed(t) || lucky.has(kindOf(t)) ? shiny(small(table.art, t)) : small(table.art, t);
+    const last = show(tile);
     // あがり牌は、離して大きくして、下に「ツモ」か「ロン」と書く
     const proof = text('span', 'last', '');
     proof.append(last, text('b', '', result.from === null ? 'ツモ' : 'ロン'));
     const called = melds.flatMap((meld) => meldTiles(meld, player));
-    row.append(...hand.map((t) => small(table.art, t)), proof, ...called);
+    row.append(...hand.map(show), proof, ...called);
     // 全部が 1 段に入る大きさにする。鳴いた牌の横向きと、すき間の分も数える
     row.style.setProperty('--wide', String(hand.length + 2.3 + called.reduce((sum, one) => sum + (one.className === 'gap' ? 0.5 : one.classList.contains('side') ? 1.4 : 1), 0)));
     const list = document.createElement('ul');
