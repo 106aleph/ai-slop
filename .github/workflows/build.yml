@@ -59,7 +59,10 @@ jobs:
 
       - name: 道具をそろえる
         if: runner.os == 'Linux'
+        # 配布元が黙り込んで、20 分待ち続けたことがある
+        timeout-minutes: 8
         run: |
+          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/99-hurry > /dev/null
           sudo apt-get update -qq
           cat projects/slopregex/apt.txt projects/slopwasm/apt.txt | xargs sudo apt-get install -y -qq --no-install-recommends
 
