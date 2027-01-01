@@ -1,0 +1,369 @@
+// 卓の進行。4 人に順番に聞いて、ルールのとおりに進める。画面のことは何も知らない。
+import { evaluate, payments, type Score, type Win } from './score.ts';
+import { waits } from './shanten.ts';
+import { countKinds, ENDS, isEnd, isHonor, isKan, kindOf, suitOf, type Meld } from './tiles.ts';
+
+export interface Thrown { tile: number; riichi: boolean; called: boolean; /** ツモったまま切った */ straight: boolean }
+export interface Player {
+  hand: number[];
+  drawn: number | null;
+  melds: Meld[];
+  river: Thrown[];
+  riichi: 0 | 1 | 2;
+  ippatsu: boolean;
+  /** あがり牌を見送った。立直のあとなら、最後まで続く */
+  missed: boolean;
+}
+export interface TurnOptions { tsumo: boolean; /** 切ると立直できる牌 */ riichi: number[]; ankan: number[]; kakan: number[]; nine: boolean; discards: number[] }
+export interface CallOptions { tile: number; from: number; ron: boolean; pon: [number, number][]; chi: [number, number][]; kan: boolean }
+export type Turn = { type: 'tsumo' } | { type: 'discard'; tile: number; riichi?: boolean } | { type: 'ankan'; kind: number } | { type: 'kakan'; tile: number } | { type: 'nine' };
+export type Call = { type: 'pass' } | { type: 'ron' } | { type: 'kan' } | { type: 'pon' | 'chi'; use: [number, number] };
+export interface Brain {
+  turn(game: Game, me: number, options: TurnOptions): Turn | Promise<Turn>;
+  call(game: Game, me: number, options: CallOptions): Call | Promise<Call>;
+}
+export interface Winner { player: number; tile: number; hand: number[]; melds: Meld[]; score: Score; points: number }
+export interface Result {
+  title: string;
+  winners: Winner[];
+  from: number | null;
+  /** 流局したときに、手を開ける人 */
+  tenpai: boolean[];
+  deltas: number[];
+  /** 親が続く */
+  again: boolean;
+  aborted: boolean;
+}
+export type Happening = { type: 'deal' | 'dora' | 'end' } | { type: 'draw' | 'riichi' | 'discard'; player: number; tile: number } | { type: 'meld'; player: number; meld: Meld } | { type: 'say'; player: number; word: string } | { type: 'result'; result: Result };
+
+const DEAD = 14;
+const SEATS = [0, 1, 2, 3] as const;
+
+export class Game {
+  scores = [25000, 25000, 25000, 25000];
+  /** 0 から 3 が東場、4 から 7 が南場 */
+  round = 0;
+  honba = 0;
+  sticks = 0;
+  wall: number[] = [];
+  players: Player[] = [];
+  /** 次に引く場所と、槓の数と、めくれたドラの数 */
+  next = 0;
+  kans = 0;
+  shown = 0;
+  over = false;
+  current = 0;
+  #hidden = 0;
+  #quiet = true;
+  #brains: Brain[];
+  #tell: (event: Happening) => void | Promise<void>;
+  #random: () => number;
+
+  constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random) {
+    this.#brains = brains;
+    this.#tell = tell;
+    this.#random = random;
+  }
+
+  get dealer() { return this.round % 4; }
+  windOf(player: number) { return (player - this.dealer + 4) % 4; }
+  get roundWind() { return Math.floor(this.round / 4); }
+  /** あと何回ツモれるか */
+  get left() { return 136 - DEAD - this.kans - this.next; }
+  get indicators() { return Array.from({ length: this.shown }, (_, i) => this.wall[130 - i * 2]!); }
+  get under() { return Array.from({ length: this.shown }, (_, i) => this.wall[131 - i * 2]!); }
+  closed(player: number) { return this.players[player]!.melds.every(({ type }) => type === 'ankan'); }
+  /** ツモった牌も入れた、今の手 */
+  held(player: number) { const { hand, drawn } = this.players[player]!; return drawn === null ? hand : [...hand, drawn]; }
+  waitsOf(player: number) { const { hand, melds } = this.players[player]!; return waits(countKinds(hand), melds.length); }
+  furiten(player: number) {
+    const { river, missed } = this.players[player]!;
+    const mine = this.waitsOf(player);
+    return mine.length > 0 && (missed || river.some(({ tile }) => mine.includes(kindOf(tile))));
+  }
+
+  async play() {
+    while (!this.over) {
+      const result = await this.hand();
+      await this.#tell({ type: 'result', result });
+      this.settle(result);
+    }
+    await this.#tell({ type: 'end' });
+  }
+
+  /** 点を動かして、次の局へ進める */
+  settle(result: Result) {
+    for (const seat of SEATS) this.scores[seat]! += result.deltas[seat]!;
+    if (result.winners.length) this.sticks = 0;
+    const top = Math.max(...this.scores);
+    const leads = this.scores[this.dealer] === top && this.scores.indexOf(top) === this.dealer;
+    const broke = this.scores.some((score) => score < 0);
+    // 東 4 局からは、30,000 点に届いた人がいれば終わり。親が続くときは、親がトップのときだけ
+    const enough = top >= 30000 && this.round >= 3 && !result.aborted && (!result.again || leads);
+    if (result.again) this.honba++;
+    else { this.round++; this.honba = result.winners.length ? 0 : this.honba + 1; }
+    if (broke || enough || this.round >= 8) {
+      this.over = true;
+      // 残った供託は、トップの人がもらう
+      this.scores[this.scores.indexOf(Math.max(...this.scores))]! += this.sticks * 1000;
+      this.sticks = 0;
+    }
+  }
+
+  #deal() {
+    this.wall = Array.from({ length: 136 }, (_, tile) => tile);
+    for (let i = 135; i > 0; i--) { const j = Math.floor(this.#random() * (i + 1)); [this.wall[i], this.wall[j]] = [this.wall[j]!, this.wall[i]!]; }
+    this.players = SEATS.map(() => ({ hand: [], drawn: null, melds: [], river: [], riichi: 0, ippatsu: false, missed: false }));
+    this.next = 0;
+    this.kans = 0;
+    this.shown = 1;
+    this.#hidden = 0;
+    this.#quiet = true;
+    for (let lap = 0; lap < 4; lap++) for (let i = 0; i < 4; i++) {
+      const player = this.players[(this.dealer + i) % 4]!;
+      player.hand.push(...this.wall.slice(this.next, this.next += lap < 3 ? 4 : 1));
+    }
+    for (const { hand } of this.players) hand.sort((a, b) => a - b);
+  }
+
+  #win(player: number, tile: number, tsumo: boolean, more: Partial<Win> = {}): Score | null {
+    const { hand, melds, riichi, ippatsu, river } = this.players[player]!;
+    if (!waits(countKinds(hand), melds.length).includes(kindOf(tile))) return null;
+    return evaluate({
+      hand: [...hand, tile], melds, tile, tsumo, round: this.roundWind, seat: this.windOf(player), riichi, ippatsu,
+      last: this.left === 0, first: tsumo && this.#quiet && !river.length, indicators: this.indicators, under: this.under, ...more,
+    });
+  }
+
+  #turnOptions(player: number, rinshan: boolean, banned: number[]): TurnOptions {
+    const me = this.players[player]!;
+    const held = this.held(player);
+    const counts = countKinds(held);
+    const first = this.#quiet && !me.river.length;
+    const canKan = me.drawn !== null && this.left > 0 && this.kans < 4;
+    const ankan = canKan ? counts.flatMap((n, kind) => n === 4 ? [kind] : []).filter((kind) => {
+      if (!me.riichi) return true;
+      // 立直のあとは、引いた牌でする、待ちの変わらない槓だけ
+      if (kindOf(me.drawn!) !== kind) return false;
+      const after = countKinds(me.hand.filter((tile) => kindOf(tile) !== kind));
+      return String(waits(after, me.melds.length + 1)) === String(this.waitsOf(player));
+    }) : [];
+    const riichi = !me.riichi && me.drawn !== null && this.closed(player) && this.scores[player]! >= 1000 && this.left >= 4
+      ? held.filter((tile) => waits(countKinds(held.filter((t) => t !== tile)), me.melds.length).length > 0) : [];
+    return {
+      tsumo: me.drawn !== null && Boolean(this.#win(player, me.drawn, true, { rinshan })),
+      riichi, ankan,
+      kakan: canKan && !me.riichi ? held.filter((tile) => me.melds.some((meld) => meld.type === 'pon' && kindOf(meld.tiles[0]!) === kindOf(tile))) : [],
+      nine: first && me.drawn !== null && ENDS.filter((kind) => counts[kind]).length >= 9,
+      discards: me.riichi ? [me.drawn!] : held.filter((tile) => !banned.includes(kindOf(tile))),
+    };
+  }
+
+  #callOptions(player: number, tile: number, from: number): CallOptions {
+    const me = this.players[player]!;
+    const kind = kindOf(tile);
+    const same = me.hand.filter((t) => kindOf(t) === kind);
+    const open = !me.riichi && this.left > 0;
+    const chi: [number, number][] = [];
+    if (open && player === (from + 1) % 4 && !isHonor(kind)) {
+      for (const [a, b] of [[-2, -1], [-1, 1], [1, 2]] as const) {
+        if (suitOf(kind + a) !== suitOf(kind) || suitOf(kind + b) !== suitOf(kind) || kind + a < 0) continue;
+        chi.push(...this.#pairs(me.hand.filter((t) => kindOf(t) === kind + a), me.hand.filter((t) => kindOf(t) === kind + b)));
+      }
+    }
+    const pon = open && same.length >= 2 ? this.#pairs(same, same) : [];
+    const usable = ([a, b]: [number, number]) => { const banned = this.#banned(tile, [a, b]); return me.hand.some((t) => t !== a && t !== b && !banned.includes(kindOf(t))); };
+    return {
+      tile, from, ron: !this.furiten(player) && Boolean(this.#win(player, tile, false)),
+      pon: pon.filter(usable), chi: chi.filter(usable), kan: open && same.length === 3 && this.kans < 4,
+    };
+  }
+  /** 赤いかどうかが違うものだけを、別の取り方として数える */
+  #pairs(left: number[], right: number[]): [number, number][] {
+    const found = new Map<string, [number, number]>();
+    const red = (t: number) => t === 16 || t === 52 || t === 88;
+    for (const a of left) for (const b of right) if (a < b || (left !== right && a !== b)) found.set(`${Number(red(a)) + Number(red(b))}`, [a, b]);
+    return [...found.values()];
+  }
+  /** 喰い替えになるので、鳴いてすぐには切れない種類 */
+  #banned(tile: number, use: [number, number]): number[] {
+    const kind = kindOf(tile);
+    const [a, b] = use.map(kindOf).sort((x, y) => x - y) as [number, number];
+    if (a === kind) return [kind];
+    if (b === a + 1 && kind === a - 1 && suitOf(b + 1) === suitOf(a)) return [kind, b + 1];
+    if (b === a + 1 && kind === b + 1 && a > 0 && suitOf(a - 1) === suitOf(a)) return [kind, a - 1];
+    return [kind];
+  }
+
+  async #showDora() { this.shown++; await this.#tell({ type: 'dora' }); }
+
+  /** 1 局 */
+  async hand(): Promise<Result> {
+    this.#deal();
+    await this.#tell({ type: 'deal' });
+    let player = this.dealer;
+    let mode: 'draw' | 'rinshan' | 'called' = 'draw';
+    let banned: number[] = [];
+    for (;;) {
+      this.current = player;
+      const me = this.players[player]!;
+      if (mode === 'draw') {
+        if (this.left === 0) return this.#exhausted();
+        me.drawn = this.wall[this.next++]!;
+      } else if (mode === 'rinshan') {
+        me.drawn = this.wall[[134, 135, 132, 133][this.kans - 1]!]!;
+      }
+      if (mode !== 'called') await this.#tell({ type: 'draw', player, tile: me.drawn! });
+      if (!me.riichi) me.missed = false;
+
+      const options = this.#turnOptions(player, mode === 'rinshan', banned);
+      const turn = await this.#brains[player]!.turn(this, player, options);
+      if (turn.type === 'tsumo' && options.tsumo) { await this.#tell({ type: 'say', player, word: 'ツモ' }); return this.#won([player], null, me.drawn!, { rinshan: mode === 'rinshan' }); }
+      if (turn.type === 'nine' && options.nine) { await this.#tell({ type: 'say', player, word: '九種九牌' }); return this.#abort('九種九牌'); }
+
+      if ((turn.type === 'ankan' && options.ankan.includes(turn.kind)) || (turn.type === 'kakan' && options.kakan.includes(turn.tile))) {
+        const held = this.held(player);
+        let meld: Meld;
+        let robbed: number;
+        if (turn.type === 'ankan') {
+          meld = { type: 'ankan', tiles: held.filter((tile) => kindOf(tile) === turn.kind) };
+          robbed = meld.tiles[0]!;
+          me.hand = held.filter((tile) => kindOf(tile) !== turn.kind);
+          me.melds.push(meld);
+        } else {
+          robbed = turn.tile;
+          const pon = me.melds.find(({ type, tiles }) => type === 'pon' && kindOf(tiles[0]!) === kindOf(robbed))!;
+          meld = Object.assign(pon, { type: 'kakan', tiles: [...pon.tiles, robbed] });
+          me.hand = held.filter((tile) => tile !== robbed);
+        }
+        me.hand.sort((a, b) => a - b);
+        me.drawn = null;
+        await this.#tell({ type: 'say', player, word: 'カン' });
+        await this.#tell({ type: 'meld', player, meld });
+        const robbers = await this.#rons(player, robbed, { chankan: true }, turn.type === 'ankan');
+        if (robbers.length) return robbers.length === 3 ? this.#abort('三家和') : this.#won(robbers, player, robbed, { chankan: true });
+        for (const one of this.players) one.ippatsu = false;
+        this.#quiet = false;
+        this.kans++;
+        // 暗槓のドラはすぐ、ほかの槓のドラは次に切ってからめくる
+        while (this.#hidden) { this.#hidden--; await this.#showDora(); }
+        if (turn.type === 'ankan') await this.#showDora(); else this.#hidden++;
+        mode = 'rinshan';
+        banned = [];
+        continue;
+      }
+
+      // 切る。知らない答えなら、切れるもののうち最後のものを切る
+      const wanted = turn.type === 'discard' ? turn : { tile: -1, riichi: false };
+      const tile = options.discards.includes(wanted.tile) ? wanted.tile : options.discards.at(-1)!;
+      const riichi = Boolean(wanted.riichi) && options.riichi.includes(tile);
+      const straight = tile === me.drawn;
+      me.hand = this.held(player).filter((t) => t !== tile).sort((a, b) => a - b);
+      me.drawn = null;
+      me.ippatsu = false;
+      if (riichi) { await this.#tell({ type: 'say', player, word: '立直' }); me.riichi = this.#quiet && !me.river.length ? 2 : 1; }
+      me.river.push({ tile, riichi, called: false, straight });
+      await this.#tell({ type: 'discard', player, tile });
+      banned = [];
+
+      const winners = await this.#rons(player, tile);
+      if (winners.length === 3) return this.#abort('三家和');
+      if (winners.length) return this.#won(winners, player, tile);
+      // 立直の棒は、通ってから出す
+      if (riichi) { this.scores[player]! -= 1000; this.sticks++; me.ippatsu = true; await this.#tell({ type: 'riichi', player, tile }); }
+      while (this.#hidden) { this.#hidden--; await this.#showDora(); }
+      const stop = this.#stopped();
+      if (stop) return this.#abort(stop);
+
+      const call = await this.#calls(player, tile);
+      if (!call) { player = (player + 1) % 4; mode = 'draw'; continue; }
+      me.river.at(-1)!.called = true;
+      const taker = this.players[call.player]!;
+      const use = call.type === 'kan' ? taker.hand.filter((t) => kindOf(t) === kindOf(tile)) : call.use;
+      const meld: Meld = { type: call.type === 'kan' ? 'minkan' : call.type, tiles: [...use, tile].sort((a, b) => a - b), called: tile, from: player };
+      taker.hand = taker.hand.filter((t) => !use.includes(t));
+      taker.melds.push(meld);
+      for (const one of this.players) one.ippatsu = false;
+      this.#quiet = false;
+      await this.#tell({ type: 'say', player: call.player, word: { kan: 'カン', pon: 'ポン', chi: 'チー' }[call.type] });
+      await this.#tell({ type: 'meld', player: call.player, meld });
+      player = call.player;
+      if (call.type === 'kan') { this.kans++; this.#hidden++; mode = 'rinshan'; } else { mode = 'called'; banned = this.#banned(tile, call.use); }
+    }
+  }
+
+  /** ロンする人を、捨てた人に近い順に返す。見送った人は、フリテンになる */
+  async #rons(from: number, tile: number, more: Partial<Win> = {}, orphansOnly = false): Promise<number[]> {
+    const can = [1, 2, 3].map((i) => (from + i) % 4).filter((player) => {
+      if (this.furiten(player)) return false;
+      const score = this.#win(player, tile, false, more);
+      return score && (!orphansOnly || score.yaku.some(({ name }) => name === '国士無双'));
+    });
+    const answers = await Promise.all(can.map(async (player) => (await this.#brains[player]!.call(this, player, { tile, from, ron: true, pon: [], chi: [], kan: false, ...(more.chankan ? {} : this.#callable(player, tile, from)) })).type === 'ron'));
+    const winners = can.filter((_, i) => answers[i]);
+    if (!winners.length && !orphansOnly) for (const [i, one] of this.players.entries()) if (i !== from && this.waitsOf(i).includes(kindOf(tile))) one.missed = true;
+    for (const player of winners) await this.#tell({ type: 'say', player, word: 'ロン' });
+    return winners;
+  }
+  // ロンできる人にも、ほかに何ができるかを見せておく。見送ったら、もう一度聞く
+  #callable(player: number, tile: number, from: number) { const { pon, chi, kan } = this.#callOptions(player, tile, from); return { pon, chi, kan }; }
+
+  async #calls(from: number, tile: number): Promise<{ player: number } & ({ type: 'kan' } | { type: 'pon' | 'chi'; use: [number, number] }) | null> {
+    const others = [1, 2, 3].map((i) => (from + i) % 4).map((player) => ({ player, options: { ...this.#callOptions(player, tile, from), ron: false } })).filter(({ options: { pon, chi, kan } }) => pon.length || chi.length || kan);
+    const answers = await Promise.all(others.map(async ({ player, options }) => ({ player, options, answer: await this.#brains[player]!.call(this, player, options) })));
+    for (const want of ['kan', 'pon', 'chi'] as const) for (const { player, options, answer } of answers) {
+      if (answer.type !== want) continue;
+      if (answer.type === 'kan') { if (options.kan) return { player, type: 'kan' }; } else if ((answer.type === 'pon' || answer.type === 'chi') && options[answer.type].some((pair) => String(pair) === String(answer.use))) return { player, type: answer.type, use: answer.use };
+    }
+    return null;
+  }
+
+  #stopped(): string | null {
+    if (this.players.every(({ riichi }) => riichi)) return '四家立直';
+    const firsts = this.players.map(({ river, melds }) => river.length === 1 && !melds.length ? kindOf(river[0]!.tile) : -1);
+    if (this.#quiet && firsts[0]! >= 27 && firsts[0]! <= 30 && firsts.every((kind) => kind === firsts[0])) return '四風連打';
+    if (this.kans === 4 && !this.players.some(({ melds }) => melds.filter(isKan).length === 4)) return '四槓散了';
+    return null;
+  }
+  #abort(title: string): Result { return { title, winners: [], from: null, tenpai: this.players.map(({ riichi }) => riichi > 0), deltas: [0, 0, 0, 0], again: true, aborted: true }; }
+
+  #exhausted(): Result {
+    const deltas = [0, 0, 0, 0];
+    const tenpai = SEATS.map((seat) => this.waitsOf(seat).length > 0);
+    // 流し満貫: 捨てた牌が全部、端の牌か字牌で、1 枚も鳴かれていない
+    const streams = SEATS.filter((seat) => this.players[seat]!.river.every(({ tile, called }) => !called && isEnd(kindOf(tile))));
+    if (streams.length) {
+      for (const seat of streams) for (const other of SEATS) if (other !== seat) {
+        const pay = seat === this.dealer || other === this.dealer ? 4000 : 2000;
+        deltas[seat]! += pay;
+        deltas[other]! -= pay;
+      }
+    } else {
+      const count = tenpai.filter(Boolean).length;
+      if (count > 0 && count < 4) for (const seat of SEATS) deltas[seat] = tenpai[seat] ? 3000 / count : -3000 / (4 - count);
+    }
+    return { title: streams.length ? '流し満貫' : '流局', winners: [], from: null, tenpai, deltas, again: tenpai[this.dealer]!, aborted: false };
+  }
+
+  #won(winners: number[], from: number | null, tile: number, more: Partial<Win> = {}): Result {
+    const deltas = [0, 0, 0, 0];
+    const list = winners.map((player, i): Winner => {
+      const me = this.players[player]!;
+      const score = this.#win(player, tile, from === null, more)!;
+      const dealer = player === this.dealer;
+      const pay = payments(score.basic, dealer, from === null);
+      // 積み棒は、近い人だけがもらう
+      const honba = i ? 0 : this.honba;
+      let points = 0;
+      for (const other of SEATS) {
+        if (other === player || (from !== null && other !== from)) continue;
+        const one = from !== null ? pay.ron + honba * 300 : (other === this.dealer ? pay.dealer : pay.others) + honba * 100;
+        deltas[other]! -= one;
+        points += one;
+      }
+      deltas[player]! += points + (i ? 0 : this.sticks * 1000);
+      return { player, tile, hand: [...me.hand], melds: me.melds, score, points };
+    });
+    return { title: from === null ? 'ツモ' : 'ロン', winners: list, from, tenpai: [false, false, false, false], deltas, again: winners.includes(this.dealer), aborted: false };
+  }
+}
