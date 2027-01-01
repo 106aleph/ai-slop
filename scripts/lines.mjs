@@ -97,65 +97,62 @@ const kouki = (time) => `${day(time).getUTCFullYear() + 660}/${monthDay(time)}`;
 const dayNumber = (time) => Math.floor(day(time) / 86400_000);
 const days = dayNumber(points.at(-1).time) - dayNumber(points[0].time) + 1;
 
+// 文字の幅は端末のフォントで変わるので、広めに見積もる
+const widest = (text, size) => [...text].reduce((sum, letter) => sum + (letter < '\u0100' ? 0.71 : 1.04) * size, 0);
+
 // 桁が上がったところに点を打つ。左に書く場所がないときは、点だけにする
 const milestones = [];
 for (let power = 3; 10 ** power <= lines; power++) {
   const point = points.find((each) => each.lines >= 10 ** power);
   const at = { x: x(point.commits), y: y(10 ** power) };
   milestones.push(`<circle cx="${at.x}" cy="${at.y}" r="4" fill="#fff" stroke="#150b2e" stroke-width="2"/>`);
-  if (at.x - plot.left > 112) {
-    milestones.push(`<text class="mark" x="${at.x - 9}" y="${at.y - 5}" text-anchor="end">${monthDay(point.time)}、${number(point.commits)} 番目</text>`);
+  const label = `${monthDay(point.time)}、${number(point.commits)} 番目`;
+  if (at.x - 9 - widest(label, 13) > plot.left) {
+    milestones.push(`<text class="mark" x="${at.x - 9}" y="${at.y - 5}" text-anchor="end">${label}</text>`);
   }
 }
 
-// 何でできているか。色はフォルダーに付けるので、順位が変わっても変わらない
-const COLORS = { bulk: '#c98500', relay: '#e0529c', projects: '#1f9bd6', apps: '#9a63f5', docs: '#1fa37a' };
+// 何でできているか。色は紫 1 色の濃淡で、フォルダーに付けるので、順位が変わっても変わらない
+const COLORS = { bulk: '#f1e7ff', relay: '#d6b6fe', projects: '#bb86fb', apps: '#9f5cf2', docs: '#8040cf' };
 const parts = Object.entries(COLORS).map(([name, color]) => ({ name, color, size: Math.max(folders.get(name) ?? 0, 0) }));
-parts.push({ name: 'ほか', color: '#8b84a3', size: lines - parts.reduce((sum, part) => sum + part.size, 0) });
-const BAR = { left: 30, width: 340, top: 160 };
+parts.push({ name: 'ほか', color: '#6035a0', size: lines - parts.reduce((sum, part) => sum + part.size, 0) });
+const BAR = { left: 30, width: 340, top: 157 };
+// 左側は 3 列にそろえる。幅の広いフォントでも、となりの列に届かない
+const column = (index) => BAR.left + index * 108;
 let from = BAR.left;
 const bar = parts.map(({ name, color, size }, index) => {
   const width = (size / Math.max(lines, 1)) * BAR.width;
-  const left = BAR.left + (index % 3) * 118;
-  const top = 200 + Math.floor(index / 3) * 24;
+  const left = column(index % 3);
+  const top = 198 + Math.floor(index / 3) * 24;
   const shape = `<rect x="${from.toFixed(1)}" y="${BAR.top}" width="${Math.max(width - 2, 0).toFixed(1)}" height="16" rx="3" fill="${color}"/>`;
   from += width;
   return `${shape}
 <rect x="${left}" y="${top - 10}" width="11" height="11" rx="3" fill="${color}"/>
-<text class="note" x="${left + 17}" y="${top}">${name} <tspan class="strong">${Math.round((size / Math.max(lines, 1)) * 100)}%</tspan></text>`;
+<text x="${left + 17}" y="${top}">${name} <tspan class="strong">${Math.round((size / Math.max(lines, 1)) * 100)}%</tspan></text>`;
 });
 
-// 配色は README の 100% ARTISANAL TOKENS バッジに合わせる
-process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
+// 配色は README の 100% ARTISANAL TOKENS バッジに合わせる。虹は外枠だけで、中は紫の濃淡だけを使う
+// 文字は 1 書体、2 色、3 サイズ。ぼやけて見えるので、文字にグラデーションや縁取りを付けない
+// 大きさは 2 倍で書き出して、README の側で幅を決める。小さい絵を引き伸ばされないようにするため
+process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH * 2}" height="${HEIGHT * 2}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
 <title id="title">リポジトリ全体の行数の推移（横軸はコミット数、両軸とも対数）。${number(total)} コミットで ${number(lines)} 行、必要な行は 0 行。足した行は ${number(plus)}、消した行は ${number(minus)}。内訳は ${parts.map(({ name, size }) => `${name} ${number(size)} 行`).join('、')}</title>
 <defs>
-<linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#0b0f24"/></linearGradient>
+<linearGradient id="velvet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090514"/><stop offset=".48" stop-color="#150b2e"/><stop offset="1" stop-color="#12092a"/></linearGradient>
 <linearGradient id="border" x1="0" y1="0" x2="1" y2="1"><stop class="c1"/><stop class="c2" offset=".35"/><stop class="c3" offset=".7"/><stop class="c4" offset="1"/></linearGradient>
-<linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="${plot.left}" y1="0" x2="${plot.right}" y2="0"><stop stop-color="#fde68a"/><stop offset=".35" stop-color="#f472b6"/><stop offset=".7" stop-color="#a855f7"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
 <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="${plot.top}" x2="0" y2="${plot.bottom}"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
 <mask id="fading"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#fade)"/></mask>
-<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="290" y2="0"><stop stop-color="#fde68a"/><stop offset=".5" stop-color="#f9a8d4"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
-<linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="100"><stop stop-color="#fff"/><stop offset=".6" stop-color="#f5f3ff"/><stop offset="1" stop-color="#ddd6fe"/></linearGradient>
-<linearGradient id="stamp" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a" stop-opacity=".24"/><stop offset=".5" stop-color="#ec4899" stop-opacity=".26"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".32"/></linearGradient>
 <radialGradient id="violet"><stop stop-color="#c084fc" stop-opacity=".34"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient>
-<radialGradient id="amber"><stop stop-color="#f59e0b" stop-opacity=".2"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
-<filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
 <clipPath id="card"><rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20"/></clipPath>
 </defs>
 <style>
-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
-.kicker { fill: url(#gold); font-size: 15px; font-weight: 700; letter-spacing: .08em; }
-.total { fill: url(#pearl); font-size: 35px; font-weight: 900; letter-spacing: .01em; }
-.commits { font-size: 19px; font-weight: 800; }
-.stamp { fill: #fef3c7; font-size: 14px; font-weight: 800; letter-spacing: .06em; }
-.note { fill: #cfc6ea; font-size: 14px; }
-.strong { fill: #fff; font-weight: 800; }
-.mark { fill: #fff; font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: #150b2e; stroke-width: 3px; stroke-linejoin: round; }
-.tick { fill: #b3a9d3; font-size: 13px; }
+text { font-family: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; fill: #cfc6ea; }
+.total { font-size: 34px; }
+.tick, .mark { font-size: 13px; }
+.total, .strong, .mark { fill: #fff; font-weight: 700; }
 .grid { stroke: #fff; stroke-opacity: .2; }
 .minor { stroke: #fff; stroke-opacity: .06; }
 .axis { stroke: #fff; stroke-opacity: .24; }
-.line { fill: none; stroke: url(#iris); stroke-width: 2.5; stroke-linejoin: round; }
+.line { fill: none; stroke: #bb86fb; stroke-width: 2.5; stroke-linejoin: round; }
 .c1 { stop-color: #fde68a; }
 .c2 { stop-color: #f472b6; }
 .c3 { stop-color: #a855f7; }
@@ -171,20 +168,18 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino San
 <g clip-path="url(#card)">
 <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#velvet)"/>
 <ellipse cx="110" cy="50" rx="260" ry="170" fill="url(#violet)"/>
-<ellipse cx="${WIDTH - 80}" cy="60" rx="240" ry="150" fill="url(#amber)"/>
 </g>
 <rect x="8.5" y="8.5" width="${WIDTH - 17}" height="${HEIGHT - 17}" rx="14" fill="none" stroke="#fff" stroke-opacity=".1"/>
 <rect x="2" y="2" width="${WIDTH - 4}" height="${HEIGHT - 4}" rx="20" fill="none" stroke="url(#border)" stroke-width="2.4"/>
-<text class="kicker" x="30" y="46">リポジトリ全体の行数（両対数目盛）</text>
-<text class="total" x="29" y="96"><tspan>${number(lines)} 行</tspan><tspan class="commits" dx="10">${number(total)} コミット</tspan></text>
-<text class="note" x="30" y="133">足した <tspan class="strong">${number(plus)}</tspan><tspan dx="12">消した </tspan><tspan class="strong">${number(minus)}</tspan></text>
-<rect x="274" y="114" width="96" height="28" rx="9" fill="url(#stamp)" stroke="url(#border)" stroke-width="1.4"/>
-<text class="stamp" x="322" y="133" text-anchor="middle">必要な行 0</text>
+<text x="30" y="44">リポジトリ全体の行数（両対数目盛）</text>
+<text class="total" x="29" y="90"${lines >= 1e6 ? ' style="font-size:27px"' : ''}><tspan>${number(lines)} 行</tspan><tspan font-size="15" dx="12">${number(total)} コミット</tspan></text>
+${[['足した行', plus], ['消した行', minus], ['必要な行', 0]].map(([name, value], index) => `<text class="tick" x="${column(index)}" y="120">${name}</text>
+<text class="strong" x="${column(index)}" y="140">${number(value)}</text>`).join('\n')}
 ${bar.join('\n')}
-<text class="note" x="30" y="263">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${number(days)}</tspan> 日）</text>
+<text x="30" y="258">${kouki(points[0].time)} 〜 ${kouki(points.at(-1).time)}（<tspan class="strong">${number(days)}</tspan> 日）</text>
 ${grid.join('\n')}
-<path d="${area}" fill="url(#iris)" mask="url(#fading)"/>
-<path class="line" d="${line}" filter="url(#glow)" opacity=".7"/>
+<path d="${area}" fill="#bb86fb" mask="url(#fading)"/>
+<path class="line" d="${line}" style="stroke-width:6;opacity:.2"/>
 <path class="line" d="${line}"/>
 <path transform="translate(${end.x} ${end.y})" d="M0-13C1-4 4-1 13 0C4 1 1 4 0 13C-1 4-4 1-13 0C-4-1-1-4 0-13Z" fill="#fff"/>
 ${milestones.join('\n')}

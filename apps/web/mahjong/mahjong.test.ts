@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
 import { parse as readRecord, placeOf, summary } from './record.ts';
 import { robot } from './ai.ts';
+import { slots } from './band.ts';
 import { jackpotOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
@@ -15,6 +17,13 @@ const shuffle = (list: number[]) => { for (let i = list.length - 1; i > 0; i--) 
 
 test('ドラは、表示牌の次', () => {
   for (const [shown, dora] of [['1m', '2m'], ['9p', '1p'], ['4z', '1z'], ['7z', '5z'], ['5z', '6z']]) assert.equal(nameOf(doraOf(kindOf(parse(shown!)[0]!))), nameOf(kindOf(parse(dora!)[0]!)));
+});
+
+test('楽器の録音が、一覧と合っている', () => {
+  const last = slots().at(-1)!;
+  // 1 秒が 80 キロビットの mp3 なので、大きさから長さが分かる。ずれていたら、band.mjs を動かし忘れている
+  const seconds = statSync(new URL('../../../docs/band/band.mp3', import.meta.url)).size * 8 / 80_000;
+  assert.ok(Math.abs(seconds - (last.at + last.long + 0.5)) < 0.2, `${seconds} 秒`);
 });
 
 test('シャンテン数と待ち', () => {
