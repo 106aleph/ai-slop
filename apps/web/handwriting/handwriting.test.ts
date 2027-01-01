@@ -27,6 +27,11 @@ test('学習すると、いちばん多い AI を答え続けるより、ずっ�
   const judge = await train(study, exam, (done) => steps.push(done));
   assert.ok(judge.accuracy > judge.chance + 0.1, `${judge.accuracy} と ${judge.chance}`);
   assert.equal(steps.at(-1), 1);
+  for (const { text, writer } of exam.slice(0, 40)) {
+    const parts = judge.why(text, writer);
+    assert.ok(parts.length <= 3);
+    for (const part of parts) assert.ok(hide(text).replace(/\d+/g, '0').includes(part.replace(/（文の(頭|終わり)）/g, '')), `${text}: ${part}`);
+  }
   const chances = judge.guess('テストを書きました。');
   assert.ok(Math.abs(chances.reduce((a, b) => a + b, 0) - 1) < 1e-6);
   assert.ok(best(chances) >= 0);
