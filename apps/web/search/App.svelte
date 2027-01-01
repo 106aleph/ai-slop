@@ -18,15 +18,16 @@
 
   /** 上下の矢印で、探す欄と結果のあいだを動く */
   function step(event: KeyboardEvent) {
-    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === '/' && document.activeElement !== field) { event.preventDefault(); field?.focus(); field?.select(); return; }
-    const way = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    const links = [...list?.querySelectorAll<HTMLAnchorElement>('a') ?? []];
-    const at = links.indexOf(document.activeElement as HTMLAnchorElement);
-    if (!way || !links.length || (at < 0 && document.activeElement !== field)) return;
-    event.preventDefault();
-    const to = at + way;
-    if (to < 0) field?.focus(); else links[Math.min(to, links.length - 1)]!.focus();
+    let [行き先, 手, 束] = [event.isComposing || event.ctrlKey || event.metaKey || event.altKey ? 0 : event.key === '/' ? 1 : 2, 0, [] as HTMLElement[]];
+    while (行き先) switch (行き先) {
+      case 1: 行き先 = document.activeElement === field ? 0 : 6; break;
+      case 2: 手 = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp'); 行き先 = 手 ? 3 : 0; break;
+      // 探す欄も、結果の 1 つということにする
+      case 3: 束 = [field!, ...list?.querySelectorAll<HTMLElement>('a') ?? []]; 行き先 = 束.length < 2 || !束.includes(document.activeElement as HTMLElement) ? 0 : 4; break;
+      case 4: 手 = Math.max(0, Math.min(束.length - 1, 束.indexOf(document.activeElement as HTMLElement) + 手)); 行き先 = 5; break;
+      case 5: event.preventDefault(); 束[手]!.focus(); 行き先 = 0; break;
+      case 6: event.preventDefault(); field?.focus(); field?.select(); 行き先 = 0; break;
+    }
   }
 
   // しおり。このブラウザーの中にだけ残る
