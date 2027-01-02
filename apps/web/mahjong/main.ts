@@ -6,7 +6,7 @@ import type { Bot } from './miai/engine.ts';
 import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Mark, type Result, type Turn, type TurnOptions } from './game.ts';
 import { callBy, turnBy } from './habits.ts';
-import { forget, keep, load, only, summary } from './record.ts';
+import { blank, count, detail, forget, keep, load, only, summary } from './record.ts';
 import { waits } from './shanten.ts';
 import Kiln from './kiln.worker.ts?worker&inline';
 import { Sound } from './sound.ts';
@@ -70,6 +70,8 @@ function point(want: Turn | Call) {
 let skip: () => void = () => {};
 /** この対局で、1 度でも全自動にしたか */
 let helped = false;
+/** この対局の、自分の集計 */
+let tally = blank();
 $('auto').onclick = () => {
   $('auto').setAttribute('aria-pressed', String(!on('auto')));
   party();
@@ -374,6 +376,7 @@ function ask(label: string): Promise<void> {
 async function tell(event: Happening) {
   const now = game!;
   miai?.note(now, event);
+  if (event.type === 'result') tally = count(tally, now, event.result);
   // 次の局の手は、まだ見ていない。ツモ切りは、持ち越さない
   if (event.type === 'deal') $('toss').setAttribute('aria-pressed', 'false');
   if (fever.on && await cheer(now, event)) return;
@@ -495,6 +498,7 @@ async function match(random: () => number) {
   if (!room) NAMES = PLACES[seats()];
   const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
   helped = on('auto');
+  tally = blank();
   const who = rivals();
   own = who[0]!;
   if (engine) {
@@ -527,7 +531,7 @@ async function finale(game: Game, winds: 1 | 2) {
   $('title').className = 'hush';
   $('title').textContent = '終局';
   // 成績に残すのは、自分 1 人で AI と打ったときだけ。見せるのは、始まりの画面
-  if (!helped && !room) { keep({ place, score: game.scores[0]!, winds, ...(game.seats === 3 ? { seats: 3 } : {}) }); gather(); }
+  if (!helped && !room) { keep({ place, score: game.scores[0]!, winds, ...(game.seats === 3 ? { seats: 3 } : {}), tally }); gather(); }
   $('detail').replaceChildren();
   rank(game.scores, null, game);
   if (on('sound')) { speaker?.song(6); loud()?.fx('終局', 0.5, undefined, { way: place === game.seats ? 3 : place - 1 }); }
@@ -550,7 +554,11 @@ function gather() {
   $('across').hidden = seats() === 3;
   suit();
   $('record').hidden = !mine.length;
-  $('record').querySelector('span')!.textContent = summary(mine);
+  $('record').querySelector('summary')!.textContent = summary(mine);
+  const { places, facts, yaku } = detail(mine, seats());
+  $('places').replaceChildren(...places.map((part, i) => { const one = text('li', '', part); one.prepend(text('small', '', `${i + 1} 位`)); return one; }));
+  $('facts').replaceChildren(...facts.map(([name, value]) => { const one = text('div', '', ''); one.append(text('dt', '', name), text('dd', '', value)); return one; }));
+  $('wins').replaceChildren(...yaku.map(([name, n]) => { const one = text('li', '', name); one.append(text('span', '', String(n))); return one; }));
   $('forget').textContent = '消す';
 }
 if (canDraw) {

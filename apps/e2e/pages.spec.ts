@@ -460,6 +460,10 @@ test('麻雀: 鳴けて、立直できる', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('slop-mahjong-record', '[{"place":2,"score":28000,"winds":1}]'));
   await page.reload();
   await expect(page.locator('#record')).toContainText('1 戦　平均 2.00 位');
+  // 前の形の成績も、開けば見られる。くわしい数は、まだない
+  await page.locator('#record summary').click();
+  await expect(page.locator('#places')).toContainText('100.0%');
+  await expect(page.locator('#facts')).toHaveText('最高28,000');
   await page.getByRole('button', { name: '消す' }).click();
   await page.getByRole('button', { name: '本当に?' }).click();
   await expect(page.locator('#record')).toBeHidden();
