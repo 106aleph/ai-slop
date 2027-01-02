@@ -103,6 +103,8 @@ export function look({ eye, home, start, still }: Cast, at: Vector3, way: number
   eye.position.copy(start.position).lerp(to, p).lerp(home.position, leave);
   eye.quaternion.copy(start.quaternion).slerp(facing, p).slerp(home.quaternion, leave);
 }
+/** あがり牌の演出での、牌の大きさ。表が読めるだけにして、大きく見せるために止まらない */
+export const SIZE = 1.7;
 /** あがり牌を、元の場所へ帰す */
 export function rest({ tiles, hero, seat }: Cast, leave: number) {
   const won = tiles[hero]!;

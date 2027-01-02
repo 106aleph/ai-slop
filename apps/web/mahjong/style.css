@@ -74,6 +74,9 @@ details { margin-top: 10px; } summary { min-height: 44px; color: var(--dim); lin
 #book .tiles { --room: min(560px, 100vw - 32px); --size: min(32px, calc(var(--room) / 18 - 1px)); margin: 6px 0 4px; }
 .sheet .tile { box-shadow: 0 0 0 1px #a9a391, 0 2px 0 1px #a9a391; }
 /* 結果 */
+.counting .change { visibility: hidden; }
+/* 板を開いているあいだは、画面にあふれる光を、板にかけない */
+body:has(#result:not([hidden])) #glare { visibility: hidden; }
 #result p { margin: 0; } #result .head { margin: 0; color: var(--dim); }
 #result .total { display: flex; flex-wrap: wrap; gap: 0 .3em; font-size: var(--l); font-weight: 700; line-height: 1.25; } .total b, #points.places .lit th { color: var(--red); } .total b { font-family: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif; font-weight: 900; }
 .notes { color: var(--dim); font-size: var(--s); }

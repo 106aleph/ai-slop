@@ -9,8 +9,8 @@ import { slots } from './band.ts';
 import { chordOf, melodyOf, TUNES, tuneFor } from './tunes.ts';
 import { cuesOf, LAID, reachOf } from './cues.ts';
 import { bake, EFFECTS, type Effect } from './effects.ts';
-import { cry, KYUINS } from './sound.ts';
-import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
+import { cry, KYUINS, landOf } from './sound.ts';
+import { countOf, legendsOf, tierOf, winOf } from './fever.ts';
 import { BLAZE, GAP, SPILL, swellOf } from './glare.ts';
 import { Engine, type Mikiri } from './miai/engine.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
@@ -280,12 +280,6 @@ test('最後の成績は、五捨六入して、合わせて 0 になる', () =>
   assert.deepEqual(finals([25000, 25000, 25000, 25000]), [15, -5, -5, -5]);
 });
 
-test('和了の演出は、満貫から 1 段ずつ上がる', () => {
-  // 途中で出す名前も、点の計算と同じ境目
-  assert.deepEqual(['', '満貫', '跳満', '倍満', '三倍満', '数え役満'].map(stepOf), [0, 2, 3, 4, 5, 6]);
-  for (const [han, fu, name] of [[3, 60, ''], [3, 70, '満貫'], [4, 30, ''], [4, 40, '満貫'], [5, 30, '満貫'], [6, 30, '跳満'], [7, 30, '跳満'], [8, 30, '倍満'], [10, 30, '倍満'], [11, 30, '三倍満'], [13, 30, '数え役満']] as const) assert.equal(limitOf(han, fu), name, `${han} 翻 ${fu} 符`);
-});
-
 test('Miai に見せる形: 牌の名前、隠す手牌、鳴き', async () => {
   assert.deepEqual(parse('1m0m9p0s1z5z6z7z').map(pai), ['1m', '5mr', '9p', '5sr', 'E', 'P', 'F', 'C']);
   const seen: Mjai[][] = [[], [], [], []];
@@ -319,10 +313,15 @@ test('Miai に見せる形: 牌の名前、隠す手牌、鳴き', async () => {
 test('和了の演出は、点が高いほど、長くて派手', () => {
   const tier = (han: number, fu: number) => tierOf({ basic: han >= 13 ? 8000 : han >= 11 ? 6000 : han >= 8 ? 4000 : han >= 6 ? 3000 : Math.min(2000, fu * 2 ** (han + 2)), yakuman: 0 });
   assert.deepEqual([tier(1, 30), tier(3, 30), tier(5, 30), tier(6, 30), tier(8, 30), tier(11, 30), tier(13, 30), tierOf({ basic: 8000, yakuman: 1 })], [0, 1, 2, 3, 4, 5, 6, 6]);
-  // 役が 3 つの手で、全部の時間を足す
-  const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.lay * 13 + 3 * plan.yaku + (RANKS[['', '', '満貫', '跳満', '倍満', '三倍満', '役満'][one]!]?.show ?? 0) * 1000 + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
-  for (let i = 1; i < length.length; i++) assert.ok(length[i]! > length[i - 1]! + 1000, String(length));
-  assert.ok(length[0]! < 6000 && length[6]! > 20_000, String(length));
+  // あがってから、結果の板で点を数え終わるまで。高いほど長い。待たせすぎない
+  const length = [0, 1, 2, 3, 4, 5].map((one) => { const { freeze, peak, tail } = winOf(one); return freeze + peak + tail + (RANKS[['', '', '満貫', '跳満', '倍満', '三倍満'][one]!]?.show ?? 0) * 1000 + countOf(one, 3); });
+  for (let i = 2; i < length.length; i++) assert.ok(length[i]! > length[i - 1]!, String(length));
+  assert.ok(length[2]! < 5000 && length[5]! < 8500, String(length));
+  assert.ok(countOf(6, 12) <= 1300);
+  // 満貫に届かなければ、すぐ結果に進む
+  for (const one of [0, 1]) assert.ok(winOf(one).freeze + winOf(one).peak + winOf(one).tail + countOf(one, 9) < 1000);
+  // 名前が出てから、読む間はある
+  for (const name of Object.keys(RANKS)) assert.ok(RANKS[name]!.show - RANKS[name]!.hit >= 1, name);
 });
 
 test('役満には、全部、その役だけの演出がある', () => {
@@ -351,9 +350,9 @@ test('演出は、使い回さない。卓の中の演出に、平らな絵を�
   // 1 つの演出を呼ぶのは、1 か所だけ
   for (const name of ['立直', '放銃', '聴牌', '待つ']) assert.equal(source.split(`#moment('${name}'`).length, 2, name);
   const win = source.slice(source.indexOf('async win('), source.indexOf('async #blackout('));
-  assert.ok(win.includes('#perform(scene') && !/#(?:title|word)\(/.test(win));
+  assert.ok(!/#(?:title|word)\(/.test(win));
   // 先バレと同時のロンでは、字を出さない
-  for (const [from, to] of [['  chance(', '  /** 自分が振り込んだ'], ['async #together(', '  /** あがった瞬間']] as const) assert.ok(!/#(?:title|word|big|plain)\(/.test(source.slice(source.indexOf(from), source.indexOf(to))), from);
+  for (const [from, to] of [['  chance(', '  /** 自分が振り込んだ'], ['async #together(', '   * あがった瞬間']] as const) assert.ok(!/#(?:title|word|big|plain)\(/.test(source.slice(source.indexOf(from), source.indexOf(to))), from);
   // 1 つの演出は、どれか 1 つの場面にだけ入っている
   const pools = [OMENS, SURES];
   assert.equal(new Set(pools.flat()).size, pools.flat().length);
@@ -378,11 +377,15 @@ test('キュインは、場面ごとに鳴き方が違って、2 秒ほどで終
   }
 });
 
-test('満貫からは、あがった瞬間に光と音が出て、高いほど長い', () => {
-  const long = [0, 1, 2, 3, 4, 5, 6].map((tier) => { const { freeze, shout } = jackpotOf(tier); return freeze + shout; });
-  assert.deepEqual(long.slice(0, 2), [0, 0]);
-  for (let i = 2; i < long.length; i++) assert.ok(long[i]! > long[i - 1]! + 500, String(long));
-  for (let i = 3; i < long.length; i++) assert.ok(jackpotOf(i).slams >= jackpotOf(i - 1).slams);
+test('キュイーンと伸びるところが、あがり牌の演出の決めどころより、遅れない', () => {
+  for (let tier = 2; tier <= 6; tier++) assert.ok(landOf(tier - 2) * 1000 <= winOf(tier).peak, String(tier));
+});
+
+test('結果は 1 回だけ見せる。役と点は、演出の中では出さず、結果の板の上で数える', () => {
+  const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
+  const win = source.slice(source.indexOf('async win('), source.indexOf('async count('));
+  assert.ok(!/points|\.yaku\b|toLocaleString/.test(win));
+  assert.equal(readFileSync(new URL('main.ts', import.meta.url), 'utf8').split('fever.count(').length, 2);
 });
 
 test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {
@@ -591,7 +594,7 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
   for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 6]) {
     // 鼓動や、何度も叩くところも入る長さで、コマごとの動く向きを見る。逆を向いた回数を数える
     const [rank, legend] = [RANKS[name], LEGENDS[name]];
-    const [life, cue] = legend ? [legend.life, legend.hit] : rank ? [rank.show + 4, rank.hit] : name === 'ため' ? [tier * 0.44 + 1, tier * 0.44] : name === '確定' ? [4, 0.8] : [2.6, 0.85];
+    const [life, cue] = legend ? [legend.life, legend.hit] : rank ? [rank.show + 4, rank.hit] : [2.6, 0.85];
     const marks: { last?: Vector3; way?: Vector3; turns: number }[] = [{ turns: 0 }, { turns: 0 }, { turns: 0 }];
     for (let t = 0; t <= life; t += 1 / 60) {
       const eye = home.clone();
@@ -662,12 +665,11 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
     home.lookAt(0, 0, 0);
     home.updateMatrixWorld();
     for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 3, 4, 5, 6]) for (const still of [false, true]) {
-      const long = name === '確定' || name === 'ため' || name === '花火';
       const [rank, legend] = [RANKS[name], LEGENDS[name]];
       // 点数の名前と役満の演出は、手の高さでは変わらない。あがり牌は、終わりの少し前に、元の場所へ帰る
       if ((rank || legend) && tier < 6) continue;
-      const life = legend?.life ?? (rank ? rank.show + 3 : long ? 4 : 2.3);
-      const cue = (legend ?? rank)?.hit ?? (name === 'ため' ? 2 : 0.85);
+      const life = legend?.life ?? (rank ? rank.show + 3 : 2.3);
+      const cue = (legend ?? rank)?.hit ?? 0.85;
       const win = legend && sampleOf(name)!;
       const hero = win?.tile ?? 40;
       const hand = win ? [...win.hand, ...win.melds.flatMap((meld) => meld.tiles)] : [hero];
@@ -685,8 +687,7 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         const { eye, tiles } = play(t, true);
         for (const { at, turn, size } of tiles) assert.ok([...at.toArray(), ...turn.toArray(), size].every(Number.isFinite), label);
         if (still) { assert.ok(eye.position.equals(home.position), label); continue; }
-        // 花火は、点数の板を出しているあいだなので、あがり牌は板にある
-        if (t < cue + 0.7 || name === '花火' || (rank && t > rank.show - 0.5) || (legend && t > life - 0.6)) continue;
+        if (t < cue + 0.7 || (rank && t > rank.show - 0.5) || (legend && t > life - 0.6)) continue;
         // 画面の中にあって、ほかの牌に隠れない
         const won = tiles[hero]!;
         const seen = won.at.clone().project(eye);

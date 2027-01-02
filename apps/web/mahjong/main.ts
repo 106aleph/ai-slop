@@ -121,7 +121,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), front: (seat) => table.front(seat), sprite: (tile) => small(tile), face, perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), flash: (power, late) => table.glare?.flash(power, late), speed: () => on('fast') ? 5 : 1,
+  host: $('stage'), front: (seat) => table.front(seat), face, perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), flash: (power, late) => table.glare?.flash(power, late), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
@@ -389,8 +389,20 @@ function showResult(game: Game, result: Result): Promise<void> {
   }));
   const open = first ? [] : game.players.map(({ hand, drawn, melds }, seat) => result.tenpai[seat] ? handRow(drawn === null ? hand : [...hand, drawn], melds, seat, game) : null);
   rank(game.scores.map((score, i) => score + result.deltas[i]!), result.deltas, game, open);
-  if (on('sound')) speaker?.song(result.winners.length ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
-  return ask('次へ');
+  const done = ask('次へ');
+  // 演出を入れているときは、この板の上で、役を足しながら点を数える。結果を見せるのは、ここで 1 回だけ
+  const counts = Boolean(first) && Boolean(fever?.on);
+  const boxes = [...$('detail').children];
+  const paint = (rows: number, part: number) => {
+    $('result').classList.toggle('counting', part < 1);
+    for (const [i, box] of boxes.entries()) {
+      for (const [n, line] of box.querySelectorAll<HTMLElement>('.yaku li').entries()) line.style.visibility = n < rows ? '' : 'hidden';
+      box.querySelector('.total span')!.textContent = (part < 1 ? Math.round((result.winners[i]!.points * part) / 100) * 100 : result.winners[i]!.points).toLocaleString();
+    }
+  };
+  if (counts) void fever.count(result.winners, paint, () => Boolean($('result').hidden) || !boxes[0]!.isConnected);
+  else if (on('sound')) speaker?.song(first ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
+  return done.then(() => { if (counts) fever.rest(); });
 }
 /** 開けた手を 1 段に並べる。あがり牌は、離して置く */
 function handRow(hand: readonly number[], melds: readonly Meld[], player: number, game: Game, won: number | null = null) {
@@ -525,8 +537,8 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     $('waits').hidden = true;
     table.show(now, event.result);
     if (event.result.winners.length) {
-      if (event.result.from === 0 && !on('auto')) await fever.ouch(event.result.winners[0]!.tile);
-      await fever.win(event.result, NAMES);
+      if (event.result.from === 0 && !on('auto') && event.result.winners.some(({ score }) => tierOf(score) > 1)) await fever.ouch(event.result.winners[0]!.tile);
+      await fever.win(event.result);
     } else await fever.nothing(event.result.title, event.result.title === '三家和' ? { players: now.players.flatMap((_, seat) => seat === last.player ? [] : [seat]), tile: last.tile } : undefined, event.result.deltas.indexOf(Math.max(...event.result.deltas)));
     await showResult(now, event.result);
   } else return false;
@@ -558,7 +570,8 @@ async function rehearse() {
     return [{ player: win.seat, tile: win.tile, hand: win.hand.filter((tile) => tile !== win.tile), melds: win.melds, score, points }];
   });
   fever.on = true;
-  await fever.win({ title: tsumo ? 'ツモ' : 'ロン', winners, from: tsumo ? null : 1, tenpai: [false, false, false, false], deltas: [0, 0, 0, 0], flows: [], again: false, aborted: false }, NAMES);
+  await fever.win({ title: tsumo ? 'ツモ' : 'ロン', winners, from: tsumo ? null : 1, tenpai: [false, false, false, false], deltas: [0, 0, 0, 0], flows: [], again: false, aborted: false });
+  fever.rest();
   speaker?.song(null);
 }
 

@@ -67,6 +67,9 @@ export function cry(kind: Kyuin, chirps: number): { land: number; wave: Wave; cr
   }
 }
 
+/** 確定の音が鳴り始めてから、キュイーンと伸びて、衝撃が来るまで（秒） */
+export const landOf = (level: number) => cry('当たり', 3 + level).land + 0.12;
+
 export class Sound {
   readonly box: BaseAudioContext;
   #out: GainNode;
@@ -486,10 +489,11 @@ export class Sound {
    * 確定。キュイーンをいちばん前に出して、伸びたところで全部が鳴りだす。level は 0（満貫）から 4（役満）。
    * 前から順に: キュイン、衝撃とシンバル、きらきら、走る低音と太鼓、上がっていく和音、ピロリロ、玉、灯。
    */
-  jackpot(level: number, length: number, at = this.now): number {
+  jackpot(level: number, length: number, at = this.now) {
     this.clap(0.9, at);
     // 鳴き方によって、伸びるところまでの長さが違う。衝撃は、そこに合わせる
-    const land = this.kyuin('当たり', 1.35, at, 0, 3 + level) + 0.12;
+    this.kyuin('当たり', 1.35, at, 0, 3 + level);
+    const land = landOf(level);
     this.impact(0.9 + level * 0.1, at + land);
     this.drop(0.8 + level * 0.1, at + land);
     this.crash(1, at + land);
@@ -507,10 +511,9 @@ export class Sound {
     }
     this.balls(length, 18 + level * 12, at + land);
     if (level) this.siren(length - land, 0.04 + level * 0.008, at + land);
-    return land;
   }
   /**
-   * 満貫、跳満、倍満と、段が上がる音。step は 0（満貫）から 4（役満）。上がるたびに、高くなって、楽器が増えて、長くなる。
+   * 点を数え終わったときの、高さごとの音。step は 0（満貫）から 4（役満）。上がるたびに、高くなって、楽器が増えて、長くなる。
    * 0 から順に: 衝撃と和音とキュイン、きらきらとシンバル、地響きと太鼓の連打、サイレンと駆け上がる和音、全部。
    */
   promote(step: number, length: number, at = this.now) {

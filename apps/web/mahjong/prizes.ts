@@ -1,11 +1,11 @@
 // あがり牌ごとの演出。中だけは theatre.ts にある。
 // どれも cue 秒後に、いちばん大きなことが起きる。牌の種類ごとに、起きることも、カメラの動きも違う。
 import { ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, OctahedronGeometry, Path, PlaneGeometry, type Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3 } from 'three';
-import { AHEAD, around, bend, both, clamp, clear, crowd, dice, dye, facing, halo, light, look, loose, mix, out, part, rest, set, span, sparks, TURN, UP, wave, type Act, type Cast } from './props.ts';
+import { AHEAD, around, bend, both, clamp, clear, crowd, dice, dye, facing, halo, light, look, loose, mix, out, part, rest, set, SIZE, span, sparks, TURN, UP, wave, type Act, type Cast } from './props.ts';
 
 /** どの演出でも同じところ。牌を at へ運んで、カメラを向けて、部屋を暗くして、終わりに全部戻す。turn がなければ、牌はカメラを向く */
 interface Shot { at: Vector3; size?: number; turn?: Quaternion; aim?: Vector3; way: number; down: number; far: number; dark?: number }
-function stand(cast: Cast, { at, size = 2.7, turn, aim = at, way, down, far, dark = 0.34 }: Shot) {
+function stand(cast: Cast, { at, size = SIZE, turn, aim = at, way, down, far, dark = 0.34 }: Shot) {
   const { t, life, hold, tiles, hero, eye, still, room } = cast;
   const leave = hold ? 0 : both(span(t, life - 0.42, life));
   const near = still ? 1 : out(span(t, 0, 0.34));
@@ -442,7 +442,7 @@ function orbits(): Act {
   props.add(beads.mesh, back);
   return { props, still: 0.6, draw(cast) {
     const { t, life, cue, beats, tiles, eye, still } = cast;
-    const { won, here } = stand(cast, { at: new Vector3(0, 5.6, 0), size: 2.4, way: mix(-0.1, 0.35, t / life), down: 0.3, far: mix(24, 19, out(span(t, 0, cue + 0.4))), dark: 0.34 });
+    const { won, here } = stand(cast, { at: new Vector3(0, 5.6, 0), way: mix(-0.1, 0.35, t / life), down: 0.3, far: mix(24, 19, out(span(t, 0, cue + 0.4))), dark: 0.34 });
     for (const [i, hoop] of hoops.entries()) {
       const p = i < beats ? out(span(t, cue - 0.3 + i * 0.05, cue + 0.15 + i * 0.05)) * here : 0;
       // 遠くから縮んできて、自分の軌道に収まる
