@@ -560,11 +560,23 @@ test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async 
   await page.getByRole('button', { name: '全員の手を開ける' }).click();
   await page.getByRole('button', { name: '見る席を変える' }).click();
   await expect(page.locator('#tags')).toContainText('あなた');
+  // Miai を読めなくても、牌譜はそのまま見られる
+  await page.context().route('https://raw.githubusercontent.com/**', (route) => route.abort());
+  const study = page.getByRole('button', { name: 'Miai の検討' });
+  await study.click();
+  await expect(page.locator('#reel-trouble')).toHaveText('Miai を読めません');
+  await expect(study).toHaveAttribute('aria-pressed', 'false');
   // 局の終わりまで動かすと結果が出て、その先は次の局
   await page.locator('#reel-bar').press('End');
   await expect(page.locator('#reel-tale')).not.toBeEmpty();
   await next.click();
   await expect(page.locator('#reel-hand')).toHaveValue('1');
+  // Miai の知らないルールで打った牌譜では、検討を出さない
+  await page.evaluate((all) => localStorage.setItem('slop-19', all), JSON.stringify([{ ...match, rules: { ...STANDARD, tanyao: false } }]));
+  await page.getByRole('button', { name: '閉じる' }).click();
+  await page.locator('#shelf-list button').click();
+  await expect(page.getByRole('button', { name: '1 手進む' })).toBeVisible();
+  await expect(study).toBeHidden();
   await page.getByRole('button', { name: '閉じる' }).click();
   await page.getByRole('button', { name: '戻る', exact: true }).click();
   await expect(page.getByRole('button', { name: '打つ', exact: true })).toBeVisible();

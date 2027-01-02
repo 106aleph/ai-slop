@@ -1,6 +1,7 @@
 // 強い麻雀 AI「Miai」を呼ぶところ。Miai Mahjong by nanomena（https://riichi.miai.moe/）
 import type { Bot } from './engine.ts';
 import type { Mjai } from './mjai.ts';
+import type { Guess } from './study.ts';
 import type { Ask, Reply } from './worker.ts';
 import type { Seats } from '../tiles.ts';
 
@@ -13,7 +14,7 @@ type Job = Ask extends infer T ? T extends { id: number } ? Omit<T, 'id'> : neve
 
 class Helper {
   #worker = new Worker('miai/worker.js');
-  #jobs = new Map<number, { ok(done: Mjai | null): void; no(error: Error): void; part?: ((part: number) => void) | undefined }>();
+  #jobs = new Map<number, { ok(done: Mjai | Guess[] | null): void; no(error: Error): void; part?: ((part: number) => void) | undefined }>();
   #id = 0;
   constructor() {
     const fail = (why: string) => { for (const { no } of this.#jobs.values()) no(new Error(why)); this.#jobs.clear(); };
@@ -26,7 +27,7 @@ class Helper {
       if ('error' in data) job.no(new Error(data.error)); else job.ok(data.done);
     };
   }
-  ask(job: Job, part?: (part: number) => void): Promise<Mjai | null> {
+  ask(job: Job, part?: (part: number) => void): Promise<Mjai | Guess[] | null> {
     const id = ++this.#id;
     return new Promise((ok, no) => { this.#jobs.set(id, { ok, no, part }); this.#worker.postMessage({ ...job, id }); });
   }
@@ -55,5 +56,8 @@ export class Miai {
     } catch (error) { for (const one of team) one.stop(); throw error; }
   }
   async start(eastOnly: boolean, bots: Bot[]) { await Promise.all(this.#team.map((one) => one.ask({ kind: 'start', eastOnly, bots }))); }
-  feed = (seat: number, events: Mjai[]) => this.#team[seat % this.#team.length]!.ask({ kind: 'feed', seat, events });
+  feed = (seat: number, events: Mjai[]) => this.#team[seat % this.#team.length]!.ask({ kind: 'feed', seat, events }) as Promise<Mjai | null>;
+  /** 牌譜の検討を始める。打ち方は、みんなバランス。手は、あるだけ書いてもらう */
+  async study(eastOnly: boolean, seats: Seats) { await Promise.all(this.#team.map((one) => one.ask({ kind: 'start', eastOnly, bots: Array.from({ length: seats }, (): Bot => 'B'), top: 40 }))); }
+  weigh = (seat: number, event: Mjai) => this.#team[seat % this.#team.length]!.ask({ kind: 'weigh', seat, event }) as Promise<Guess[] | null>;
 }
