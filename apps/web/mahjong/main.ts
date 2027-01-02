@@ -97,7 +97,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), perform: (name, play) => table.perform(name, play), speed: () => on('fast') ? 5 : 1,
+  host: $('stage'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
@@ -396,6 +396,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.kyoku}局`, now.honba)]);
     doras(now);
     table.show(now);
+    fever.dawn();
     await wait(700);
   } else if (event.type === 'draw') {
     table.show(now);
@@ -419,14 +420,27 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     // あがりの掛け声は、役といっしょに出す
     if (event.word === 'ツモ' || event.word === 'ロン') return true;
     if (event.word === '立直') await fever.riichi(event.player, NAMES[event.player]!); else await fever.call(event.player, event.word);
+  } else if (event.type === 'north') {
+    table.show(now);
+    fever.laid('北', [event.tile], event.player);
+    return false;
+  } else if (event.type === 'meld') {
+    table.show(now);
+    const { type, tiles } = event.meld;
+    fever.laid(type === 'chi' ? 'チー' : type === 'pon' ? 'ポン' : 'カン', tiles, event.player);
+    return false;
+  } else if (event.type === 'dora') {
+    table.show(now);
+    fever.laid('ドラ', now.indicators.slice(-1));
+    return false;
   } else if (event.type === 'result') {
     note('');
     $('waits').hidden = true;
     table.show(now, event.result);
     if (event.result.winners.length) {
-      if (event.result.from === 0 && !on('auto')) await fever.ouch();
+      if (event.result.from === 0 && !on('auto')) await fever.ouch(event.result.winners[0]!.tile);
       await fever.win(event.result, NAMES);
-    } else await fever.nothing(event.result.title, event.result.title === '三家和' ? { players: now.players.flatMap((_, seat) => seat === last.player ? [] : [seat]), tile: last.tile, from: last.player } : undefined);
+    } else await fever.nothing(event.result.title, event.result.title === '三家和' ? { players: now.players.flatMap((_, seat) => seat === last.player ? [] : [seat]), tile: last.tile, from: last.player } : undefined, event.result.deltas.indexOf(Math.max(...event.result.deltas)));
     await showResult(now, event.result);
   } else return false;
   return true;

@@ -16,6 +16,7 @@ import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
 import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
+import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Pose } from './theatre.ts';
 import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName } from './scenes.ts';
 import { RANKS } from './ranks.ts';
@@ -343,9 +344,9 @@ test('役満には、全部、その役だけの演出がある', () => {
 test('場面ごとの絵は、使い回さない。点数を出す前の光には、字を書かない', () => {
   const draws = Object.values(SCENES).map(({ draw }) => draw);
   assert.equal(new Set(draws).size, draws.length);
-  // 1 つの絵を呼ぶのは、1 か所だけ
+  // 1 つの演出を呼ぶのは、1 か所だけ
   const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
-  for (const name of ['立直', '放銃']) assert.equal(source.split(`#show('${name}'`).length, 2, name);
+  for (const name of ['立直', '放銃']) assert.equal(source.split(`#moment('${name}'`).length, 2, name);
   // 卓の中の演出のあとに、平らな絵は重ねない
   const win = source.slice(source.indexOf('async win('), source.indexOf('async #blackout('));
   assert.ok(win.includes('#perform(scene') && !/#(?:show|dark|burst|word)\(/.test(win));
@@ -616,6 +617,33 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
   // 画面ごと動かす仕組みも、置かない
   const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
   assert.ok(!/style\.transform|shake|jolt/.test(source));
+});
+
+test('対局の途中の演出は、手牌を大きく動かさず、終われば元の場所に戻る。動きを減らす設定では、牌が動かない', () => {
+  const all = moments();
+  const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
+  home.position.set(0, 37, 28);
+  home.lookAt(0, 0, 0);
+  const poses = (): Pose[] => Array.from({ length: 136 }, (_, i) => ({ at: new Vector3((i % 17) * 1.03 - 8, 0.4, (i >> 4) * 1.5 - 6), turn: new Quaternion(), size: 1, held: i > 122 }));
+  const lights = [new PointLight(), new PointLight()];
+  for (const name of Object.keys(MOMENTS) as MomentName[]) for (const still of [false, true]) for (const n of [1, 3]) {
+    const life = MOMENTS[name];
+    const flock = name === '聴牌' ? [123, 124, 125, 126] : [40, 41, 42, 43, 44];
+    for (let t = 0; t < life + 0.02; t += 0.02) {
+      const [tiles, goal] = [poses(), poses()];
+      let bright = 1;
+      for (const light of lights) light.intensity = 0;
+      const now = Math.min(life, t);
+      all[name].draw({ t: now, life, marks: [7, 8, 9], flock, tiles, goal, way: new Quaternion(), n, color: 0xff3b6b, tall: 800, still, lights, room: (one) => { bright = one; }, home });
+      const label = `${name} ${still} ${now}`;
+      for (const [i, { at, turn, held }] of tiles.entries()) {
+        assert.ok([...at.toArray(), ...turn.toArray()].every(Number.isFinite), label);
+        if (still || held) assert.ok(at.distanceTo(goal[i]!.at) < (still ? 1e-6 : 0.2), label);
+        if (now === life) assert.ok(at.distanceTo(goal[i]!.at) < 1e-3 && turn.angleTo(goal[i]!.turn) < 1e-2, `${label} ${i}`);
+      }
+      if (now === life) assert.ok(Math.abs(bright - 1) < 1e-6 && lights.every(({ intensity }) => Math.abs(intensity) < 1e-6), label);
+    }
+  }
 });
 
 test('卓の中の演出は、あがり牌がいつも見えて、終われば元の場所に戻る', () => {
