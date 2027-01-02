@@ -1,6 +1,5 @@
 import { respond, robot, think, visible } from './ai.ts';
 import { shiny, small } from './art.ts';
-import { drawFlows } from './flow.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
 import type { Bot } from './miai/engine.ts';
@@ -275,76 +274,65 @@ function meldTiles(meld: Meld, seat: number, seats: Seats): HTMLElement[] {
 }
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString()}`;
 
-/** 役の一覧の 1 行 */
-const yakuRow = (name: string, value: string) => { const line = document.createElement('li'); const right = document.createElement('span'); right.textContent = value; line.append(name, right); return line; };
+/** 役の一覧の 1 行。「翻」は、合計のところに 1 回だけ書いて、あとは読み上げのためだけに残す。裏ドラは、ここでしか見られないので、牌も出す */
+const yakuRow = (name: string, han: number, tiles: readonly number[] = []) => { const line = document.createElement('li'); line.append(name, ...tiles.map((tile) => small(table.art, tile))); if (han) { const right = text('span', '', String(han)); right.append(text('small', 'hush', ' 翻')); line.append(right); } return line; };
 const text = (tag: string, className: string, body: string) => { const one = document.createElement(tag); one.className = className; one.textContent = body; return one; };
-
-/** 1 局の結果。いちばん大きく見せるのは、誰が、何点かだけ */
+/**
+ * 1 局の結果。字の大きさは 3 段だけで、いちばん大きいのは、1 つの画面に 1 つ。あがりなら点、対局の終わりなら自分の順位。
+ * 流局は、開けた手がいちばん目立つ。全員の点は、どの画面でも同じ並べ方にする
+ */
 function showResult(game: Game, result: Result): Promise<void> {
   const [first] = result.winners;
-  $('title').textContent = first ? result.winners.map(({ player }) => NAMES[player]).join('と') + `の${result.title}${result.from === null ? '' : `（${NAMES[result.from]}から）`}` : result.title;
-  // 1 人のあがりなら、広い画面で、役を左、点の動きを右に並べる
-  $('result').className = result.winners.length === 1 ? 'sheet one' : 'sheet';
-  $('detail').replaceChildren(...result.winners.map(({ player, hand, melds, tile, score, points, liable }) => {
+  const title = $('title');
+  // あがりの見出しは、読み上げのためだけ。目で見る人には、名前と点の動きで分かる
+  title.className = first ? 'hush' : 'head';
+  title.textContent = first ? result.winners.map(({ player }) => NAMES[player]).join('と') + `の${result.title}${result.from === null ? '' : `（${NAMES[result.from]}から）`}` : result.title;
+  $('result').className = `sheet ${result.winners.length > 1 ? 'many' : first ? 'one' : 'none'}`;
+  // リーチ棒は、場からもらう
+  const pot = result.deltas.reduce((sum, change) => sum + change, 0);
+  $('detail').replaceChildren(...result.winners.map(({ player, hand, melds, tile, score, points, liable }, i) => {
     const box = document.createElement('div');
     box.className = 'win';
-    if (result.winners.length > 1) box.append(text('p', 'who', NAMES[player]!));
-    const total = text('p', 'total', points.toLocaleString());
-    total.append(text('small', '', '点'));
-    const rank = text('p', 'rank', '');
-    rank.append(...[score.yakuman ? null : text('b', '', `${score.han} 翻`), score.title ? text('b', 'limit', score.title) : null, score.yakuman ? null : text('span', '', `${score.fu} 符`), liable === undefined ? null : text('span', '', `包 ${NAMES[liable]}`)].filter((one) => one !== null));
-    const row = document.createElement('div');
-    row.className = 'tiles';
-    row.setAttribute('role', 'img');
-    row.setAttribute('aria-label', `${hand.map(tileName).join(' ')}、あがり牌 ${tileName(tile)}`);
-    // この人のドラ。リーチしていれば、裏ドラも
-    const lucky = new Set([...game.indicators, ...(game.players[player]!.riichi ? game.under : [])].map((t) => doraOf(kindOf(t), game.seats)));
-    const show = (t: number) => isRed(t) || lucky.has(kindOf(t)) ? shiny(small(table.art, t)) : small(table.art, t);
-    const last = show(tile);
-    // あがり牌は、離して大きくして、下に「ツモ」か「ロン」と書く
-    const proof = text('span', 'last', '');
-    proof.append(last, text('b', '', result.from === null ? 'ツモ' : 'ロン'));
-    const called = melds.flatMap((meld) => meldTiles(meld, player, game.seats));
-    row.append(...hand.map(show), proof, ...called);
-    // 全部が 1 段に入る大きさにする。鳴いた牌の横向きと、すき間の分も数える
-    row.style.setProperty('--wide', String(hand.length + 2.3 + called.reduce((sum, one) => sum + (one.className === 'gap' ? 0.5 : one.classList.contains('side') ? 1.4 : 1), 0)));
+    const total = text('p', 'total', '');
+    if (score.title) total.append(text('b', '', score.title));
+    total.append(text('span', '', points.toLocaleString()));
+    const notes = [score.yakuman ? '' : `${score.han} 翻 ${score.fu} 符`, liable === undefined ? '' : `包 ${NAMES[liable]}`, pot && !i ? `供託 ${pot.toLocaleString()}` : ''].filter(Boolean);
     const list = document.createElement('ul');
-    list.className = score.yaku.length > 4 ? 'yaku two' : 'yaku';
-    list.append(...score.yaku.map(({ name, han }) => yakuRow(name, score.yakuman ? '役満' : `${han} 翻`)));
-    const shown = document.createElement('p');
-    shown.className = 'pair';
-    const kinds = game.indicators.map((t) => doraOf(kindOf(t), game.seats) * 4 + 1);
-    shown.append('ドラ', ...kinds.map((t) => small(table.art, t)));
-    if (game.players[player]!.riichi) shown.append(text('span', 'under', '裏ドラ'), ...game.under.map((t) => small(table.art, doraOf(kindOf(t), game.seats) * 4 + 1)));
-    const what = document.createElement('div');
-    what.className = 'what';
-    what.append(list, shown);
-    box.append(total, rank, row, what);
+    list.className = score.yaku.length > 1 ? 'yaku two' : 'yaku';
+    const under = game.under.map((t) => doraOf(kindOf(t), game.seats) * 4 + 1);
+    list.append(...score.yaku.map(({ name, han }) => yakuRow(name, score.yakuman ? 0 : han, name === '裏ドラ' ? under : [])));
+    box.append(text('p', 'head', `${NAMES[player]} ${result.from === null ? 'ツモ' : 'ロン'}`), total, text('p', 'notes', notes.join('　')), handRow(hand, melds, player, game, tile), list);
     return box;
   }));
-  if (!first && !result.aborted) { const ready = NAMES.filter((_, i) => result.tenpai[i]); $('detail').append(text('p', 'rank', ready.length ? `テンパイ　${ready.join('、')}` : '全員ノーテン')); }
-  const now = game.scores.map((score, i) => score + result.deltas[i]!);
-  rank(now, result.deltas, game);
-  drawFlows(document.querySelector<SVGSVGElement>('#flow')!, result.flows, NAMES, matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // リーチ棒は、場からもらう
-  const sticks = result.deltas.reduce((sum, change) => sum + change, 0);
-  if (first && sticks) $('points').children[first.player]!.append(text('td', 'sticks', `供託 ${sticks.toLocaleString()}`));
+  const open = first ? [] : game.players.map(({ hand, drawn, melds }, seat) => result.tenpai[seat] ? handRow(drawn === null ? hand : [...hand, drawn], melds, seat, game) : null);
+  rank(game.scores.map((score, i) => score + result.deltas[i]!), result.deltas, game, open);
   if (on('sound')) speaker?.song(result.winners.length ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
   return ask('次へ');
 }
-/** 全員の点。局の終わりは卓と同じ席に置き、対局の終わりは順位の順に縦へ並べる */
-function rank(scores: number[], deltas: number[] | null, game: Game) {
+/** 開けた手を 1 段に並べる。あがり牌は、離して置く */
+function handRow(hand: readonly number[], melds: readonly Meld[], player: number, game: Game, won: number | null = null) {
+  const row = text('div', 'tiles', '');
+  const called = melds.flatMap((meld) => meldTiles(meld, player, game.seats));
+  const gap = text('span', 'gap', '');
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', hand.map(tileName).join(' ') + (won === null ? '' : `、あがり牌 ${tileName(won)}`));
+  row.append(...hand.map((tile) => small(table.art, tile)), ...(won === null ? [] : [gap, small(table.art, won)]), ...called);
+  // 全部が 1 段に入る大きさにする。鳴いた牌の横向きと、すき間の分も数える
+  row.style.setProperty('--wide', String([...row.children].reduce((sum, one) => sum + (one.className === 'gap' ? 0.5 : one.classList.contains('side') ? 1.4 : 1), 0)));
+  return row;
+}
+/** 全員の点。局の終わりは自分から席の順に、対局の終わりは順位の順に並べる。動きのあった人だけを明るくする */
+function rank(scores: number[], deltas: number[] | null, game: Game, open: readonly (HTMLElement | null)[] = []) {
   const order = deltas ? [...scores.keys()] : game.ranking();
   const last = finals(scores);
-  document.querySelector('.board')!.classList.toggle('seated', deltas !== null);
-  $('points').className = deltas ? `seats${game.seats === 3 ? ' three' : ''}` : 'places';
-  if (!deltas) $('result').className = 'sheet';
+  $('points').className = deltas ? '' : 'places';
+  if (!deltas) $('result').className = 'sheet end';
   $('points').replaceChildren(...order.map((seat, place) => {
     const row = document.createElement('tr');
     const change = deltas ? deltas[seat]! : last[seat]!;
-    row.className = [seat ? '' : 'me', deltas && change > 0 ? 'gain' : deltas && change < 0 ? 'loss' : ''].join(' ');
-    const cells = [deltas ? `${WINDS[game.windOf(seat)]}　${NAMES[seat]}` : `${place + 1} 位　${NAMES[seat]}`, scores[seat]!.toLocaleString(), change || !deltas ? signed(change) : '±0'];
-    row.append(...cells.map((body, i) => text('td', i === 2 ? (change > 0 ? 'plus' : change < 0 ? 'minus' : 'same') : '', body)));
+    row.className = (deltas ? open.length ? open[seat] : change : !seat) ? 'lit' : '';
+    row.append(...(deltas ? [] : [text('th', '', String(place + 1))]), text('td', 'name', NAMES[seat]!), text('td', 'score', scores[seat]!.toLocaleString()), text('td', 'change', change || !deltas ? signed(change) : ''));
+    if (open[seat]) { const cell = text('td', 'open', ''); cell.append(open[seat]!); row.append(cell); }
     return row;
   }));
 }
@@ -507,14 +495,11 @@ async function run(others: Brain[], random: () => number, winds: 1 | 2, spin: nu
 /** 終局 */
 async function finale(game: Game, winds: 1 | 2) {
   const place = game.ranking().indexOf(0) + 1;
+  $('title').className = 'hush';
   $('title').textContent = '終局';
-  const past = document.createElement('p');
-  past.className = 'rank';
-  // 成績に残すのは、自分 1 人で AI と打ったときだけ
-  past.textContent = helped || room ? '' : summary(only(keep({ place, score: game.scores[0]!, winds, ...(game.seats === 3 ? { seats: 3 } : {}) }), game.seats));
-  const hero = text('p', 'total', String(place));
-  hero.append(text('small', '', '位'));
-  $('detail').replaceChildren(hero, past);
+  // 成績に残すのは、自分 1 人で AI と打ったときだけ。見せるのは、始まりの画面
+  if (!helped && !room) { keep({ place, score: game.scores[0]!, winds, ...(game.seats === 3 ? { seats: 3 } : {}) }); gather(); }
+  $('detail').replaceChildren();
   rank(game.scores, null, game);
   if (on('sound')) { speaker?.song(6); loud()?.fx('終局', 0.5, undefined, { way: place === game.seats ? 3 : place - 1 }); }
   await ask(room ? '卓に戻る' : 'もう一度');
