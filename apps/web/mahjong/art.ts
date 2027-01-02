@@ -162,26 +162,6 @@ export function shiny(tile: HTMLElement): HTMLElement {
   return one;
 }
 
-/** 大きく見せるための、厚みのある牌。-1 なら裏 */
-export function thick(source: HTMLCanvasElement, kind: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  [canvas.width, canvas.height] = [WIDE, WIDE * 1.5];
-  const pen = canvas.getContext('2d')!;
-  const side = canvas.height - TALL;
-  const slab = (top: number, height: number, color: string) => { pen.fillStyle = color; pen.beginPath(); pen.roundRect(0, top, WIDE, height, 22); pen.fill(); };
-  // 下から順に、背の色、胴、面
-  slab(side, TALL, kind < 0 ? '#9c6410' : '#c27c12');
-  slab(side * 0.55, TALL, kind < 0 ? '#b87512' : '#d9cfb6');
-  pen.beginPath(); pen.roundRect(0, 0, WIDE, TALL, 22); pen.clip();
-  if (kind < 0) {
-    const shade = pen.createLinearGradient(0, 0, WIDE, TALL);
-    for (const [stop, color] of [[0, '#f5b544'], [0.5, '#e39a1f'], [1, '#c97f10']] as const) shade.addColorStop(stop, color);
-    pen.fillStyle = shade;
-    pen.fillRect(0, 0, WIDE, TALL);
-  } else pen.drawImage(source, (kind % COLUMNS) * WIDE, Math.floor(kind / COLUMNS) * TALL, WIDE, TALL, 0, 0, WIDE, TALL);
-  return canvas;
-}
-
 /** 画面の部品として出す、小さい牌 */
 export function small(source: HTMLCanvasElement, tile: number, side = false): HTMLCanvasElement {
   const canvas = document.createElement('canvas');

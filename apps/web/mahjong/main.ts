@@ -1,5 +1,5 @@
 import { respond, robot, think, visible } from './ai.ts';
-import { shiny, small, thick } from './art.ts';
+import { shiny, small } from './art.ts';
 import { drawFlows } from './flow.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
@@ -98,7 +98,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), perform: (name, play) => table.perform(name, play), thick: (kind) => thick(table.art, kind), speed: () => on('fast') ? 5 : 1,
+  host: $('stage'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), perform: (name, play) => table.perform(name, play), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */

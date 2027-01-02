@@ -326,7 +326,7 @@ test('役満には、全部、その役だけの演出がある', () => {
   for (const name of ['国士無双', '数え役満']) { assert.ok(source.includes(`'${name}'`)); names.add(name); }
   assert.equal(names.size, 13);
   assert.deepEqual(Object.keys(LEGENDS).sort(), [...names].sort());
-  assert.equal(new Set(Object.values(LEGENDS).map(({ draw }) => draw)).size, 13, '使い回さない');
+  assert.ok(Object.keys(LEGENDS).every((name) => Object.hasOwn(acts(), name)), '動きは legends.ts にある');
   for (const [name, { life, hit, still, cues }] of Object.entries(LEGENDS)) {
     assert.ok(hit > 4 && hit < still && still < life - 0.4 && life <= 11, name);
     for (const { at } of cues) assert.ok(at >= 0 && at < life - 0.2, `${name} の音 ${at}`);
@@ -596,8 +596,8 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
   const seat = (): Pose => ({ at: new Vector3(1, 0.4, -2), turn: new Quaternion(), size: 1, held: false });
   for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 6]) {
     // 鼓動や、何度も叩くところも入る長さで、コマごとの動く向きを見る。逆を向いた回数を数える
-    const rank = RANKS[name];
-    const [life, cue] = rank ? [rank.show + 4, rank.hit] : name === 'ため' ? [tier * 0.44 + 1, tier * 0.44] : name === '確定' ? [4, 0.8] : [2.6, 0.85];
+    const [rank, legend] = [RANKS[name], LEGENDS[name]];
+    const [life, cue] = legend ? [legend.life, legend.hit] : rank ? [rank.show + 4, rank.hit] : name === 'ため' ? [tier * 0.44 + 1, tier * 0.44] : name === '確定' ? [4, 0.8] : [2.6, 0.85];
     const marks: { last?: Vector3; way?: Vector3; turns: number }[] = [{ turns: 0 }, { turns: 0 }, { turns: 0 }];
     for (let t = 0; t <= life; t += 1 / 60) {
       const eye = home.clone();
@@ -630,17 +630,20 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
     home.updateMatrixWorld();
     for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 3, 4, 5, 6]) for (const still of [false, true]) {
       const long = name === '確定' || name === 'ため' || name === '花火';
-      const rank = RANKS[name];
-      // 点数の名前の演出は、段ごとに 1 つ。あがり牌は、板が出る少し前に、元の場所へ帰る
-      if (rank && tier < 6) continue;
-      const life = rank ? rank.show + 3 : long ? 4 : 2.3;
-      const cue = rank?.hit ?? (name === 'ため' ? 2 : 0.85);
+      const [rank, legend] = [RANKS[name], LEGENDS[name]];
+      // 点数の名前と役満の演出は、手の高さでは変わらない。あがり牌は、終わりの少し前に、元の場所へ帰る
+      if ((rank || legend) && tier < 6) continue;
+      const life = legend?.life ?? (rank ? rank.show + 3 : long ? 4 : 2.3);
+      const cue = (legend ?? rank)?.hit ?? (name === 'ため' ? 2 : 0.85);
+      const win = legend && sampleOf(name)!;
+      const hero = win?.tile ?? 40;
+      const hand = win ? [...win.hand, ...win.melds.flatMap((meld) => meld.tiles)] : [hero];
       let bright = 0;
       const play = (t: number, hold: boolean) => {
         const eye = home.clone();
         const tiles = poses();
-        const seat = poses()[40]!;
-        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero: 40, hand: [40], tiles, seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
+        const seat = poses()[hero]!;
+        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero, hand, tiles, seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
         eye.updateMatrixWorld();
         return { eye, tiles };
       };
@@ -650,14 +653,20 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         for (const { at, turn, size } of tiles) assert.ok([...at.toArray(), ...turn.toArray(), size].every(Number.isFinite), label);
         if (still) { assert.ok(eye.position.equals(home.position), label); continue; }
         // 花火は、点数の板を出しているあいだなので、あがり牌は板にある
-        if (t < cue + 0.7 || name === '花火' || (rank && t > rank.show - 0.5)) continue;
+        if (t < cue + 0.7 || name === '花火' || (rank && t > rank.show - 0.5) || (legend && t > life - 0.6)) continue;
         // 画面の中にあって、ほかの牌に隠れない
-        const won = tiles[40]!;
+        const won = tiles[hero]!;
         const seen = won.at.clone().project(eye);
         assert.ok(Math.abs(seen.x) < 0.85 && Math.abs(seen.y) < 0.85, `${label} ${t} ${seen.x} ${seen.y}`);
+        // 下に出る名前が、あがり牌に重ならない。牌の縦の半分は 0.68、名前の真ん中は、上から 0.885 のところ
+        if (rank || legend) {
+          const foot = won.at.clone().addScaledVector(new Vector3(0, 1, 0).applyQuaternion(eye.quaternion), -0.68 * won.size).project(eye);
+          const top = 0.885 - Math.min(0.13, (w * 0.8) / Math.max(3, name.length) / h) / 2;
+          assert.ok((1 - foot.y) / 2 < top + 0.005, `${label} ${t} ${(1 - foot.y) / 2} ${top}`);
+        }
         const way = won.at.clone().sub(eye.position);
         for (const [i, { at, held }] of tiles.entries()) {
-          if (i === 40 || held) continue;
+          if (i === hero || held) continue;
           const along = at.clone().sub(eye.position).dot(way) / way.lengthSq();
           if (along < 0.95) assert.ok(at.distanceTo(eye.position.clone().addScaledVector(way, along)) > 0.6, `${label} ${t} ${i}`);
         }

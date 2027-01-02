@@ -533,10 +533,10 @@ test('麻雀: 役満の名前を付けて開くと、その演出が見られて
   // 演出のあいだだけ、押すと飛ばせる
   await expect(page.locator('#fever')).toHaveCSS('cursor', 'pointer');
   await expect(page.locator('#hand button')).toHaveCount(0);
-  // 点数を出す前は、光と音だけ。手の高さも、役の名前も書かない。役を出すところで、初めて書く
-  await expect.poll(async () => (await said()).some((text) => text.startsWith('ロン')), { timeout: 60_000 }).toBe(true);
+  // 点数を出す前は、光と音だけ。役満は、3D の演出の中で、初めて役の名前を書く
+  await expect.poll(said, { timeout: 60_000 }).toContain('SKIP ▶▶');
   expect((await said()).filter((text) => /確定|満|士/.test(text))).toEqual([]);
-  await expect.poll(said, { timeout: 60_000 }).toContain('士');
+  await expect.poll(said, { timeout: 60_000 }).toContain('国士無双');
   await page.locator('#fever').click();
   await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
 });
