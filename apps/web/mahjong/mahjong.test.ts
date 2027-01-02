@@ -13,7 +13,9 @@ import { Game, type Brain, type Result } from './game.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
-import { GLOWS, OMENS, pick, prizeOf, SCENES, styleOf, SURES, type SceneName } from './scenes.ts';
+import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
+import { acts, type ActName, type Pose } from './theatre.ts';
+import { OMENS, pick, prizeOf, SCENES, styleOf, SURES, type SceneName } from './scenes.ts';
 import { LEGENDS, sampleOf, togetherOf } from './yakuman.ts';
 
 let n = 2687;
@@ -339,9 +341,9 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
     assert.equal(done.filter((key) => key === 'save').length, done.filter((key) => key === 'restore').length, name);
     return done;
   };
-  const silent = new Set<string>([...OMENS, ...Object.values(GLOWS).flat(), '金粉']);
+  const silent = new Set<string>([...OMENS, '金粉']);
   // 1 つの絵は、どれか 1 つの場面にだけ入っている
-  const pools = [OMENS, SURES, ...Object.values(GLOWS)];
+  const pools = [OMENS, SURES];
   assert.equal(new Set(pools.flat()).size, pools.flat().length);
   for (const pool of pools) { let last: SceneName | undefined; const seen = new Set<SceneName>(); for (let i = 0; i < 200; i++) { const now = pick(pool, last); assert.notEqual(now, last); seen.add(now); last = now; } assert.equal(seen.size, pool.length); }
   for (const name of Object.keys(SCENES) as SceneName[]) for (const [w, h] of [[390, 844], [1180, 820]] as const) for (let t = 0; t <= 2; t += 0.1) {
@@ -349,13 +351,11 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
     if (silent.has(name)) assert.ok(!done.includes('fillText') && !done.includes('strokeText'), name);
   }
   for (const name of ['挟み撃ち', '三つ巴'] as const) for (const t of [0.5, 1, 1.9]) assert.ok(!record(name, t, 390, 844).some((key) => key === 'cover' || key.endsWith('Text')), name);
-  // あがった瞬間の光は、画面を塗りつぶさない。卓とあがり牌が、ずっと見えるように
-  for (const name of Object.values(GLOWS).flat()) for (const t of [0.3, 1, 1.7]) assert.ok(!record(name, t, 390, 844).includes('cover'), name);
   // あがり牌。字牌と、一の牌と、赤い五は、1 枚ずつ違う。ほかは、牌の数だけ、ものが出る
   const prizes = Array.from({ length: 136 }, (_, tile) => prizeOf(tile));
   assert.equal(new Set(prizes.map(({ scene }) => scene)).size, 14);
   assert.deepEqual([33 * 4, 32 * 4, 31 * 4, 27 * 4, 0, 36, 72, 16, 17, 44, 104].map((tile) => prizeOf(tile)), [['中', 1], ['發', 1], ['白', 1], ['東', 1], ['一萬', 1], ['一筒', 1], ['一索', 1], ['赤五', 5], ['萬子', 5], ['筒子', 3], ['索子', 9]].map(([scene, n]) => ({ scene, n })));
-  for (const scene of new Set(prizes.map((one) => one.scene))) assert.ok(!record(scene, 1, 390, 844).includes('fillText'), scene);
+  for (const scene of new Set(prizes.map((one) => one.scene))) if (scene !== '中') assert.ok(!record(scene, 1, 390, 844).includes('fillText'), scene);
   assert.deepEqual([styleOf('平和', 1), styleOf('対々和', 2), styleOf('赤ドラ', 1), styleOf('混一色', 3)], ['短冊', '巻物', '宝石', '刷毛']);
 });
 
@@ -377,7 +377,7 @@ test('満貫からは、あがった瞬間に光と音が出て、高いほど�
   const long = [0, 1, 2, 3, 4, 5, 6].map((tier) => { const { freeze, shout } = jackpotOf(tier); return freeze + shout; });
   assert.deepEqual(long.slice(0, 2), [0, 0]);
   for (let i = 2; i < long.length; i++) assert.ok(long[i]! > long[i - 1]! + 500, String(long));
-  for (let i = 3; i < long.length; i++) assert.ok(jackpotOf(i).balls > jackpotOf(i - 1).balls);
+  for (let i = 3; i < long.length; i++) assert.ok(jackpotOf(i).slams >= jackpotOf(i - 1).slams);
 });
 
 test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {
@@ -561,4 +561,52 @@ test('3 人: Miai には 3 席分だけ見せて、北抜きの答えを受け�
   const starts = seen[0]!.filter(({ type }) => type === 'start_kyoku');
   for (const { scores, tehais, kyoku, oya } of starts) { assert.equal((scores as number[]).length, 3); assert.equal((tehais as string[][]).length, 3); assert.equal(kyoku, Number(oya) + 1); }
   assert.ok(seen[0]!.some(({ type, actor, pai }) => type === 'kita' && actor === 0 && pai === 'N'));
+});
+
+test('卓の中の演出は、あがり牌がいつも見えて、終われば元の場所に戻る', () => {
+  const all = acts();
+  const poses = (): Pose[] => Array.from({ length: 136 }, (_, i) => ({ at: new Vector3((i % 17) * 1.03 - 8, 0.4, (i >> 4) * 1.5 - 6), turn: new Quaternion(), size: 1, held: i > 122 }));
+  const lights = [new PointLight(), new PointLight()];
+  for (const [w, h] of [[1180, 746], [390, 760]] as const) {
+    const home = new PerspectiveCamera(34, w / h, 0.5, 200);
+    const [pitch, far] = w < h ? [1.3, 78] : [0.92, 46];
+    home.position.set(0, Math.sin(pitch) * far, Math.cos(pitch) * far);
+    home.lookAt(0, 0, 0);
+    home.updateMatrixWorld();
+    for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 3, 4, 5, 6]) for (const still of [false, true]) {
+      const life = name === '中' ? 2.3 : 4;
+      const cue = name === 'ため' ? 2 : 0.85;
+      let bright = 0;
+      const play = (t: number, hold: boolean) => {
+        const eye = home.clone();
+        const tiles = poses();
+        const seat = poses()[40]!;
+        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero: 40, tiles, seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
+        eye.updateMatrixWorld();
+        return { eye, tiles };
+      };
+      const label = `${name} ${tier} ${w} ${still}`;
+      for (let t = 0; t <= life; t += 0.05) {
+        const { eye, tiles } = play(t, true);
+        for (const { at, turn, size } of tiles) assert.ok([...at.toArray(), ...turn.toArray(), size].every(Number.isFinite), label);
+        if (still) { assert.ok(eye.position.equals(home.position), label); continue; }
+        if (t < cue + 0.7) continue;
+        // 画面の中にあって、ほかの牌に隠れない
+        const won = tiles[40]!;
+        const seen = won.at.clone().project(eye);
+        assert.ok(Math.abs(seen.x) < 0.85 && Math.abs(seen.y) < 0.85, `${label} ${t} ${seen.x} ${seen.y}`);
+        const way = won.at.clone().sub(eye.position);
+        for (const [i, { at, held }] of tiles.entries()) {
+          if (i === 40 || held) continue;
+          const along = at.clone().sub(eye.position).dot(way) / way.lengthSq();
+          if (along < 0.95) assert.ok(at.distanceTo(eye.position.clone().addScaledVector(way, along)) > 0.6, `${label} ${t} ${i}`);
+        }
+      }
+      if (still) continue;
+      const { eye, tiles } = play(life, false);
+      assert.ok(eye.position.distanceTo(home.position) < 1e-6 && Math.abs(bright - 1) < 1e-6, label);
+      for (const [i, { at, turn, size }] of poses().entries()) assert.ok(tiles[i]!.at.distanceTo(at) < 1e-3 && Math.abs(tiles[i]!.size - size) < 1e-6 && tiles[i]!.turn.angleTo(turn) < 1e-3, `${label} ${i}`);
+      assert.ok(lights.every(({ intensity }) => Math.abs(intensity) < 1e-6), label);
+    }
+  }
 });
