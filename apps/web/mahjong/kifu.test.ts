@@ -6,7 +6,7 @@ import { archive, archived, pack, packHand, read, readHand, turned, type Hand, t
 import { pai, unpai, type Mjai } from './miai/mjai.ts';
 import { study, type Advice, type Guess } from './miai/study.ts';
 import { Mirror, viewOf } from './online/view.ts';
-import { develop, project } from './reel.ts';
+import { best, develop, project } from './reel.ts';
 import { STANDARD, type Rules } from './rules.ts';
 import { isRed, type Seats } from './tiles.ts';
 
@@ -169,4 +169,17 @@ test('検討は、その席に見えていたものだけを見せて、打っ�
   await study(trail, 0, async () => { asked++; return null; }, () => false);
   assert.equal(asked, 1);
   for (const tile of Array.from({ length: 136 }, (_, i) => i)) assert.equal(pai(unpai(pai(tile))), pai(tile));
+});
+
+test('一覧に出すのは、自分のあがりのうち、満貫より上で、いちばん高いもの', async () => {
+  let found = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const { match, seen } = await record(seed % 3 ? 4 : 3, seed * 7);
+    const wins = seen.flatMap((events) => { const last = JSON.parse(events.at(-1)!) as Happening; return last.type === 'result' ? last.result.winners.filter(({ player }) => !player) : []; });
+    const high = wins.filter(({ score }) => score.basic > 2000).sort((a, b) => b.score.basic - a.score.basic)[0];
+    const got = await best(match);
+    assert.equal(got?.title, high?.score.title);
+    if (high) { found++; assert.ok(wins.some(({ points }) => points === got!.points)); }
+  }
+  assert.ok(found);
 });
