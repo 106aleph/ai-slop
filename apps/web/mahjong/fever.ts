@@ -486,7 +486,7 @@ export class Fever {
     pen.textBaseline = 'middle';
     pen.lineJoin = 'round';
     pen.lineWidth = size * 0.1;
-    pen.strokeStyle = '#0b2821';
+    pen.strokeStyle = '#16171a';
     pen.strokeText(text, x, y);
     pen.fillStyle = ink === 'red' ? '#f45b3f' : '#f7f2e4';
     pen.fillText(text, x, y);
@@ -498,7 +498,7 @@ export class Fever {
     pen.textBaseline = 'middle';
     pen.lineJoin = 'round';
     pen.lineWidth = size * 0.2;
-    pen.strokeStyle = '#0a1f18';
+    pen.strokeStyle = '#16171a';
     pen.strokeText(text, x, y);
     pen.fillStyle = color;
     pen.fillText(text, x, y);
@@ -597,7 +597,7 @@ export class Fever {
     pen.save();
     // 後ろの卓と花火が見えるように、字のあるところだけを暗くする
     const shade = pen.createLinearGradient(0, top, 0, top + tall);
-    for (const [at, deep] of [[0, 0.78], [0.3, 0.42], [0.5, 0.12], [0.68, 0.3], [1, 0.78]] as const) shade.addColorStop(at, `rgb(4 22 17 / ${deep})`);
+    for (const [at, deep] of [[0, 0.78], [0.3, 0.42], [0.5, 0.12], [0.68, 0.3], [1, 0.78]] as const) shade.addColorStop(at, `rgb(16 17 20 / ${deep})`);
     pen.fillStyle = shade;
     pen.fillRect(0, h / 2 - (tall / 2) * open, w, tall * open);
     if (open < 0.9) { pen.restore(); return; }
