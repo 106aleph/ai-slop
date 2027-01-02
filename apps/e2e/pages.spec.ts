@@ -614,6 +614,18 @@ test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async 
   await expect(page.getByRole('button', { name: '前の局' })).toBeDisabled();
   await page.getByRole('button', { name: '次の局' }).click();
   await expect.poll(() => round.innerText()).toBe(second);
+  // 疑問手は、全部の局から集めて、押すとその手へ飛ぶ。本物の代わりに、いつも引いた牌を切ると答える Miai を置く
+  await page.context().route('**/miai/worker.js', (route) => route.fulfill({ contentType: 'text/javascript', body: `onmessage = ({ data: { id, kind, seat, event } }) => postMessage({ id, done: kind === 'weigh' && event.type === 'tsumo' && event.actor === seat ? [{ mjai: { type: 'dahai', pai: event.pai }, prob: 1 }] : null });` }));
+  await study.click();
+  await expect(page.locator('#reel-doubts progress')).toHaveJSProperty('value', 1);
+  await page.getByRole('button', { name: '疑問手の一覧' }).click();
+  const doubt = page.locator('#reel-doubts button').last();
+  const where = (await doubt.locator('b').innerText()).trim();
+  await doubt.click();
+  await expect(page.locator('#reel-doubts')).toBeHidden();
+  await expect(round).toContainText(where);
+  await expect(page.locator('#reel-advice .off')).toHaveCount(1);
+  await expect.poll(tiles).toBeGreaterThan(1);
   // Miai の知らないルールで打った牌譜では、検討を出さない
   await page.evaluate((all) => localStorage.setItem('slop-19', all), JSON.stringify([{ ...match, rules: { ...STANDARD, tanyao: false } }]));
   const back = page.getByRole('button', { name: '戻る', exact: true });
