@@ -84,8 +84,8 @@ AI SLOP において、存在しない環境のための手順書を書くのは
 | ステージング環境 | Docker の中の Kubernetes | 動かしたときだけあります | CI のたびに建てて壊しています |
 | 本番環境（API） | `https://raw.githubusercontent.com/106aleph/ai-slop/main/api/v1/index` | あります | サーバーは GitHub のものです |
 | 本番環境（コンテナ） | `ghcr.io/106aleph/ai-slop` | あります | スロップを 3 回出力します |
-| 本番環境（館内のコンテナ） | `ghcr.io/106aleph/ai-slop:hall` | v2687.1.2.1 の次のリリースから | 館内が丸ごと、手元で開きます |
-| 本番環境（リリースのファイル） | `https://github.com/106aleph/ai-slop/releases` | v2687.1.2.1 の次のリリースから | 道具と部屋を、1 つずつ持って帰れます |
+| 本番環境（館内のコンテナ） | `ghcr.io/106aleph/ai-slop:hall` | v2687.1.2.2 からあります | 館内が丸ごと、手元で開きます |
+| 本番環境（リリースのファイル） | `https://github.com/106aleph/ai-slop/releases` | v2687.1.2.2 からあります | 道具と部屋を、1 つずつ持って帰れます |
 | 本番環境（画面） | `https://106aleph.github.io/ai-slop/admin.html` | あります | 監視盤の公開版です。スイッチは偽物です |
 | 本番環境（公開ページ） | `https://106aleph.github.io/ai-slop/` | あります | 入口です。ほかの階と別館へ行けます |
 | 本番環境（wiki） | `https://github.com/106aleph/ai-slop/wiki` | あります | `wiki/` の写しです |
@@ -156,7 +156,7 @@ GitHub でリリースを公開すると、次の 3 つが自動で配られま�
 
 1. `main` の CI が緑色であることを確認する
 2. [新しいリリース](https://github.com/106aleph/ai-slop/releases/new)を開き、タグとタイトルと本文を書く
-3. これまででいちばん大きい版（2687.1.2.1）より数字が小さい場合は「Set as the latest release」にチェックを入れる
+3. これまででいちばん大きい版（2687.1.2.2）より数字が小さい場合は「Set as the latest release」にチェックを入れる
 4. 「Publish release」を押す
 5. Actions の「Package」と「Build」が成功するのを待つ
 6. 動作を確認する

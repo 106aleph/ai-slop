@@ -28,8 +28,6 @@
 | [slop-action](slop-action/README.md) | JavaScript | PR のスロップを知らせる GitHub Action |
 | [slop-vscode](slop-vscode/README.md) | TypeScript | スロップに波線を引く VS Code 拡張機能 |
 | [slopshogi](slopshogi/README.md) | Zig | 将棋の AI と、詰将棋を作る機械 |
-
-組み立て済みのものは、[リリース](https://github.com/106aleph/ai-slop/releases)に付いています。付くのは v2687.1.2.1 の次のリリースからです。Mac と Windows の分は、動くものだけです。
 | [slopwater](slopwater/README.md) | GLSL | さわれる水。インクを垂らして、岩を置いて、言葉を溶かす |
 | [slopcpu](slopcpu/README.md) | Verilog | 手作りの CPU。回路を部品 1 つずつに分けて、電気の流れを見せる |
 | [slopdrum](slopdrum/README.md) | Faust | リズムマシン。太鼓もベースも、録音を使わずに計算で鳴らす |
@@ -49,6 +47,8 @@
 | [slopmuno](slopmuno/README.md) | Clojure | 言葉を教えて育てる人工無能。頭の中の、言葉のつながりも見える |
 | [slopniwa](slopniwa/README.md) | SQL | データベースの中の温室。花の遺伝も、くきの伸び方も、注文も SQL |
 | [slopseki](slopseki/README.md) | PureScript | 席替えを考える機械。みんなの願いがかなう並びを、全部の中からさがす |
+
+組み立て済みのものは、[リリース](https://github.com/106aleph/ai-slop/releases)に付いています。付くのは v2687.1.2.2 からです。Mac と Windows の分は、動くものだけです。
 
 どれも、次の 3 つがそろっています。
 
