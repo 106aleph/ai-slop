@@ -73,7 +73,7 @@ function blaze(): Act {
     for (const [i, wall] of walls.entries()) { const on = out(span(t, cue - 0.2 + i * 0.14, cue + 0.35 + i * 0.14)) * here; wall.scale.set(1, Math.max(0.01, on), 1); wall.rotation.y = t * (i % 2 ? -0.5 : 0.5); set(wall, { time: t + i * 3, force: on * 1.3 }); }
     dye(embers, 0xff8a2a);
     set(embers, { time: t, force: out(span(t, cue - 0.1, cue + 0.3)) * here, tall });
-    const flick = 1 + 0.18 * Math.sin(t * 23) * Math.sin(t * 37);
+    const flick = 1 + 0.1 * Math.sin(t * 5);
     const on = out(span(t, cue - 0.2, cue + 0.2)) * here;
     lamp(cast, 0, won.at.clone().add(new Vector3(0, -1.5, 3.6)), 0xffa850, (50 + on * 90 * flick) * here);
     lamp(cast, 1, new Vector3(0, 1.6, 0), 0xff4a14, on * 420 * flick);
@@ -213,11 +213,10 @@ function launch(): Act {
     const high = (fly * 3 + fly * fly * 9) * (1 - back);
     const at = new Vector3(0, 2.6 + Math.min(17, high), 0);
     const { won, here } = stand(cast, { at, aim: at.clone().lerp(new Vector3(0, 3, 0), 0.25), way: mix(0.5, 0.15, t / life), down: mix(0.3, -0.02, both(span(fly, 0, 0.6)) * (1 - back)), far: 17, dark: 0.34 });
-    if (!still) { const shake = 0.06 * span(t, 0.1, cue) * here; won.at.x += Math.sin(t * 95) * shake; won.at.z += Math.cos(t * 88) * shake; }
     const on = out(span(t, cue - 0.35, cue)) * (1 - back) * here;
     const base = won.at.clone().add(new Vector3(0, -1.85, 0));
     flame.position.copy(base);
-    flame.scale.set(1.05 * on + 0.001, (1.6 + 4.6 * out(span(fly, 0, 0.4))) * on * (1 + 0.1 * Math.sin(t * 60)) + 0.001, 0.7 * on + 0.001);
+    flame.scale.set(1.05 * on + 0.001, (1.6 + 4.6 * out(span(fly, 0, 0.4))) * on + 0.001, 0.7 * on + 0.001);
     set(flame, { time: t, force: on * 1.2 });
     trail.position.copy(base);
     dye(trail, 0x8dffb0);
@@ -254,14 +253,12 @@ function drum(): Act {
   return { props, still: 0.3, draw(cast) {
     const { t, life, cue, tiles, still, tall } = cast;
     const beats = Array.from({ length: 4 }, (_, i) => cue + i * 0.32);
-    // 次に打つまで、跳ね上がって、落ちてくる
+    // 打つのは 1 回。あとの響きは、輪と、まわりの牌だけで見せる
     const last = beats.findLast((one) => t >= one);
-    const next = beats.find((one) => t < one);
-    const lift = still ? 0 : last === undefined ? Math.sin(span(t, 0, cue) * Math.PI * 0.5) * (1 - span(t, cue - 0.09, cue) ** 2) * 2.6 : next === undefined ? 0 : Math.sin(span(t, last, next) * Math.PI) * 2.6;
+    const lift = still ? 0 : last === undefined ? Math.sin(span(t, 0, cue) * Math.PI * 0.5) * (1 - span(t, cue - 0.09, cue) ** 2) * 2.6 : 0;
     const { won, here } = stand(cast, { at: new Vector3(0, 2 + lift, 0.5), aim: new Vector3(0, 2.6, 0.5), way: mix(-0.2, 0.2, t / life), down: 0.3, far: 17, dark: 0.36 });
     const since = last === undefined ? 9 : t - last;
     const beat = Math.exp(-since * 9);
-    won.size *= 1 + beat * 0.1;
     for (const [i, ring] of rings.entries()) { const q = span(t, beats[i]!, beats[i]! + 0.75); ring.position.set(0, 0.1 + i * 0.01, 0.5); ring.scale.setScalar(1.5 + out(q) * 17); dye(ring, i % 2 ? 0xff4a2a : 0xffc83a); set(ring, { force: q > 0 && q < 1 ? (1 - q) * 1.3 * here : 0 }); }
     chips.position.set(0, 0.2, 0.5);
     dye(chips, 0xffd27a);
@@ -297,7 +294,6 @@ function gears(): Act {
     const { t, life, cue, tiles, still, tall } = cast;
     const drive = still ? 0 : Math.max(0, t - cue) * 1.9;
     const { won, here } = stand(cast, { at: new Vector3(0, 4.1, 0), way: mix(0.45, 0, t / life), down: mix(0.62, 0.46, both(span(t, 0, life))), far: 20, dark: 0.45 });
-    if (!still) won.at.y += Math.sin(t * 6) * 0.1 * here;
     for (const [i, { mesh, teeth, x, z }] of kit.entries()) {
       const up = out(span(t, cue - 0.45 + i * 0.06, cue - 0.1 + i * 0.06)) * here;
       mesh.position.set(x, mix(-1.2, 0.95, up), z);

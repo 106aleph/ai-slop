@@ -76,9 +76,8 @@ function soar(): Act {
     if (!still) for (let n = 0; n < Math.max(1, beats); n++) if (t > cue + n * 0.9) beat = Math.exp(-(t - cue - n * 0.9) * 5);
     won.held = false;
     won.at.copy(center);
-    won.at.y += still ? 0 : Math.sin(t * 2.2) * 0.14 * open;
-    won.turn.slerp(facing(eye, won.at, still ? 0 : Math.sin(t * 1.7) * 0.06 * open).multiply(around(UP, spin)), up);
-    won.size = mix(won.size, 3.1, up) * (1 + beat * 0.3);
+    won.turn.slerp(facing(eye, won.at).multiply(around(UP, spin)), up);
+    won.size = mix(won.size, 3.1, up);
 
     // ほかの牌。近いものから順に浮いて、形になって、最後に元の場所へ落ちる
     const shape = SHAPES[clamp(tier, 2, 6)]!;
@@ -142,15 +141,15 @@ function swell(): Act {
     const gap = beats ? cue / beats : 1;
     const beat = still || !beats || t > cue + 0.3 ? 0 : Math.exp(-(t % gap) * 7);
     const center = new Vector3(0, 4.6, 0.6);
-    look(cast, center, 0.3 - 0.3 * both(span(t, 0, life)), 0.38, mix(19, 11.5, both(span(t, 0, life))) - beat * 0.35, near, leave);
+    // 寄るのは 1 回だけ。鼓動は、灯りと、卓を走る輪で見せて、画面も牌も脈打たせない
+    look(cast, center, 0.3 - 0.3 * both(span(t, 0, cue || life)), 0.38, mix(19, 12.5, both(span(t, 0, cue || life))), near, leave);
     clear(cast, here);
     room(mix(0.34, 0.2, drawn) * here + leave);
     const won = tiles[hero]!;
     won.held = false;
     won.at.lerp(center, near);
-    if (!still) { won.at.x += Math.sin(t * 84) * 0.045 * drawn * here; won.at.y += Math.cos(t * 91) * 0.045 * drawn * here; }
     won.turn.slerp(facing(eye, won.at), near);
-    won.size = mix(won.size, 3, near) * (1 + beat * 0.16);
+    won.size = mix(won.size, 3, near);
     lights[0]!.position.copy(won.at).add(new Vector3(0, 0.5, 3));
     lights[0]!.color.set(0xffd9a0);
     lights[0]!.intensity = (34 + beat * 70 + drawn * 40) * near * here;
@@ -213,7 +212,6 @@ function beam(): Act {
     const won = tiles[hero]!;
     // 光の筋と、牌の表の両方が見えるところから。撃ったら、押されるように少し引く
     look(cast, new Vector3(mix(-1.6, -2.2, slim), 1.6, -0.4), mix(0.42, 0.78, both(span(t, 0, life))), 0.34, mix(15.5, 20, out(span(since, 0, 0.5))), both(span(t, 0, 0.4)), leave);
-    if (!still && on) { const shake = 0.07 * on * (1 - span(since, 0, 0.9)); eye.position.x += Math.sin(t * 61) * shake; eye.position.y += Math.cos(t * 73) * shake; }
     clear(cast, 1 - leave);
     room(mix(mix(1, 0.3, both(span(t, 0, 0.35))), 1, leave));
 
@@ -221,7 +219,6 @@ function beam(): Act {
     const kick = since > 0 ? Math.exp(-since * 5) * 1.1 : 0;
     won.at.lerp(muzzle, still ? 1 : set0);
     won.at.addScaledVector(way, -kick);
-    if (!still && since < 0) { won.at.x += Math.sin(t * 90) * 0.05 * charge; won.at.y += Math.cos(t * 83) * 0.05 * charge; }
     // 牌の表が、撃つ先を向く。「中」が読めるように、少しだけこちらへ開く
     const aim = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), way.clone().add(new Vector3(0, 0.02, 0.62)).normalize());
     won.turn.slerp(aim.multiply(new Quaternion().setFromAxisAngle(UP, (1 - set0) * TURN)), still ? 1 : set0);
@@ -251,7 +248,7 @@ function beam(): Act {
     barrel.position.copy(face);
     barrel.quaternion.setFromUnitVectors(new Vector3(1, 0, 0), way);
     const reach = clamp(since / 0.16);
-    const thick = on * (1 + 0.12 * Math.sin(t * 50)) * (0.9 + strong * 0.5);
+    const thick = on * (0.9 + strong * 0.5);
     for (const one of [core, flame, sheath]) { one.scale.set(Math.max(0.001, reach), Math.max(0.001, thick), Math.max(0.001, thick)); set(one, { time: t, force: on }); }
     floor.position.set(face.x, 0.06, face.z);
     floor.rotation.y = -Math.atan2(way.z, way.x);
@@ -269,7 +266,7 @@ function beam(): Act {
     set(spray, { time: t, force: on, tall });
     ball.position.copy(face);
     ball.quaternion.copy(eye.quaternion);
-    ball.scale.setScalar(since > 0 ? 6.5 * on + 1 : 1 + charge ** 2 * 3.6 + Math.sin(t * 40) * 0.15);
+    ball.scale.setScalar(since > 0 ? 6.5 * on + 1 : 1 + charge ** 2 * 3.6);
     dye(ball, 0xff3018);
     set(ball, { force: since > 0 ? on : charge });
     lights[0]!.position.copy(face).addScaledVector(way, 0.8).add(new Vector3(0, 0.6, 1.2));
