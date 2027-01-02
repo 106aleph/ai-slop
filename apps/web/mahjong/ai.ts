@@ -1,5 +1,6 @@
 // 相手の考え方。自分の手と、誰にでも見えているものだけを使う。
 import type { Brain, Call, CallOptions, Game, Turn, TurnOptions } from './game.ts';
+import { faceOf } from './rules.ts';
 import { shanten, thirteen, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, isEnd, isHonor, isRed, kindOf, numberOf, suitOf } from './tiles.ts';
 
@@ -39,10 +40,10 @@ export function danger(game: Game, target: number, kind: number, seen: number[])
   return shapes * 6 + (isEnd(kind) ? 1.5 : 3) + (game.indicators.some((tile) => doraOf(kindOf(tile), game.seats) === kind) ? 3 : 0);
 }
 
-/** 鳴いた手で、役が付きそうか。付かないなら null。断幺九だけが頼りなら、端の牌は数えない */
+/** 鳴いた手で、役が付きそうか。付かないなら null。喰いタンなしなら、断幺九は頼れない。断幺九だけが頼りなら、端の牌は数えない */
 function openPlan(game: Game, me: number, counts: number[], melds = game.players[me]!.melds): 'any' | 'simples' | null {
   if (melds.some(({ type, tiles }) => type !== 'chi' && valued(game, me, kindOf(tiles[0]!))) || counts.some((n, kind) => n >= 3 && valued(game, me, kind))) return 'any';
-  return melds.every(({ tiles }) => tiles.every((tile) => !isEnd(kindOf(tile)))) ? 'simples' : null;
+  return game.rules.tanyao && melds.every(({ tiles }) => tiles.every((tile) => !isEnd(kindOf(tile)))) ? 'simples' : null;
 }
 const onlySimples = (counts: number[]) => counts.map((n, kind) => isEnd(kind) ? 0 : n);
 
@@ -75,7 +76,7 @@ function weigh(game: Game, me: number, tiles: number[]): Choice[] {
       done.set(kind, found = { steps, outs });
     }
     // 手放したくない度合い: ドラ、赤、役牌の対子、真ん中の牌
-    const worth = (isRed(tile) ? 4 : 0) + doras.filter((dora) => dora === kind).length * 5 + (valued(game, me, kind) && seen[kind]! < 3 ? 1.5 : 0) + (isHonor(kind) ? 0 : Math.min(numberOf(kind), 10 - numberOf(kind)) * 0.3);
+    const worth = (isRed(faceOf(tile, game.rules)) ? 4 : 0) + doras.filter((dora) => dora === kind).length * 5 + (valued(game, me, kind) && seen[kind]! < 3 ? 1.5 : 0) + (isHonor(kind) ? 0 : Math.min(numberOf(kind), 10 - numberOf(kind)) * 0.3);
     return { tile, ...found, risk: enemies.reduce((sum, enemy) => sum + danger(game, enemy, kind, seen), 0), worth };
   });
 }
@@ -123,7 +124,7 @@ export function think(game: Game, me: number, options: TurnOptions): Turn {
       const mine = waits(rest, player.melds.length);
       const river = new Set([...player.river.map((thrown) => kindOf(thrown.tile)), kindOf(tile)]);
       const left = mine.reduce((sum, kind) => sum + 4 - seen[kind]!, 0);
-      return (mine.some((kind) => river.has(kind)) ? left / 3 : left) - (isRed(tile) ? 1.5 : 0);
+      return (mine.some((kind) => river.has(kind)) ? left / 3 : left) - (isRed(faceOf(tile, game.rules)) ? 1.5 : 0);
     };
     const best = options.riichi.reduce((a, b) => live(b) > live(a) ? b : a);
     if (live(best) >= (calm ? 1 : 3)) return { type: 'discard', tile: best, riichi: true };

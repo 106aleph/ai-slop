@@ -1,4 +1,5 @@
-// 役と点数。一般的なルール（喰いタンあり、後付けあり、赤 3 枚、一発と裏ドラあり、連風牌の雀頭は 4 符）。
+// 役と点数。一般的なルール（後付けあり、連風牌の雀頭は 4 符）。赤、喰いタン、一発と裏ドラは、rules で外せる。
+import { STANDARD, type Rules } from './rules.ts';
 import { countKinds, doraOf, ENDS, isEnd, isHonor, isKan, isRed, kindOf, NORTH, suitOf, type Meld, type Seats } from './tiles.ts';
 
 export interface Win {
@@ -24,6 +25,8 @@ export interface Win {
   seats?: Seats;
   /** 抜いた北の枚数 */
   norths?: number;
+  /** 書いていなければ、いつものルール */
+  rules?: Rules;
 }
 export interface Yaku { name: string; han: number }
 export interface Score { yaku: Yaku[]; han: number; fu: number; yakuman: number; /** もとになる点。子のロンは 4 倍、親のロンは 6 倍 */ basic: number; title: string }
@@ -53,6 +56,7 @@ const LIMITS: [han: number, basic: number, title: string][] = [[13, 8000, '数�
 
 /** いちばん高くなる取り方の点数。役がなければ null */
 export function evaluate(win: Win): Score | null {
+  const rules = win.rules ?? STANDARD;
   const closed = win.melds.every(({ type }) => type === 'ankan');
   const counts = countKinds(win.hand);
   const won = kindOf(win.tile);
@@ -64,13 +68,13 @@ export function evaluate(win: Win): Score | null {
   const add = (list: Yaku[], when: unknown, name: string, han: number) => { if (when) list.push({ name, han }); };
   add(lucky, win.riichi === 1, '立直', 1);
   add(lucky, win.riichi === 2, 'ダブル立直', 2);
-  add(lucky, win.riichi && win.ippatsu, '一発', 1);
+  add(lucky, win.riichi && win.ippatsu && rules.lucky, '一発', 1);
   add(lucky, closed && win.tsumo, '門前清自摸和', 1);
   add(lucky, win.rinshan, '嶺上開花', 1);
   add(lucky, win.chankan, '槍槓', 1);
   add(lucky, win.last && win.tsumo && !win.rinshan, '海底撈月', 1);
   add(lucky, win.last && !win.tsumo, '河底撈魚', 1);
-  add(lucky, kinds.every((kind) => !isEnd(kind)), '断幺九', 1);
+  add(lucky, (closed || rules.tanyao) && kinds.every((kind) => !isEnd(kind)), '断幺九', 1);
   const suits = new Set(kinds.filter((kind) => !isHonor(kind)).map(suitOf));
   const honors = kinds.some(isHonor);
   const oneSuit = suits.size === 1;
@@ -92,8 +96,8 @@ export function evaluate(win: Win): Score | null {
   const count = (name: string, n: number) => add(dora, n, name, n);
   count('ドラ', hits(win.indicators));
   count('抜きドラ', norths);
-  count('赤ドラ', tiles.filter(isRed).length);
-  count('裏ドラ', win.riichi ? hits(win.under) : 0);
+  count('赤ドラ', rules.reds ? tiles.filter(isRed).length : 0);
+  count('裏ドラ', win.riichi && rules.lucky ? hits(win.under) : 0);
 
   let best: Score | null = null;
   const offer = (yaku: Yaku[], yakuman: Yaku[], fu: number) => {

@@ -13,6 +13,7 @@ import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.t
 import { Engine, type Mikiri } from './miai/engine.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
+import { faceOf, readRules, STANDARD, type Rules } from './rules.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
@@ -737,4 +738,45 @@ test('くわしい成績: ダブロンの放銃は合計で、途中流局は局
   const one = count(blank(), game, result);
   assert.deepEqual(one, { ...blank(), hands: 1, losses: 1, riichi: 1, loss: 7800 });
   assert.deepEqual(count(one, game, { ...result, title: '三家和', winners: [], from: null, deltas: [0, 0, 0, 0] }), { ...one, hands: 2, riichi: 2 });
+});
+
+test('ルール: 赤、喰いタン、一発と裏ドラを外すと、その分だけ付かない', () => {
+  const off = (name: keyof Rules): Partial<Win> => ({ rules: { ...STANDARD, [name]: false } });
+  const hand = ['234m340p22456678s', '8s', { riichi: 1, ippatsu: true, under: parse('3m') }] as const;
+  is(score(...hand), '立直 一発 断幺九 平和 赤ドラ 裏ドラ', '6 30');
+  is(score(hand[0], hand[1], { ...hand[2], ...off('reds') }), '立直 一発 断幺九 平和 裏ドラ', '5 30');
+  is(score(hand[0], hand[1], { ...hand[2], ...off('lucky') }), '立直 断幺九 平和 赤ドラ', '4 30');
+  is(score(hand[0], hand[1], { ...hand[2], ...off('tanyao') }), '立直 一発 断幺九 平和 赤ドラ 裏ドラ', '6 30');
+  const open = { melds: [meld('chi', '678s')] };
+  is(score('234m345p567s22p', '2p', open), '断幺九', '1 30');
+  assert.equal(score('234m345p567s22p', '2p', { ...open, ...off('tanyao') }), null, '鳴いたら、断幺九は付かない');
+  assert.ok(score('234m345p567s22p', '2p', { melds: [meld('ankan', '6666s')], ...off('tanyao') }), '暗槓は、鳴いたことにならない');
+  assert.deepEqual([faceOf(16, STANDARD), faceOf(16, { ...STANDARD, reds: false }), faceOf(18, { ...STANDARD, reds: false })], [16, 17, 18]);
+});
+
+test('ルール: 飛びなしなら、点が 0 を下回っても続く', () => {
+  const over = (bust: boolean) => { const game = new Game([robot, robot, robot, robot], undefined, undefined, 1, 0, { ...STANDARD, bust }); game.settle({ title: 'ロン', winners: [], from: 1, tenpai: [], deltas: [26000, -26000, 0, 0], flows: [], again: false, aborted: false }); return game.over; };
+  assert.deepEqual([over(true), over(false)], [true, false]);
+});
+
+test('ルール: 外からのものは、知らない項目や値があれば受け取らない', () => {
+  assert.deepEqual(readRules(undefined), STANDARD);
+  assert.deepEqual(readRules({ bust: false }), { ...STANDARD, bust: false });
+  assert.deepEqual(readRules(JSON.parse(JSON.stringify(STANDARD))), STANDARD);
+  for (const bad of [null, 1, 'x', [], { bust: 0 }, { ura: true }, { toString: true }]) assert.equal(readRules(bad), null, JSON.stringify(bad));
+});
+
+test('ルール: 全部外しても、軽い AI どうしで最後まで打てて、外したものは出てこない', async () => {
+  const none: Rules = { reds: false, tanyao: false, lucky: false, bust: false };
+  for (const seats of [4, 3]) for (let i = 0; i < 8; i++) {
+    const game: Game = new Game(Array.from({ length: seats }, () => robot), (event) => {
+      for (const seat of game.players.keys()) for (const one of translate(game, event, seat)) assert.ok(!/5[mps]r/.test(JSON.stringify(one)), 'Miai にも、赤は見せない');
+      if (event.type === 'result') for (const { score, melds } of event.result.winners) for (const { name } of score.yaku) {
+        assert.ok(!['赤ドラ', '一発', '裏ドラ'].includes(name), name);
+        if (name === '断幺九') assert.ok(melds.every(({ type }) => type === 'ankan'));
+      }
+    }, random, 1, 0, none);
+    await game.play();
+    assert.ok(game.round >= seats - 1, '途中では終わらない');
+  }
 });

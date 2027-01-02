@@ -8,6 +8,7 @@ import { kindOf } from '../tiles.ts';
 import { Cutter, hello, post, read, type Connect } from './mqtt.ts';
 import { Room, nameFor, type Item, type News } from './room.ts';
 import { anyWord, between, open, seal, tidy, whoami } from './secret.ts';
+import { STANDARD } from '../rules.ts';
 import { Mirror, readCall, readTurn, tellOf, viewOf } from './view.ts';
 
 test('中継の言葉を、切れ目がずれても読める', () => {
@@ -44,6 +45,7 @@ const random = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 
 test('遠くの卓は、元の卓と同じに見えて、見えない牌は送らない', async () => {
   for (const [seats, me] of [[4, 1], [4, 2], [4, 3], [3, 1], [3, 2]] as const) {
     const mirror = new Mirror(seats);
+    const rules = { ...STANDARD, reds: me !== 1, bust: false };
     const turn = <T>(list: T[]) => list.map((_, i) => list[(i + me) % seats]!);
     const game: Game = new Game(Array.from({ length: seats }, () => robot), (event) => {
       const result = event.type === 'result' ? event.result : null;
@@ -52,6 +54,7 @@ test('遠くの卓は、元の卓と同じに見えて、見えない牌は送�
       const shown = new Set(view.open.map(([, tile]) => tile));
       assert.equal(new Set(mirror.wall).size, game.size);
       assert.deepEqual(mirror.scores, turn(game.scores));
+      assert.deepEqual(mirror.rules, rules);
       assert.deepEqual(mirror.held(0), game.held(me));
       assert.deepEqual(mirror.indicators, game.indicators);
       assert.equal(mirror.dealer, (game.dealer - me + seats) % seats);
@@ -68,7 +71,7 @@ test('遠くの卓は、元の卓と同じに見えて、見えない牌は送�
         assert.deepEqual(heard.result.deltas, turn(result.deltas));
         if (result.winners.some(({ player }) => game.players[player]!.riichi)) assert.deepEqual(mirror.under, game.under);
       }
-    }, random, 1, 2);
+    }, random, 1, 2, rules);
     await game.play();
     assert.equal(mirror.ranking().map((seat) => (seat + me) % seats).join(), game.ranking().join());
   }
