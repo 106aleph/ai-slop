@@ -1,8 +1,8 @@
 // 対局の途中の演出。鳴き、北、ドラ、局の始まり、聴牌、立直、放銃、流局。
 // カメラは動かさない。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
 // 光の色と強さ、粒と輪は、あがりの演出と同じ部品を使って、そろえる。
-import { BoxGeometry, ConeGeometry, Group, Mesh, PlaneGeometry, Vector3 } from 'three';
-import { around, bend, both, clamp, crowd, dice, dye, halo, light, mix, out, set, span, sparks, TURN, UP, wave } from './props.ts';
+import { BoxGeometry, ConeGeometry, Group, Mesh, PlaneGeometry } from 'three';
+import { around, bend, both, clamp, dice, dye, halo, light, mix, out, set, span, sparks, TURN, UP, wave } from './props.ts';
 import { bolt, cracks, glow, glowing, middle, pillar, shine, splash, spread, throwing, type Moment } from './kit.ts';
 import { signs, SIGNS } from './signs.ts';
 import { solid, v } from './stage.ts';
@@ -81,28 +81,15 @@ function kan(): Moment {
   } };
 }
 
-/** 北抜き: 北の牌のまわりに、氷の柱が生えて、雪が舞う */
+/** 北抜き: 北の牌が、卓のふちへ軽く跳ねて、雪が少しだけ舞う。1 局に何度もあるので、短く、控えめに */
 function kita(): Moment {
   const props = new Group();
-  const ice = crowd(new ConeGeometry(0.34, 1, 6).translate(0, 0.5, 0), Object.assign(solid(0x9fdcff, 0.5, 0.15), { transparent: true, opacity: 0.82 }), 16);
-  const snow = sparks(190, 'float q = fract(seed.x + time * 0.5); float a = seed.y * 6.2832 + time * 1.3; p = vec3(cos(a) * (1.0 + seed.z * 4.0), (1.0 - q) * 6.0, sin(a) * (1.0 + seed.z * 4.0)); glow = sin(q * 3.1416);', 0.28);
-  const spot = halo();
-  props.add(ice.mesh, snow, spot);
-  return { props, still: 0.5, draw(beat) {
-    const { t, life, marks, tiles, goal, tall, still } = beat;
-    const at = middle(beat);
-    const force = glowing(t, life, 0.15, 0.45);
-    for (const i of marks) if (!still) { const p = both(span(t, 0, 0.45)); tiles[i]!.at.copy(goal[i]!.at).add(v(0, Math.sin(p * Math.PI) * 3.4, 0)); tiles[i]!.turn.copy(around(UP, p * TURN)).multiply(goal[i]!.turn); }
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TURN + dice(i) * 0.3;
-      const r = 1.35 + dice(i + 20) * 0.9;
-      const big = Math.max(0.001, out(span(t, 0.3 + dice(i + 5) * 0.15, 0.55 + dice(i + 5) * 0.15)) * (1 - both(span(t, life - 0.4, life))));
-      ice.place(i, v(at.x + Math.cos(a) * r, 0, at.z + Math.sin(a) * r), bend(Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42), new Vector3(big, big * (1.1 + dice(i + 40) * 1.9), big));
-    }
-    ice.done();
-    snow.position.set(at.x, 0, at.z); dye(snow, 0xd8f4ff); set(snow, { time: t, force: 1.1 * force, tall });
-    glow(spot, beat, at.clone().setY(0.8), 8, 0x4ab8ff, 0.5 * force);
-    shine(beat, 0, at.clone().setY(4), 0x8ad4ff, 140 * force);
+  const snow = splash(36, 1.5, 1.1, 0.16);
+  props.add(snow);
+  return { props, still: 1, draw(beat) {
+    const { t, marks, tiles, goal, tall, still } = beat;
+    if (!still) for (const i of marks) { tiles[i]!.at.copy(goal[i]!.at).add(v(0, Math.sin(both(span(t, 0, 0.26)) * Math.PI) * 0.7, 0)); tiles[i]!.turn.copy(goal[i]!.turn); }
+    throwing(snow, middle(beat).setY(0.2), t - 0.24, tall, 0xd8f4ff, 0.7);
   } };
 }
 
@@ -331,6 +318,6 @@ function stream(): Moment {
 }
 
 /** 長さ（秒）。対局を止めないので、次に進んでも、消えるまで流れる */
-export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 1.3, ドラ: 1.4, 開局: 1, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
+export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 0.7, ドラ: 1.4, 開局: 1, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
 export type MomentName = keyof typeof MOMENTS;
 export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 開局: dawn(), 聴牌: near(), 立直: reach(), 待つ: tense(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), ...signs() });
