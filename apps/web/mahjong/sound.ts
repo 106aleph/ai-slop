@@ -1,11 +1,9 @@
 // 効果音。曲は music.ts にある。どれも録音は使わず、波を重ねて、その場で作る。
 // どの音も「いつ鳴らすか」を受け取るので、拍に合わせて並べられる。
 
-import { bake, EFFECTS, RATE, STEPS, type Effect } from './effects.ts';
+import { bake, EFFECTS, hertz, RATE, STEPS, type Effect } from './effects.ts';
 import { Music } from './music.ts';
 
-/** 440 Hz から半音でいくつ離れているか */
-const hertz = (note: number) => 440 * 2 ** (note / 12);
 /** 叫びのもとになる波の高さ。これを速く回して、上げ下げする */
 const CROWD = 600;
 /** 叫びの歪ませ方 */

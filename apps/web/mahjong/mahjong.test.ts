@@ -596,12 +596,12 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
   for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 6]) {
     // 鼓動や、何度も叩くところも入る長さで、コマごとの動く向きを見る。逆を向いた回数を数える
     const [rank, legend] = [RANKS[name], LEGENDS[name]];
-    const [life, cue] = legend ? [legend.life, legend.hit] : rank ? [rank.show + 4, rank.hit] : [2.6, 0.85];
+    const life = legend ? legend.life : rank ? rank.show + 4 : 2.6;
     const marks: { last?: Vector3; way?: Vector3; turns: number }[] = [{ turns: 0 }, { turns: 0 }, { turns: 0 }];
     for (let t = 0; t <= life; t += 1 / 60) {
       const eye = home.clone();
       const tiles = [seat()];
-      all[name].draw({ t, life, cue, beats: tier, tier, hold: true, tall: 800, hero: 0, hand: [0], tiles, copies: below(), seat: seat(), home, eye, start: home, lights: [new PointLight(), new PointLight()], still: false, room: () => {} });
+      all[name].draw({ t, life, hold: true, tall: 800, hero: 0, hand: [0], tiles, copies: below(), seat: seat(), home, eye, start: home, lights: [new PointLight(), new PointLight()], still: false, room: () => {} });
       const spots = [eye.position, new Vector3(0, 0, -10).applyQuaternion(eye.quaternion), tiles[0]!.at.clone().setX(tiles[0]!.size * 4)];
       for (const [i, mark] of marks.entries()) {
         const way = mark.last ? spots[i]!.clone().sub(mark.last) : new Vector3();
@@ -682,7 +682,7 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         const eye = home.clone();
         const tiles = poses();
         const seat = poses()[hero]!;
-        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero, hand, tiles, copies: below(), seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
+        all[name].draw({ t, life, hold, tall: h, hero, hand, tiles, copies: below(), seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
         eye.updateMatrixWorld();
         return { eye, tiles };
       };
@@ -730,7 +730,7 @@ test('拡大するのは、役満のムービーの中だけ。満貫から三�
     let high = -Infinity;
     for (let t = 0; t <= life; t += 0.05) {
       const [eye, tiles, seat] = [home.clone(), poses(), poses()[hero]!];
-      all[name].draw({ t, life, cue: 1, beats: 4, tier: 2, hold: name === '打ち上げ', tall: 800, hero, hand: [hero, 41, 42], tiles, copies: below(), seat, home, eye, start: home, lights, still: false, room: () => {} });
+      all[name].draw({ t, life, hold: name === '打ち上げ', tall: 800, hero, hand: [hero, 41, 42], tiles, copies: below(), seat, home, eye, start: home, lights, still: false, room: () => {} });
       const label = `${name} ${hero} ${t}`;
       assert.ok(tiles.every(({ size }) => size <= 1 + 1e-6), label);
       for (const [i, { at, turn }] of poses().entries()) if (i !== hero && !(name === '打ち上げ' && i > 122)) assert.ok(tiles[i]!.at.distanceTo(at) < 1e-6 && tiles[i]!.turn.angleTo(turn) < 1e-3, `${label} ${i}`);
@@ -750,7 +750,7 @@ test('拡大するのは、役満のムービーの中だけ。満貫から三�
   // 役満のムービーは、別の舞台で流れる。終わったら、あがったときのままの卓に戻っている
   for (const name of [...Object.keys(LEGENDS), '役満'] as (keyof typeof all)[]) {
     const [eye, tiles] = [home.clone(), poses()];
-    all[name].draw({ t: 9, life: 9, cue: 1, beats: 4, tier: 6, hold: false, tall: 800, hero: 40, hand: [40, 41, 42], tiles, copies: below(), seat: poses()[40]!, home, eye, start: home, lights, still: false, room: () => {} });
+    all[name].draw({ t: 9, life: 9, hold: false, tall: 800, hero: 40, hand: [40, 41, 42], tiles, copies: below(), seat: poses()[40]!, home, eye, start: home, lights, still: false, room: () => {} });
     assert.ok(eye.position.distanceTo(home.position) < 1e-6 && eye.quaternion.angleTo(home.quaternion) < 1e-3, name);
     for (const [i, { at, turn, size }] of poses().entries()) assert.ok(tiles[i]!.at.distanceTo(at) < 1e-6 && tiles[i]!.turn.angleTo(turn) < 1e-3 && tiles[i]!.size === size, `${name} ${i}`);
   }

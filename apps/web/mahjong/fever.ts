@@ -14,6 +14,7 @@ import type { MomentName } from './moments.ts';
 import type { Cue } from './table.ts';
 import type { ActName, Play } from './theatre.ts';
 import { LAUNCH } from './launch.ts';
+import { clamp } from './props.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
 import { LEGENDS } from './yakuman.ts';
 
@@ -48,9 +49,10 @@ const FLOW = 16_000;
 /** ふちの虹の色。明るさと鮮やかさをそろえて、どの色も目立たないようにする。style.css の上の帯と同じ */
 const hueOf = (turn: number) => `oklch(0.76 0.13 ${turn % 360})`;
 const tint = (seat: number) => Number.parseInt(SEATS[seat]!.slice(1), 16);
-const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
-const clamp = (t: number) => Math.min(1, Math.max(0, t));
+const ease = (t: number) => 1 - (1 - clamp(t)) ** 4;
 
+/** 点数の名前。満貫が、高さの 2 */
+const TITLES = Object.keys(RANKS);
 /** 点の高さ。0 が安い手で、2 が満貫、6 が役満 */
 export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => yakuman || basic >= 8000 ? 6 : basic >= 6000 ? 5 : basic >= 4000 ? 4 : basic >= 3000 ? 3 : basic >= 2000 ? 2 : basic >= 960 ? 1 : 0;
 /** あがってから、あがり牌に落ちた光が消えるまで。時間はミリ秒。満貫に届かなければ、牌が見えるだけの間を置いて、すぐ結果に進む。大きく見せるために止めたり、ためたりしない。三倍満からは、先に画面が落ちる。役満は、光が消える前に、牌が飛び上がる（launch.ts） */
@@ -168,7 +170,7 @@ export class Fever {
 
   /** 自分の聴牌した手が、どの待ちでもこの点に届く。ほかの人の分は出さない。手の高さがばれるため */
   async promise(title: string) {
-    const tier = ['満貫', '跳満', '倍満', '三倍満'].includes(title) ? ['満貫', '跳満', '倍満', '三倍満'].indexOf(title) + 2 : 6;
+    const tier = TITLES.indexOf(rankOf(title)) + 2;
     const life = 1300 + (tier - 2) * 320;
     const sure = this.#next(SURES);
     this.#moment(sure, { n: tier, life: life / 1000 });
@@ -222,7 +224,7 @@ export class Fever {
   async win({ winners }: Result) {
     this.#skipped = false;
     this.#play((sound) => sound.groove(0));
-    const gone = () => !this.#on || !this.#ground.live() || this.#skipped;
+    const gone = () => this.#gone();
     this.#clear();
     const top = Math.max(...winners.map(({ score }) => tierOf(score)));
     // 満貫より下は、あがり牌に細い光が降りるだけ。派手な音も出さない
@@ -293,11 +295,16 @@ export class Fever {
     for (let n = 0; n < 4; n++) { await wait(840); if (closed()) return; this.#play((sound) => sound.fx('花火', 0.26 + tier * 0.02, sound.now, { pan: Math.random() * 1.2 - 0.6 })); }
   }
 
+  /** もう見せなくてよい。飛ばしたか、「演出」を切った */
+  #gone() { return !this.#on || !this.#ground.live() || this.#skipped; }
+  /** 待つ。gone になったら、すぐ切り上げる */
+  async #pause(time: number, gone: () => boolean) { for (let left = time; left > 0 && !gone(); left -= 250) await this.#ground.wait(Math.min(250, left)); }
+
   /** 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない */
   async #blackout(time: number, gone: () => boolean) {
     this.#play((sound) => { sound.fx('暗転', 0.5); sound.cut(time / 1000 / this.#ground.speed() - 0.1); });
     this.#add(time + 60, (age) => this.#off(age));
-    for (let left = time; left > 0 && !gone(); left -= 250) await this.#ground.wait(Math.min(250, left));
+    await this.#pause(time, gone);
   }
 
   /** 役満の入り口。牌が、元の大きさのまま飛び上がる。動きを減らす設定では、飛ばさずに、すぐ役の演出に入る */
@@ -347,13 +354,13 @@ export class Fever {
 
   /** 2 人、3 人が、同じ 1 枚で同時にロンした。それぞれの席から、その牌に光が走る。字は出さない */
   async #together(players: readonly number[], tile: number, gone: () => boolean) {
-    const { wait, speed } = this.#ground;
+    const { speed } = this.#ground;
     const count = players.length;
     this.#clear();
     this.#moment(count > 2 ? '三つ巴' : '挟み撃ち', { marks: [tile], rivals: players.map((seat) => ({ seat, color: tint(seat) })) });
     this.#play((sound) => { sound.together(count, speed()); sound.fx(count > 2 ? '三家和' : 'ダブロン', 0.5); });
     this.#flash(count > 2 ? 0.95 : 0.8, count > 2 ? 1350 : 420);
-    for (let left = count > 2 ? 3000 : 1900; left > 0 && !gone(); left -= 250) await wait(Math.min(250, left));
+    await this.#pause(count > 2 ? 3000 : 1900, gone);
   }
 
   /**
@@ -361,9 +368,8 @@ export class Fever {
    * 満貫からは、光が太くなり、ふちが虹に光って、確定の音が重なる。点数を出す前なので、字は 1 つも出さない
    */
   async #strike(tile: number, tier: number, gone: () => boolean) {
-    const { wait, still, speed } = this.#ground;
+    const { still, speed } = this.#ground;
     const { freeze, peak, tail, power } = winOf(tier);
-    const step = async (ms: number) => { for (let left = ms; left > 0 && !gone(); left -= 250) await wait(Math.min(250, left)); };
     if (freeze) await this.#blackout(freeze, gone);
     if (gone()) return;
     this.#light(tier);
@@ -379,10 +385,10 @@ export class Fever {
       sound.fx(hitOf(tier), 0.5, land + 0.2);
     });
     this.#flash(BLAZE[tier]!, peak);
-    await step(peak);
+    await this.#pause(peak, gone);
     if (gone()) return;
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
-    await step(tail);
+    await this.#pause(tail, gone);
   }
   /** 画面じゅうに光があふれる。「速く」なら、待つ時間も縮む */
   #flash(power: number, late = 0) { this.#ground.flash(power, late / this.#ground.speed()); }
@@ -399,7 +405,7 @@ export class Fever {
     if (three) {
       this.#skipped = false;
       this.#stage(true);
-      await this.#together(three.players, three.tile, () => !this.#on || !this.#ground.live() || this.#skipped);
+      await this.#together(three.players, three.tile, () => this.#gone());
       this.#clear();
       this.#stage(false);
     }
@@ -438,10 +444,10 @@ export class Fever {
     pen.fillStyle = ink === 'red' ? '#f45b3f' : '#f7f2e4';
     pen.fillText(text, x, y);
   }
-  #plain(text: string, x: number, y: number, size: number, align: CanvasTextAlign = 'center', color = '#fbf6e9') {
+  #plain(text: string, x: number, y: number, size: number, color = '#fbf6e9') {
     const pen = this.#pen;
     pen.font = `900 ${size}px ${FACE}`;
-    pen.textAlign = align;
+    pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     pen.lineJoin = 'round';
     pen.lineWidth = size * 0.2;
@@ -546,7 +552,7 @@ export class Fever {
     this.#effects = this.#effects.filter(({ born, life }) => now - born < life);
     for (const { born, life, draw } of [...this.#effects]) { const age = Math.max(0, now - born); draw(age, clamp(age / life)); }
 
-    if (this.#scene) this.#plain('SKIP ▶▶', w / 2, h - 20, 15, 'center', '#d8d2ea');
+    if (this.#scene) this.#plain('SKIP ▶▶', w / 2, h - 20, 15, '#d8d2ea');
   }
 
   /** 画面のふちの光。立直のあいだは赤く、2 人からと、満貫からのあがりでは、虹になる。急につけたり消したりしない */

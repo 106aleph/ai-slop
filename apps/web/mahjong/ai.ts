@@ -2,7 +2,7 @@
 import type { Brain, Call, CallOptions, Game, Turn, TurnOptions } from './game.ts';
 import { faceOf } from './rules.ts';
 import { shanten, thirteen, waits } from './shanten.ts';
-import { countKinds, doraOf, inUse, isEnd, isHonor, isRed, kindOf, numberOf, suitOf } from './tiles.ts';
+import { countKinds, doraOf, inUse, isEnd, isHonor, isRed, kindOf, numberOf } from './tiles.ts';
 
 /** 自分から見えている枚数。使わない牌は、もう全部見えたことにする */
 export function visible(game: Game, me: number): number[] {

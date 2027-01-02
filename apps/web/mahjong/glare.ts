@@ -2,6 +2,7 @@
 // もとになるのは、3D の卓の中で光っているものだけを、小さく描き直した絵。それを光の元から外へ引き伸ばすので、桜なら桃色、ビームなら赤の光が、形を残して画面じゅうに流れる。
 // 大きく光るのは、決めどころの 1 回だけ。強く光ってから引く。続けて呼ばれても、あいだを空ける。光に敏感な人のため、1 秒に 3 回より多くは光らせない。
 // あがり牌のところは、光を抜いて、いつも読めるようにする。「演出」を切ったときと、動きを減らす設定では、出さない。
+import { clamp } from './props.ts';
 
 /** 卓の中の光。x と y は、卓の左上から。単位は画面の点 */
 export interface Light {
@@ -28,7 +29,6 @@ export const swellOf = (age: number, power = 0) => age < 0 ? 0 : age < 70 ? age 
 /** 光の粒が、画面の端まで飛ぶ時間（ミリ秒） */
 const FLY = 1500;
 
-const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 const css = ([r, g, b]: readonly number[], a: number) => `rgb(${Math.round(r! * 255)} ${Math.round(g! * 255)} ${Math.round(b! * 255)} / ${clamp(a).toFixed(3)})`;
 /** 照らされるもの */
 const THINGS = 'header .sill > *, header .tools button, #doras .dora, #habits button, #tags b, #pause';

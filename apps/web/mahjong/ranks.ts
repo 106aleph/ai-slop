@@ -1,9 +1,9 @@
 // 点数の名前の演出。満貫は桜、跳満は跳ねる鯉、倍満はぶつかる大波、三倍満は日食と竜、役満は金の鳳凰。どれも 3D の卓の中で動く。
 // 手が高いほど、長く、動く牌が多く、空の花火も増える。名前が出たあとは、そのまま結果の板の後ろで続く。
 import {
-  BoxGeometry, type BufferAttribute, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Matrix4, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, Quaternion, SphereGeometry, Vector3,
+  BoxGeometry, type BufferAttribute, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Matrix4, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, Quaternion, SphereGeometry, Vector3,
 } from 'three';
-import { AHEAD, around, bend, both, clamp, clear, crowd, dice, halo, light, look, loose, mix, out, set, span, sparks, dye, TURN, UP, wave, type Act, type Cast } from './props.ts';
+import { AHEAD, around, bend, both, clamp, crowd, dice, halo, light, mix, out, set, span, sparks, dye, TURN, UP, wave, type Act, type Cast } from './props.ts';
 import { back, burst, film, lamp, narrow, open, NEARER, solid, stay, v } from './stage.ts';
 import type { Sound } from './sound.ts';
 
@@ -109,7 +109,7 @@ function cherry(): Act {
   props.add(sky.points, ...trees, bloom.mesh, petals, glow, ring);
   const { hit } = RANKS['満貫']!;
   return { props, still: 0.3, draw(cast) {
-    const { t, tiles, tall, still } = cast;
+    const { t, tall } = cast;
     const { here, end, after } = stay(cast, { hit, dark: 0.5 });
     const won = cast.seat.at;
     const size = 0.82 * out(span(t, 0, 0.7)) * here + 0.001;
@@ -245,7 +245,7 @@ function billow(): Act {
     return mix(-0.6, y, both(span(Math.hypot(dx, dz), 0.55, 1.3)));
   };
   return { props, still: 0.15, draw(cast) {
-    const { t, tiles, tall, still } = cast;
+    const { t, tall } = cast;
     const { here, end, after } = stay(cast, { hit, dark: 0.36 });
     const up = both(span(t, 0, 0.6)) * here;
     const won = cast.seat.at;

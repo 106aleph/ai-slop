@@ -4,7 +4,7 @@
 
 export const RATE = 32_000;
 /** 440 Hz から半音でいくつ離れているか */
-const hertz = (note: number) => 440 * 2 ** (note / 12);
+export const hertz = (note: number) => 440 * 2 ** (note / 12);
 /** 時刻と高さの組。あいだは、なめらかにつなぐ */
 type Curve = readonly (readonly [at: number, value: number])[];
 interface Tone {

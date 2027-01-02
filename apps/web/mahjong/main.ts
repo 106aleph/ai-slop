@@ -1,5 +1,5 @@
 import { bookFor } from './book.ts';
-import { respond, robot, think, visible } from './ai.ts';
+import { robot, visible } from './ai.ts';
 import { shiny, small as draw } from './art.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Glare } from './glare.ts';
@@ -8,7 +8,7 @@ import type { Bot } from './miai/engine.ts';
 import { Player, unpai } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Mark, type Result, type Turn, type TurnOptions } from './game.ts';
 import { callBy, turnBy } from './habits.ts';
-import { archive, archived, clear, pause, paused, readHand, turned, type Match } from './kifu.ts';
+import { archive, archived, clear, fresh, pause, paused, readHand, turned, type Match } from './kifu.ts';
 import { blank, count, detail, forget, keep, load, only, readTally, summary } from './record.ts';
 import { faceOf, miaiKnows, readRules, STANDARD, type Rules } from './rules.ts';
 import { shanten, waits } from './shanten.ts';
@@ -16,11 +16,11 @@ import Kiln from './kiln.worker.ts?worker&inline';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { evaluate, finals, payments, rankOf } from './score.ts';
-import { countKinds, doraOf, isRed, kindOf, lay, nameOf, parse, tileName as nameTile, WINDS, type Meld, type Seats } from './tiles.ts';
+import { countKinds, doraOf, kindOf, lay, nameOf, parse, tileName as nameTile, WINDS, type Meld, type Seats } from './tiles.ts';
 import { sampleOf, togetherOf } from './yakuman.ts';
 import { Viewer } from './viewer.ts';
 import { nameFor, Room, type Item, type News } from './online/room.ts';
-import { anyWord, SHORTEST, tidy, whoami } from './online/secret.ts';
+import { anyWord, LONGEST, SHORTEST, tidy, whoami } from './online/secret.ts';
 import { Mirror } from './online/view.ts';
 import './style.css';
 
@@ -41,8 +41,10 @@ if (!canDraw) {
   why.textContent = 'このブラウザーでは 3D の絵が使えません。ほかのブラウザーで開いてください。';
   $('start').querySelector('div')!.replaceChildren($('start').querySelector('h2')!, why);
 }
-const table = canDraw ? new Table($('table'), matchMedia('(prefers-reduced-motion: reduce)').matches) : null!;
-if (canDraw && !matchMedia('(prefers-reduced-motion: reduce)').matches) table.glare = new Glare($('stage'));
+/** 動きを減らす設定 */
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const table = canDraw ? new Table($('table'), calm()) : null!;
+if (canDraw && !calm()) table.glare = new Glare($('stage'));
 let game: Game | null = null;
 /** 牌の絵と名前。赤なしの卓では、赤い 5 も、ただの 5 に見せる */
 const face = (tile: number) => faceOf(tile, game?.rules ?? STANDARD);
@@ -122,7 +124,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
   host: $('stage'), front: (seat) => table.front(seat), face, perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), flash: (power, late) => table.glare?.flash(power, late), speed: () => on('fast') ? 5 : 1,
-  still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
+  still: calm(), sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
 function party() {
@@ -434,7 +436,7 @@ async function transfer(game: Game, deltas: readonly number[]) {
   window.addEventListener('keydown', stop);
   const hold = async (ms: number) => { for (let left = ms; left > 0 && !over; left -= 100) await wait(Math.min(100, left)); };
   // 前の点を読んでから、動いて、入れ替わって、読み終わるまで
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!calm()) {
     paint(0, was);
     await hold(500);
     for (let n = 1; n <= 20 && !over; n++) { paint(n / 20, was); if (n % 3 === 1) loud()?.fx('数える', 0.2, undefined, { way: Math.floor(n / 4) }); await wait(30); }
@@ -636,7 +638,7 @@ async function match(random: () => number, saved: Match | null = null) {
   const spin = saved?.spin ?? (room ? Math.floor(random() * seats()) : 0);
   const old = room || saved ? null : paused();
   if (old) archive(old);
-  const log: Match = saved ?? { id: Math.random().toString(36).slice(2), at: Date.now(), seats: seats(), winds, rules: house, spin, who, ...(room ? { names: [...room.names] } : {}), helped, auto: on('auto'), hands: [] };
+  const log: Match = saved ?? fresh({ seats: seats(), winds, rules: house, spin, who, ...(room ? { names: [...room.names] } : {}), helped, auto: on('auto') });
   await run(others, random, winds, house, spin, log);
 }
 /** 離れているあいだに、ほかの人が卓を引き継いだ。この画面の対局は、そこでやめる */
@@ -890,7 +892,7 @@ const patient: Brain = { turn: (...all) => limit(human.turn(...all)), call: (...
 
 /** 名札。人が座っている席にだけ出す。いなくなった人は、薄くなって、AI の印が付く */
 const ROBOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5 9h14v10H5zM2 12v4M22 12v4M9 13v2M15 13v2"/></svg>';
-const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.200-8 8-8s8 3 8 8"/></svg>'.replace('.200', '.2');
+const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.2-8 8-8s8 3 8 8"/></svg>';
 const icon = (svg: string) => { const one = document.createElement('i'); one.innerHTML = svg; return one; };
 function label(seats: readonly { name: string | null; gone: boolean }[]) {
   $('tags').replaceChildren(...seats.flatMap(({ name, gone }, i) => {
@@ -963,10 +965,12 @@ let you = 0;
 let names: (string | null)[] = [];
 /** 卓につく側の、今の対局の記録。結果が出るたびに、終わった局が届く */
 let notes: Match | null = null;
+/** 友だちとの対局の、新しい記録 */
+const shared = ({ seats, winds, rules, spin }: Mirror, names: (string | null)[]) => fresh({ seats, winds, rules, spin, who: Array.from({ length: seats }, () => 'robot'), names, helped, auto: false });
 function jot(now: Mirror, packed: unknown) {
   try {
     const hand = turned(readHand(packed, now.seats), you);
-    notes ??= { id: Math.random().toString(36).slice(2), at: Date.now(), seats: now.seats, winds: now.winds, rules: now.rules, spin: now.spin, who: Array.from({ length: now.seats }, () => 'robot'), names: now.scores.map((_, i) => names[(i + you) % names.length] ?? null), helped, auto: false, hands: [] };
+    notes ??= shared(now, now.scores.map((_, i) => names[(i + you) % names.length] ?? null));
     notes.hands.push(hand);
     notes.next = now.mark!;
   } catch (error) { console.warn('牌譜に残せませんでした', error); }
@@ -1027,7 +1031,7 @@ async function inherit() {
   if (room!.role !== 'host') return;
   // 引き継いだ対局は待たない。待つと、もう 1 度引き継がれたときに、届いたものを見せられない
   if (last?.mark && !last.mark.over) again();
-  void lead(async () => { if (last?.mark) await run(Array.from({ length: last.seats - 1 }, () => robot), dice(), last.winds, last.rules, last.spin, log ?? { id: Math.random().toString(36).slice(2), at: Date.now(), seats: last.seats, winds: last.winds, rules: last.rules, spin: last.spin, who: Array.from({ length: last.seats }, () => 'robot'), names: [...room!.names], helped, auto: false, hands: [] }, last.mark); }).catch((error: unknown) => { console.warn(error); over('卓を読めませんでした'); });
+  void lead(async () => { if (last?.mark) await run(Array.from({ length: last.seats - 1 }, () => robot), dice(), last.winds, last.rules, last.spin, log ?? shared(last, [...room!.names]), last.mark); }).catch((error: unknown) => { console.warn(error); over('卓を読めませんでした'); });
 }
 /** 対局と対局のあいだの、待ち合わせ */
 function lounge() { speaker?.groove(0); speaker?.song(null); fever.on = false; view('lobby'); }
@@ -1111,5 +1115,5 @@ if (canDraw) {
   };
   window.addEventListener('pagehide', () => room?.leave());
   window.addEventListener('pageshow', ({ persisted }) => { if (persisted && room) location.reload(); });
-  if (invited) knock(invited.slice(0, 30));
+  if (invited) knock(invited.slice(0, LONGEST));
 }
