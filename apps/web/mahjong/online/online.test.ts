@@ -259,7 +259,7 @@ async function inherit(left: [Friend, Friend]) {
   const one = find()!;
   const other = left.find((each) => each !== one)!;
   assert.ok(one.has('heir'));
-  assert.deepEqual([one.room.rules, one.room.advice], [other.room.rules, other.room.advice], '卓の決まりも引き継ぐ');
+  assert.deepEqual([one.room.rules, one.room.ai], [other.room.rules, other.room.ai], '卓の決まりも引き継ぐ');
   const { mark, seats, winds, spin } = one.mirror;
   const game: Game = new Game([robot, ...Array.from({ length: seats - 1 }, () => one.room.brain(robot))], async (event) => { one.room.tell(game, event); if (event.type === 'draw') await new Promise((done) => setTimeout(done, 1)); }, random, winds, spin);
   game.resume(mark!);
