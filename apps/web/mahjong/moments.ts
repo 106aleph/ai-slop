@@ -1,5 +1,5 @@
 // 対局の途中の演出。鳴き、北、ドラ、聴牌、立直、放銃、流局。
-// カメラは動かさない。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
+// カメラは動かさず、牌も大きくしない。拡大するのは、役満の演出だけ。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
 // 光の色と強さ、粒と輪は、あがりの演出と同じ部品を使って、そろえる。
 import { BoxGeometry, ConeGeometry, Group, Mesh, PlaneGeometry } from 'three';
 import { around, bend, both, clamp, dice, dye, halo, light, mix, out, set, span, sparks, TURN, UP, wave } from './props.ts';
@@ -70,7 +70,7 @@ function kan(): Moment {
     const { t, life, marks, tiles, goal, tall, still } = beat;
     const at = middle(beat);
     const land = 0.5;
-    const high = out(span(t, 0, 0.3)) * (1 - span(t, 0.38, land) ** 2) * 4.4;
+    const high = out(span(t, 0, 0.3)) * (1 - span(t, 0.38, land) ** 2) * 2.6;
     if (!still) for (const [k, i] of marks.entries()) { tiles[i]!.at.copy(goal[i]!.at).add(v(0, high, 0)); tiles[i]!.turn.copy(around(UP, high * 0.12 * (k - 1.5))).multiply(goal[i]!.turn); }
     const force = span(t, land, land + 0.08) * (1 - span(t, life - 0.6, life));
     floor.position.set(at.x, 0.09, at.z); floor.scale.setScalar(13); dye(floor, 0xff5a2a); set(floor, { time: out(span(t, land, land + 0.35)) * 1.05, force: 1.7 * force });
@@ -106,7 +106,7 @@ function dora(): Moment {
     const { t, life, marks, tiles, goal, tall, still, home } = beat;
     const at = middle(beat);
     const p = both(span(t, 0, 0.6));
-    for (const i of marks) if (!still) { tiles[i]!.at.copy(goal[i]!.at).add(v(0, Math.sin(p * Math.PI) * 3.6, 0)); tiles[i]!.turn.copy(goal[i]!.turn).multiply(bend(0, Math.PI * (1 - p), 0)); tiles[i]!.size = 1 + Math.sin(p * Math.PI) * 0.5; }
+    for (const i of marks) if (!still) { tiles[i]!.at.copy(goal[i]!.at).add(v(0, Math.sin(p * Math.PI) * 2.2, 0)); tiles[i]!.turn.copy(goal[i]!.turn).multiply(bend(0, Math.PI * (1 - p), 0)); }
     const force = span(t, 0.2, 0.55) * (1 - span(t, life - 0.45, life));
     fan.position.copy(at).setY(1.2); fan.quaternion.copy(home.quaternion); fan.scale.setScalar(13); dye(fan, 0xff9420); set(fan, { time: t, force: 0.85 * force });
     rain.position.copy(at); dye(rain, 0xffb850); set(rain, { time: t, force, tall });
@@ -164,7 +164,7 @@ function reach(): Moment {
     const lie = still ? 1 : both(span(t, land, land + 0.28));
     stick.position.copy(at).add(v(0, (1 - fall) * 10 + Math.sin(lie * Math.PI) * 1.1 + (1 - lie) * 1.7, 0));
     stick.quaternion.copy(way).multiply(bend(0, 0, (1 - lie) * (Math.PI / 2)));
-    stick.scale.setScalar(t < 0.08 && !still ? 0.0001 : mix(1.7, 1, lie));
+    stick.visible = t >= 0.08 || still;
     room(mix(1, 0.34, span(t, 0, 0.35) * (1 - both(span(t, life - 0.6, life)))));
     beam.position.copy(at); dye(beam, color); set(beam, { force: 1.15 * force });
     line.position.copy(at).setY(0.14); line.quaternion.copy(way); line.scale.set(3.6 + out(span(t, land, land + 0.4)) * 20, 1, 1.3); dye(line, color); set(line, { force: 1.2 * force });

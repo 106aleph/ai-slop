@@ -13,6 +13,7 @@ import { RANKS, rankOf } from './ranks.ts';
 import type { MomentName } from './moments.ts';
 import type { Cue } from './table.ts';
 import type { ActName, Play } from './theatre.ts';
+import { LAUNCH } from './launch.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
 import { LEGENDS } from './yakuman.ts';
 
@@ -52,12 +53,12 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
 /** 点の高さ。0 が安い手で、2 が満貫、6 が役満 */
 export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => yakuman || basic >= 8000 ? 6 : basic >= 6000 ? 5 : basic >= 4000 ? 4 : basic >= 3000 ? 3 : basic >= 2000 ? 2 : basic >= 960 ? 1 : 0;
-/** あがってから、あがり牌に落ちた光が消えるまで。時間はミリ秒。満貫に届かなければ、牌が見えるだけの間を置いて、すぐ結果に進む。大きく見せるために止めたり、ためたりしない。三倍満からは、先に画面が落ちる */
+/** あがってから、あがり牌に落ちた光が消えるまで。時間はミリ秒。満貫に届かなければ、牌が見えるだけの間を置いて、すぐ結果に進む。大きく見せるために止めたり、ためたりしない。三倍満からは、先に画面が落ちる。役満は、光が消える前に、牌が飛び上がる（launch.ts） */
 export const winOf = (tier: number) => ({
   freeze: [0, 0, 0, 0, 0, 600, 800][tier]!,
   /** 光が落ちる時刻 */
   peak: [0, 0, 400, 480, 560, 650, 740][tier]!,
-  tail: [600, 600, 600, 650, 700, 750, 800][tier]!,
+  tail: [600, 600, 600, 650, 700, 750, 400][tier]!,
   power: 0.55 + tier * 0.13,
 });
 /** 結果の板の上で、役を足しながら、点を数え終わるまで（ミリ秒）。満貫より下は、初めから全部見せる */
@@ -66,6 +67,8 @@ export const countOf = (tier: number, rows: number) => tier < 2 ? 0 : Math.min(1
 const SHOWN = 2.2;
 /** 点数の名前の演出が、結果の板の後ろで続く長さ（秒） */
 const BEHIND = 5;
+/** 役満のムービーは、結果の板が出たら、この秒数で終える。板の後ろには、あがったときのままの卓が見える */
+const CUT = 0.15;
 
 /** その手で見せる、役満の専用の演出。複合していたら、役の数だけ続ける。数え役満は、役を数え終わってから見せる */
 export const legendsOf = ({ yakuman, yaku }: Pick<Score, 'yakuman' | 'yaku'>) => yakuman ? yaku.map(({ name }) => name).filter((name) => Object.hasOwn(LEGENDS, name)) : [];
@@ -228,19 +231,22 @@ export class Fever {
     if (winners.length > 1) await this.#together(winners.map(({ player }) => player), winners[0]!.tile, gone);
     // 1. あがり牌に光が落ちる。同じ牌で何人あがっても、1 回だけ
     if (!gone()) await this.#strike(winners[0]!.tile, top, gone);
+    let flown = false;
     for (const { hand, melds, tile, score } of winners) {
       if (gone()) break;
       const tier = tierOf(score);
       const legends = legendsOf(score);
       const all = [...hand, ...melds.flatMap((meld) => meld.tiles), tile];
-      // 2. 役満は、役ごとの演出。複合していたら、役の数だけ続けて、「2 倍役満」で締める
+      // 2. 役満は、牌が飛び上がってから、専用の演出に入る。2 人とも役満でも、複合していても、飛ぶのは 1 回だけ
+      if (tier > 5 && !flown && !gone()) { flown = true; await this.#launch(tile, all, gone); }
+      // 3. 役満は、役ごとの演出。複合していたら、役の数だけ続けて、「2 倍役満」で締める
       for (const [i, name] of legends.entries()) if (!gone()) await this.#legend(name, tile, all, i + 1 < legends.length, gone);
       if (gone() || !score.title || legends.length === 1) continue;
       // 満貫からは、点数の名前ごとの演出。数え役満には、専用のものがある
       if (score.title === '数え役満') { await this.#legend(score.title, tile, all, false, gone); continue; }
       const { show, hit, cues } = RANKS[rankOf(score.title)]!;
       this.#play((sound) => { const at = sound.now + hit / this.#ground.speed(); sound.kyuin('発表', 1, at, 0, tier); sound.fx('発表', 0.5, at, { way: Math.min(4, Math.max(0, tier - 2)) }); });
-      await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: show + BEHIND, cue: hit, hand: [tile] }, show, cues, gone);
+      await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: show + (tier > 5 ? CUT : BEHIND), cue: hit, hand: [tile] }, show, cues, gone, tier > 5 ? undefined : 0.745);
     }
     this.#stage(false);
     // 流れている演出は止めずに、結果の板の後ろで続ける。飛ばしたら、すぐ片付ける
@@ -294,15 +300,25 @@ export class Fever {
     for (let left = time; left > 0 && !gone(); left -= 250) await this.#ground.wait(Math.min(250, left));
   }
 
+  /** 役満の入り口。牌が、元の大きさのまま飛び上がる。動きを減らす設定では、飛ばさずに、すぐ役の演出に入る */
+  async #launch(tile: number, hand: readonly number[], gone: () => boolean) {
+    if (this.#ground.still) return;
+    // 光があふれるのは、その前と、そのあとの演出にまかせて、飛んでいく牌を見せる
+    const { life, off } = LAUNCH;
+    this.#light(6);
+    await this.#named('', '打ち上げ', { hero: tile, tier: 1, life, cue: off, hand, hold: true }, life, [{ at: 0, play: (sound) => sound.fx('打ち上げ', 0.56) }], gone);
+  }
+
   /** 役満の、役ごとの演出 */
   async #legend(name: string, tile: number, hand: readonly number[], hold: boolean, gone: () => boolean) {
     const { life, hit, cues } = LEGENDS[name]!;
     this.#light(6);
-    await this.#named(name, name, { hero: tile, tier: 6, life: hold ? life : life + BEHIND - 2, cue: hit, hand, hold }, Math.min(life, hit + SHOWN), cues, gone);
+    const show = Math.min(life, hit + SHOWN);
+    await this.#named(name, name, { hero: tile, tier: 6, life: hold ? life : show + CUT, cue: hit, hand, hold }, show, cues, gone);
   }
 
-  /** 名前の付いた演出を、卓の中で見せる。show 秒たったら、次へ進む。名前は、cue 秒に、下に重ねる */
-  async #named(title: string, name: string, play: Play, show: number, cues: readonly { at: number; play(sound: Sound): void }[], gone: () => boolean) {
+  /** 名前の付いた演出を、卓の中で見せる。show 秒たったら、次へ進む。名前は、cue 秒に、下に重ねる。y は、字の高さ。卓や手牌が見えているときは、手牌に重ねない */
+  async #named(title: string, name: string, play: Play, show: number, cues: readonly { at: number; play(sound: Sound): void }[], gone: () => boolean, y = 0.885) {
     const { still, speed, wait } = this.#ground;
     // 「速く」を途中で押しても、絵と音がずれないように、1 つの時計で進める
     let [t, last] = [0, performance.now()];
@@ -318,7 +334,7 @@ export class Fever {
       const size = Math.min(this.#h * 0.13, (this.#w * 0.8) / Math.max(3, title.length));
       pen.save();
       pen.globalAlpha = on;
-      this.#big(title, this.#w / 2, this.#h * 0.885 + (1 - on) * size * 0.25, size, 'red');
+      this.#big(title, this.#w / 2, this.#h * y + (1 - on) * size * 0.25, size, 'red');
       pen.restore();
     });
     const todo = [...cues].sort((a, b) => a.at - b.at);
@@ -436,15 +452,13 @@ export class Fever {
   }
   /** 小さめの一言。帯も揺れもなし */
   #word(text: string, x: number, y: number, life: number, scale = 1) {
-    this.#add(life, (age, part) => {
+    this.#add(life, (_, part) => {
       const pen = this.#pen;
       const size = Math.min(46, this.#w / 11) * scale;
       const half = (text.length * size) / 2 + 14;
-      const pop = this.#ground.still ? 1 : 1 + 0.35 * (1 - ease(age / 150));
       pen.save();
       pen.globalAlpha = clamp((1 - part) * 4);
       pen.translate(Math.min(this.#w - half, Math.max(half, x)), y);
-      pen.scale(pop, pop);
       this.#big(text, 0, 0, size * 1.15, 'ivory');
       pen.restore();
     });

@@ -4,7 +4,7 @@ import {
   BoxGeometry, type BufferAttribute, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Matrix4, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, Quaternion, SphereGeometry, Vector3,
 } from 'three';
 import { AHEAD, around, bend, both, clamp, clear, crowd, dice, halo, light, look, loose, mix, out, set, span, sparks, dye, TURN, UP, wave, type Act, type Cast } from './props.ts';
-import { back, burst, lamp, narrow, open, solid, v } from './stage.ts';
+import { back, burst, film, lamp, narrow, open, NEARER, solid, stay, v } from './stage.ts';
 import type { Sound } from './sound.ts';
 
 interface Cue { at: number; play(sound: Sound): void }
@@ -71,9 +71,10 @@ class Sky {
         glow = pow(1.0 - b, 1.4); ${bloom} p += top; p.y -= b * b * 1.6; }
       glow *= step(0.0, clock) * 1.7;`, 0.62);
   }
-  draw({ t, home, tall }: Cast, from: number, force: number) {
+  draw({ t, home, tall }: Cast, from: number, force: number, nearer = 0) {
     this.points.visible = t > from;
-    this.points.scale.setScalar(clamp(home.aspect / 0.9, 0.55));
+    this.points.position.z = nearer;
+    this.points.scale.setScalar(clamp(home.aspect / 0.9, 0.55) * (nearer ? 0.8 : 1));
     set(this.points, { time: Math.max(0, t - from), force, tall, party: 1 });
   }
 }
@@ -106,13 +107,18 @@ function cherry(): Act {
   const glow = halo();
   const ring = wave();
   props.add(sky.points, ...trees, bloom.mesh, petals, glow, ring);
-  const { show, hit } = RANKS['満貫']!;
+  const { hit } = RANKS['満貫']!;
   return { props, still: 0.3, draw(cast) {
     const { t, tiles, tall, still } = cast;
-    const { here, crew, end, after } = open(cast, { hit, away: show, hero: v(0, 3.7, 3), aim: v(0, 4.6, 0), way: [-0.3, 0], down: [0.34, 0.2], far: [27, 23], dark: 0.5 });
-    const x = 6.9 * narrow(cast);
-    const size = 1.02 * out(span(t, 0, 0.7)) * here + 0.001;
-    for (const [s, one] of trees.entries()) { one.position.set(s ? x : -x, 0, -4.5); one.rotation.y = s * 2.2; one.scale.setScalar(size); }
+    const { here, end, after } = stay(cast, { hit, dark: 0.5 });
+    const won = cast.seat.at;
+    const size = 0.82 * out(span(t, 0, 0.7)) * here + 0.001;
+    for (const [s, one] of trees.entries()) {
+      // あがり牌が木に隠れるときは、木のほうを、手前か奥へずらす
+      const x = s ? 8.6 : -8.6;
+      const near = !cast.seat.held && Math.abs(won.x - x) < 3.6 && Math.abs(won.z + 3.5) < 4.5;
+      one.position.set(x, 0, near ? (won.z > -3.5 ? -4.5 : 6.5) : 0.5); one.rotation.y = s * 2.2; one.scale.setScalar(size);
+    }
     let n = 0;
     for (const [s] of trees.entries()) for (const [i, tip] of tips.entries()) for (let k = 0; k < PUFFS; k++) {
       const seed = i * PUFFS + k + s * 999;
@@ -121,11 +127,10 @@ function cherry(): Act {
       bloom.place(n++, at, bend(seed, seed * 2, 0), (0.3 + dice(seed + 4) * 0.28) * out(span(t, late, late + 0.5)) * here);
     }
     bloom.done();
-    if (!still) for (const i of crew) { const p = span(t, hit + Math.hypot(tiles[i]!.at.x, tiles[i]!.at.z) * 0.05, hit + 0.6 + Math.hypot(tiles[i]!.at.x, tiles[i]!.at.z) * 0.05); tiles[i]!.at.y += Math.sin(p * Math.PI) * 1.3 * here; tiles[i]!.turn.multiply(around(AHEAD, Math.sin(p * Math.PI) * 0.5 * here)); }
     dye(petals, 0xffb0d2); set(petals, { time: t, force: span(t, 0.5, 1.6) * here, tall });
     back(glow, cast, v(0, 5, -12), 32, 0xff8ec0, (0.2 + 0.2 * after) * span(t, 0, 0.8) * here);
     burst(ring, t, hit, 0xffb0d8, here);
-    sky.draw(cast, hit + 0.2, 0.8 * here);
+    sky.draw(cast, hit + 0.2, 0.8 * here, NEARER);
     lamp(cast, 0, v(0, 8.5, 6), 0xfff0f4, 170 * here);
     lamp(cast, 1, v(0, 4, -1), 0xff8ab8, (60 + 150 * after) * here);
     end();
@@ -144,14 +149,13 @@ function carp(): Act {
   const whites = crowd(new SphereGeometry(0.34, 20, 14), solid(0xffffff, 0.2, 0.2), 4);
   const blacks = crowd(new SphereGeometry(0.2, 16, 12), solid(0x08080c, 0, 0.1), 4);
   props.add(sky.points, pond, ...splashes, ...rings, glow, whites.mesh, blacks.mesh);
-  const { show, hit } = RANKS['跳満']!;
+  const { hit } = RANKS['跳満']!;
   const STARTS = [0.4, 1.1];
   const AIR = 1.9;
   const LOOP = 3.4;
   return { props, still: 0.16, draw(cast) {
-    const { t, tiles, tall, still, eye } = cast;
-    const { here, crew, sink, end, after } = open(cast, { hit, away: show, hero: v(0, 3.3, 3), aim: v(0, 5, 0), way: [0.35, 0], down: [0.3, 0.17], far: [28, 23], dark: 0.4 });
-    sink();
+    const { t, copies, tall, still, eye } = cast;
+    const { here, crew, end, after } = stay(cast, { hit, dark: 0.4 });
     const wide = 7.4 * narrow(cast);
     for (let k = 0; k < 2; k++) {
       const since = t - STARTS[k]!;
@@ -163,13 +167,13 @@ function carp(): Act {
         const i = k * 2 + n;
         const age = (q - at) * AIR;
         const x = (n ? 1 : -1) * side * wide;
-        splashes[i]!.position.set(x, 0.1, -2 - k * 1.6); dye(splashes[i]!, 0xa8ecff);
+        splashes[i]!.position.set(x, 0.1, 3 - k * 1.6); dye(splashes[i]!, 0xa8ecff);
         set(splashes[i]!, { time: Math.max(0, age), force: age > 0 && age < 1.5 && since > 0 ? 1.2 * here : 0, tall });
         const p = span(age, 0, 1.3);
-        rings[i]!.position.set(x, 0.14 + i * 0.01, -2 - k * 1.6); rings[i]!.scale.setScalar(0.6 + out(p) * 6); dye(rings[i]!, 0x8fe4ff); set(rings[i]!, { force: p > 0 && p < 1 && since > 0 ? (1 - p) * here : 0 });
+        rings[i]!.position.set(x, 0.14 + i * 0.01, 3 - k * 1.6); rings[i]!.scale.setScalar(0.6 + out(p) * 6); dye(rings[i]!, 0x8fe4ff); set(rings[i]!, { force: p > 0 && p < 1 && since > 0 ? (1 - p) * here : 0 });
       }
       const body = crew.filter((_, n) => n % 2 === k);
-      const path = (u: number) => v(-Math.cos(u * Math.PI) * side * wide, Math.sin(clamp(u, -0.4, 1.4) * Math.PI) * (8.6 - k * 1.4) + (u < 0 || u > 1 ? -1.2 : 0), -2 - k * 1.6);
+      const path = (u: number) => v(-Math.cos(u * Math.PI) * side * wide, Math.sin(clamp(u, -0.4, 1.4) * Math.PI) * (6.4 - k * 1.2) + (u < 0 || u > 1 ? -1.2 : 0), 3 - k * 1.6);
       const SHAPE = [2, 4, 5, 6, 6, 6, 5, 4, 3, 2, 4, 6];
       let [row, col] = [0, 0];
       for (const i of body) {
@@ -186,7 +190,7 @@ function carp(): Act {
         const gold = dice(row * 9 + col * 5 + k * 40) < (k ? 0.72 : 0.42);
         const face = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(v(ahead.y, -ahead.x, 0), ahead, AHEAD)).multiply(around(UP, (gold ? Math.PI : 0) + off * 0.3)).multiply(around(AHEAD, row > 9 ? off * 0.3 : 0));
         const on = still ? 1 : both(span(t, 0.1, 0.4)) * here;
-        tiles[i]!.at.lerp(at, on); tiles[i]!.turn.slerp(face, on); tiles[i]!.size = mix(tiles[i]!.size, 1.02, on);
+        copies[i]!.at.lerp(at, on); copies[i]!.turn.slerp(face, on); 
         if (++col >= many) { row++; col = 0; }
       }
       const nose = clamp(q, -0.3, 1.5) - 0.045;
@@ -201,7 +205,7 @@ function carp(): Act {
     whites.done(); blacks.done();
     pond.position.y = 0.06; set(pond, { time: t, force: span(t, 0, 0.6) * 0.9 * here });
     back(glow, cast, v(0, 5, -11), 30, 0x3ac8ff, (0.2 + 0.2 * after) * span(t, 0, 0.8) * here);
-    sky.draw(cast, hit + 0.3, here);
+    sky.draw(cast, hit + 0.3, here, NEARER);
     lamp(cast, 0, eye.position.clone().multiplyScalar(0.45).add(v(0, 5, 0)), 0xfffaf0, 190 * here);
     lamp(cast, 1, v(0, 1.5, -2), 0x3ac8ff, (110 + 190 * after) * here);
     end();
@@ -215,15 +219,15 @@ function billow(): Act {
   const [ACROSS, DEEP] = [72, 22];
   const shape = new PlaneGeometry(30, 22, ACROSS, DEEP).rotateX(-Math.PI / 2);
   const form = shape.getAttribute('position') as BufferAttribute;
-  const sea = new Mesh(shape, new MeshStandardMaterial({ color: 0x0f6fc0, emissive: 0x06407c, emissiveIntensity: 0.55, roughness: 0.22, metalness: 0.1, side: DoubleSide, flatShading: true }));
+  const sea = new Mesh(shape, new MeshStandardMaterial({ color: 0x0f6fc0, emissive: 0x06407c, emissiveIntensity: 0.55, roughness: 0.22, metalness: 0.1, transparent: true, opacity: 0.6, depthWrite: false, side: DoubleSide, flatShading: true }));
   sea.frustumCulled = false;
   const foam = [-1, 1].map(() => sparks(300, 'float q = fract(seed.x + time * 1.1); p = vec3((seed.y - 0.5) * 2.2, q * 1.8 - q * q * 2.6, (seed.z - 0.5) * 11.0); glow = 1.0 - q;', 0.4));
   const spray = sparks(900, 'float q = clamp(time * (0.5 + seed.y * 0.25), 0.0, 1.0); float a = seed.x * 6.2832; float r = q * (0.6 + seed.z * 7.0); p = vec3(cos(a) * r, 3.0 + q * (17.0 + seed.w * 11.0) - q * q * 27.0, sin(a) * r * 0.6); glow = (1.0 - q * q) * step(0.001, time);', 0.44);
   const glow = halo();
   props.add(sky.points, sea, ...foam, spray, glow);
-  const { show, hit } = RANKS['倍満']!;
+  const { hit } = RANKS['倍満']!;
   /** 波の高さ */
-  const swell = (x: number, z: number, t: number) => {
+  const swell = (x: number, z: number, t: number, won: Vector3) => {
     const q = both(span(t, 0.1, hit));
     const long = Math.exp(-(((z + 3.2) / 5.2) ** 2));
     const big = span(t, 0.1, 0.9) * (1 - span(t, hit, hit + 0.45));
@@ -234,35 +238,28 @@ function billow(): Act {
     // ぶつかったあと、低い波が外へ戻る
     const go = (t - hit - 0.4) * 5;
     if (go > 0) for (const side of [-1, 1]) y += long * 2 * Math.exp(-(((x - side * go) / 1.8) ** 2)) * Math.max(0, 1 - go / 14);
-    return y;
+    // 透けた水の下に、卓の牌がそのまま見える。水面が牌より低くなって、まだらに切れないようにする
+    y = Math.max(y, 1.85);
+    // あがり牌のところだけ、水がよける。手前の波にも隠れないように、くぼみは、手前へ長くする
+    const [dx, dz] = [(x - won.x) / 1.7, (z - won.z) / (z > won.z ? 4.5 : 1.7)];
+    return mix(-0.6, y, both(span(Math.hypot(dx, dz), 0.55, 1.3)));
   };
   return { props, still: 0.15, draw(cast) {
     const { t, tiles, tall, still } = cast;
-    const { here, crew, end, after } = open(cast, { hit, away: show, hero: v(0, 3.9, 4.2), aim: v(0, 4.9, 0), way: [-0.35, 0], down: [0.32, 0.19], far: [30, 24], dark: 0.36 });
+    const { here, end, after } = stay(cast, { hit, dark: 0.36 });
     const up = both(span(t, 0, 0.6)) * here;
-    for (let i = 0; i < form.count; i++) form.setY(i, swell(form.getX(i), form.getZ(i), t) * up - (1 - up) * 1.2);
+    const won = cast.seat.at;
+    for (let i = 0; i < form.count; i++) form.setY(i, swell(form.getX(i), form.getZ(i), t, won) * up - (1 - up) * 1.2);
     form.needsUpdate = true;
     sea.visible = up > 0.02;
     for (const [k, side] of [-1, 1].entries()) {
       const x = side * mix(14, 1.5, both(span(t, 0.1, hit)));
-      foam[k]!.position.set(x, swell(x, -3.2, t) + 0.2, -3.2); dye(foam[k]!, 0xeafaff);
+      foam[k]!.position.set(x, swell(x, -3.2, t, won) + 0.2, -3.2); dye(foam[k]!, 0xeafaff);
       set(foam[k]!, { time: t, force: span(t, 0.3, 0.8) * (1 - span(t, hit, hit + 0.3)) * 1.4 * here, tall });
     }
     spray.position.set(0, 0, -3.2); dye(spray, 0xc8f2ff); set(spray, { time: Math.max(0, t - hit), force: t > hit ? 1.5 * here : 0, tall });
-    // 牌は、波に乗って上下する
-    for (const [n, i] of crew.entries()) {
-      const at = v((n % 15 - 7) * 1.55 + (dice(i) - 0.5), 0, -7.5 + Math.floor(n / 15) * 1.25 + (dice(i + 5) - 0.5));
-      const y = swell(at.x, at.z, t);
-      const slope = (swell(at.x + 0.4, at.z, t) - swell(at.x - 0.4, at.z, t)) / 0.8;
-      const fly = still ? 0 : span(t, hit, hit + 1.3 + dice(i + 3) * 0.5);
-      // 真ん中に近い牌は、ぶつかったときに、跳ね上がる
-      const toss = Math.sin(fly * Math.PI) * Math.max(0, 1 - Math.abs(at.x) / 7) * (4 + dice(i + 8) * 5);
-      const on = (still ? 1 : both(span(t, 0.05, 0.7))) * here;
-      tiles[i]!.at.lerp(at.setY(y + 0.45 + toss), on);
-      tiles[i]!.turn.slerp(bend(-Math.PI / 2, 0, 0).premultiply(around(AHEAD, Math.atan(slope) * 0.8)).multiply(bend(fly * TURN * (toss > 0 ? 1 : 0), 0, dice(i) * 0.6)), on);
-    }
     back(glow, cast, v(0, 6, -12), 32, 0x3a8cff, (0.25 + 0.3 * after) * span(t, 0, 0.8) * here);
-    sky.draw(cast, hit + 0.5, here);
+    sky.draw(cast, hit + 0.5, here, NEARER);
     lamp(cast, 0, v(0, 10, 7), 0xffffff, 210 * here);
     lamp(cast, 1, v(0, 6, -1), 0x6ac4ff, (130 + 260 * after) * here);
     end();
@@ -284,26 +281,26 @@ function eclipse(): Act {
   const embers = sparks(520, 'float q = fract(seed.x + time * (0.1 + seed.y * 0.1)); float a = seed.z * 6.2832 + q * 2.0; float r = 4.0 + seed.w * 9.0; p = vec3(cos(a) * r, q * 14.0, sin(a) * r * 0.7 - 3.0); glow = sin(q * 3.1416);', 0.26);
   const ring = wave();
   props.add(sky.points, sun, moon, corona, jewel, ...eyes, horns.mesh, embers, ring);
-  const { show, hit } = RANKS['三倍満']!;
+  const { hit } = RANKS['三倍満']!;
   return { props, still: 0.25, draw(cast) {
-    const { t, tiles, tall, still, eye } = cast;
-    const { here, crew, sink, end, after } = open(cast, { hit, away: show, hero: v(0, 3.7, 4), aim: v(0, 5.3, 0), way: [0.3, 0], down: [0.1, 0.13], far: [30, 24], dark: mix(0.62, 0.2, both(span(t, 0.6, hit))) });
-    const size = mix(1, narrow(cast), 0.6);
-    const center = v(0, 7.8, -9);
+    const { t, copies, tall, still, eye } = cast;
+    const { here, crew, end, after } = stay(cast, { hit, dark: mix(0.62, 0.2, both(span(t, 0.6, hit))) });
+    const size = mix(1, narrow(cast), 0.6) * 0.58;
+    // あがり牌を隠さないように、反対側に出す
+    const center = v(cast.seat.at.x > 0 ? -4.2 : 4.2, 4.6, -3.2);
     const cover = both(span(t, 0, hit));
     const up = out(span(t, 0, 0.8)) * here;
     sun.position.copy(center); sun.scale.setScalar(size * up + 0.001); set(sun, { force: here });
     moon.position.copy(center).add(v(mix(11, 0, cover) * size, mix(4, 0, cover) * size, 2.4)); moon.scale.setScalar(size * 0.92 * here + 0.001); moon.visible = here > 0.02;
-    corona.position.copy(center).add(v(0, 0, 0.5)); corona.quaternion.copy(eye.quaternion); corona.scale.setScalar(33 * size); set(corona, { time: t, force: out(span(t, hit - 0.15, hit + 0.5)) * here });
+    corona.position.copy(center).add(v(0, 0, 0.5)); corona.quaternion.copy(eye.quaternion); corona.scale.setScalar(33 * size); set(corona, { time: t, force: 0.6 * out(span(t, hit - 0.15, hit + 0.5)) * here });
     const spark = span(t, hit - 0.5, hit) * (1 - span(t, hit + 0.1, hit + 1.2));
     back(jewel, cast, center.clone().add(v(3.1 * size, 3 * size, 3)), 2 + 9 * spark, 0xfff0d0, spark * 1.2 * here);
     // 竜。頭が太陽の下から出て、うねりながら、外を回る
-    sink();
     const body = Math.max(1, crew.length);
     const path = (u: number) => {
       const a = -Math.PI / 2 + u;
       const r = (6.6 + Math.sin(u * 3) * 0.55) * size;
-      return v(Math.cos(a) * r * 1.12, center.y - 1 + Math.sin(a) * r * 0.86, center.z + 3.4 + Math.sin(u * 2) * 1.6);
+      return v(Math.cos(a) * r * 1.12, center.y - 1 + Math.sin(a) * r * 0.86, center.z + 2 + Math.sin(u * 2) * 1.6);
     };
     const swim = (t - hit + 0.9) * 1.05;
     for (const [n, i] of crew.entries()) {
@@ -315,9 +312,9 @@ function eclipse(): Act {
       const out3 = new Vector3().crossVectors(across, ahead).normalize();
       const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(across, ahead, out3));
       // 2 枚ずつ並べて、頭と胸を太く、尾を細くする
-      const thick = n < 8 ? 1.5 : mix(1.35, 0.7, n / body);
+      const thick = n < 8 ? 1 : mix(0.95, 0.6, n / body);
       at.addScaledVector(across, (n % 2 ? 0.46 : -0.46) * thick);
-      tiles[i]!.at.lerp(at, on); tiles[i]!.turn.slerp(turn, on); tiles[i]!.size = mix(tiles[i]!.size, thick, on);
+      copies[i]!.at.lerp(at, on); copies[i]!.turn.slerp(turn, on); copies[i]!.size = mix(copies[i]!.size, thick, on);
     }
     for (const [k, one] of eyes.entries()) back(one, cast, path(swim * 1.15 + 0.01).add(v(k ? 0.6 : -0.6, 0.2, 1.1)), 2.4, 0xff3a1a, span(t, hit - 0.2, hit + 0.3) * here);
     const neck = swim * 1.15 - 0.14;
@@ -326,7 +323,7 @@ function eclipse(): Act {
     horns.done();
     dye(embers, 0xff9a4a); set(embers, { time: t, force: after, tall });
     burst(ring, t, hit, 0xff8a3a, here);
-    sky.draw(cast, hit + 0.9, here);
+    sky.draw(cast, hit + 0.9, here, NEARER);
     lamp(cast, 0, v(0, 9, 9), 0xffe6cc, (150 + 60 * after) * here);
     lamp(cast, 1, v(0, 7.5, -2), 0xff6a24, (90 + 420 * after) * here);
     end();
@@ -344,12 +341,12 @@ function phoenix(): Act {
   const rings = [wave(), wave(), wave()];
   const plinth = new Mesh(new BoxGeometry(3.4, 0.5, 2.2).translate(0, 0.25, 0), solid(0xd9a441, 0.25, 0.3));
   props.add(sky.points, ...pillars, rays, rain, glow, ...rings, plinth);
-  const { show, hit } = RANKS['役満']!;
+  const { hit } = RANKS['役満']!;
   const ROWS = [2.6, 4, 5.4, 6.8] as const;
   return { props, still: 0.25, draw(cast) {
     const { t, tiles, tall, still, eye } = cast;
     const center = v(0, 4.9, 1.5);
-    const { here, crew, end, after } = open(cast, { hit, away: show, hero: center, size: 1.7, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], far: [31, 24], dark: 0.3 });
+    const { here, crew, end, after } = open(cast, { hit, hero: center, size: 1.7, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], far: [31, 24], dark: 0.3 });
     const size = narrow(cast);
     const spread = still ? 1 : both(span(t, 0.9, hit + 0.15));
     for (const side of [-1, 1]) {
@@ -382,4 +379,4 @@ function phoenix(): Act {
   } };
 }
 
-export const ranks = () => ({ 満貫: cherry(), 跳満: carp(), 倍満: billow(), 三倍満: eclipse(), 役満: phoenix() });
+export const ranks = () => ({ 満貫: cherry(), 跳満: carp(), 倍満: billow(), 三倍満: eclipse(), 役満: film(phoenix()) });

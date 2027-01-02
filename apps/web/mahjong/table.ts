@@ -73,6 +73,7 @@ class Tiles {
     for (let tile = 0; tile < 136; tile++) { const cell = cellOf(faceOf(tile, rules)); cells.setXY(tile, cell % COLUMNS, ROWS - 1 - Math.floor(cell / COLUMNS)); }
     cells.needsUpdate = true;
   }
+  show(on: boolean) { this.body.visible = this.face.visible = on; }
   paint(tile: number, color: Color) { this.body.setColorAt(tile, color); this.face.setColorAt(tile, color); }
   done() { for (const mesh of [this.body, this.face]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; } }
 }
@@ -134,6 +135,8 @@ export class Table {
   #camera = new PerspectiveCamera(34, 1, 0.5, 200);
   #table: Tiles;
   #hand: Tiles;
+  /** 演出で使う、牌の写し */
+  #copies: Tiles;
   #shine: InstancedMesh<PlaneGeometry, ShaderMaterial>;
   /** 光らせる牌。見えているドラだけ */
   #dora = new Set<number>();
@@ -226,6 +229,7 @@ export class Table {
     map.anisotropy = 8;
     this.#table = new Tiles(this.#scene, map, true);
     this.#hand = new Tiles(this.#scene, map, false);
+    this.#copies = new Tiles(this.#scene, map, false);
     this.#shine = shine(this.#scene);
     for (let i = 0; i < 136; i++) this.#now.push({ at: new Vector3(0, -3, 0), turn: new Quaternion(), size: 0, held: false });
     new ResizeObserver(() => { this.#fit(); this.show(this.#game, this.#result, true); }).observe(host);
@@ -318,7 +322,7 @@ export class Table {
     this.#result = result;
     this.#busy = true;
     if (!game?.players.length) return;
-    if (game.rules !== this.#worn) for (const tiles of [this.#table, this.#hand]) tiles.wear(this.#worn = game.rules);
+    if (game.rules !== this.#worn) for (const tiles of [this.#table, this.#hand, this.#copies]) tiles.wear(this.#worn = game.rules);
     const goal: Pose[] = [];
     const put = (side: number, tile: number, x: number, y: number, z: number, way: Quaternion) => {
       goal[tile] = { at: new Vector3(x, y, z).applyQuaternion(SEATS[side]!), turn: SEATS[side]!.clone().multiply(way), size: 1, held: false };
@@ -588,6 +592,7 @@ export class Table {
     let tiles = this.#now;
     let eye = this.#camera;
     let follow: Matrix4 | null = null;
+    const copies: Pose[] = show ? this.#now.map((_, i) => ({ at: new Vector3(0, -3, 0), turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), i), size: 1, held: false })) : [];
     if (show) {
       moving = true;
       const { play, start, from } = show;
@@ -600,7 +605,7 @@ export class Table {
       const seat = tiles[play.hero]!;
       tiles[play.hero] = { ...(from ?? seat), at: (from ?? seat).at.clone(), turn: (from ?? seat).turn.clone() };
       act.draw({
-        ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, seat, home: this.#camera, eye, start,
+        ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, copies, seat, home: this.#camera, eye, start,
         lights: this.#lights, still: this.#still, tall: this.#host.clientHeight * this.#renderer.getPixelRatio(),
         room: (bright) => { [this.#sky.intensity, this.#lamp.intensity] = [1.6 * bright, 2.1 * bright]; },
       });
@@ -658,6 +663,10 @@ export class Table {
     }
     this.#table.done();
     this.#hand.done();
+    // 卓の下に隠れている写しは、描かない
+    const shown = copies.some(({ at }, i) => i !== show?.play.hero && at.y > -1);
+    this.#copies.show(shown);
+    if (shown) { for (const [i, { at, turn, size: big }] of copies.entries()) this.#copies.set(i, at.y > -1 && i !== show?.play.hero ? matrix.compose(at, turn, size.setScalar(big)) : none); this.#copies.done(); }
     this.#shine.instanceMatrix.needsUpdate = true;
     if (show) this.#leak(eye, [this.#acts[show.name].props], tiles, show.play.hero, SPILL[show.play.tier] ?? 0);
     else if (this.#live.length || this.glare?.hot) {

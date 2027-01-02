@@ -25,6 +25,8 @@ export interface Cast {
   /** あがった手の、牌の番号。鳴いた牌と、あがり牌も入れる */
   hand: readonly number[];
   tiles: Pose[];
+  /** 牌の写し。卓の下に隠れている。卓の牌を崩さずに、牌で何かを形作るときに使う */
+  copies: Pose[];
   /** ふだんのカメラと、この演出だけのカメラ */
   home: PerspectiveCamera; eye: PerspectiveCamera;
   /** 牌のまわりを照らす灯り。2 つ */

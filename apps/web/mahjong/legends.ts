@@ -4,7 +4,7 @@ import {
   BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, type ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 import { AHEAD, around, bend, both, clamp, crowd, dice, dye, facing, halo, light, mix, out, set, span, sparks, TURN, UP, wave, type Act } from './props.ts';
-import { back, burst, lamp, open, solid, v } from './stage.ts';
+import { back, burst, film, lamp, open, solid, v } from './stage.ts';
 import { DROPS, HOPS, KNOCKS, LEGENDS, TURNS } from './yakuman.ts';
 import { kindOf } from './tiles.ts';
 
@@ -28,8 +28,7 @@ function kokushi(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, eye, tall } = cast;
     const center = v(0, 5.4, 0);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, size: 2.5, aim: v(0, 5, 0), way: [-0.5, 0], down: [0.42, 0.2], far: [27, 21], dark: 0.3 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, size: 2.5, aim: v(0, 5, 0), way: [-0.5, 0], down: [0.42, 0.2], far: [27, 21], dark: 0.3 });
     const r = 3.9 + out(span(t, hit - 0.45, hit + 0.3)) * 0.5;
     for (const [i, one] of others.entries()) {
       const a = Math.PI / 2 - (i / others.length) * TURN - t * 0.09;
@@ -61,8 +60,7 @@ function suanko(): Act {
   const { life, hit, still } = LEGENDS['四暗刻']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 4.9, 1.5), size: 2, aim: v(0, 5.2, 0), way: [0.35, 0], down: [0.14, 0.16], far: [25, 21], dark: 0.16 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 4.9, 1.5), size: 2, aim: v(0, 5.2, 0), way: [0.35, 0], down: [0.14, 0.16], far: [25, 21], dark: 0.16 });
     const spots = [[-2.9, 8], [2.9, 8], [-2.9, 2.2], [2.9, 2.2], [0, 2.1]] as const;
     let shine = 0;
     for (const [g, set3] of groupsOf(others).entries()) {
@@ -192,8 +190,7 @@ function shosushi(): Act {
   const STARTS = [0.4, 1.3, 2.2, 3.6];
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(-0.6, 4.2, 2), size: 2, aim: v(0, 4.9, 0), way: [-0.4, 0], down: [0.3, 0.16], far: [27, 22], dark: 0.5 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(-0.6, 4.2, 2), size: 2, aim: v(0, 4.9, 0), way: [-0.4, 0], down: [0.3, 0.16], far: [27, 22], dark: 0.5 });
     for (const [i, [x, y, z, r]] of SPOTS.entries()) {
       const grow = out(span(t, STARTS[i]! - 0.3, STARTS[i]! + 0.3)) * here;
       const at = v(x, y * (0.3 + 0.7 * grow), z);
@@ -228,8 +225,7 @@ function tsuiso(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
     const center = v(0, 4, 2);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.35, 0], down: [0.36, 0.2], far: [26, 21.5], dark: 0.14 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.35, 0], down: [0.36, 0.2], far: [26, 21.5], dark: 0.14 });
     for (const [i, one] of others.entries()) {
       // 浮かんでから、2 枚ずつ、石碑のように立つ
       const backRow = i < 7;
@@ -283,8 +279,7 @@ function chinroto(): Act {
   const { life, hit, still } = LEGENDS['清老頭']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 4.4, 3), aim: v(0, 4.8, 0), way: [-0.3, 0], down: [0.3, 0.15], far: [28, 23], dark: 0.36 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 4.4, 3), aim: v(0, 4.8, 0), way: [-0.3, 0], down: [0.3, 0.15], far: [28, 23], dark: 0.36 });
     const rise = both(span(t, 0, 0.7)) * here;
     gate.position.set(0, -10.5 * (1 - rise), -5);
     const wide = both(span(t, 3.9, 5.9));
@@ -322,8 +317,7 @@ function ryuiso(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall, still } = cast;
     const center = v(0, 4.3, 1);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.45, 0], down: [0.34, 0.2], far: [27, 21.5], dark: 0.42 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.45, 0], down: [0.34, 0.2], far: [27, 21.5], dark: 0.42 });
     for (const [i, { x, z, tall: high, r }] of seats.entries()) {
       const grow = out(span(t, 0.4 + r * 0.2, 1.2 + r * 0.2)) * here;
       const wind = still ? 0 : Math.sin(t * 1.7 - x * 0.45 + z * 0.2) * 0.16;
@@ -359,8 +353,7 @@ function churen(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall } = cast;
     const center = v(0, 4.2, 0.5);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, size: 2.1, aim: v(0, 4.5, 0), way: [-0.45, 0], down: [0.5, 0.26], far: [28, 21.5], dark: 0.2 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, size: 2.1, aim: v(0, 4.5, 0), way: [-0.45, 0], down: [0.5, 0.26], far: [28, 21.5], dark: 0.2 });
     water.position.y = 0.06; set(water, { time: t, force: span(t, 0, 1) * here });
     const bloom = both(span(t, 4.7, 6.8));
     for (const [n, [count, size]] of LAYERS.entries()) {
@@ -403,8 +396,7 @@ function sukantsu(): Act {
   const { life, hit, still } = LEGENDS['四槓子']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye, still } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 3.2, 3.4), size: 2.1, aim: v(0, 4.8, 0), way: [0.35, 0], down: [0.3, 0.17], far: [28, 23], dark: 0.24 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 3.2, 3.4), size: 2.1, aim: v(0, 4.8, 0), way: [0.35, 0], down: [0.3, 0.17], far: [28, 23], dark: 0.24 });
     const groups = groupsOf(others);
     for (const [g, four] of groups.entries()) for (const [n, one] of four.entries()) {
       if (g > 3) { put(one, v(1.9 + n * 1.1, 2.6, 3), 1.2, both(span(t, 0.2, 0.9))); continue; }
@@ -441,8 +433,7 @@ function tenho(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall, still } = cast;
     const center = v(0, 4.2, 1.5);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 5, 0), way: [-0.3, 0], down: [0.12, 0.2], far: [28, 21.5], dark: 0.4 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 5, 0), way: [-0.3, 0], down: [0.12, 0.2], far: [28, 21.5], dark: 0.4 });
     const part = both(span(t, 1, 3.6));
     for (const [i, one] of clouds.entries()) { const side = i % 2 ? 1 : -1; back(one, cast, v(side * (1 + Math.floor(i / 2) * 1.5 + part * 6.5), 9.6 + dice(i) * 2.4, -6 - dice(i + 3) * 4), 7 + dice(i + 5) * 5, 0x8fb4e8, 0.34 * span(t, 0, 0.9) * here); }
     for (const [i, one] of beams.entries()) { one.position.set((i - 2) * 2.5, 0, -4 - (i % 2) * 2); one.rotation.z = (i - 2) * -0.07; set(one, { force: out(span(t, 1.3 + i * 0.2, 2.8 + i * 0.2)) * here }); }
@@ -474,8 +465,7 @@ function chiho(): Act {
   const { life, hit, still } = LEGENDS['地和']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 2.7, 4), size: 2, aim: v(0, 4.1, 0), way: [0.3, 0], down: [0.3, 0.16], far: [28, 22.5], dark: 0.22 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 2.7, 4), size: 2, aim: v(0, 4.1, 0), way: [0.3, 0], down: [0.3, 0.16], far: [28, 22.5], dark: 0.22 });
     const up = both(span(t, 0.3, 5.4)) * here;
     const center = v(0, mix(-4.2, 6.2, up), -3);
     earth.position.copy(center); set(earth, { time: t, force: 1 });
@@ -507,8 +497,7 @@ function kazoe(): Act {
   const { life, hit, still } = LEGENDS['数え役満']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(-2.1, 7.6, 1), aim: v(0, 4.9, 0), way: [-0.4, -0.12], down: [0.34, 0.2], far: [28, 22.5], dark: 0.34 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(-2.1, 7.6, 1), aim: v(0, 4.9, 0), way: [-0.4, -0.12], down: [0.34, 0.2], far: [28, 22.5], dark: 0.34 });
     const spot = (i: number) => v(-4.8 + i * 0.8, 0.5 + i * 0.47, 2.2 - i * 0.34);
     for (const [i, one] of steps.entries()) { const p = out(span(t, HOPS[i]! - 0.1, HOPS[i]! + 0.2)) * here; const at = spot(i); one.position.set(at.x, 0, at.z); one.scale.set(0.78, at.y * p + 0.001, 1.1); one.visible = p > 0; }
     for (const [i, one] of others.entries()) { const n = Math.min(12, i); put(one, spot(n).add(v(0, 0.66, 0)), 0.9, both(span(t, HOPS[n]! - 0.12, HOPS[n]! + 0.24)), undefined, 2.4); }
@@ -524,6 +513,6 @@ function kazoe(): Act {
 }
 
 export const legends = () => ({
-  国士無双: kokushi(), 四暗刻: suanko(), 大三元: daisangen(), 大四喜: daisushi(), 小四喜: shosushi(), 字一色: tsuiso(), 清老頭: chinroto(),
-  緑一色: ryuiso(), 九蓮宝燈: churen(), 四槓子: sukantsu(), 天和: tenho(), 地和: chiho(), 数え役満: kazoe(),
+  国士無双: film(kokushi()), 四暗刻: film(suanko()), 大三元: film(daisangen()), 大四喜: film(daisushi()), 小四喜: film(shosushi()), 字一色: film(tsuiso()), 清老頭: film(chinroto()),
+  緑一色: film(ryuiso()), 九蓮宝燈: film(churen()), 四槓子: film(sukantsu()), 天和: film(tenho()), 地和: film(chiho()), 数え役満: film(kazoe()),
 });

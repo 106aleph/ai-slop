@@ -226,16 +226,13 @@ function bow(): Moment {
 
 // ---- 同時のロン ----
 
-/** 同じ 1 枚が浮き上がって、画面を向く。終わりに、元の場所へ帰る */
+/** 同じ 1 枚の、ある場所。牌は動かさず、大きくもせずに、まわりを暗くして、そこへ光を集める */
 function lifted(beat: Beat) {
-  const { t, life, marks, tiles, goal, home, still, room } = beat;
-  const center = v(0, 6, 0);
+  const { t, life, marks, goal, room } = beat;
+  const center = (goal[marks[0] ?? -1]?.at ?? v(0, 0, 0)).clone().setY(0.9);
   const near = both(span(t, 0, 0.35)) * (1 - both(span(t, life - 0.35, life)));
   room(mix(1, 0.34, near));
-  const won = tiles[marks[0] ?? -1];
-  const pose = goal[marks[0] ?? -1];
-  if (won && pose && !still) { won.at.copy(pose.at).lerp(center, near); won.turn.copy(pose.turn).slerp(facing(home as Parameters<typeof facing>[0], center), near); won.size = mix(pose.size, 2.6, near); won.held = false; }
-  return { center, near };
+  return { center };
 }
 /** 席から牌へ走る光 */
 const ray = () => new Shape(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), light('float d = abs(at.y - 0.5) * 2.0; gl_FragColor = vec4(mix(color, vec3(1.0), pow(1.0 - d, 4.0)), pow(1.0 - d, 1.4) * smoothstep(0.0, 0.1, at.x) * force);'));
@@ -270,7 +267,7 @@ function clash(): Moment {
       dye(beam, color); set(beam, { force: run > 0 ? 1.3 * (1 - both(span(t, share, share + 0.3))) : 0 });
       const back = both(span(t, share, life - 0.2));
       orb.visible = t > share; glow(orb, beat, center.clone().lerp(seat, back).add(v(0, Math.sin(back * Math.PI) * 2.5, 0)), 6, color, 1.2 * (1 - span(t, life - 0.2, life)));
-      spread(ring, v(0, 0, 0), t, hit + i * 0.16, 0.9, 13, color, 1.3);
+      spread(ring, center, t, hit + i * 0.16, 0.9, 13, color, 1.3);
       throwing(dots, center, t - hit - i * 0.05, tall, color, 1.5);
     }
     const flash = span(t, hit, hit + 0.08) * (1 - both(span(t, share, life - 0.1)));
@@ -300,9 +297,9 @@ function trinity(): Moment {
         const q = clamp(span(t, 0.1, hit) - i * 0.022);
         const r = 10.5 * (1 - q ** 1.7);
         const a = from + both(q) * TURN * 1.15;
-        glow(one, beat, v(Math.cos(a) * r, 1.2 + (center.y - 1.2) * q, Math.sin(a) * r), 5 - i * 0.28, color, (1 - i / 15) * (i ? 0.55 : 1.2) * (q > 0 ? 1 : 0) * (1 - span(t, hit, hit + 0.25)));
+        glow(one, beat, v(center.x * q + Math.cos(a) * r, 1.2 + (center.y - 1.2) * q, center.z * q + Math.sin(a) * r), 5 - i * 0.28, color, (1 - i / 15) * (i ? 0.55 : 1.2) * (q > 0 ? 1 : 0) * (1 - span(t, hit, hit + 0.25)));
       }
-      spread(rings[k]!, v(0, 0, 0), t, hit + k * 0.15, 0.95, 14, color, 1.3);
+      spread(rings[k]!, center, t, hit + k * 0.15, 0.95, 14, color, 1.3);
     }
     const after = span(t, hit, hit + 0.1);
     const fade = 1 - both(span(t, gone, life - 0.1));

@@ -215,6 +215,8 @@ export const EFFECTS = {
   // ドッパーン
   激突: patch(2.3, 2, (s, way) => { s.blast(0, 1, 1.6); s.blast(0.1, 0.7, 1.2); s.hiss({ length: 1.9, gain: 0.8, attack: 0.01, band: [[0, 8500], [1.9, 600]], kind: 'low' }); s.chord([-21, -9, -2, 3, 7, 10].map((note) => note + way * 2), 0, 1.5, 0.12); s.cry(0.05, 300, way ? 2093 : 1865, 0.12, 1.1, 0.26, [0.05, 10]); s.buzz(0.25, 0.6, 0.2, 46); }),
   // シュワアア
+  // 役満の入り口。0.38 秒で、あがり牌が飛び上がる。動きは launch.ts にある
+  打ち上げ: patch(1.7, 2, (s, way) => { s.swish(0, 0.4, 300, 1600, 0.35); s.blast(0.38, 0.8, 0.8); s.clank(0.38, 0.45, way * 3, 0.3); s.tone({ at: 0.38, length: 0.95, gain: 0.24, pitch: [[0, way ? 220 : 196], [0.9, way ? 2093 : 1760]], cents: [-14, 0, 14], attack: 0.03, hold: 0.7, drive: 2, dull: [[0, 1200], [0.9, 9000]] }); s.hiss({ at: 0.38, length: 1, gain: 0.45, attack: 0.05, band: [[0, 700], [0.9, 8200]] }); }),
   引き波: patch(1.7, 2, (s, way) => { s.hiss({ length: 1.6, gain: 0.5, attack: 0.25, band: [[0, 5200], [1.6, 700]] }); for (const i of range(26)) s.bell(38 + (i * 11 + way * 4) % 15, 0.1 + i * 0.05, 0.12, 0.05 + (i % 3) * 0.02, 1.41, 1.2); s.tone({ length: 1.5, gain: 0.1, pitch: [[0, 330], [1.5, 82]], cents: [-12, 12], attack: 0.1, hold: 0.4 }); }),
   // 三倍満。明かりが落ちて、低い声が、少しずつせり上がる。山は 2.5 秒
   日食: patch(2.5, 2, (s, way) => { s.tone({ length: 2.5, gain: 0.24, pitch: [[0, 55], [1.3, 55], [2.48, 220]], cents: way ? [-702, -11, 12, 702] : [-1200, -11, 12, 498], attack: 1.2, hold: 0.95, drive: 2, dull: [[0, 300], [2.48, 5000]], ring: 1.8 }); for (const i of range(5)) { s.thud(i * 0.5, 0.5 + i * 0.08, 44, 0.35); s.bell(-9 + i, i * 0.5, 0.5, 0.15, 1.41, 3); } s.trill([15, 16, 22], 1.8, 0.66, 0.08, 0.045); }),
