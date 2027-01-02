@@ -20,6 +20,8 @@ export interface Ground {
   host: HTMLElement;
   front(seat: number): { x: number; y: number };
   sprite(tile: number): HTMLCanvasElement;
+  /** 見た目の牌。赤なしの卓では、赤い 5 も、ただの 5 */
+  face(tile: number): number;
   /** 3D の卓の中で、演出を流す。返す関数で、止める */
   perform(name: ActName, play: Play): () => void;
   /** 対局の途中の、短い演出を流す。カメラは動かさず、待たせない */
@@ -229,7 +231,7 @@ export class Fever {
       const plan = legends.length ? { ...planOf(tier), hearts: 0, charge: 0 } : planOf(tier);
       const { power, charge } = plan;
       const all = [...hand, ...melds.flatMap((meld) => meld.tiles), tile];
-      const { scene, n } = prizeOf(tile);
+      const { scene, n } = prizeOf(this.#ground.face(tile));
 
       // 0. 満貫からは、あがった瞬間に、光と音。そのあと、音も動きも止める。次を大きく見せるため
       if (tier > 1) { await this.#jackpot(tile, tier, true, gone); if (gone()) break; await wait(260 + tier * 70); }

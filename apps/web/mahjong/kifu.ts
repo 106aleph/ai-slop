@@ -1,6 +1,7 @@
 // 対局の記録。山と、サイコロと、聞いた順の答えだけを残す。牌の動きは、卓をもう 1 度進めれば、同じになる。
 import { 棚 } from '../shared/noodle.ts';
 import type { Call, Mark, Tape, Turn } from './game.ts';
+import { readRules, type Rules } from './rules.ts';
 import { inUse, kindOf, type Seats } from './tiles.ts';
 
 /** 1 局。結果が出た局には、点の動きが付く */
@@ -12,6 +13,8 @@ export interface Match {
   at: number;
   seats: Seats;
   winds: 1 | 2;
+  /** 卓のルール。書いていない古い記録は、全部ありで打ったもの */
+  rules: Rules;
   spin: number;
   /** 席ごとの AI。0 番は自分の席 */
   who: string[];
@@ -91,7 +94,9 @@ export function read(one: any): Match | null {
     if (v !== VERSION || typeof id !== 'string' || !whole(at) || ![3, 4].includes(seats) || ![1, 2].includes(winds) || !whole(spin) || spin < 0 || spin >= seats) return null;
     if (!Array.isArray(who) || who.length !== seats || !who.every((style) => WHO.includes(style)) || !Array.isArray(hands)) return null;
     if (names !== undefined && !(Array.isArray(names) && names.length === seats && names.every((name) => name === null || (typeof name === 'string' && name.length < 40)))) return null;
-    return { id, at, seats, winds, spin, who, ...(names ? { names } : {}), helped: helped === true, auto: auto === true, hands: hands.map((hand) => readHand(hand, seats)), ...(next ? { next: readMark(next, seats) } : {}), ...(extra === undefined ? {} : { extra }) };
+    const rules = readRules(one.rules);
+    if (!rules) return null;
+    return { id, at, seats, winds, rules, spin, who, ...(names ? { names } : {}), helped: helped === true, auto: auto === true, hands: hands.map((hand) => readHand(hand, seats)), ...(next ? { next: readMark(next, seats) } : {}), ...(extra === undefined ? {} : { extra }) };
   } catch { return null; }
 }
 

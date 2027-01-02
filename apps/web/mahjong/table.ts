@@ -9,6 +9,7 @@ import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
 import type { Game, Result } from './game.ts';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Play, type Pose } from './theatre.ts';
+import { faceOf, STANDARD, type Rules } from './rules.ts';
 import { doraOf, isRed, kindOf, lay, sideOf, WINDS } from './tiles.ts';
 
 const W = 1;
@@ -49,14 +50,13 @@ class Tiles {
     const shape = mergeGeometries([part(0.56, D / 2 - 0.28, 0xfbf6e9), part(0.34, -D / 2 + 0.17, 0xe39a1f)]);
     this.body = new InstancedMesh(shape, new MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }), 136);
     const plane = new PlaneGeometry(W * 0.86, H * 0.88).translate(0, 0, D / 2 + 0.002);
-    const cells = new Float32Array(136 * 2);
-    for (let tile = 0; tile < 136; tile++) { const cell = cellOf(tile); cells[tile * 2] = cell % COLUMNS; cells[tile * 2 + 1] = ROWS - 1 - Math.floor(cell / COLUMNS); }
-    plane.setAttribute('cell', new InstancedBufferAttribute(cells, 2));
+    plane.setAttribute('cell', new InstancedBufferAttribute(new Float32Array(136 * 2), 2));
     const skin = new MeshStandardMaterial({ map, roughness: 0.9 });
     skin.onBeforeCompile = (shader) => {
       shader.vertexShader = `attribute vec2 cell;\n${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = (uv * 0.98 + 0.01 + cell) / vec2(${COLUMNS}.0, ${ROWS}.0);`);
     };
     this.face = new InstancedMesh(plane, skin, 136);
+    this.wear(STANDARD);
     for (const mesh of [this.body, this.face]) {
       mesh.frustumCulled = false;
       for (let i = 0; i < 136; i++) mesh.setColorAt(i, WHITE);
@@ -66,6 +66,12 @@ class Tiles {
     this.body.receiveShadow = this.face.receiveShadow = shadow;
   }
   set(tile: number, matrix: Matrix4) { this.body.setMatrixAt(tile, matrix); this.face.setMatrixAt(tile, matrix); }
+  /** 牌に絵を貼る。赤なしなら、赤い 5 も、ただの 5 になる */
+  wear(rules: Rules) {
+    const cells = this.face.geometry.getAttribute('cell');
+    for (let tile = 0; tile < 136; tile++) { const cell = cellOf(faceOf(tile, rules)); cells.setXY(tile, cell % COLUMNS, ROWS - 1 - Math.floor(cell / COLUMNS)); }
+    cells.needsUpdate = true;
+  }
   paint(tile: number, color: Color) { this.body.setColorAt(tile, color); this.face.setColorAt(tile, color); }
   done() { for (const mesh of [this.body, this.face]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; } }
 }
@@ -136,6 +142,8 @@ export class Table {
   #panel = document.createElement('canvas');
   #paper: CanvasTexture;
   #host: HTMLElement;
+  /** 牌に貼ってある絵の、もとになったルール */
+  #worn = STANDARD;
   #still: boolean;
   /** 卓の中で流している演出。終わったら null */
   #act: { name: ActName; play: Play; t: number; start: { position: Vector3; quaternion: Quaternion }; from: Pose | null } | null = null;
@@ -307,6 +315,7 @@ export class Table {
     this.#result = result;
     this.#busy = true;
     if (!game?.players.length) return;
+    if (game.rules !== this.#worn) for (const tiles of [this.#table, this.#hand]) tiles.wear(this.#worn = game.rules);
     const goal: Pose[] = [];
     const put = (side: number, tile: number, x: number, y: number, z: number, way: Quaternion) => {
       goal[tile] = { at: new Vector3(x, y, z).applyQuaternion(SEATS[side]!), turn: SEATS[side]!.clone().multiply(way), size: 1, held: false };
@@ -386,7 +395,7 @@ export class Table {
     const norths = new Set(game.players.flatMap((player) => player.norths));
     const opened = new Set(game.players.flatMap(({ hand, drawn }, seat) => result?.tenpai[seat] || result?.winners.some(({ player }) => player === seat) ? [...hand, drawn ?? -1] : []));
     this.#dora.clear();
-    for (let i = 0; i < 136; i++) if ((isRed(i) || norths.has(i) || kinds.has(kindOf(i))) && !game.indicators.includes(i) && (opened.has(i) || this.#open(i))) this.#dora.add(i);
+    for (let i = 0; i < 136; i++) if ((isRed(faceOf(i, game.rules)) || norths.has(i) || kinds.has(kindOf(i))) && !game.indicators.includes(i) && (opened.has(i) || this.#open(i))) this.#dora.add(i);
     for (const stick of this.#sticks) stick.visible = false;
     for (const [seat, { riichi }] of game.players.entries()) this.#sticks[this.#side(seat)]!.visible = riichi > 0;
     this.#write(game);

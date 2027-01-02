@@ -1,5 +1,6 @@
 // 合言葉の部屋。最初に来た人が卓を持ち、あとから来た人は、その卓につく。卓を進めるのは、卓を持つ人の画面だけ。
 import type { Brain, Call, CallOptions, Game, Happening, Result, Turn, TurnOptions } from '../game.ts';
+import { readRules, STANDARD, type Rules } from '../rules.ts';
 import { relay, type Connect, type Net } from './mqtt.ts';
 import { packHand } from '../kifu.ts';
 import { between, idOf, open, roomOf, seal, type Me } from './secret.ts';
@@ -7,7 +8,7 @@ import { askOf, readCall, readTurn, tellOf, viewOf, type Ask, type View } from '
 
 /** 卓を持つ人から届くもの。番号の順に、1 つも抜かさず渡る */
 export type Item =
-  | { kind: 'members'; names: (string | null)[]; /** 席ごとの、その人の番号 */ pubs: (string | null)[]; gone: boolean[]; you: number; playing: boolean }
+  | { kind: 'members'; names: (string | null)[]; /** 席ごとの、その人の番号 */ pubs: (string | null)[]; gone: boolean[]; you: number; playing: boolean; rules: Rules }
   | { kind: 'sync'; view: View }
   | { kind: 'event'; event: Happening; view: View; /** 結果のときだけ。終わった局の記録。牌譜に残す */ hand?: unknown }
   | { kind: 'ask'; q: number; ask: Ask }
@@ -35,6 +36,8 @@ export class Room {
   playing = false;
   /** 卓につくと、その卓の人数になる */
   seats: number;
+  /** 卓のルール。卓につくと、その卓のルールになる */
+  rules = STANDARD;
   #me: Me;
   #name: string;
   #tell: (news: News) => void;
@@ -189,7 +192,7 @@ export class Room {
   get names(): (string | null)[] { return Array.from({ length: this.seats }, (_, seat) => seat ? this.#guests.find((guest) => guest.seat === seat)?.name ?? null : this.#name); }
   get #absent() { return this.names.map((_, seat) => Boolean(this.#guests.find((guest) => guest.seat === seat)?.gone)); }
   get #pubs() { return this.names.map((_, seat) => seat ? this.#guests.find((guest) => guest.seat === seat)?.pub ?? null : this.#me.pub); }
-  #roster(you: number): Item { return { kind: 'members', names: this.names, pubs: this.#pubs, gone: this.#absent, you, playing: this.playing }; }
+  #roster(you: number): Item { return { kind: 'members', names: this.names, pubs: this.#pubs, gone: this.#absent, you, playing: this.playing, rules: this.rules }; }
   #members() {
     for (const guest of this.#guests) if (!guest.gone) this.#post(guest, this.#roster(guest.seat));
     this.#tell({ type: 'members', names: this.names, gone: this.#absent });
@@ -307,7 +310,7 @@ export class Room {
   }
 
   #note(item: Item) {
-    if (item.kind === 'members') { this.#roll = item; this.playing = item.playing; this.seats = item.names.length; }
+    if (item.kind === 'members') { item.rules = readRules(item.rules) ?? STANDARD; this.rules = item.rules; this.#roll = item; this.playing = item.playing; this.seats = item.names.length; }
     if (item.kind === 'event') this.#ended = item.event.type === 'end';
     if (item.kind === 'sync') this.#ended = false;
   }

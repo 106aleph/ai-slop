@@ -5,6 +5,7 @@ import { expect, test } from './github.ts';
 import { robot } from '../web/mahjong/ai.ts';
 import { Game } from '../web/mahjong/game.ts';
 import { pack, type Hand } from '../web/mahjong/kifu.ts';
+import { STANDARD } from '../web/mahjong/rules.ts';
 
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
@@ -499,6 +500,8 @@ test('麻雀: 途中で閉じても、同じところから続きを打てる', 
   const resume = page.getByRole('button', { name: /^続きから/ });
   await expect(resume).toBeHidden();
   for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
+  const lucky = page.locator('input[name=rules][value=lucky]');
+  await lucky.uncheck();
   await page.getByRole('button', { name: '速く' }).click();
   await page.getByRole('button', { name: '打つ', exact: true }).click();
   await page.getByRole('button', { name: '鳴かない' }).click();
@@ -510,7 +513,9 @@ test('麻雀: 途中で閉じても、同じところから続きを打てる', 
   const [hand, acts] = [await tiles(), await left()];
   await page.getByRole('button', { name: '中断' }).click();
   await expect(resume).toContainText('東1局');
+  await lucky.check();
   await resume.click();
+  await expect(lucky, 'ルールも、打ちかけの対局に戻る').not.toBeChecked();
   await expect(mine).toHaveCount(14, { timeout: 30_000 });
   expect(await tiles()).toEqual(hand);
   await mine.last().press('Enter');
@@ -522,7 +527,7 @@ test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async 
   const hands: Hand[] = [];
   const game: Game = new Game([robot, robot, robot, robot], (event) => { if (event.type === 'result') hands.push({ ...game.tape!, deltas: event.result.deltas }); });
   await game.play();
-  const match = pack({ id: 'a', at: 0, seats: 4, winds: 1, spin: 0, who: Array(4).fill('robot'), helped: false, auto: false, hands, next: { ...game.mark!, scores: game.scores } });
+  const match = pack({ id: 'a', at: 0, seats: 4, winds: 1, rules: STANDARD, spin: 0, who: Array(4).fill('robot'), helped: false, auto: false, hands, next: { ...game.mark!, scores: game.scores } });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 420, height: 560 });
   await page.goto('mahjong.html');
@@ -634,6 +639,12 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await rival('下家', '逃げ').check();
   await rival('上家', 'トップ').check();
   await rival('対面', '軽い AI').check();
+  await expect(rival('下家', '逃げ')).toBeChecked();
+  await expect(rival('対面', '軽い AI')).toBeChecked();
+  // Miai の知らないルールにすると、軽い AI に替わる。戻すと、選んでいたものに戻る
+  await page.getByLabel('喰いタン').uncheck();
+  for (const who of ['下家', '上家', '自分']) { await expect(rival(who, '軽い AI')).toBeChecked(); await expect(rival(who, 'トップ')).toBeDisabled(); }
+  await page.getByLabel('喰いタン').check();
   await expect(rival('下家', '逃げ')).toBeChecked();
   await expect(rival('対面', '軽い AI')).toBeChecked();
   // 自分の席の AI は、選ぶまでは相手に合わせる。選んだら、そのまま
