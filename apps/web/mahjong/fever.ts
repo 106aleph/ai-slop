@@ -67,6 +67,8 @@ export const countOf = (tier: number, rows: number) => tier < 2 ? 0 : Math.min(1
 const SHOWN = 2.2;
 /** 点数の名前の演出が、結果の板の後ろで続く長さ（秒） */
 const BEHIND = 5;
+/** 役満のムービーは、結果の板が出たら、この秒数で終える。板の後ろには、あがったときのままの卓が見える */
+const CUT = 0.15;
 
 /** その手で見せる、役満の専用の演出。複合していたら、役の数だけ続ける。数え役満は、役を数え終わってから見せる */
 export const legendsOf = ({ yakuman, yaku }: Pick<Score, 'yakuman' | 'yaku'>) => yakuman ? yaku.map(({ name }) => name).filter((name) => Object.hasOwn(LEGENDS, name)) : [];
@@ -217,7 +219,7 @@ export class Fever {
    * あがり。あがり牌に落ちる光、点数の名前の演出、の順に 1 回ずつ見せて、すぐ結果の板に渡す。
    * 役と点は、結果の板の上で数える（count）。ここで先に見せると、結果が 2 回になるため
    */
-  async win({ winners, from }: Result) {
+  async win({ winners }: Result) {
     this.#skipped = false;
     this.#play((sound) => sound.groove(0));
     const gone = () => !this.#on || !this.#ground.live() || this.#skipped;
@@ -230,7 +232,7 @@ export class Fever {
     // 1. あがり牌に光が落ちる。同じ牌で何人あがっても、1 回だけ
     if (!gone()) await this.#strike(winners[0]!.tile, top, gone);
     let flown = false;
-    for (const { player, hand, melds, tile, score } of winners) {
+    for (const { hand, melds, tile, score } of winners) {
       if (gone()) break;
       const tier = tierOf(score);
       const legends = legendsOf(score);
@@ -244,7 +246,7 @@ export class Fever {
       if (score.title === '数え役満') { await this.#legend(score.title, tile, all, false, gone); continue; }
       const { show, hit, cues } = RANKS[rankOf(score.title)]!;
       this.#play((sound) => { const at = sound.now + hit / this.#ground.speed(); sound.kyuin('発表', 1, at, 0, tier); sound.fx('発表', 0.5, at, { way: Math.min(4, Math.max(0, tier - 2)) }); });
-      await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: show + BEHIND, cue: hit, hand: [tile] }, show, cues, gone, !player && from === null);
+      await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: show + (tier > 5 ? CUT : BEHIND), cue: hit, hand: [tile] }, show, cues, gone, tier > 5 ? undefined : 0.745);
     }
     this.#stage(false);
     // 流れている演出は止めずに、結果の板の後ろで続ける。飛ばしたら、すぐ片付ける
@@ -311,11 +313,12 @@ export class Fever {
   async #legend(name: string, tile: number, hand: readonly number[], hold: boolean, gone: () => boolean) {
     const { life, hit, cues } = LEGENDS[name]!;
     this.#light(6);
-    await this.#named(name, name, { hero: tile, tier: 6, life: hold ? life : life + BEHIND - 2, cue: hit, hand, hold }, Math.min(life, hit + SHOWN), cues, gone);
+    const show = Math.min(life, hit + SHOWN);
+    await this.#named(name, name, { hero: tile, tier: 6, life: hold ? life : show + CUT, cue: hit, hand, hold }, show, cues, gone);
   }
 
-  /** 名前の付いた演出を、卓の中で見せる。show 秒たったら、次へ進む。名前は、cue 秒に、下に重ねる。above なら、あがり牌が画面の下の手の中にあるので、上に重ねる */
-  async #named(title: string, name: string, play: Play, show: number, cues: readonly { at: number; play(sound: Sound): void }[], gone: () => boolean, above = false) {
+  /** 名前の付いた演出を、卓の中で見せる。show 秒たったら、次へ進む。名前は、cue 秒に、下に重ねる。y は、字の高さ。卓や手牌が見えているときは、手牌に重ねない */
+  async #named(title: string, name: string, play: Play, show: number, cues: readonly { at: number; play(sound: Sound): void }[], gone: () => boolean, y = 0.885) {
     const { still, speed, wait } = this.#ground;
     // 「速く」を途中で押しても、絵と音がずれないように、1 つの時計で進める
     let [t, last] = [0, performance.now()];
@@ -331,7 +334,7 @@ export class Fever {
       const size = Math.min(this.#h * 0.13, (this.#w * 0.8) / Math.max(3, title.length));
       pen.save();
       pen.globalAlpha = on;
-      this.#big(title, this.#w / 2, this.#h * (above ? 0.2 : 0.885) + (1 - on) * size * 0.25, size, 'red');
+      this.#big(title, this.#w / 2, this.#h * y + (1 - on) * size * 0.25, size, 'red');
       pen.restore();
     });
     const todo = [...cues].sort((a, b) => a.at - b.at);

@@ -1,13 +1,13 @@
-// 役満の入り口。あがり牌が、元の大きさのまま真上へ飛び上がり、手牌が 1 枚ずつあとを追う。そのまま、役ごとの演出（legends.ts）に続く。
-// 牌は拡大しない。カメラは寄らずに低く回って、飛んでいく牌を見上げる。飛んだ牌は、次の演出の中へ、上から降りてくる。
+// 役満の入り口。あがり牌だけが、元の大きさのまま真上へ飛び上がり、そのまま、役ごとのムービー（legends.ts）に続く。
+// 河も、手牌も、ほかの人の牌も、動かさない。カメラは牌を追って上がり、卓が見えなくなったところで、ムービーの舞台に替わる。
 import { Group, Vector3 } from 'three';
-import { around, both, clamp, halo, look, mix, set, span, sparks, dye, UP, wave, type Act } from './props.ts';
+import { around, both, halo, look, mix, set, span, sparks, dye, UP, wave, type Act } from './props.ts';
 import { pillar } from './kit.ts';
-import { afar, back, lamp, v } from './stage.ts';
+import { back, lamp, v } from './stage.ts';
 
 /** 長さと、あがり牌が飛び上がる時刻（秒） */
 export const LAUNCH = { life: 1.3, off: 0.38 } as const;
-/** あがり牌が飛び上がってから、画面の外へ出るまで。手牌は、そのあいだに 1 枚ずつ続く */
+/** あがり牌が飛び上がってから、上に着くまで */
 const FLY = 0.72;
 
 export function launch(): Act {
@@ -19,33 +19,26 @@ export function launch(): Act {
   const trail = sparks(300, 'float q = clamp(time * (1.1 + seed.y * 0.9), 0.0, 1.0); float a = seed.x * 6.2832; float r = 0.25 + seed.z * (0.5 + q * 1.6); p = vec3(cos(a) * r, q * (6.0 + seed.w * 20.0), sin(a) * r); glow = (1.0 - q) * step(0.001, time);', 0.34);
   props.add(beam, ring, spot, trail);
   return { props, still: 0, draw(cast) {
-    const { t, tiles, hero, hand, home, still, room, tall, seat } = cast;
+    const { t, tiles, hero, home, still, room, tall, seat } = cast;
     const { off, life } = LAUNCH;
     if (still) { for (const one of [beam, ring, spot, trail]) set(one, { force: 0 }); look(cast, v(0, 0, 0), 0, 0, 1, 0, 0); return; }
-    // 近づいて見えないように、ふだんと同じ距離のまま、向きだけを変える
-    look(cast, v(0, 6, 0), 0, 0.42, afar(home), both(span(t, 0, off + 0.35)), 0);
+    // ふだんと同じ距離のまま、低く回ってから、牌を追って上がる
+    const far = home.position.length();
+    const rise = (from: number) => span(t, from, from + FLY) ** 1.5;
+    const top = far * 0.95;
+    look(cast, v(0, 4 + (top - 4) * both(span(t, off + 0.1, life)), 0), 0, 0.42, (far * 0.85) / Math.max(1, 1.02 / home.aspect) ** 0.82, both(span(t, 0, off + 0.35)), 0);
     room(mix(1, 0.3, span(t, 0, 0.3)));
-    const mine = new Set([...hand, hero]);
     const high = new Vector3(0, 1, 0).applyQuaternion(home.quaternion);
     const ahead = new Vector3(0, 0, -1).applyQuaternion(home.quaternion);
-    const order = [hero, ...hand.filter((one) => one !== hero)];
-    for (const [n, i] of order.entries()) {
-      const tile = tiles[i]!;
-      const from = off + (n ? 0.06 + n * 0.014 : 0);
-      const p = span(t, from, from + FLY) ** 1.5;
-      if (tile.held) {
-        // 自分の手牌は、画面にくっついているので、画面の上へ抜ける
-        const deep = tile.at.clone().sub(home.position).dot(ahead);
-        tile.at.addScaledVector(high, deep * 2 * Math.tan((home.fov * Math.PI) / 360) * 1.25 * p);
-        tile.turn.premultiply(around(ahead, p * (n % 2 ? 1 : -1) * (n ? 0.5 : 0)));
-      } else { tile.at.y += home.position.length() * 0.62 * p; tile.turn.premultiply(around(UP, p * Math.PI * 2)); }
-    }
-    // ほかの手牌は、画面の下へよける。卓の牌は、飛び上がった勢いで、小さく跳ねる
-    for (const [i, tile] of tiles.entries()) {
-      if (mine.has(i) || !tile.size) continue;
-      if (tile.held) tile.at.addScaledVector(high, -6 * both(span(t, 0, 0.5)));
-      else if (tile.at.y >= 0) { const far = Math.hypot(tile.at.x - seat.at.x, tile.at.z - seat.at.z); const hop = span(t, off + far * 0.018, off + far * 0.018 + 0.42); tile.at.y += Math.sin(hop * Math.PI) * 1.1 * clamp(1 - far / 16); }
-    }
+    const won = tiles[hero]!;
+    const p = rise(off);
+    if (won.held) {
+      // 自分の手牌は、画面にくっついているので、画面の上へ抜ける
+      const deep = won.at.clone().sub(home.position).dot(ahead);
+      won.at.addScaledVector(high, deep * 2 * Math.tan((home.fov * Math.PI) / 360) * 1.25 * p);
+    } else { won.at.y += top * p; won.turn.premultiply(around(UP, p * Math.PI * 2)); }
+    // 画面にくっついている自分の手牌は、卓と一緒に、画面の下へ出ていく
+    for (const [i, tile] of tiles.entries()) if (i !== hero && tile.held) tile.at.addScaledVector(high, -6 * both(span(t, off + 0.1, life)));
     const glued = seat.held;
     const base = glued ? v(0, 0, 0) : seat.at.clone();
     const force = span(t, off, off + 0.06) * (1 - both(span(t, off + 0.4, life)));

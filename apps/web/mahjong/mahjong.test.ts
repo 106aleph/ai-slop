@@ -580,6 +580,8 @@ test('画面にあふれる光は、役が高いほど強い。大きく光る�
   assert.equal(swellOf(-1), 0);
 });
 
+/** 卓の下に隠れている、牌の写し */
+const below = (): Pose[] => Array.from({ length: 136 }, () => ({ at: new Vector3(0, -3, 0), turn: new Quaternion(), size: 1, held: false }));
 test('演出のカメラとあがり牌は、行ったり来たりしない。画面酔いの元になるため', () => {
   const all = acts();
   const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
@@ -595,7 +597,7 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
     for (let t = 0; t <= life; t += 1 / 60) {
       const eye = home.clone();
       const tiles = [seat()];
-      all[name].draw({ t, life, cue, beats: tier, tier, hold: true, tall: 800, hero: 0, hand: [0], tiles, seat: seat(), home, eye, start: home, lights: [new PointLight(), new PointLight()], still: false, room: () => {} });
+      all[name].draw({ t, life, cue, beats: tier, tier, hold: true, tall: 800, hero: 0, hand: [0], tiles, copies: below(), seat: seat(), home, eye, start: home, lights: [new PointLight(), new PointLight()], still: false, room: () => {} });
       const spots = [eye.position, new Vector3(0, 0, -10).applyQuaternion(eye.quaternion), tiles[0]!.at.clone().setX(tiles[0]!.size * 4)];
       for (const [i, mark] of marks.entries()) {
         const way = mark.last ? spots[i]!.clone().sub(mark.last) : new Vector3();
@@ -676,7 +678,7 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         const eye = home.clone();
         const tiles = poses();
         const seat = poses()[hero]!;
-        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero, hand, tiles, seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
+        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero, hand, tiles, copies: below(), seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
         eye.updateMatrixWorld();
         return { eye, tiles };
       };
@@ -712,7 +714,7 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
   }
 });
 
-test('どの演出でも、牌は大きくならず、カメラも寄らない。満貫から三倍満では、カメラも動かない', () => {
+test('拡大するのは、役満のムービーの中だけ。満貫から三倍満と、打ち上げと、対局の途中では、大きさが変わらない。あがったときの、ほかの牌も崩さない', () => {
   const all = acts();
   const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
   home.position.set(0, 37, 28);
@@ -724,12 +726,13 @@ test('どの演出でも、牌は大きくならず、カメラも寄らない�
     let high = -Infinity;
     for (let t = 0; t <= life; t += 0.05) {
       const [eye, tiles, seat] = [home.clone(), poses(), poses()[hero]!];
-      all[name].draw({ t, life, cue: 1, beats: 4, tier: 2, hold: name === '打ち上げ', tall: 800, hero, hand: [hero, 41, 42], tiles, seat, home, eye, start: home, lights, still: false, room: () => {} });
+      all[name].draw({ t, life, cue: 1, beats: 4, tier: 2, hold: name === '打ち上げ', tall: 800, hero, hand: [hero, 41, 42], tiles, copies: below(), seat, home, eye, start: home, lights, still: false, room: () => {} });
       const label = `${name} ${hero} ${t}`;
       assert.ok(tiles.every(({ size }) => size <= 1 + 1e-6), label);
+      for (const [i, { at, turn }] of poses().entries()) if (i !== hero && !(name === '打ち上げ' && i > 122)) assert.ok(tiles[i]!.at.distanceTo(at) < 1e-6 && tiles[i]!.turn.angleTo(turn) < 1e-3, `${label} ${i}`);
       if (name === '打ち上げ') {
         // カメラは寄らない。牌は、上へ飛ぶだけで、戻らない
-        assert.ok(eye.position.length() > home.position.length() * 0.93, label);
+        assert.ok(eye.position.length() > home.position.length() * 0.78, label);
         const up = tiles[hero]!.at.clone().sub(seat.at).dot(hero > 122 ? new Vector3(0, 1, 0).applyQuaternion(home.quaternion) : new Vector3(0, 1, 0));
         assert.ok(up >= high - 1e-6, label);
         high = up;
@@ -740,17 +743,12 @@ test('どの演出でも、牌は大きくならず、カメラも寄らない�
     }
     if (name === '打ち上げ') assert.ok(high > 15);
   }
-  for (const name of [...Object.keys(LEGENDS), '役満'] as ActName[]) {
-    const win = sampleOf(name) ?? sampleOf('国士無双')!;
-    const hand = [...win.hand, ...win.melds.flatMap((meld) => meld.tiles)];
-    const life = LEGENDS[name]?.life ?? 8;
-    for (let t = 0; t <= life; t += 0.1) {
-      const [eye, tiles] = [home.clone(), poses()];
-      all[name].draw({ t, life, cue: 1, beats: 4, tier: 6, hold: false, tall: 800, hero: win.tile, hand, tiles, seat: poses()[win.tile]!, home, eye, start: home, lights, still: false, room: () => {} });
-      assert.ok(tiles.every(({ size }) => size <= 1 + 1e-6), `${name} ${t}`);
-      // 見ているところからの距離も、ふだんとほとんど変わらない
-      assert.ok(eye.position.length() > home.position.length() * 0.93, `${name} ${t} ${eye.position.length() / home.position.length()}`);
-    }
+  // 役満のムービーは、別の舞台で流れる。終わったら、あがったときのままの卓に戻っている
+  for (const name of [...Object.keys(LEGENDS), '役満'] as (keyof typeof all)[]) {
+    const [eye, tiles] = [home.clone(), poses()];
+    all[name].draw({ t: 9, life: 9, cue: 1, beats: 4, tier: 6, hold: false, tall: 800, hero: 40, hand: [40, 41, 42], tiles, copies: below(), seat: poses()[40]!, home, eye, start: home, lights, still: false, room: () => {} });
+    assert.ok(eye.position.distanceTo(home.position) < 1e-6 && eye.quaternion.angleTo(home.quaternion) < 1e-3, name);
+    for (const [i, { at, turn, size }] of poses().entries()) assert.ok(tiles[i]!.at.distanceTo(at) < 1e-6 && tiles[i]!.turn.angleTo(turn) < 1e-3 && tiles[i]!.size === size, `${name} ${i}`);
   }
   const middle = moments();
   for (const name of Object.keys(MOMENTS) as MomentName[]) for (let t = 0; t <= MOMENTS[name]; t += 0.05) {

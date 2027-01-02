@@ -1,10 +1,10 @@
 // 役満の演出。役ごとに 1 つずつあって、どれも 3D の卓の中で動く。音と長さは yakuman.ts にある。
-// 光、カメラの寄り方、始まりと終わりの間合いは、ほかの演出とそろえる。違うのは中身だけ。牌は大きくせず、景色のほうを広くする（stage.ts の wide）。
+// 光、カメラの寄り方、始まりと終わりの間合いは、ほかの演出とそろえる。違うのは中身だけ。カメラは 1 回寄ったら止まる。
 import {
   BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, type ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 import { AHEAD, around, bend, both, clamp, crowd, dice, dye, facing, halo, light, mix, out, set, span, sparks, TURN, UP, wave, type Act } from './props.ts';
-import { back, burst, lamp, open, SNUG, solid, v, WIDE, wide } from './stage.ts';
+import { back, burst, film, lamp, open, solid, v } from './stage.ts';
 import { DROPS, HOPS, KNOCKS, LEGENDS, TURNS } from './yakuman.ts';
 import { kindOf } from './tiles.ts';
 
@@ -28,13 +28,12 @@ function kokushi(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, eye, tall } = cast;
     const center = v(0, 5.4, 0);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 5, 0), way: [-0.5, 0], down: [0.42, 0.2], dark: 0.3 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, size: 2.5, aim: v(0, 5, 0), way: [-0.5, 0], down: [0.42, 0.2], far: [27, 21], dark: 0.3 });
     const r = 3.9 + out(span(t, hit - 0.45, hit + 0.3)) * 0.5;
     for (const [i, one] of others.entries()) {
       const a = Math.PI / 2 - (i / others.length) * TURN - t * 0.09;
       const at = v(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(eye.quaternion).add(center);
-      put(one, at, both(span(t, 0.45 + i * 0.27, 1 + i * 0.27)), eye.quaternion.clone().multiply(around(AHEAD, a - Math.PI / 2)), 3);
+      put(one, at, 1.15, both(span(t, 0.45 + i * 0.27, 1 + i * 0.27)), eye.quaternion.clone().multiply(around(AHEAD, a - Math.PI / 2)), 3);
     }
     const cut = span(t, 5.45, 5.62);
     blade.position.copy(center).add(v(0, 0, 2).applyQuaternion(eye.quaternion));
@@ -61,15 +60,14 @@ function suanko(): Act {
   const { life, hit, still } = LEGENDS['四暗刻']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 4.9, 1.5), aim: v(0, 5.2, 0), way: [0.35, 0], down: [0.14, 0.16], dark: 0.16 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 4.9, 1.5), size: 2, aim: v(0, 5.2, 0), way: [0.35, 0], down: [0.14, 0.16], far: [25, 21], dark: 0.16 });
     const spots = [[-2.9, 8], [2.9, 8], [-2.9, 2.2], [2.9, 2.2], [0, 2.1]] as const;
     let shine = 0;
     for (const [g, set3] of groupsOf(others).entries()) {
       const [x, y] = spots[Math.min(g, 4)]!;
       const face = g > 3 ? 1 : both(span(t, TURNS[g]! - 0.12, TURNS[g]! + 0.3));
       shine = Math.max(shine, g > 3 ? 0 : face * (1 - span(t, TURNS[g]! + 0.2, TURNS[g]! + 1)));
-      for (const [n, one] of set3.entries()) { const at = v(x + (n - (set3.length - 1) / 2) * SNUG, y, 0); put(one, at, both(span(t, 0.2 + g * 0.08, 0.95 + g * 0.08)), facing(eye, at).multiply(around(UP, Math.PI * (1 - face))), 1); }
+      for (const [n, one] of set3.entries()) { const at = v(x + (n - (set3.length - 1) / 2) * 1.22, y, 0); put(one, at, 1.18, both(span(t, 0.2 + g * 0.08, 0.95 + g * 0.08)), facing(eye, at).multiply(around(UP, Math.PI * (1 - face))), 1); }
     }
     moon.position.set(0, mix(4, 9.4, both(span(t, 0, hit))), -17);
     set(moon, { time: t, force: 0.9 * span(t, 0.2, 1.4) * here });
@@ -94,14 +92,14 @@ function daisangen(): Act {
   const path = (s: number, u: number) => { const a = (s / 3) * TURN + u * 7.5; const r = mix(8.5, 4.4, u); return v(Math.cos(a) * r, u * 9.5 + 0.4, Math.sin(a) * r - 2); };
   return { props, still: still / life, draw(cast) {
     const { t, tiles, tall, still } = cast;
-    const { here, others, crew, put, end, after } = open(cast, { hit, hero: v(0, 4.3, 2), aim: v(0, 5, 0), way: [-0.35, 0], down: [0.4, 0.2], dark: 0.3 });
+    const { here, others, crew, put, end, after } = open(cast, { hit, hero: v(0, 4.3, 2), aim: v(0, 5, 0), way: [-0.35, 0], down: [0.4, 0.2], far: [30, 22], dark: 0.3 });
     const head = (s: number) => clamp((t - 0.3 - s * 1.3) * 0.36);
     const coil = both(span(t, 4.7, 6.1));
     for (const [k, i] of crew.entries()) {
       const s = k % 3;
       const n = Math.floor(k / 3);
       // 竜の体。頭から順に、卓から持ち上がって、通り道をたどり、最後は、後ろで 3 重の輪になる
-      const u = (t - 0.3 - s * 1.3) * 0.36 - n * 0.0085;
+      const u = (t - 0.3 - s * 1.3) * 0.36 - n * 0.013;
       const on = still ? 0 : Math.max(both(span(u, 0, 0.1)), coil) * here;
       const [at, next] = [path(s, clamp(u)), path(s, clamp(u) + 0.01)];
       const a = (n / Math.ceil(crew.length / 3)) * TURN + Math.max(0, t - 4.7) * (s % 2 ? -0.16 : 0.16);
@@ -122,10 +120,10 @@ function daisangen(): Act {
     for (const one of dragons) {
       const s = kindOf(one) - 31;
       const mates = dragons.filter((mate) => kindOf(mate) === kindOf(one));
-      const at = v((s - 1) * 3.35 + (mates.indexOf(one) - (mates.length - 1) / 2) * SNUG, 8, 0);
-      put(one, at, both(span(t, 4.95 + s * 0.16, 5.35 + s * 0.16)), undefined, 2);
+      const at = v((s - 1) * 3.35 + (mates.indexOf(one) - (mates.length - 1) / 2) * 1.05, 8, 0);
+      put(one, at, 1.02, both(span(t, 4.95 + s * 0.16, 5.35 + s * 0.16)), undefined, 2);
     }
-    for (const [i, one] of plain.entries()) put(one, v((i - (plain.length - 1) / 2) * SNUG, 0.8, 2), both(span(t, 0.1, 0.9)));
+    for (const [i, one] of plain.entries()) put(one, v((i - (plain.length - 1) / 2) * 1.1, 0.8, 2), 1, both(span(t, 0.1, 0.9)));
     burst(ring, t, hit, 0xffd24a, here);
     lamp(cast, 0, v(0, 9, 7), 0xffffff, (90 + 60 * after) * here);
     const s = Math.min(2, Math.max(0, Math.floor((t - 0.3) / 1.3)));
@@ -145,7 +143,7 @@ function daisushi(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tiles, tall, still } = cast;
     const center = v(0, 5.2, 1);
-    const { here, others, crew, put, end, after } = open(cast, { hit: 5.7, hero: center, aim: v(0, 5, 0), way: [0.4, 0], down: [0.5, 0.22], dark: 0.26 });
+    const { here, others, crew, put, end, after } = open(cast, { hit: 5.7, hero: center, aim: v(0, 5, 0), way: [0.4, 0], down: [0.5, 0.22], far: [31, 22], dark: 0.26 });
     const calm = both(span(t, 5.4, 6));
     // 回った角度。目に入るところで、なめらかに止まる
     const turned = t < 5.4 ? t : 5.4 + (1 - Math.exp(-(t - 5.4) * 3)) / 3;
@@ -162,10 +160,10 @@ function daisushi(): Act {
       const w = kindOf(one) - 27;
       const mates = winds.filter((mate) => kindOf(mate) === kindOf(one));
       const n = mates.indexOf(one) - (mates.length - 1) / 2;
-      put(one, center.clone().add(v(sides[w]![0] + n * SNUG, sides[w]![1], -0.6)), both(span(t, 0.35 + w * 0.95, 0.95 + w * 0.95)), undefined, 2);
+      put(one, center.clone().add(v(sides[w]![0] + n * 1.02, sides[w]![1], -0.6)), 1, both(span(t, 0.35 + w * 0.95, 0.95 + w * 0.95)), undefined, 2);
     }
     const plain = others.filter((one) => !winds.includes(one));
-    for (const [i, one] of plain.entries()) put(one, v((i - (plain.length - 1) / 2) * SNUG, 0.75, 3), both(span(t, 0.1, 0.9)));
+    for (const [i, one] of plain.entries()) put(one, v((i - (plain.length - 1) / 2) * 1.1, 0.75, 3), 0.9, both(span(t, 0.1, 0.9)));
     dye(rain, 0x9be4ff); set(rain, { time: t, force: span(t, 0.1, 1) * here * (0.9 - calm * 0.4), tall });
     column.position.set(0, 0, 0); set(column, { force: calm * here });
     burst(ring, t, hit, 0x6fe0ff, here);
@@ -192,8 +190,7 @@ function shosushi(): Act {
   const STARTS = [0.4, 1.3, 2.2, 3.6];
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(-0.6, 4.2, 2), aim: v(0, 4.9, 0), way: [-0.4, 0], down: [0.3, 0.16], dark: 0.5 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(-0.6, 4.2, 2), size: 2, aim: v(0, 4.9, 0), way: [-0.4, 0], down: [0.3, 0.16], far: [27, 22], dark: 0.5 });
     for (const [i, [x, y, z, r]] of SPOTS.entries()) {
       const grow = out(span(t, STARTS[i]! - 0.3, STARTS[i]! + 0.3)) * here;
       const at = v(x, y * (0.3 + 0.7 * grow), z);
@@ -205,7 +202,7 @@ function shosushi(): Act {
       caps.place(i, at.clone().add(v(0, 0, 0.3)), face, grow * r * 0.6);
     }
     poles.done(); caps.done();
-    for (const [i, one] of others.entries()) put(one, v((i - (others.length - 1) / 2) * SNUG, 0.7, 3.4), both(span(t, 0.1 + i * 0.03, 0.8 + i * 0.03)));
+    for (const [i, one] of others.entries()) put(one, v((i - (others.length - 1) / 2) * 0.76, 0.7, 3.4), 0.74, both(span(t, 0.1 + i * 0.03, 0.8 + i * 0.03)));
     back(glow, cast, v(0, 4, -12), 34, 0xff7ab8, (0.22 * span(t, 0, 1.5) + 0.3 * after) * here);
     dye(petals, 0xff9ccb); set(petals, { time: t, force: span(t, 4.5, 5.4) * here, tall });
     burst(ring, t, hit, 0xff9ccb, here);
@@ -228,15 +225,14 @@ function tsuiso(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
     const center = v(0, 4, 2);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.35, 0], down: [0.36, 0.2], dark: 0.14 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.35, 0], down: [0.36, 0.2], far: [26, 21.5], dark: 0.14 });
     for (const [i, one] of others.entries()) {
       // 浮かんでから、2 枚ずつ、石碑のように立つ
       const backRow = i < 7;
       const [n, x] = backRow ? [i, (i - 3) * 1.4] : [i - 7, (i - 9.5) * 1.62 + Math.sign(i - 9.5) * 0.9];
       const fall = both(span(t, 3.3 + n * 0.14, 3.5 + n * 0.14));
       const at = v(x, mix(backRow ? 9.2 : 6.4, backRow ? 7.3 : 1.3, fall), backRow ? -1.5 : 2.4);
-      put(one, at, both(span(t, 0.2 + i * 0.15, 0.9 + i * 0.15)), undefined, 1.5);
+      put(one, at, backRow ? 1.28 : 1.15, both(span(t, 0.2 + i * 0.15, 0.9 + i * 0.15)), undefined, 1.5);
     }
     for (const [i, one] of strokes.entries()) {
       const run = both(span(t, 5.4 + i * 0.38, 5.75 + i * 0.38));
@@ -283,8 +279,7 @@ function chinroto(): Act {
   const { life, hit, still } = LEGENDS['清老頭']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 4.4, 3), aim: v(0, 4.8, 0), way: [-0.3, 0], down: [0.3, 0.15], dark: 0.36 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 4.4, 3), aim: v(0, 4.8, 0), way: [-0.3, 0], down: [0.3, 0.15], far: [28, 23], dark: 0.36 });
     const rise = both(span(t, 0, 0.7)) * here;
     gate.position.set(0, -10.5 * (1 - rise), -5);
     const wide = both(span(t, 3.9, 5.9));
@@ -298,7 +293,7 @@ function chinroto(): Act {
       const at = v((row ? i - 9.5 : i - 3) * 1.2, row ? 1.5 : 7.3, row ? 3.4 : 1.5);
       const far = v(at.x * 0.3, 3.5, -9);
       const p = both(span(t, 4.7 + (i % 7) * 0.07, 5.8 + (i % 7) * 0.07));
-      put(one, far.lerp(at, cast.still ? 1 : p), both(span(t, 0.1, 0.9)));
+      put(one, far.lerp(at, cast.still ? 1 : p), mix(0.01, 1.08, cast.still ? 1 : p), both(span(t, 0.1, 0.9)));
     }
     dye(dust, 0xffd27a); set(dust, { time: t, force: wide * here, tall });
     burst(ring, t, hit, 0xffc84a, here);
@@ -322,15 +317,14 @@ function ryuiso(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall, still } = cast;
     const center = v(0, 4.3, 1);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.45, 0], down: [0.34, 0.2], dark: 0.42 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.9, 0), way: [0.45, 0], down: [0.34, 0.2], far: [27, 21.5], dark: 0.42 });
     for (const [i, { x, z, tall: high, r }] of seats.entries()) {
       const grow = out(span(t, 0.4 + r * 0.2, 1.2 + r * 0.2)) * here;
       const wind = still ? 0 : Math.sin(t * 1.7 - x * 0.45 + z * 0.2) * 0.16;
       grass.place(i, v(x, 0, z), bend(wind * 0.5, dice(i + 5) * TURN, wind + (dice(i + 9) - 0.5) * 0.3), v(grow, high * grow + 0.001, grow));
     }
     grass.done();
-    for (const [i, one] of others.entries()) put(one, arch(i, others.length, center.clone().setZ(0), 4.5, 1.6), both(span(t, 1.6 + i * 0.15, 2.4 + i * 0.15)), undefined, 1.5);
+    for (const [i, one] of others.entries()) put(one, arch(i, others.length, center.clone().setZ(0), 4.5, 1.6), 0.92, both(span(t, 1.6 + i * 0.15, 2.4 + i * 0.15)), undefined, 1.5);
     const sun = span(t, 3.7, 5) * here;
     for (const [i, one] of beams.entries()) { one.position.set((i - 1) * 4.6, 0, -4 - (i % 2) * 2); one.rotation.z = -0.28; set(one, { force: sun * (0.7 + 0.3 * after) }); }
     dye(flies, 0xc8ff8a); set(flies, { time: t, force: span(t, 1, 2.5) * here, tall });
@@ -359,8 +353,7 @@ function churen(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall } = cast;
     const center = v(0, 4.2, 0.5);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 4.5, 0), way: [-0.45, 0], down: [0.5, 0.26], dark: 0.2 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, size: 2.1, aim: v(0, 4.5, 0), way: [-0.45, 0], down: [0.5, 0.26], far: [28, 21.5], dark: 0.2 });
     water.position.y = 0.06; set(water, { time: t, force: span(t, 0, 1) * here });
     const bloom = both(span(t, 4.7, 6.8));
     for (const [n, [count, size]] of LAYERS.entries()) {
@@ -379,7 +372,7 @@ function churen(): Act {
       seen.set(n, same + 1);
       const p = both(span(t, 0.6 + n * 0.44, 1.2 + n * 0.44));
       const spot = arch(n, 9, v(0, 3.4, 0), 4.5 + same * 1.5, 1.5);
-      put(one, spot, p, undefined, 1);
+      put(one, spot, 1.02, p, undefined, 1);
     }
     for (const [n, one] of lamps.entries()) back(one, cast, arch(n, 9, v(0, 3.4, -0.7), 4.5, 1.5), 3.4, 0xffc070, span(t, 0.75 + n * 0.44, 1.1 + n * 0.44) * 0.5 * here);
     dye(rise, 0xffd9a0); set(rise, { time: t, force: (bloom * 0.8 + after * 0.3) * here, tall });
@@ -403,16 +396,15 @@ function sukantsu(): Act {
   const { life, hit, still } = LEGENDS['四槓子']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye, still } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 3.2, 3.4), aim: v(0, 4.8, 0), way: [0.35, 0], down: [0.3, 0.17], dark: 0.24 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 3.2, 3.4), size: 2.1, aim: v(0, 4.8, 0), way: [0.35, 0], down: [0.3, 0.17], far: [28, 23], dark: 0.24 });
     const groups = groupsOf(others);
     for (const [g, four] of groups.entries()) for (const [n, one] of four.entries()) {
-      if (g > 3) { put(one, v(1.9 + n * SNUG, 2.6, 3), both(span(t, 0.2, 0.9))); continue; }
+      if (g > 3) { put(one, v(1.9 + n * 1.1, 2.6, 3), 1.2, both(span(t, 0.2, 0.9))); continue; }
       const fall = span(t, DROPS[g]! - 0.1 + n * 0.09, DROPS[g]! + 0.2 + n * 0.09) ** 2;
-      const spot = v([-4.1, -1.9, 1.9, 4.1][g]! , (0.69 + n * 1.38) / WIDE, g % 3 ? -0.8 : 0);
+      const spot = v([-4.1, -1.9, 1.9, 4.1][g]! , 0.85 + n * 1.62, g % 3 ? -0.8 : 0);
       // 落ちる前は、画面の上で待つ
       const sky = spot.clone().setY(spot.y + 15);
-      put(one, sky.lerp(spot, still ? 1 : fall), both(span(t, 0.05, 0.5)), around(UP, Math.atan2(eye.position.x - spot.x, eye.position.z - spot.z) * 0.8));
+      put(one, sky.lerp(spot, still ? 1 : fall), 1.18, both(span(t, 0.05, 0.5)), around(UP, Math.atan2(eye.position.x - spot.x, eye.position.z - spot.z) * 0.8));
     }
     const deep = DROPS.filter((at) => t > at + 0.4).length / 4;
     const fire = span(t, 4.9, 5.3) * here;
@@ -441,8 +433,7 @@ function tenho(): Act {
   return { props, still: still / life, draw(cast) {
     const { t, tall, still } = cast;
     const center = v(0, 4.2, 1.5);
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 5, 0), way: [-0.3, 0], down: [0.12, 0.2], dark: 0.4 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: center, aim: v(0, 5, 0), way: [-0.3, 0], down: [0.12, 0.2], far: [28, 21.5], dark: 0.4 });
     const part = both(span(t, 1, 3.6));
     for (const [i, one] of clouds.entries()) { const side = i % 2 ? 1 : -1; back(one, cast, v(side * (1 + Math.floor(i / 2) * 1.5 + part * 6.5), 9.6 + dice(i) * 2.4, -6 - dice(i + 3) * 4), 7 + dice(i + 5) * 5, 0x8fb4e8, 0.34 * span(t, 0, 0.9) * here); }
     for (const [i, one] of beams.entries()) { one.position.set((i - 2) * 2.5, 0, -4 - (i % 2) * 2); one.rotation.z = (i - 2) * -0.07; set(one, { force: out(span(t, 1.3 + i * 0.2, 2.8 + i * 0.2)) * here }); }
@@ -450,7 +441,7 @@ function tenho(): Act {
       const p = out(span(t, 2.2 + i * 0.16, 3.6 + i * 0.16));
       const spot = arch(i, others.length, center.clone().setZ(0), 4.5, 1.6);
       const from = v(spot.x * 0.4, 17, spot.z);
-      put(one, from.lerp(spot, still ? 1 : p), both(span(t, 0.1, 0.9)));
+      put(one, from.lerp(spot, still ? 1 : p), 0.92, both(span(t, 0.1, 0.9)));
     }
     back(glow, cast, v(0, 5, -6), 22, 0xffe6a0, (part * 0.3 + after * 0.35) * here);
     dye(feathers, 0xfff2c8); set(feathers, { time: t, force: part * here, tall });
@@ -474,8 +465,7 @@ function chiho(): Act {
   const { life, hit, still } = LEGENDS['地和']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 2.7, 4), aim: v(0, 4.1, 0), way: [0.3, 0], down: [0.3, 0.16], dark: 0.22 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(0, 2.7, 4), size: 2, aim: v(0, 4.1, 0), way: [0.3, 0], down: [0.3, 0.16], far: [28, 22.5], dark: 0.22 });
     const up = both(span(t, 0.3, 5.4)) * here;
     const center = v(0, mix(-4.2, 6.2, up), -3);
     earth.position.copy(center); set(earth, { time: t, force: 1 });
@@ -485,7 +475,7 @@ function chiho(): Act {
     for (const [i, one] of others.entries()) {
       const a = (i / others.length) * TURN + t * 0.28;
       const at = v(Math.sin(a) * 4.9, 0, Math.cos(a) * 4.9).applyQuaternion(tilt).add(center.clone().setY(6.2));
-      put(one, at, both(span(t, 3 + i * 0.1, 4 + i * 0.1)), facing(eye, at), 1);
+      put(one, at, 1.02, both(span(t, 3 + i * 0.1, 4 + i * 0.1)), facing(eye, at), 1);
     }
     dye(stars, 0xcfe6ff); set(stars, { time: t, force: span(t, 0.2, 1.4) * here, tall });
     burst(ring, t, hit, 0x6fe3ff, here);
@@ -507,11 +497,10 @@ function kazoe(): Act {
   const { life, hit, still } = LEGENDS['数え役満']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(-2.1, 7.6, 1), aim: v(0, 4.9, 0), way: [-0.4, -0.12], down: [0.34, 0.2], dark: 0.34 });
-    sink();
+    const { here, others, put, end, after } = open(cast, { hit, hero: v(-2.1, 7.6, 1), aim: v(0, 4.9, 0), way: [-0.4, -0.12], down: [0.34, 0.2], far: [28, 22.5], dark: 0.34 });
     const spot = (i: number) => v(-4.8 + i * 0.8, 0.5 + i * 0.47, 2.2 - i * 0.34);
     for (const [i, one] of steps.entries()) { const p = out(span(t, HOPS[i]! - 0.1, HOPS[i]! + 0.2)) * here; const at = spot(i); one.position.set(at.x, 0, at.z); one.scale.set(0.78, at.y * p + 0.001, 1.1); one.visible = p > 0; }
-    for (const [i, one] of others.entries()) { const n = Math.min(12, i); put(one, spot(n).add(v(0, 0.69 / WIDE, 0)), both(span(t, HOPS[n]! - 0.12, HOPS[n]! + 0.24)), undefined, 2.4); }
+    for (const [i, one] of others.entries()) { const n = Math.min(12, i); put(one, spot(n).add(v(0, 0.66, 0)), 0.9, both(span(t, HOPS[n]! - 0.12, HOPS[n]! + 0.24)), undefined, 2.4); }
     const top = spot(12);
     const on = after;
     coins.position.copy(top).add(v(0, 0.6, -0.8)); dye(coins, 0xffd04a); set(coins, { time: t, force: on * 1.3, tall });
@@ -524,6 +513,6 @@ function kazoe(): Act {
 }
 
 export const legends = () => ({
-  国士無双: wide(kokushi()), 四暗刻: wide(suanko()), 大三元: wide(daisangen()), 大四喜: wide(daisushi()), 小四喜: wide(shosushi()), 字一色: wide(tsuiso()), 清老頭: wide(chinroto()),
-  緑一色: wide(ryuiso()), 九蓮宝燈: wide(churen()), 四槓子: wide(sukantsu()), 天和: wide(tenho()), 地和: wide(chiho()), 数え役満: wide(kazoe()),
+  国士無双: film(kokushi()), 四暗刻: film(suanko()), 大三元: film(daisangen()), 大四喜: film(daisushi()), 小四喜: film(shosushi()), 字一色: film(tsuiso()), 清老頭: film(chinroto()),
+  緑一色: film(ryuiso()), 九蓮宝燈: film(churen()), 四槓子: film(sukantsu()), 天和: film(tenho()), 地和: film(chiho()), 数え役満: film(kazoe()),
 });

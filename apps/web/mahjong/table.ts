@@ -10,7 +10,6 @@ import type { Game, Result } from './game.ts';
 import { type Glare, LEAK, SMALL, SPILL } from './glare.ts';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Play, type Pose } from './theatre.ts';
-import { both, mix, span } from './props.ts';
 import { faceOf, STANDARD, type Rules } from './rules.ts';
 import { doraOf, isRed, kindOf, lay, sideOf, WINDS } from './tiles.ts';
 
@@ -74,6 +73,7 @@ class Tiles {
     for (let tile = 0; tile < 136; tile++) { const cell = cellOf(faceOf(tile, rules)); cells.setXY(tile, cell % COLUMNS, ROWS - 1 - Math.floor(cell / COLUMNS)); }
     cells.needsUpdate = true;
   }
+  show(on: boolean) { this.body.visible = this.face.visible = on; }
   paint(tile: number, color: Color) { this.body.setColorAt(tile, color); this.face.setColorAt(tile, color); }
   done() { for (const mesh of [this.body, this.face]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; } }
 }
@@ -135,6 +135,8 @@ export class Table {
   #camera = new PerspectiveCamera(34, 1, 0.5, 200);
   #table: Tiles;
   #hand: Tiles;
+  /** 演出で使う、牌の写し */
+  #copies: Tiles;
   #shine: InstancedMesh<PlaneGeometry, ShaderMaterial>;
   /** 光らせる牌。見えているドラだけ */
   #dora = new Set<number>();
@@ -148,15 +150,13 @@ export class Table {
   #worn = STANDARD;
   #still: boolean;
   /** 卓の中で流している演出。終わったら null */
-  #act: { name: ActName; play: Play; t: number; start: { position: Vector3; quaternion: Quaternion }; from: Pose | null; hand: ReadonlyMap<number, Pose> } | null = null;
+  #act: { name: ActName; play: Play; t: number; start: { position: Vector3; quaternion: Quaternion }; from: Pose | null } | null = null;
   #acts = acts();
   /** 対局の途中の、短い演出。カメラを動かさないので、いくつか重なってもよい */
   #moments = moments();
   #live: { name: MomentName; cue: Cue; flock: number[]; t: number }[] = [];
   /** 最後に見せた、あがり牌の姿。続けて次の演出を流すとき、ここから始める */
   #seen: Pose | null = null;
-  /** いまの演出の中で、手牌がどこにあるか */
-  #flown = new Map<number, Pose>();
   /** 描くのが間に合わなかったコマの数。続いたら、演出のあいだだけ、細かさを落とす */
   #slow = 0;
   #eye = new PerspectiveCamera();
@@ -229,6 +229,7 @@ export class Table {
     map.anisotropy = 8;
     this.#table = new Tiles(this.#scene, map, true);
     this.#hand = new Tiles(this.#scene, map, false);
+    this.#copies = new Tiles(this.#scene, map, false);
     this.#shine = shine(this.#scene);
     for (let i = 0; i < 136; i++) this.#now.push({ at: new Vector3(0, -3, 0), turn: new Quaternion(), size: 0, held: false });
     new ResizeObserver(() => { this.#fit(); this.show(this.#game, this.#result, true); }).observe(host);
@@ -321,7 +322,7 @@ export class Table {
     this.#result = result;
     this.#busy = true;
     if (!game?.players.length) return;
-    if (game.rules !== this.#worn) for (const tiles of [this.#table, this.#hand]) tiles.wear(this.#worn = game.rules);
+    if (game.rules !== this.#worn) for (const tiles of [this.#table, this.#hand, this.#copies]) tiles.wear(this.#worn = game.rules);
     const goal: Pose[] = [];
     const put = (side: number, tile: number, x: number, y: number, z: number, way: Quaternion) => {
       goal[tile] = { at: new Vector3(x, y, z).applyQuaternion(SEATS[side]!), turn: SEATS[side]!.clone().multiply(way), size: 1, held: false };
@@ -480,7 +481,7 @@ export class Table {
     const old = this.#act;
     const { position, quaternion } = old ? this.#eye : this.#camera;
     if (old) this.#finish(true);
-    const mine = this.#act = { name, play, t: 0, start: { position: position.clone(), quaternion: quaternion.clone() }, from: old && this.#seen, hand: old ? this.#flown : new Map() };
+    const mine = this.#act = { name, play, t: 0, start: { position: position.clone(), quaternion: quaternion.clone() }, from: old && this.#seen };
     this.#spread(this.#acts[name].props);
     // 金色の印は、灯りの色をくすませるので、演出のあいだは外す
     this.#table.paint(play.hero, WHITE);
@@ -536,7 +537,7 @@ export class Table {
     this.#scene.add(props);
   }
   /** 光るものだけを、画面の隅に小さく描いて、渡す。このあと、本物の絵で上書きする */
-  #leak(eye: PerspectiveCamera, props: readonly Group[], tiles: readonly Pose[], hero: number, level: number, hand: readonly number[] = []) {
+  #leak(eye: PerspectiveCamera, props: readonly Group[], tiles: readonly Pose[], hero: number, level: number) {
     if (!this.glare) return;
     const canvas = this.#renderer.domElement;
     const [w, h] = [this.#host.clientWidth, this.#host.clientHeight];
@@ -561,11 +562,10 @@ export class Table {
     const main = this.#lights.reduce((a, b) => weight(b) > weight(a) ? b : a);
     const won = tiles[hero];
     const ink = main.intensity > 1 && main.color.getHSL(tone).s > 0.25 ? main.color.clone().convertLinearToSRGB() : new Color(1, 0.86, 0.55);
-    const up = new Vector3(0, 1, 0).applyQuaternion(eye.quaternion);
-    const place = ({ at, size }: Pose) => { const here = spot(at); return { ...here, r: Math.abs(spot(at.clone().addScaledVector(up, size)).y - here.y) }; };
-    const middle = won && won.size > 0 && won.at.y > -1 ? place(won) : null;
+    const middle = won && won.size > 0 && won.at.y > -1 ? { ...spot(won.at), r: 0 } : null;
     const from = middle ?? (main.intensity > 1 ? spot(main.position) : { x: w / 2, y: h / 2 });
-    this.glare.draw({ picture: canvas, from: canvas.height - high, wide, high, x: from.x, y: from.y, color: [ink.r, ink.g, ink.b], tile: middle, hand: hand.flatMap((i) => { const one = tiles[i]!; return i !== hero && one.size && !one.held && one.at.y > -1 ? [place(one)] : []; }), level });
+    if (middle) middle.r = Math.abs(spot(won!.at.clone().add(new Vector3(0, won!.size, 0).applyQuaternion(eye.quaternion))).y - middle.y);
+    this.glare.draw({ picture: canvas, from: canvas.height - high, wide, high, x: from.x, y: from.y, color: [ink.r, ink.g, ink.b], tile: middle, level });
   }
 
   #draw(time: number) {
@@ -592,6 +592,7 @@ export class Table {
     let tiles = this.#now;
     let eye = this.#camera;
     let follow: Matrix4 | null = null;
+    const copies: Pose[] = show ? this.#now.map((_, i) => ({ at: new Vector3(0, -3, 0), turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), i), size: 1, held: false })) : [];
     if (show) {
       moving = true;
       const { play, start, from } = show;
@@ -603,12 +604,8 @@ export class Table {
       tiles = this.#now.map(({ at, turn, size, held }) => ({ at: at.clone(), turn: turn.clone(), size, held }));
       const seat = tiles[play.hero]!;
       tiles[play.hero] = { ...(from ?? seat), at: (from ?? seat).at.clone(), turn: (from ?? seat).turn.clone() };
-      // 前の演出で飛んでいた手牌も、あがり牌と同じように、そこから続ける。終わりには、元の場所へ帰る。次の人の手に入っていない牌は、すぐ帰る
-      const late = both(span(show.t, play.life - 0.6, play.life));
-      const soon = both(span(show.t, 0, 0.6));
-      if (!this.#still) for (const [i, old] of show.hand) { const now = tiles[i]!; const home = play.hand?.includes(i) ? late : soon; if (i !== play.hero) tiles[i] = { at: old.at.clone().lerp(now.at, home), turn: old.turn.clone().slerp(now.turn, home), size: mix(old.size, now.size, home), held: now.held }; }
       act.draw({
-        ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, seat, home: this.#camera, eye, start,
+        ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, copies, seat, home: this.#camera, eye, start,
         lights: this.#lights, still: this.#still, tall: this.#host.clientHeight * this.#renderer.getPixelRatio(),
         room: (bright) => { [this.#sky.intensity, this.#lamp.intensity] = [1.6 * bright, 2.1 * bright]; },
       });
@@ -621,7 +618,6 @@ export class Table {
         if (hit > 1.1) lamp.intensity *= 1.1 / hit;
       }
       this.#seen = { ...won, at: won.at.clone(), turn: won.turn.clone() };
-      this.#flown = new Map((play.hand ?? []).map((i) => [i, tiles[i]!]));
       eye.updateMatrixWorld();
       // 手牌は、画面にくっついたまま動く
       follow = eye.matrixWorld.clone().multiply(this.#camera.matrixWorldInverse);
@@ -667,8 +663,12 @@ export class Table {
     }
     this.#table.done();
     this.#hand.done();
+    // 卓の下に隠れている写しは、描かない
+    const shown = copies.some(({ at }, i) => i !== show?.play.hero && at.y > -1);
+    this.#copies.show(shown);
+    if (shown) { for (const [i, { at, turn, size: big }] of copies.entries()) this.#copies.set(i, at.y > -1 && i !== show?.play.hero ? matrix.compose(at, turn, size.setScalar(big)) : none); this.#copies.done(); }
     this.#shine.instanceMatrix.needsUpdate = true;
-    if (show) this.#leak(eye, [this.#acts[show.name].props], tiles, show.play.hero, SPILL[show.play.tier] ?? 0, show.play.hand);
+    if (show) this.#leak(eye, [this.#acts[show.name].props], tiles, show.play.hero, SPILL[show.play.tier] ?? 0);
     else if (this.#live.length || this.glare?.hot) {
       const level = Math.max(0, ...this.#live.map(({ name }) => LEAK[name] ?? 0));
       if (level || this.glare?.hot) this.#leak(eye, this.#live.map(({ name }) => this.#moments[name].props), tiles, this.#live[0]?.cue.marks?.[0] ?? -1, level);
