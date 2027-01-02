@@ -16,7 +16,7 @@ import './style.css';
 /** 牌譜。見ているあいだは、もとの卓と画面をよけておく */
 const viewer = canDraw ? new Viewer({
   places: PLACES,
-  enter(viewing) { document.body.classList.toggle('viewing', viewing); table.spare = viewing ? 60 : 0; if (!viewing) { table.peek = false; $('waits').hidden = true; } },
+  enter(viewing) { document.body.classList.toggle('viewing', viewing); table.spare = viewing ? (innerWidth < 620 ? 112 : 60) : 0; if (!viewing) { table.peek = false; table.tip = -1; $('waits').hidden = true; } },
   peek(open) { table.peek = open; },
   async miai(seats, part) {
     const found = minds[seats] ?? await Miai.load(seats, part);
@@ -27,8 +27,8 @@ const viewer = canDraw ? new Viewer({
     one.append(...tiles.map((tile) => small(unpai(tile))), `${Math.round(part * 100)}%`);
     return one;
   },
-  tags(names) { label(names.map((name) => ({ name, gone: false }))); },
-  show(mirror, result, jump) { desk.game = mirror; table.show(mirror, result, jump); doras(mirror); status(); note(''); if (result) $('waits').hidden = true; },
+  tags(names, pick) { label(names.map((name) => ({ name, gone: false })), pick); },
+  show(mirror, result, last, jump) { desk.game = mirror; table.tip = last; table.show(mirror, result, jump); doras(mirror); status(); note(''); if (result) $('waits').hidden = true; },
 }) : null!;
 async function look(sheet: HTMLElement) {
   const [old, sign] = [desk.game, [...$('tags').childNodes]];
