@@ -429,7 +429,7 @@ export class Fever {
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
     // 高い手では、止まらずに、何度も叩きつける
     for (let n = 0; n < plan.slams && !gone(); n++) {
-      this.#flash(BLAZE[tier]! * (0.75 + n * 0.08));
+      this.#flash(BLAZE[tier]! * (0.98 + n * 0.04));
       if (n) this.#play((sound) => { sound.impact(0.7 + n * 0.1); sound.fx('叩き直し', 0.5); });
       await step(n + 1 < plan.slams ? 900 : long - land - n * 900);
     }
