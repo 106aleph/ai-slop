@@ -481,6 +481,17 @@ test('麻雀: 鳴けて、立直できる', async ({ page }) => {
   await page.getByRole('button', { name: '助言' }).click();
   await expect(page.locator('#note')).toHaveText(/^助言: .+/);
   await page.getByRole('button', { name: '助言' }).click();
+  // 手引き。入れたときだけ、左下に役の一覧の入口が出る
+  const guide = page.getByRole('button', { name: '手引き' });
+  const book = page.getByRole('dialog', { name: '役の一覧' });
+  await guide.click();
+  await page.getByRole('button', { name: '役の一覧' }).click();
+  await expect(book).toContainText('国士無双');
+  expect(await book.evaluate((sheet) => sheet.scrollWidth - sheet.clientWidth)).toBeLessThanOrEqual(0);
+  await page.keyboard.press('Escape');
+  await expect(book).toBeHidden();
+  await guide.click();
+  await expect(page.getByRole('button', { name: '役の一覧' })).toHaveCount(0);
   await riichi.click();
   expect(await page.locator('#hand button:enabled').count()).toBeLessThan(14);
   await page.locator('#hand button:enabled').first().press('Enter');

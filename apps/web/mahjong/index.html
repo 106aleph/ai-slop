@@ -11,7 +11,7 @@
 <header>
   <!-- 部屋の帯 -->
   <div id="doras" aria-live="off"></div>
-  <div class="tools"><button id="auto" type="button" aria-pressed="false" aria-label="全自動" title="全自動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5 9h14v10H5zM2 12v4M22 12v4"/><path d="M9 13v2M15 13v2"/></svg></button><button id="show" type="button" aria-pressed="true" aria-label="演出" title="演出"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L21 10l-6.3 2.5L12 19l-2.7-6.5L3 10l6.8-1.7zM19 16v5M16.5 18.5h5"/></svg></button><button id="advice" type="button" aria-pressed="false" aria-label="助言" title="助言"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3z"/></svg></button><button id="fast" type="button" aria-pressed="false" aria-label="速く" title="速く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button><button id="sound" type="button" aria-pressed="true" aria-label="音" title="音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button></div>
+  <div class="tools"><button id="auto" type="button" aria-pressed="false" aria-label="全自動" title="全自動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5 9h14v10H5zM2 12v4M22 12v4"/><path d="M9 13v2M15 13v2"/></svg></button><button id="show" type="button" aria-pressed="true" aria-label="演出" title="演出"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L21 10l-6.3 2.5L12 19l-2.7-6.5L3 10l6.8-1.7zM19 16v5M16.5 18.5h5"/></svg></button><button id="advice" type="button" aria-pressed="false" aria-label="助言" title="助言"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3z"/></svg></button><button id="guide" type="button" aria-pressed="false" aria-label="手引き" title="手引き"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.7-5-2-9-2v14c4 0 7 .3 9 2 2-1.7 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14"/></svg></button><button id="fast" type="button" aria-pressed="false" aria-label="速く" title="速く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button><button id="sound" type="button" aria-pressed="true" aria-label="音" title="音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button></div>
 </header>
 <main id="stage">
   <div id="table" aria-hidden="true"></div>
@@ -21,7 +21,7 @@
   <button id="pause" type="button" aria-label="中断" title="中断" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   <p id="line" role="status" hidden>つなぎ直しています</p>
   <p id="note" class="hush" role="status"></p>
-  <div id="waits" aria-hidden="true" hidden></div>
+  <div id="waits" hidden></div>
   <div id="clock" aria-hidden="true" hidden></div>
   <div id="actions" role="group" aria-label="できること"></div>
   <div id="reel" role="group" aria-label="牌譜" hidden>
@@ -70,6 +70,7 @@
     </details>
   </div>
 </section>
+<section id="book" class="sheet" hidden role="dialog" aria-label="役の一覧"><div><div id="pages"></div><button id="shut" class="main plain" type="button">閉じる</button></div></section>
 <section id="result" class="sheet" hidden aria-labelledby="title"><div><h2 id="title"></h2><div id="detail"></div><table class="board"><tbody id="points"></tbody></table><button id="look" class="main plain" type="button" hidden>牌譜</button><button id="go" class="main plain" type="button">次へ</button></div></section>
 <section id="shelf" class="sheet" hidden><div><h2>牌譜</h2><ol id="shelf-list"></ol><button id="shelf-back" class="main plain" type="button">戻る</button></div></section>
 <section id="over" class="sheet" hidden><div><h2 role="alert"></h2><button id="again" class="main" type="button">はじめに戻る</button></div></section>

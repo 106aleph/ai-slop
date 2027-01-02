@@ -1,3 +1,4 @@
+import { bookFor } from './book.ts';
 import { respond, robot, think, visible } from './ai.ts';
 import { shiny, small as draw } from './art.ts';
 import { Fever, tierOf } from './fever.ts';
@@ -9,12 +10,12 @@ import { callBy, turnBy } from './habits.ts';
 import { archive, archived, clear, pause, paused, readHand, turned, type Match } from './kifu.ts';
 import { blank, count, detail, forget, keep, load, only, readTally, summary } from './record.ts';
 import { faceOf, miaiKnows, readRules, STANDARD, type Rules } from './rules.ts';
-import { waits } from './shanten.ts';
+import { shanten, waits } from './shanten.ts';
 import Kiln from './kiln.worker.ts?worker&inline';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { evaluate, finals, payments } from './score.ts';
-import { countKinds, doraOf, isRed, kindOf, lay, nameOf, tileName as nameTile, WINDS, type Meld, type Seats } from './tiles.ts';
+import { countKinds, doraOf, isRed, kindOf, lay, nameOf, parse, tileName as nameTile, WINDS, type Meld, type Seats } from './tiles.ts';
 import { sampleOf, togetherOf } from './yakuman.ts';
 import { Viewer } from './viewer.ts';
 import { nameFor, Room, type Item, type News } from './online/room.ts';
@@ -89,12 +90,13 @@ $('auto').onclick = () => {
   helped = true;
   skip();
 };
-for (const id of ['advice', 'win', 'quiet', 'toss', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
+for (const id of ['advice', 'guide', 'win', 'quiet', 'toss', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
 /** 勝手にすること。もう聞かれていることにも、入れたらすぐ効く */
 const habits = () => ({ win: on('win'), toss: on('toss'), quiet: on('quiet') });
 let urge: () => void = () => {};
 for (const id of ['win', 'quiet', 'toss']) $(id).addEventListener('click', () => urge());
 $('advice').addEventListener('click', () => tip());
+$('guide').addEventListener('click', () => status());
 /** 自分の番に、AI ならどうするか聞いておく */
 function tip() {
   const mine = turn;
@@ -132,12 +134,52 @@ function showWaits(hand: number[]) {
   const mine = waits(countKinds(hand), me.melds.length);
   const seen = visible(game!, 0);
   const gone = mine.length > 0 && ((me.missed && !turn) || [...me.river.map(({ tile }) => tile), ...game!.held(0).filter((tile) => !hand.includes(tile))].some((tile) => mine.includes(kindOf(tile))));
-  $('waits').hidden = !mine.length;
+  $('waits').hidden = !mine.length && !on('guide');
   $('waits').className = gone ? 'gone' : '';
   $('waits').replaceChildren(...mine.map((kind) => { const one = document.createElement('span'); const left = document.createElement('b'); left.textContent = String(4 - seen[kind]!); one.append(small(kind * 4 + 1), left); return one; }));
   if (gone) { const stamp = document.createElement('i'); stamp.textContent = 'フリテン'; $('waits').append(stamp); }
+  if (on('guide')) {
+    const far = shanten(countKinds(hand), me.melds.length);
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = '役';
+    open.setAttribute('aria-label', '役の一覧');
+    open.onclick = () => read(open);
+    if (far > 0) $('waits').append(text('b', '', `聴牌まで ${far}`));
+    $('waits').append(open);
+  }
   if (mine.length) note(`待ち ${mine.map((kind) => `${nameOf(kind)} ${4 - seen[kind]!} 枚`).join('、')}${gone ? '　フリテン' : ''}`);
 }
+/** 役の一覧を開く。閉じたら、押したところへ戻る */
+function read(from: HTMLElement) {
+  $('pages').replaceChildren(...bookFor(game?.rules ?? rules()).map(({ title, pages }) => {
+    const part = document.createElement('section');
+    const list = document.createElement('dl');
+    list.append(...pages.map(({ name, han: [closed, open], tiles, note }) => {
+      const one = document.createElement('div');
+      one.append(text('dt', '', name), text('dd', 'han', !open ? '鳴けない' : open < closed ? `鳴くと ${open}` : ''));
+      if (tiles) {
+        // 同じ牌の番号は、組をまたいで数える
+        const all = parse(tiles);
+        let at = 0;
+        const row = text('dd', 'tiles', '');
+        row.setAttribute('role', 'img');
+        row.setAttribute('aria-label', all.map(tileName).join(' '));
+        row.append(...tiles.split(' ').flatMap((group, i) => { const own = all.slice(at, at += group.length - 1).map((tile) => small(tile)); return i ? [text('span', 'gap', ''), ...own] : own; }));
+        one.append(row);
+      }
+      if (note) one.append(text('dd', 'notes', note));
+      return one;
+    }));
+    part.append(text('h3', '', title), list);
+    return part;
+  }));
+  $('book').hidden = false;
+  $('book').scrollTop = 0;
+  $('shut').focus({ preventScroll: true });
+  $('shut').onclick = () => { $('book').hidden = true; (from.isConnected ? from : $('guide')).focus(); };
+}
+$('book').onkeydown = ({ key }) => { if (key === 'Escape') $('shut').click(); };
 function say(seat: number, word: string) {
   const one = document.createElement('b');
   one.textContent = word;
