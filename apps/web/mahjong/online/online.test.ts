@@ -193,6 +193,8 @@ test('3 人でも、北を抜いて、最後まで打てる', async () => {
   const guest = await friend('ふとんくじら', 'あ', connect, second, 3);
   await until(() => guest.has('guest'), '席につく');
   assert.equal(host.room.names.length, 3);
+  // 手紙は順番どおりに着くとは限らない。席についたのが先に分かることもある
+  await until(() => !guest.room.rules.bust, '卓のルールが届く');
   assert.deepEqual(guest.room.rules, host.room.rules, '卓を引き継いでも同じルールで打てるように、席についたら分かる');
   host.room.start();
   const game: Game = new Game([robot, host.room.brain(robot), robot], (event) => host.room.tell(game, event), random, 1, 1, host.room.rules);
