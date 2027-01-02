@@ -22,6 +22,8 @@ export interface Cast {
   seat: Pose;
   /** あがり牌の番号 */
   hero: number;
+  /** あがった手の、牌の番号。鳴いた牌と、あがり牌も入れる */
+  hand: readonly number[];
   tiles: Pose[];
   /** ふだんのカメラと、この演出だけのカメラ */
   home: PerspectiveCamera; eye: PerspectiveCamera;

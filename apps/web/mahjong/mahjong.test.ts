@@ -16,6 +16,7 @@ import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld
 import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { acts, type ActName, type Pose } from './theatre.ts';
 import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName } from './scenes.ts';
+import { RANKS } from './ranks.ts';
 import { LEGENDS, sampleOf, togetherOf } from './yakuman.ts';
 
 let n = 2687;
@@ -288,7 +289,7 @@ test('和了の演出は、点が高いほど、長くて派手', () => {
   const tier = (han: number, fu: number) => tierOf({ basic: han >= 13 ? 8000 : han >= 11 ? 6000 : han >= 8 ? 4000 : han >= 6 ? 3000 : Math.min(2000, fu * 2 ** (han + 2)), yakuman: 0 });
   assert.deepEqual([tier(1, 30), tier(3, 30), tier(5, 30), tier(6, 30), tier(8, 30), tier(11, 30), tier(13, 30), tierOf({ basic: 8000, yakuman: 1 })], [0, 1, 2, 3, 4, 5, 6, 6]);
   // 役が 3 つの手で、全部の時間を足す
-  const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.lay * 13 + 3 * plan.yaku + plan.title + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
+  const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.lay * 13 + 3 * plan.yaku + (RANKS[['', '', '満貫', '跳満', '倍満', '三倍満', '役満'][one]!]?.show ?? 0) * 1000 + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
   for (let i = 1; i < length.length; i++) assert.ok(length[i]! > length[i - 1]! + 1000, String(length));
   assert.ok(length[0]! < 6000 && length[6]! > 20_000, String(length));
 });
@@ -570,12 +571,13 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
   const seat = (): Pose => ({ at: new Vector3(1, 0.4, -2), turn: new Quaternion(), size: 1, held: false });
   for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 6]) {
     // 鼓動や、何度も叩くところも入る長さで、コマごとの動く向きを見る。逆を向いた回数を数える
-    const [life, cue] = name === 'ため' ? [tier * 0.44 + 1, tier * 0.44] : name === '確定' ? [4, 0.8] : [2.6, 0.85];
+    const rank = RANKS[name];
+    const [life, cue] = rank ? [rank.show + 4, rank.hit] : name === 'ため' ? [tier * 0.44 + 1, tier * 0.44] : name === '確定' ? [4, 0.8] : [2.6, 0.85];
     const marks: { last?: Vector3; way?: Vector3; turns: number }[] = [{ turns: 0 }, { turns: 0 }, { turns: 0 }];
     for (let t = 0; t <= life; t += 1 / 60) {
       const eye = home.clone();
       const tiles = [seat()];
-      all[name].draw({ t, life, cue, beats: tier, tier, hold: true, tall: 800, hero: 0, tiles, seat: seat(), home, eye, start: home, lights: [new PointLight(), new PointLight()], still: false, room: () => {} });
+      all[name].draw({ t, life, cue, beats: tier, tier, hold: true, tall: 800, hero: 0, hand: [0], tiles, seat: seat(), home, eye, start: home, lights: [new PointLight(), new PointLight()], still: false, room: () => {} });
       const spots = [eye.position, new Vector3(0, 0, -10).applyQuaternion(eye.quaternion), tiles[0]!.at.clone().setX(tiles[0]!.size * 4)];
       for (const [i, mark] of marks.entries()) {
         const way = mark.last ? spots[i]!.clone().sub(mark.last) : new Vector3();
@@ -603,14 +605,17 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
     home.updateMatrixWorld();
     for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 3, 4, 5, 6]) for (const still of [false, true]) {
       const long = name === '確定' || name === 'ため' || name === '花火';
-      const life = long ? 4 : 2.3;
-      const cue = name === 'ため' ? 2 : 0.85;
+      const rank = RANKS[name];
+      // 点数の名前の演出は、段ごとに 1 つ。あがり牌は、板が出る少し前に、元の場所へ帰る
+      if (rank && tier < 6) continue;
+      const life = rank ? rank.show + 3 : long ? 4 : 2.3;
+      const cue = rank?.hit ?? (name === 'ため' ? 2 : 0.85);
       let bright = 0;
       const play = (t: number, hold: boolean) => {
         const eye = home.clone();
         const tiles = poses();
         const seat = poses()[40]!;
-        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero: 40, tiles, seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
+        all[name].draw({ t, life, cue, beats: 4, tier, hold, tall: h, hero: 40, hand: [40], tiles, seat, home, eye, start: home, lights, still, room: (one) => { bright = one; } });
         eye.updateMatrixWorld();
         return { eye, tiles };
       };
@@ -620,7 +625,7 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         for (const { at, turn, size } of tiles) assert.ok([...at.toArray(), ...turn.toArray(), size].every(Number.isFinite), label);
         if (still) { assert.ok(eye.position.equals(home.position), label); continue; }
         // 花火は、点数の板を出しているあいだなので、あがり牌は板にある
-        if (t < cue + 0.7 || name === '花火') continue;
+        if (t < cue + 0.7 || name === '花火' || (rank && t > rank.show - 0.5)) continue;
         // 画面の中にあって、ほかの牌に隠れない
         const won = tiles[40]!;
         const seen = won.at.clone().project(eye);
