@@ -85,6 +85,7 @@ let helped = false;
 let tally = blank();
 $('auto').onclick = () => {
   $('auto').setAttribute('aria-pressed', String(!on('auto')));
+  if (!on('auto')) lapsed = false;
   party();
   if (!on('auto')) { $('go').classList.remove('count'); return; }
   helped = true;
@@ -125,10 +126,14 @@ function party() {
   permit();
   $('habits').hidden = !game || on('auto');
 }
-/** 助言のボタン。友だちと打つときは、卓を動かす人が許したときだけ使える */
+/** 考えすぎて、全自動に切り替わったところ。止めてある部屋でも、自分で打つのに戻れるよう、ボタンを残す */
+let lapsed = false;
+/** 全自動と助言。友だちと打つときは、卓を動かす人が許したときだけ使える */
 function permit() {
-  const barred = Boolean(room && !room.advice);
+  const barred = Boolean(room && !room.ai);
+  if (barred && on('auto') && !lapsed) { $('auto').setAttribute('aria-pressed', 'false'); $('go').classList.remove('count'); }
   if (barred && on('advice')) { $('advice').setAttribute('aria-pressed', 'false'); tip(); }
+  $('auto').hidden = barred && !on('auto');
   $('advice').hidden = on('auto') || barred;
 }
 $('show').onclick = () => { $('show').setAttribute('aria-pressed', String(!on('show'))); party(); };
@@ -799,7 +804,7 @@ async function limit<T>(work: T | Promise<T>): Promise<T> {
   const clock = $('clock');
   const timers = [
     setTimeout(() => { clock.style.setProperty('--time', `${HURRY}ms`); clock.hidden = false; }, PATIENCE - HURRY),
-    setTimeout(() => { if (!on('auto')) $('auto').click(); }, PATIENCE),
+    setTimeout(() => { if (!on('auto')) { lapsed = true; $('auto').click(); } }, PATIENCE),
   ];
   // 画面を見ていないなら、その番だけ AI が打つ
   let nap = 0;
@@ -838,14 +843,14 @@ function seat(names: readonly (string | null)[], gone: readonly boolean[], you: 
 }
 /** 待ち合わせで、この卓の決まりを見せる。変えられるのは、卓を動かす人だけ */
 const house = [...document.querySelectorAll<HTMLInputElement>('input[name=house]')];
-function posted({ rules, advice, role }: Room) {
-  for (const one of house) { one.checked = one.value === 'advice' ? advice : rules[one.value as keyof Rules]; one.disabled = role !== 'host'; }
+function posted({ rules, ai, role }: Room) {
+  for (const one of house) { one.checked = one.value === 'ai' ? ai : rules[one.value as keyof Rules]; one.disabled = role !== 'host'; }
   permit();
 }
 for (const one of house) one.onchange = () => {
   for (const same of switches) same.checked = house.find(({ value }) => value === same.value)!.checked;
   fit();
-  room!.agree(rules(), house.find(({ value }) => value === 'advice')!.checked);
+  room!.agree(rules(), house.find(({ value }) => value === 'ai')!.checked);
   permit();
 };
 function placeTags() {
