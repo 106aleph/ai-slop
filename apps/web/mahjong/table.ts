@@ -10,6 +10,7 @@ import type { Game, Result } from './game.ts';
 import { type Glare, LEAK, SMALL, SPILL } from './glare.ts';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Play, type Pose } from './theatre.ts';
+import { both, mix, span } from './props.ts';
 import { faceOf, STANDARD, type Rules } from './rules.ts';
 import { doraOf, isRed, kindOf, lay, sideOf, WINDS } from './tiles.ts';
 
@@ -147,13 +148,15 @@ export class Table {
   #worn = STANDARD;
   #still: boolean;
   /** 卓の中で流している演出。終わったら null */
-  #act: { name: ActName; play: Play; t: number; start: { position: Vector3; quaternion: Quaternion }; from: Pose | null } | null = null;
+  #act: { name: ActName; play: Play; t: number; start: { position: Vector3; quaternion: Quaternion }; from: Pose | null; hand: ReadonlyMap<number, Pose> } | null = null;
   #acts = acts();
   /** 対局の途中の、短い演出。カメラを動かさないので、いくつか重なってもよい */
   #moments = moments();
   #live: { name: MomentName; cue: Cue; flock: number[]; t: number }[] = [];
   /** 最後に見せた、あがり牌の姿。続けて次の演出を流すとき、ここから始める */
   #seen: Pose | null = null;
+  /** いまの演出の中で、手牌がどこにあるか */
+  #flown = new Map<number, Pose>();
   /** 描くのが間に合わなかったコマの数。続いたら、演出のあいだだけ、細かさを落とす */
   #slow = 0;
   #eye = new PerspectiveCamera();
@@ -477,7 +480,7 @@ export class Table {
     const old = this.#act;
     const { position, quaternion } = old ? this.#eye : this.#camera;
     if (old) this.#finish(true);
-    const mine = this.#act = { name, play, t: 0, start: { position: position.clone(), quaternion: quaternion.clone() }, from: old && this.#seen };
+    const mine = this.#act = { name, play, t: 0, start: { position: position.clone(), quaternion: quaternion.clone() }, from: old && this.#seen, hand: old ? this.#flown : new Map() };
     this.#spread(this.#acts[name].props);
     // 金色の印は、灯りの色をくすませるので、演出のあいだは外す
     this.#table.paint(play.hero, WHITE);
@@ -599,6 +602,9 @@ export class Table {
       tiles = this.#now.map(({ at, turn, size, held }) => ({ at: at.clone(), turn: turn.clone(), size, held }));
       const seat = tiles[play.hero]!;
       tiles[play.hero] = { ...(from ?? seat), at: (from ?? seat).at.clone(), turn: (from ?? seat).turn.clone() };
+      // 前の演出で飛んでいた手牌も、あがり牌と同じように、そこから続ける。終わりには、元の場所へ帰る
+      const home = both(span(show.t, play.life - 0.6, play.life));
+      if (!this.#still) for (const [i, old] of show.hand) { const now = tiles[i]!; if (i !== play.hero) tiles[i] = { at: old.at.clone().lerp(now.at, home), turn: old.turn.clone().slerp(now.turn, home), size: mix(old.size, now.size, home), held: now.held }; }
       act.draw({
         ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, seat, home: this.#camera, eye, start,
         lights: this.#lights, still: this.#still, tall: this.#host.clientHeight * this.#renderer.getPixelRatio(),
@@ -613,6 +619,7 @@ export class Table {
         if (hit > 1.1) lamp.intensity *= 1.1 / hit;
       }
       this.#seen = { ...won, at: won.at.clone(), turn: won.turn.clone() };
+      this.#flown = new Map((play.hand ?? []).map((i) => [i, tiles[i]!]));
       eye.updateMatrixWorld();
       // 手牌は、画面にくっついたまま動く
       follow = eye.matrixWorld.clone().multiply(this.#camera.matrixWorldInverse);

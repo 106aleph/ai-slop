@@ -22,6 +22,7 @@ import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld
 import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Pose } from './theatre.ts';
+import { LAUNCH } from './launch.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
 import { RANKS } from './ranks.ts';
 import { LEGENDS, sampleOf, togetherOf } from './yakuman.ts';
@@ -660,6 +661,8 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
     home.lookAt(0, 0, 0);
     home.updateMatrixWorld();
     for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 3, 4, 5, 6]) for (const still of [false, true]) {
+      // 役満の入り口は、牌が画面の外へ飛んでいくのが仕事。下で別に確かめる
+      if (name === '打ち上げ') continue;
       const [rank, legend] = [RANKS[name], LEGENDS[name]];
       // 点数の名前と役満の演出は、手の高さでは変わらない。あがり牌は、終わりの少し前に、元の場所へ帰る
       if ((rank || legend) && tier < 6) continue;
@@ -690,7 +693,7 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         // 下に出る名前が、あがり牌に重ならない。牌の縦の半分は 0.68、名前の真ん中は、上から 0.885 のところ
         if (rank || legend) {
           const foot = won.at.clone().addScaledVector(new Vector3(0, 1, 0).applyQuaternion(eye.quaternion), -0.68 * won.size).project(eye);
-          const top = 0.885 - Math.min(0.13, (w * 0.8) / Math.max(3, name.length) / h) / 2;
+          const top: number = 0.885 - Math.min(0.13, (w * 0.8) / Math.max(3, name.length) / h) / 2;
           assert.ok((1 - foot.y) / 2 < top + 0.005, `${label} ${t} ${(1 - foot.y) / 2} ${top}`);
         }
         const way = won.at.clone().sub(eye.position);
@@ -706,6 +709,42 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
       for (const [i, { at, turn, size }] of poses().entries()) assert.ok(tiles[i]!.at.distanceTo(at) < 1e-3 && Math.abs(tiles[i]!.size - size) < 1e-6 && tiles[i]!.turn.angleTo(turn) < 1e-3, `${label} ${i}`);
       assert.ok(lights.every(({ intensity }) => Math.abs(intensity) < 1e-6), label);
     }
+  }
+});
+
+test('拡大するのは役満だけ。満貫から三倍満と、対局の途中では、カメラも牌の大きさも変わらない。役満の打ち上げも、元の大きさのまま', () => {
+  const all = acts();
+  const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
+  home.position.set(0, 37, 28);
+  home.lookAt(0, 0, 0);
+  const lights = [new PointLight(), new PointLight()];
+  const poses = (): Pose[] => Array.from({ length: 136 }, (_, i) => ({ at: new Vector3((i % 17) * 1.03 - 8, 0.4, (i >> 4) * 1.5 - 6), turn: new Quaternion(), size: 1, held: i > 122 }));
+  for (const name of ['満貫', '跳満', '倍満', '三倍満', '打ち上げ'] as const) for (const hero of [40, 130]) {
+    const life = name === '打ち上げ' ? LAUNCH.life : RANKS[name]!.show + 5;
+    let high = -Infinity;
+    for (let t = 0; t <= life; t += 0.05) {
+      const [eye, tiles, seat] = [home.clone(), poses(), poses()[hero]!];
+      all[name].draw({ t, life, cue: 1, beats: 4, tier: 2, hold: name === '打ち上げ', tall: 800, hero, hand: [hero, 41, 42], tiles, seat, home, eye, start: home, lights, still: false, room: () => {} });
+      const label = `${name} ${hero} ${t}`;
+      assert.ok(tiles.every(({ size }) => size <= 1 + 1e-6), label);
+      if (name === '打ち上げ') {
+        // カメラは寄らない。牌は、上へ飛ぶだけで、戻らない
+        assert.ok(eye.position.length() > home.position.length() * 0.78, label);
+        const up = tiles[hero]!.at.clone().sub(seat.at).dot(hero > 122 ? new Vector3(0, 1, 0).applyQuaternion(home.quaternion) : new Vector3(0, 1, 0));
+        assert.ok(up >= high - 1e-6, label);
+        high = up;
+      } else {
+        assert.ok(eye.position.distanceTo(home.position) < 1e-6 && eye.quaternion.angleTo(home.quaternion) < 1e-3, label);
+        assert.ok(tiles[hero]!.at.distanceTo(seat.at) < 1e-6, label);
+      }
+    }
+    if (name === '打ち上げ') assert.ok(high > 15);
+  }
+  const middle = moments();
+  for (const name of Object.keys(MOMENTS) as MomentName[]) for (let t = 0; t <= MOMENTS[name]; t += 0.05) {
+    const tiles = poses();
+    middle[name].draw({ t, life: MOMENTS[name], marks: [7, 8, 9], flock: [123, 124, 125], tiles, goal: poses(), way: new Quaternion(), n: 3, color: 0xffffff, rivals: [0, 1, 2].map(() => ({ way: new Quaternion(), color: 0xffffff })), tall: 800, still: false, lights, room: () => {}, home });
+    assert.ok(tiles.every(({ size }) => size === 1), `${name} ${t}`);
   }
 });
 

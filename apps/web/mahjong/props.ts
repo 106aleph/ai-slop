@@ -119,8 +119,8 @@ export function clear({ tiles, hero, home, still }: Cast, p: number) {
   for (const [i, tile] of tiles.entries()) if (tile.held && i !== hero) tile.at.add(down);
 }
 
-/** あがり牌とカメラのあいだに入った牌を、横へよける。何であがったかが、いつも見えるようにする。p が 1 なら、すっかりよける */
-export function part({ tiles, hero, eye, still }: Cast, p: number) {
+/** あがり牌とカメラのあいだに入った牌を、横へよける。何であがったかが、いつも見えるようにする。p が 1 なら、すっかりよける。limit を小さくすると、カメラの近くまで飛んできた牌だけをよけて、卓に並んだ牌は動かさない */
+export function part({ tiles, hero, eye, still }: Cast, p: number, limit = 1.02) {
   if (still || p <= 0) return;
   eye.updateMatrixWorld();
   const inside = eye.matrixWorld.clone().invert();
@@ -130,7 +130,7 @@ export function part({ tiles, hero, eye, still }: Cast, p: number) {
     if (i === hero || tile.held || !tile.size || tile.at.y < 0) continue;
     const at = tile.at.clone().applyMatrix4(inside);
     const near = at.z / won.z;
-    if (near > 1.02 || near <= 0) continue;
+    if (near > limit || near <= 0) continue;
     // 手前ほど大きく見えるので、牌の大きさの分だけ余計によける
     const room = (wide * near + 0.8) * p;
     const [dx, dy] = [at.x - won.x * near, at.y - won.y * near];
