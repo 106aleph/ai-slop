@@ -6,14 +6,13 @@
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
 import { BLAZE } from './glare.ts';
-import { LAID, reachOf } from './cues.ts';
+import { LAID, reachOf, hitOf } from './cues.ts';
 import type { Effect as Sting } from './effects.ts';
 import { landOf, type Sound } from './sound.ts';
 import { RANKS, rankOf } from './ranks.ts';
 import type { MomentName } from './moments.ts';
 import type { Cue } from './table.ts';
 import type { ActName, Play } from './theatre.ts';
-import { prizeOf } from './scenes.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
 import { LEGENDS } from './yakuman.ts';
 
@@ -53,12 +52,12 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
 /** 点の高さ。0 が安い手で、2 が満貫、6 が役満 */
 export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => yakuman || basic >= 8000 ? 6 : basic >= 6000 ? 5 : basic >= 4000 ? 4 : basic >= 3000 ? 3 : basic >= 2000 ? 2 : basic >= 960 ? 1 : 0;
-/** あがってから、あがり牌の演出が終わるまで。時間はミリ秒。満貫に届かなければ、牌が見えるだけの間を置いて、すぐ結果に進む。大きく見せるために止めたり、ためたりしない。三倍満からは、先に画面が落ちる */
+/** あがってから、あがり牌に落ちた光が消えるまで。時間はミリ秒。満貫に届かなければ、牌が見えるだけの間を置いて、すぐ結果に進む。大きく見せるために止めたり、ためたりしない。三倍満からは、先に画面が落ちる */
 export const winOf = (tier: number) => ({
   freeze: [0, 0, 0, 0, 0, 600, 800][tier]!,
-  /** いちばん大きなことが起きる時刻 */
-  peak: [0, 0, 560, 600, 640, 690, 740][tier]!,
-  tail: [600, 600, 900, 960, 1040, 1300, 1400][tier]!,
+  /** 光が落ちる時刻 */
+  peak: [0, 0, 400, 480, 560, 650, 740][tier]!,
+  tail: [600, 600, 600, 650, 700, 750, 800][tier]!,
   power: 0.55 + tier * 0.13,
 });
 /** 結果の板の上で、役を足しながら、点を数え終わるまで（ミリ秒）。満貫より下は、初めから全部見せる */
@@ -214,7 +213,7 @@ export class Fever {
   }
 
   /**
-   * あがり。あがり牌の演出、点数の名前の演出、の順に 1 回ずつ見せて、すぐ結果の板に渡す。
+   * あがり。あがり牌に落ちる光、点数の名前の演出、の順に 1 回ずつ見せて、すぐ結果の板に渡す。
    * 役と点は、結果の板の上で数える（count）。ここで先に見せると、結果が 2 回になるため
    */
   async win({ winners }: Result) {
@@ -227,8 +226,8 @@ export class Fever {
     if (top < 2) { this.#moment('あがり', { marks: [winners[0]!.tile] }); this.#play((sound) => sound.clack(1.6)); await this.#ground.wait(winOf(top).tail); return; }
     this.#stage(true);
     if (winners.length > 1) await this.#together(winners.map(({ player }) => player), winners[0]!.tile, gone);
-    // 1. あがり牌の演出。同じ牌で何人あがっても、1 回だけ
-    if (!gone()) await this.#prize(winners[0]!.tile, top, gone);
+    // 1. あがり牌に光が落ちる。同じ牌で何人あがっても、1 回だけ
+    if (!gone()) await this.#strike(winners[0]!.tile, top, gone);
     for (const { hand, melds, tile, score } of winners) {
       if (gone()) break;
       const tier = tierOf(score);
@@ -342,40 +341,37 @@ export class Fever {
   }
 
   /**
-   * あがった瞬間。止まらずに、牌の種類ごとに違うことが起きる。中なら、ビームを撃つ。
-   * 満貫からだけ。ふちが虹に光って、確定の音が重なる。点数を出す前なので、字は 1 つも出さない
+   * あがった瞬間。あがり牌のあるところに、そのまま光が落ちる。牌は動かさず、大きくもしない。
+   * 満貫からは、光が太くなり、ふちが虹に光って、確定の音が重なる。点数を出す前なので、字は 1 つも出さない
    */
-  async #prize(tile: number, tier: number, gone: () => boolean) {
+  async #strike(tile: number, tier: number, gone: () => boolean) {
     const { wait, still, speed } = this.#ground;
     const { freeze, peak, tail, power } = winOf(tier);
     const step = async (ms: number) => { for (let left = ms; left > 0 && !gone(); left -= 250) await wait(Math.min(250, left)); };
     if (freeze) await this.#blackout(freeze, gone);
     if (gone()) return;
-    const { scene, n } = prizeOf(this.#ground.face(tile));
-    const long = peak + tail;
     this.#light(tier);
-    this.#perform(scene, { hero: tile, tier, life: long / 1000, cue: peak / 1000, beats: n, hold: true });
+    this.#moment('あがり', { marks: [tile], n: tier, life: (peak + tail) / 1000 });
     this.#play((sound) => {
       const rate = speed() * 1000;
       sound.clack(1.8);
-      sound.impact(power * 0.6);
       sound.fx('最後の牌', 0.4);
-      if (scene === '中') sound.beam(peak / rate, (tail - 420) / rate); else sound.prize(scene, n, speed(), sound.now + (peak - 300) / rate);
-      // キュイーンと伸びるところを、絵の決めどころに合わせる
-      sound.jackpot(tier - 2, long / rate, sound.now + Math.max(0, peak / rate - landOf(tier - 2)));
+      // キュイーンと伸びるところを、光の落ちるところに合わせる
+      const land = sound.now + Math.max(landOf(tier - 2), peak / rate);
+      sound.jackpot(tier - 2, (peak + tail) / rate, land - landOf(tier - 2));
+      sound.impact(power * 0.6, land);
+      sound.fx(hitOf(tier), 0.5, land + 0.2);
     });
     this.#flash(BLAZE[tier]!, peak);
     await step(peak);
     if (gone()) return;
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
-    // 三倍満からは、止まらずに、もう 1 回叩きつける
-    if (tier > 4) { await step(800); if (gone()) return; this.#flash(BLAZE[tier]!); this.#play((sound) => { sound.impact(0.8); sound.fx('叩き直し', 0.5); }); await step(tail - 800); } else await step(tail);
+    await step(tail);
   }
   /** 画面じゅうに光があふれる。「速く」なら、待つ時間も縮む */
   #flash(power: number, late = 0) { this.#ground.flash(power, late / this.#ground.speed()); }
   /** 卓の中の演出を流す。前のものが流れていたら、そこから続ける */
   #perform(name: ActName, play: Play) {
-    this.#play((sound) => sound.act(name, play, this.#ground.speed()));
     this.#halt = this.#ground.perform(name, { ...play, speed: this.#ground.speed });
   }
 

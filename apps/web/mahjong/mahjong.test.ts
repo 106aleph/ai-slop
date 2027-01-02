@@ -7,7 +7,7 @@ import { robot } from './ai.ts';
 import { callBy, turnBy } from './habits.ts';
 import { slots } from './band.ts';
 import { chordOf, melodyOf, TUNES, tuneFor } from './tunes.ts';
-import { cuesOf, LAID, reachOf } from './cues.ts';
+import { hitOf, LAID, reachOf } from './cues.ts';
 import { bake, EFFECTS, type Effect } from './effects.ts';
 import { cry, KYUINS, landOf } from './sound.ts';
 import { countOf, legendsOf, tierOf, winOf } from './fever.ts';
@@ -22,7 +22,6 @@ import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld
 import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Pose } from './theatre.ts';
-import { prizeOf } from './scenes.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
 import { RANKS } from './ranks.ts';
 import { LEGENDS, sampleOf, togetherOf } from './yakuman.ts';
@@ -74,7 +73,7 @@ test('効果音は、どれも音が出て、同じ場面でも違う音にな�
   // 作ったのに、どこでも鳴らない音を残さない
   const source = ['fever.ts', 'main.ts', 'ranks.ts', 'yakuman.ts'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join();
   const linked = new Set<string>([...OMENS, ...SURES, ...[1, 2, 3, 4].map(reachOf), ...Object.values(LAID).map(({ name }) => name)]);
-  for (const act of Object.keys(acts())) for (const tier of [2, 3, 4, 5, 6]) for (const { name, at } of cuesOf(act, { tier, life: 6, cue: 0.8 })) { linked.add(name); assert.ok(at >= 0 && at < 6, `${act} の音`); }
+  for (let tier = 2; tier <= 6; tier++) linked.add(hitOf(tier));
   for (const name of names) assert.ok(linked.has(name) || source.includes(`'${name}'`), `${name} は、どこでも鳴らない`);
 });
 
@@ -357,10 +356,6 @@ test('演出は、使い回さない。卓の中の演出に、平らな絵を�
   const pools = [OMENS, SURES];
   assert.equal(new Set(pools.flat()).size, pools.flat().length);
   for (const pool of pools) { let last: SignName | undefined; const seen = new Set<SignName>(); for (let i = 0; i < 200; i++) { const now = pick(pool, last); assert.notEqual(now, last); seen.add(now); last = now; } assert.equal(seen.size, pool.length); }
-  // あがり牌。字牌と、一の牌と、赤い五は、1 枚ずつ違う。ほかは、牌の数だけ、ものが出る
-  const prizes = Array.from({ length: 136 }, (_, tile) => prizeOf(tile));
-  assert.equal(new Set(prizes.map(({ scene }) => scene)).size, 14);
-  assert.deepEqual([33 * 4, 32 * 4, 31 * 4, 27 * 4, 0, 36, 72, 16, 17, 44, 104].map((tile) => prizeOf(tile)), [['中', 1], ['發', 1], ['白', 1], ['東', 1], ['一萬', 1], ['一筒', 1], ['一索', 1], ['赤五', 5], ['萬子', 5], ['筒子', 3], ['索子', 9]].map(([scene, n]) => ({ scene, n })));
 });
 
 test('キュインは、場面ごとに鳴き方が違って、2 秒ほどで終わる', () => {

@@ -1,26 +1,10 @@
-// どの場面で、どの効果音を、いつ鳴らすか。音そのものは effects.ts、絵は theatre.ts と prizes.ts にある。
+// どの場面で、どの効果音を、いつ鳴らすか。音そのものは effects.ts、絵は moments.ts にある。
 import type { Effect } from './effects.ts';
 
 /** 1 つの音。at は、場面が始まってからの秒。way を決めなければ、前と違うものを選ぶ */
 export interface Cue { readonly name: Effect; readonly at: number; readonly gain: number; readonly way?: number; readonly pan?: number }
-/** 卓の中の演出の流し方のうち、音に関係するところ。cue は、いちばん大きなことが起きる秒 */
-export interface Beat { readonly tier: number; readonly life: number; readonly cue: number }
-
-const WINS = ['当たり満貫', '当たり跳満', '当たり倍満', '当たり三倍満', '当たり役満'] as const;
-/** あがり牌ごとの音は、焼いた音の 0.5 秒のところに、いちばん大きな動きがある */
-const PEAK = 0.5;
-const TILES = ['發', '白', '中', '東', '南', '西', '北', '一萬', '一筒', '一索', '赤五', '萬子', '筒子', '索子'] as const;
-
-/** 卓の中の演出の名前から、鳴らす音。表にない名前なら、何も鳴らさない */
-export function cuesOf(act: string, { tier, life, cue }: Beat): Cue[] {
-  const tile = TILES.find((one) => one === act);
-  if (!tile) return [];
-  const out: Cue[] = [{ name: tile, at: Math.max(0, cue - PEAK), gain: 0.62 }];
-  // 満貫からは、当たりの音を重ねる。長く続くときは、合いの手も入れる
-  if (tier > 1) out.push({ name: WINS[Math.min(4, tier - 2)]!, at: cue + 0.3, gain: 0.5 });
-  if (tier > 4 && life > cue + 1) out.push({ name: '合いの手', at: cue + 0.9, gain: 0.34, pan: 0.5 });
-  return out;
-}
+/** あがった瞬間。手の高さで違う。tier は、2 が満貫、6 が役満 */
+export const hitOf = (tier: number): Effect => (['当たり満貫', '当たり跳満', '当たり倍満', '当たり三倍満', '当たり役満'] as const)[Math.min(4, Math.max(0, tier - 2))]!;
 /** 立直。その局で、何人めか */
 export const reachOf = (count: number): Effect => (['一人め', '二人め', '三人め'] as const)[Math.min(3, Math.max(1, count)) - 1]!;
 /** 牌が卓に置かれるときの音。at は、動き始めてから鳴らすまでの秒で、音の山が、牌の着く時刻に来る。動きは moments.ts にある */

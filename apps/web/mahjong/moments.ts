@@ -198,24 +198,40 @@ function tense(): Moment {
   } };
 }
 
-/** あがり: あがり牌に、細い光がすっと降りて、小さな輪が広がる。牌は動かさず、大きくもしない。安い手でも出るので、控えめにする */
+/** あがり: あがり牌のあるところに、光が落ちて、輪が広がる。牌は動かさず、大きくもしない。安い手（n が 1 まで）では、細い光だけで、満貫から、高いほど太く、粒が舞って、まわりが暗くなる */
 function won(): Moment {
   const props = new Group();
-  const beam = pillar(0.5, 15);
-  const ring = wave();
+  const frame = new Group();
+  const [core, veil] = [pillar(0.5, 16), pillar(1, 16)];
+  const rings = Array.from({ length: 3 }, wave);
+  const dots = splash(420, 7, 8, 0.34);
   const spot = halo();
-  props.add(beam, ring, spot);
-  return { props, still: 0.3, draw(beat) {
-    const { t, life, marks, goal } = beat;
+  frame.add(core, veil, dots);
+  props.add(frame, ...rings, spot);
+  return { props, still: 0.55, draw(beat) {
+    const { t, life, n, marks, goal, tall, room, home } = beat;
     const pose = goal[marks[0] ?? -1];
-    // 手の中の牌は、画面に近いので、光らせない
-    props.visible = Boolean(pose?.size) && !pose!.held;
-    const force = glowing(t, life, 0.1, 0.4);
-    const at = middle(beat).setY(0.1);
-    beam.position.copy(at); dye(beam, 0xffe2a8); set(beam, { force: 0.5 * force });
-    spread(ring, at, t, 0.08, life - 0.1, 3.4, 0xffe2a8, 0.6);
-    glow(spot, beat, at.clone().setY(0.6), 4, 0xffd58a, 0.35 * force);
-    shine(beat, 0, at.clone().setY(3.5), 0xffe2b0, props.visible ? 40 * force : 0);
+    props.visible = Boolean(pose?.size);
+    if (!pose?.size) return;
+    const high = clamp((n - 1) / 5);
+    const hit = high ? life - 0.5 - n * 0.05 : 0.05;
+    const leave = 1 - both(span(t, life - 0.35, life));
+    const fall = out(span(t, hit - 0.05, hit + 0.06)) * leave;
+    // 手の中の牌は、画面にくっついているので、画面の上から落とす。大きく見えている牌を隠さないように、細くして、牌の上で止める
+    frame.position.copy(pose.at);
+    frame.quaternion.identity();
+    if (pose.held) frame.quaternion.copy(home.quaternion);
+    for (const one of [core, veil]) one.position.y = pose.held ? 0.72 : 0;
+    frame.scale.setScalar(pose.size);
+    const thin = pose.held ? 0.3 : 1;
+    room(mix(1, high ? 0.5 - high * 0.25 : 1, span(t, 0, 0.15) * leave));
+    const color = high ? 0xffd98a : 0xffe2a8;
+    core.scale.set((1 + high * 0.8) * thin, 1, (1 + high * 0.8) * thin); dye(core, color); set(core, { force: (high ? 1.3 : 0.5) * fall });
+    veil.scale.set((1 + high * 1.6) * thin, 1, (1 + high * 1.6) * thin); dye(veil, color); set(veil, { force: (high && 0.5 + high * 0.5) * fall });
+    throwing(dots, v(0, pose.held ? 0.72 : 0, 0), t - hit, tall, color, high && t > hit ? 1.4 * leave : 0, n > 3 ? 1 : 0);
+    for (const [i, ring] of rings.entries()) { ring.visible = !pose.held && (!i || high > 0); spread(ring, pose.at, t, hit + i * 0.1, life - hit - 0.1, high ? 6 + high * 7 - i * 2 : 3.4, color, high ? 1.2 : 0.6); }
+    glow(spot, beat, pose.at, (high ? 7 + high * 5 : 4) * pose.size, color, pose.held ? 0 : (high ? 0.7 : 0.35) * fall);
+    if (!pose.held) shine(beat, 0, pose.at.clone().add(v(0, 3.5, 0)), color, (high ? 160 + high * 160 : 40) * fall);
   } };
 }
 

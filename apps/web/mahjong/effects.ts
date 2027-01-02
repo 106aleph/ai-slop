@@ -177,7 +177,6 @@ export const EFFECTS = {
   当たり三倍満: patch(3, 2, (s, way) => { s.tone({ length: 1.3, gain: 0.24, pitch: range(8).map((i) => [i * 0.19, i % 2 ? 1320 : way ? 660 : 740] as const), cents: [-12, 0, 12], dull: [[0, 5600]], hold: 0.85, drive: 1.5 }); for (const i of range(6)) s.thud(i * 0.19, 0.5, 52, 0.18); s.blast(1.25, 0.9, 1.4); s.chord([-9, -2, 3, 7, 10, 15], 1.25, 1.5, 0.11); s.glitter([...MAJOR, ...MAJOR.map((note) => note + 5)].map((note) => note + 10), 1.3, 0.05, 0.12); }),
   // 静かな鐘が 1 つ。そのあと、全部が鳴る
   当たり役満: patch(3.6, 2, (s, way) => { s.bell(27, 0, 1, 0.3, 2, 1); s.bell(34, 0.06, 1, 0.2, 2, 1); s.tone({ at: 0.3, length: 0.6, gain: 0.25, pitch: [[0, 110], [0.58, 1760]], cents: [-15, -5, 5, 15], attack: 0.5, hold: 0.95, drive: 2, dull: [[0, 600], [0.58, 8000]] }); s.blast(0.92, 1, 1.8); for (const [i, root] of (way ? [0, 5, 7, 12] : [0, 3, 5, 12]).entries()) s.chord([-9, 3, 7, 10, 15].map((note) => note + root), 0.92 + i * 0.3, i === 3 ? 1.5 : 0.28, 0.11, 0.5); s.trill([27, 31, 34, 39, 43], 1.9, 1.3, 0.1); s.buzz(0.95, 0.8, 0.2); }),
-  叩き直し: patch(1, 4, (s, way) => { s.blast(0, 0.8, 0.8); s.clank(0.01, 0.5, way * 3 - 4, 0.5); s.cry(0.05, 520 * 1.08 ** way, 2093 * 1.08 ** way, 0.07, 0.5, 0.22); }),
   // プツン
   暗転: patch(0.5, 2, (s, way) => { s.tone({ length: 0.22, gain: 0.3, wave: 'square', pitch: [[0, way ? 3200 : 2400], [0.2, 48]], cents: [0, 30] }); s.hiss({ length: 0.08, gain: 0.6, band: [[0, 5000]], kind: 'high' }); s.thud(0.02, 0.5, 40, 0.4); }),
 
@@ -199,31 +198,6 @@ export const EFFECTS = {
   小さな勝ち: patch(1.1, 3, (s, way) => { for (const [i, note] of [[15, 19, 22, 27], [10, 15, 19, 22], [19, 15, 22, 27]][way]!.entries()) s.pip(note, i * 0.095, i === 3 ? 0.3 : 0.085, 0.19); }),
   // ヒュー、ドーン、パラパラ
   花火: patch(1.7, 5, (s, way) => { const high = [2100, 1700, 2600, 1900, 2350][way]!; s.tone({ length: 0.34, gain: 0.07, wave: 'sine', pitch: [[0, high * 0.5], [0.34, high]], sway: [0.02, 18], attack: 0.1, hold: 0.8 }); s.blast(0.36, [0.55, 0.7, 0.5, 0.65, 0.6][way]!, 0.8); for (const i of range(10 + way * 3)) s.hiss({ at: 0.5 + ((i * 0.618) % 1) * 0.9, length: 0.025, gain: 0.3, band: [[0, 3800 + (i * 1370) % 4200]], ring: 3 }); if (way % 2) s.glitter([31, 36, 39, 43, 48], 0.45, 0.06, 0.1); }),
-  // 曲が始まったあとの、合いの手
-  合いの手: patch(1.1, 5, (s, way) => { if (way === 0) s.trill([27, 31, 34, 39], 0, 0.7, 0.11); else if (way === 1) { for (const i of range(3)) s.cry(i * 0.15, 620, 2093, 0.05, 0.14, 0.22); s.cry(0.45, 620, 2637, 0.07, 0.55, 0.22); } else if (way === 2) s.glitter([...MAJOR].reverse().map((note) => note + 12), 0, 0.06, 0.16); else if (way === 3) { s.buzz(0, 0.35, 0.25); s.pip(31, 0.4, 0.3, 0.2); } else { for (const i of range(6)) s.pip(i % 2 ? 27 : 31, i * 0.085, 0.06, 0.18); } }),
-
-  // ---- あがり牌ごと。いちばん大きな動きが 0.5 秒のところに来る ----
-  // ゴゴゴ、ドギャーン。竜が昇る
-  發: patch(1.8, 2, (s, way) => { s.buzz(0, 0.5, 0.25, 44); s.cry(0.48, 220, way ? 1320 : 1175, 0.35, 1.2, 0.36, [0.05, 9]); s.blast(0.5, 0.8); s.glitter(WA.map((note) => note + 14), 0.6, 0.06, 0.12); }),
-  // ファー、ピーン
-  白: patch(1.8, 2, (s, way) => { s.tone({ length: 1.5, gain: 0.13, pitch: [[0, 880]], cents: [-702, -12, 9, 498, 702], attack: 0.45, hold: 0.5, dull: [[0, 1200], [0.5, 7000], [1.5, 2000]] }); s.bell(way ? 34 : 31, 0.5, 1.2, 0.3, 2, 0.9); s.glitter([39, 43, 46, 51], 0.55, 0.08, 0.14, 0.7); }),
-  // ブォーン、ドン。撃つ音は sound.ts の beam が出す
-  中: patch(1.8, 2, (s, way) => { s.trill([3, 10, 15], 0, 0.45, 0.12); s.blast(0.5, 0.9, 1.1); s.cry(0.5, 520, way ? 2793 : 2489, 0.05, 1, 0.26, [0.05, 24]); }),
-  東: patch(1.8, 2, (s, way) => { s.chord((way ? [-9, -2, 3] : [-14, -2, 3]), 0, 0.5, 0.1, 0.8); s.chord([-9, 3, 7, 10, 15], 0.5, 1.2, 0.13); s.clank(0.5, 0.7, -12, 1.2); }),
-  南: patch(1.8, 2, (s, way) => { s.tone({ length: 0.55, gain: 0.2, pitch: [[0, 200], [0.5, 1400]], cents: [-20, 20], attack: 0.3, hold: 0.9, drive: 3 }); s.blast(0.5, 0.85, 1.2); for (const i of range(20)) s.hiss({ at: 0.5 + i * 0.05, length: 0.03, gain: 0.35, band: [[0, 1800 + (i * 977) % 4000]], ring: 3 }); s.cry(0.52, 440, way ? 1760 : 1976, 0.1, 0.7, 0.22); }),
-  西: patch(1.8, 2, (s, way) => { s.swish(0, 0.6, 400, 2600, 0.6); for (const [i, note] of (way ? [27, 24, 20, 19, 15, 12] : [31, 27, 24, 20, 19, 15]).entries()) { s.bell(note, 0.45 + i * 0.1, 0.7, 0.2, 2, 1.6); s.pip(note - 12, 0.45 + i * 0.1, 0.05, 0.09); } }),
-  // キン、と凍って、割れる
-  北: patch(1.8, 2, (s, way) => { for (const i of range(9)) s.bell(30 + i * 1.7, i * 0.05, 0.3, 0.12, 1.41, 2); s.bell(way ? 41 : 44, 0.48, 1, 0.3, 1.41, 1); for (const i of range(22)) s.bell(36 + (i * 7) % 17, 0.55 + i * 0.028, 0.14, 0.12, 2.76, 2); s.hiss({ at: 0.5, length: 0.5, gain: 0.5, band: [[0, 9000], [0.5, 4000]] }); }),
-  一萬: patch(1.8, 2, (s, way) => { for (const i of range(4)) s.thud(i * 0.125, 0.45 + i * 0.1, 60 + i * 5, 0.25); s.blast(0.5, 0.9, 0.9); s.chord(way ? [-9, -2, 3, 8] : [-9, -4, 3, 8], 0.5, 0.9, 0.12); s.clank(0.5, 0.5, 0, 0.8); }),
-  // カラカラ、ガチャン。回る輪が止まる
-  一筒: patch(1.8, 2, (s, way) => { for (let t = 0, i = 0, gap = 0.035; t < 0.48; t += gap, gap *= 1.12, i++) s.clank(t, 0.2, 12 + (i % 2) * (way ? 5 : 4), 0.07); s.clank(0.5, 0.9, 0, 0.7); for (const [i, note] of [15, 22, 27, 34].entries()) s.pip(note, 0.6 + i * 0.08, i === 3 ? 0.4 : 0.07, 0.19); }),
-  // クワァ、と鳴いて、羽ばたく
-  一索: patch(1.8, 2, (s, way) => { for (const i of range(4)) s.swish(i * 0.12, 0.15, 500, 2200, 0.4); s.tone({ at: 0.46, length: 0.8, gain: 0.24, pitch: [[0, 1400], [0.1, way ? 2600 : 2350], [0.35, 1700], [0.8, 2200]], cents: [-20, 20], sway: [0.06, 21], thin: 700, drive: 2, hold: 0.4 }); s.glitter(WA.slice(3).map((note) => note + 15), 0.6, 0.055, 0.14); }),
-  赤五: patch(1.8, 2, (s, way) => { for (const i of range(5)) { s.swish(i * 0.095, 0.1, 2000, 8000, 0.45); s.pip(15 + i * (way ? 2 : 3), i * 0.095, 0.05, 0.15); } s.blast(0.5, 0.8); s.chord([3, 7, 10, 15, 19], 0.5, 1, 0.11); s.trill([27, 31, 34, 39], 0.7, 0.8, 0.09); }),
-  // シャキン、ドドン
-  萬子: patch(1.6, 3, (s, way) => { s.hiss({ at: 0.28, length: 0.25, gain: 0.7, attack: 0.1, band: [[0, 3000], [0.2, 10_000]], ring: 2 }); for (const note of [38, 43.3, 47.7]) s.bell(note - way * 2, 0.42, 0.9, 0.12, 1.41, 0.8); s.thud(0.5, 0.8, 55, 0.4); s.thud(0.66, 0.9, 48, 0.5); }),
-  筒子: patch(1.6, 3, (s, way) => { s.tone({ length: 0.5, gain: 0.14, pitch: [[0, 330], [0.48, 1320]], cents: [-8, 8], attack: 0.3, hold: 0.9 }); s.glitter([[24, 31, 36, 43], [27, 34, 39, 46], [22, 29, 34, 41]][way]!, 0.48, 0.07, 0.24, 0.8); s.clank(0.5, 0.55, 5, 0.4); }),
-  索子: patch(1.6, 3, (s, way) => { for (const i of range(5)) s.tone({ at: i * 0.1, length: 0.14, gain: 0.2, wave: 'square', pitch: [[0, 620 * 1.09 ** (i + way)], [0.03, 480 * 1.09 ** (i + way)]], dull: [[0, 2800]], ring: 3 }); s.blast(0.5, 0.6, 0.7); s.cry(0.5, 700, [1976, 2217, 2349][way]!, 0.06, 0.5, 0.2); }),
 
   // ---- 点数の名前の演出。動きの時刻は ranks.ts にある ----
   // 満貫。ポロロロ、と花が開いていく
