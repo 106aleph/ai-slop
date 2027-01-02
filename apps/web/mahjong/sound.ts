@@ -1,6 +1,8 @@
 // 効果音。曲は music.ts にある。どれも録音は使わず、波を重ねて、その場で作る。
 // どの音も「いつ鳴らすか」を受け取るので、拍に合わせて並べられる。
 
+import { cuesOf, type Beat } from './cues.ts';
+import { bake, EFFECTS, RATE, type Effect } from './effects.ts';
 import { Music } from './music.ts';
 
 /** 440 Hz から半音でいくつ離れているか */
@@ -77,8 +79,22 @@ export class Sound {
   #sides: GainNode;
   #echo: GainNode;
 
-  constructor(box: BaseAudioContext) {
+  /** 焼き上がった効果音。「名前 何番め」で引く */
+  #baked = new Map<string, AudioBuffer>();
+  /** 次に鳴らすのは、何番めか */
+  #turns = new Map<Effect, number>();
+  #kiln: Worker | null;
+
+  /** kiln は、効果音を焼く裏方。なければ、鳴らすときにその場で焼く */
+  constructor(box: BaseAudioContext, kiln: Worker | null = null) {
     this.box = box;
+    this.#kiln = kiln;
+    if (kiln) {
+      kiln.onmessage = ({ data: { name, way, wave } }: MessageEvent<{ name: Effect; way: number; wave: Float32Array<ArrayBuffer> }>) => this.#shelve(name, way, wave);
+      kiln.onerror = () => { this.#kiln = null; };
+      // はじめに 1 通りずつ焼いておく。残りは、鳴らすたびに、次の分だけを焼く
+      for (const name of Object.keys(EFFECTS) as Effect[]) { const way = Math.floor(Math.random() * EFFECTS[name].ways); this.#turns.set(name, way); kiln.postMessage({ name, way }); }
+    }
     // 重ねても割れないように、最後でまとめて押さえる
     const limit = new DynamicsCompressorNode(box, { threshold: -9, knee: 4, ratio: 16, attack: 0.002, release: 0.12 });
     this.#out = new GainNode(box, { gain: 1.5 });
@@ -561,6 +577,32 @@ export class Sound {
     this.#hiss(at, 0.5, this.#to(0.3, at, 0.5, { wet: 0.8, pan }), 'lowpass', 3000, 240);
     for (let i = 0; i < 9; i++) { const t = at + 0.12 + Math.random() * 0.5; this.#hiss(t, 0.02, this.#to(0.13, t, 0.02, { wet: 0.4, pan: pan + (Math.random() - 0.5) * 0.6 }), 'highpass', 4500); }
   }
+
+  // ---- 演出の効果音 ----
+  #shelve(name: Effect, way: number, wave: Float32Array<ArrayBuffer>) {
+    const buffer = this.box.createBuffer(1, wave.length, RATE);
+    buffer.copyToChannel(wave, 0);
+    this.#baked.set(`${name} ${way}`, buffer);
+    return buffer;
+  }
+  /** effects.ts の音を鳴らす。way を決めなければ、前と違うものを順に選ぶ */
+  fx(name: Effect, gain = 0.5, at = this.now, { way, pan = 0 }: { way?: number | undefined; pan?: number | undefined } = {}) {
+    const { ways } = EFFECTS[name];
+    const turn = way ?? this.#turns.get(name) ?? Math.floor(Math.random() * ways);
+    const buffer = this.#baked.get(`${name} ${turn}`) ?? this.#shelve(name, turn, bake(name, turn));
+    if (way === undefined) {
+      const next = (turn + 1) % ways;
+      this.#turns.set(name, next);
+      if (this.#kiln && !this.#baked.has(`${name} ${next}`)) this.#kiln.postMessage({ name, way: next });
+    }
+    const source = new AudioBufferSourceNode(this.box, { buffer });
+    const loud = new GainNode(this.box, { gain });
+    source.connect(loud).connect(this.#place(pan, 0.15));
+    source.onended = () => loud.disconnect();
+    source.start(at);
+  }
+  /** 卓の中の演出に合わせて鳴らす。speed は進む速さ */
+  act(name: string, beat: Beat, speed = 1, at = this.now) { for (const cue of cuesOf(name, beat)) this.fx(cue.name, cue.gain, at + cue.at / speed, cue); }
 
   // ---- 曲 ----
   /**

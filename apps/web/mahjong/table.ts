@@ -522,7 +522,7 @@ export class Table {
       const seat = tiles[play.hero]!;
       tiles[play.hero] = { ...(from ?? seat), at: (from ?? seat).at.clone(), turn: (from ?? seat).turn.clone() };
       act.draw({
-        ...play, beats: play.beats ?? 0, hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, seat, home: this.#camera, eye, start,
+        ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, seat, home: this.#camera, eye, start,
         lights: this.#lights, still: this.#still, tall: this.#host.clientHeight * this.#renderer.getPixelRatio(),
         room: (bright) => { [this.#sky.intensity, this.#lamp.intensity] = [1.6 * bright, 2.1 * bright]; },
       });

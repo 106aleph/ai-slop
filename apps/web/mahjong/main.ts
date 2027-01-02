@@ -8,6 +8,7 @@ import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Mark, type Result, type Turn, type TurnOptions } from './game.ts';
 import { forget, keep, load, only, summary } from './record.ts';
 import { waits } from './shanten.ts';
+import Kiln from './kiln.worker.ts?worker&inline';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
 import { evaluate, finals, payments } from './score.ts';
@@ -379,7 +380,7 @@ async function tell(event: Happening) {
     status();
     await wait(event.player ? 420 : 260);
   } else if (event.type === 'say') { say(event.player, event.word); await wait(650); } else if (event.type === 'meld' || event.type === 'north') { table.show(now); clack(1.4); await wait(350); } else if (event.type === 'riichi') table.show(now);
-  else if (event.type === 'dora') { doras(now); table.show(now); await wait(400); } else if (event.type === 'result') {
+  else if (event.type === 'dora') { loud()?.fx('ドラ', 0.4); doras(now); table.show(now); await wait(400); } else if (event.type === 'result') {
     note('');
     $('waits').hidden = true;
     table.show(now, event.result);
@@ -515,7 +516,7 @@ async function finale(game: Game, winds: 1 | 2) {
   hero.append(text('small', '', '位'));
   $('detail').replaceChildren(hero, past);
   rank(game.scores, null, game);
-  if (on('sound')) speaker?.song(6);
+  if (on('sound')) { speaker?.song(6); loud()?.fx('終局', 0.5, undefined, { way: place === game.seats ? 3 : place - 1 }); }
   await ask(room ? '卓に戻る' : 'もう一度');
 }
 async function play() {
@@ -562,7 +563,7 @@ async function invite() {
   for (const id of ['begin', 'watch', 'friends', 'open']) ($(id) as HTMLButtonElement).disabled = false;
 }
 /** 音は、押した瞬間でないと鳴らせるようにならない */
-const warm = () => { try { speaker ??= new Sound(new AudioContext()); } catch { /* 音が出せなくても遊べる */ } };
+const warm = () => { try { speaker ??= new Sound(new AudioContext(), new Kiln()); } catch { /* 音が出せなくても遊べる */ } };
 /**
  * 止まった音を、起こす。iPhone と iPad は、ほかのアプリの音、電話、画面の消灯で、ページの音を丸ごと止めて、戻ってきても止めたままにすることがある。
  * 起こしても時計が進まなければ、作り直す。作り直すのは、押したときだけ。押した瞬間でないと、鳴らせるようにならないため
