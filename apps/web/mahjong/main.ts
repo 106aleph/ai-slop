@@ -368,7 +368,7 @@ async function tell(event: Happening) {
     status();
     await wait(event.player ? 420 : 260);
   } else if (event.type === 'say') { say(event.player, event.word); await wait(650); } else if (event.type === 'meld' || event.type === 'north') { table.show(now); clack(1.4); await wait(350); } else if (event.type === 'riichi') table.show(now);
-  else if (event.type === 'dora') { loud()?.fx('ドラ', 0.4); doras(now); table.show(now); await wait(400); } else if (event.type === 'result') {
+  else if (event.type === 'dora') { if (!fever.on) loud()?.fx('ドラ', 0.4); doras(now); table.show(now); await wait(400); } else if (event.type === 'result') {
     note('');
     $('waits').hidden = true;
     table.show(now, event.result);

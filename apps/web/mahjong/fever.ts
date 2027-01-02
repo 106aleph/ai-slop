@@ -5,7 +5,7 @@
 // 絵は全部、3D の卓の中で動く（対局の途中は moments.ts、あがりは theatre.ts）。ここでは、いつ何を流すかを決めて、字と点数の板だけを重ねる。
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
-import { callOf, reachOf } from './cues.ts';
+import { LAID, reachOf } from './cues.ts';
 import type { Effect as Sting } from './effects.ts';
 import type { Sound } from './sound.ts';
 import { RANKS, rankOf } from './ranks.ts';
@@ -175,12 +175,16 @@ export class Fever {
   async call(seat: number, word: string) {
     const { x, y } = this.#ground.front(seat);
     this.#word(word, x, y, 750, word === 'カン' ? 1.35 : 1);
-    this.#play((sound) => { sound.clap(0.5); sound.fx(callOf(word), word === 'カン' ? 0.55 : 0.42); });
+    this.#play((sound) => sound.clap(0.5));
     await this.#ground.wait(480);
   }
 
   /** 鳴いた牌、抜いた北、めくれたドラが、卓に置かれた */
-  laid(name: 'ポン' | 'チー' | 'カン' | '北' | 'ドラ', marks: readonly number[], seat = 0) { this.#moment(name, { marks, seat }); }
+  laid(name: keyof typeof LAID, marks: readonly number[], seat = 0) {
+    this.#moment(name, { marks, seat });
+    const { name: one, at, gain } = LAID[name];
+    this.#play((sound) => sound.fx(one, gain, sound.now + at / this.#ground.speed()));
+  }
   /** 牌が配られた */
   dawn() { this.#moment('開局'); }
 
