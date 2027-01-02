@@ -176,6 +176,8 @@ export function evaluate(win: Win): Score | null {
   return best;
 }
 
+/** 順位の順に並べた席。同じ点なら、起家（spin）に近いほうが上 */
+export function rankOf(scores: readonly number[], spin: number): number[] { const far = (seat: number) => (seat - spin + scores.length) % scores.length; return [...scores.keys()].sort((a, b) => scores[b]! - scores[a]! || far(a) - far(b)); }
 /** 最後の成績。30,000 点（3 人なら 40,000 点）を引いて、五捨六入する。端数と、はじめに預けた分は、トップのもの */
 export function finals(scores: readonly number[]): number[] {
   const top = scores.indexOf(Math.max(...scores));

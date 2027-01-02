@@ -1,5 +1,5 @@
 // 卓の進行。3 人か 4 人に順番に聞いて、ルールのとおりに進める。画面のことは何も知らない。
-import { evaluate, payments, type Score, type Win } from './score.ts';
+import { evaluate, payments, rankOf, type Score, type Win } from './score.ts';
 import { waits } from './shanten.ts';
 import { countKinds, ENDS, isEnd, isHonor, inUse, isKan, kindOf, NORTH, suitOf, type Meld, type Seats } from './tiles.ts';
 
@@ -101,7 +101,7 @@ export class Game {
   #others(from: number) { return this.#each((i) => (from + i) % this.seats).slice(1); }
   get dealer() { return (this.round + this.spin) % this.seats; }
   /** 順位の順に並べた席。同じ点なら、起家に近いほうが上 */
-  ranking(): number[] { const far = (seat: number) => (seat - this.spin + this.seats) % this.seats; return [...this.scores.keys()].sort((a, b) => this.scores[b]! - this.scores[a]! || far(a) - far(b)); }
+  ranking(): number[] { return rankOf(this.scores, this.spin); }
   windOf(player: number) { return (player - this.dealer + this.seats) % this.seats; }
   get roundWind() { return Math.floor(this.round / this.seats); }
   /** 東 1 局の「1」 */
@@ -207,6 +207,7 @@ export class Game {
     }
     this.tape = { mark: this.#now(), wall: [...this.wall], dice: this.dice, acts: [] };
     this.players = this.#each(() => ({ hand: [], drawn: null, melds: [], river: [], norths: [], riichi: 0, ippatsu: false, missed: false }));
+    this.current = this.dealer;
     this.next = 0;
     this.kans = 0;
     this.shown = 1;

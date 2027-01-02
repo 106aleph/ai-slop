@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { robot } from '../ai.ts';
 import { Game, type Call, type Happening, type Turn } from '../game.ts';
+import { readHand, turned } from '../kifu.ts';
+import { develop } from '../reel.ts';
 import { kindOf } from '../tiles.ts';
 import { Cutter, hello, post, read, type Connect } from './mqtt.ts';
 import { Room, nameFor, type Item, type News } from './room.ts';
@@ -191,6 +193,15 @@ test('3 人でも、北を抜いて、最後まで打てる', async () => {
   const game: Game = new Game([robot, host.room.brain(robot), robot], (event) => host.room.tell(game, event), random, 1, 1);
   await game.play();
   await until(() => guest.events.at(-1) === 'end', '最後まで届く');
+  // 終わった局の記録も届いて、自分の席から見返せる
+  const ends = guest.news.flatMap((one) => one.type === 'item' && one.item.kind === 'event' && one.item.event.type === 'result' ? [one.item] : []);
+  assert.ok(ends.length > 2);
+  for (const { hand, event } of ends) {
+    const mine = turned(readHand(hand, 3), 1);
+    const deltas = event.type === 'result' ? event.result.deltas : [];
+    assert.deepEqual(mine.deltas, [1, 2, 0].map((seat) => deltas[seat]));
+    assert.equal((await develop({ id: '', at: 0, seats: 3, winds: 1, spin: 0, who: [], helped: false, auto: false, hands: [] }, mine)).at(-1)!.event.type, 'result');
+  }
   assert.ok(guest.events.includes('north'));
   assert.deepEqual(guest.mirror.scores, [1, 2, 0].map((seat) => game.scores[seat]!));
   host.room.leave();

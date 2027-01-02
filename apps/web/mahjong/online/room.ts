@@ -1,6 +1,7 @@
 // 合言葉の部屋。最初に来た人が卓を持ち、あとから来た人は、その卓につく。卓を進めるのは、卓を持つ人の画面だけ。
 import type { Brain, Call, CallOptions, Game, Happening, Result, Turn, TurnOptions } from '../game.ts';
 import { relay, type Connect, type Net } from './mqtt.ts';
+import { packHand } from '../kifu.ts';
 import { between, idOf, open, roomOf, seal, type Me } from './secret.ts';
 import { askOf, readCall, readTurn, tellOf, viewOf, type Ask, type View } from './view.ts';
 
@@ -8,7 +9,7 @@ import { askOf, readCall, readTurn, tellOf, viewOf, type Ask, type View } from '
 export type Item =
   | { kind: 'members'; names: (string | null)[]; /** 席ごとの、その人の番号 */ pubs: (string | null)[]; gone: boolean[]; you: number; playing: boolean }
   | { kind: 'sync'; view: View }
-  | { kind: 'event'; event: Happening; view: View }
+  | { kind: 'event'; event: Happening; view: View; /** 結果のときだけ。終わった局の記録。牌譜に残す */ hand?: unknown }
   | { kind: 'ask'; q: number; ask: Ask }
   | { kind: 'drop'; q: number };
 /** 部屋で起きたこと */
@@ -263,10 +264,11 @@ export class Room {
   /** 対局が終わった。いなくなった人の席は、空ける */
   finish() { this.playing = false; this.#guests = this.#guests.filter(({ gone }) => !gone); this.#members(); void this.#call(); }
   tell(game: Game, event: Happening) {
+    const hand = event.type === 'result' ? { hand: packHand({ ...game.tape!, deltas: event.result.deltas }) } : {};
     this.#game = game;
     this.#result = event.type === 'result' ? event.result : null;
     this.#ended = event.type === 'end';
-    for (const guest of this.#guests) if (!guest.gone) this.#post(guest, { kind: 'event', event: tellOf(game, event), view: viewOf(game, guest.seat, this.#result) });
+    for (const guest of this.#guests) if (!guest.gone) this.#post(guest, { kind: 'event', event: tellOf(game, event), view: viewOf(game, guest.seat, this.#result), ...hand });
   }
   #ask(game: Game, seat: number, ask: Ask): Promise<unknown> {
     const guest = this.#guests.find((one) => one.seat === seat && !one.gone);

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { robot } from './ai.ts';
 import { Game, type Brain, type Happening } from './game.ts';
-import { pack, read, type Hand, type Match } from './kifu.ts';
+import { archive, archived, pack, packHand, read, readHand, turned, type Hand, type Match } from './kifu.ts';
+import { Mirror, viewOf } from './online/view.ts';
+import { develop, project } from './reel.ts';
 import type { Seats } from './tiles.ts';
 
 const dice = (seed: number) => () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 2 ** 32; };
@@ -71,4 +73,61 @@ test('おかしな記録と、知らない書き方の記録は、開かない',
   assert.equal(broken((one) => { one.hands[0].mark.scores = [1]; }), null);
   assert.equal(broken((one) => { one.who[1] = 'D'; }), null);
   for (const one of [null, 3, [], {}, 'x']) assert.equal(read(one), null);
+});
+
+test('牌譜は、どの席からでも、1 手ずつ見られる。点が合わなければ、開かない', async () => {
+  for (const seats of [4, 3] as const) {
+    const { match, seen } = await record(seats, 66);
+    for (const [i, hand] of match.hands.entries()) {
+      const frames = await develop(match, hand);
+      assert.deepEqual(frames.map(({ event }) => event.type), seen[i]!.map((one) => JSON.parse(one).type).filter((type) => !['say', 'riichi', 'dora'].includes(type)));
+      for (let seat = 0; seat < seats; seat++) {
+        const mirror = new Mirror(seats);
+        for (const frame of frames) {
+          const event = project(mirror, frame, seat);
+          assert.equal(new Set([...mirror.wall]).size, seats === 3 ? 108 : 136);
+          if (event.type === 'result') assert.deepEqual(event.result.deltas, hand.deltas!.map((_, n) => hand.deltas![(n + seat) % seats]));
+          // ほかの人の手も、本物の牌になる
+          if (event.type === 'deal') for (const [n, { hand: held }] of mirror.players.entries()) assert.deepEqual(held, [...held].sort((a, b) => a - b), String(n));
+        }
+      }
+    }
+    await assert.rejects(develop(match, { ...match.hands[0]!, deltas: Array(seats).fill(7) }));
+    await assert.rejects(develop(match, { ...match.hands[0]!, acts: match.hands[0]!.acts.slice(0, 9) }));
+  }
+});
+
+test('友だちから届いた局も、自分の席から見た牌譜になる', async () => {
+  const { match } = await record(4, 77);
+  const hand = match.hands.at(-1)!;
+  for (const you of [1, 2, 3]) {
+    const mine: Match = { ...match, spin: (4 - you) % 4, hands: [turned(readHand(JSON.parse(JSON.stringify(packHand(hand))), 4), you)] };
+    const [theirs, ours] = [await develop(match, hand), await develop(mine, mine.hands[0]!)];
+    const [a, b] = [new Mirror(4), new Mirror(4)];
+    for (const [i, frame] of theirs.entries()) { assert.deepEqual(project(b, ours[i]!, 0), project(a, frame, you)); assert.deepEqual(viewOf(b, 0), viewOf(a, 0)); }
+  }
+  assert.throws(() => readHand({ ...packHand(hand), wall: [] }, 4));
+});
+
+test('牌譜は新しいものから並び、読めないものは出さずに残し、入りきらなければ古いほうを減らす', async () => {
+  const { match } = await record(4, 88);
+  const box = new Map<string, string>();
+  let room = Infinity;
+  Object.assign(globalThis, { localStorage: { getItem: (key: string) => box.get(key) ?? null, setItem: (key: string, text: string) => { if (text.length > room) throw new Error('いっぱい'); box.set(key, text); }, removeItem: (key: string) => box.delete(key) } });
+  const done = { ...match, next: { ...match.hands.at(-1)!.mark, over: true } };
+  box.set('slop-19', '[{"v":99,"id":"未来"}]');
+  archive({ ...done, id: '1' });
+  archive({ ...done, id: '2' });
+  archive({ ...done, id: '2' });
+  assert.deepEqual(archived().map(({ id }) => id), ['2', '1']);
+  assert.ok(box.get('slop-19')!.includes('未来'));
+  // 結果の出ていない局は、残さない
+  archive({ ...match, id: '3', hands: [match.hands[0]!, { ...match.hands[1]!, deltas: undefined as never }] });
+  assert.equal(archived()[0]!.hands.length, 1);
+  room = box.get('slop-19')!.length + 10;
+  archive({ ...done, id: '4' });
+  assert.equal(archived()[0]!.id, '4');
+  box.set('slop-19', 'こわれた');
+  assert.deepEqual(archived(), []);
+  Reflect.deleteProperty(globalThis, 'localStorage');
 });

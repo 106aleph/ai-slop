@@ -24,6 +24,12 @@
   <div id="waits" aria-hidden="true" hidden></div>
   <div id="clock" aria-hidden="true" hidden></div>
   <div id="actions" role="group" aria-label="できること"></div>
+  <div id="reel" role="group" aria-label="牌譜" hidden>
+    <div class="top"><button id="reel-close" type="button" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><select id="reel-hand" aria-label="局"></select><button id="reel-seat" type="button" aria-label="見る席を変える" title="見る席を変える"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M20 3v5h-5"/></svg></button><button id="reel-peek" type="button" aria-pressed="false" aria-label="全員の手を開ける" title="全員の手を開ける"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <p id="reel-tale" role="status"></p>
+    <p id="reel-trouble" role="alert" hidden>この局は開けません</p>
+    <div class="bar"><button id="reel-prev" type="button" aria-label="1 手戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><input id="reel-bar" type="range" min="0" value="0" aria-label="何手目"><button id="reel-next" type="button" aria-label="1 手進む"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  </div>
   <div id="hand" role="group" aria-label="手牌"></div>
 </main>
 
@@ -40,7 +46,7 @@
     <fieldset id="across" class="rival"><legend>対面</legend><b aria-hidden="true">対面</b><label><input type="radio" name="rival2" value="C"><span>逃げ</span></label><label><input type="radio" name="rival2" value="B" checked><span>バランス</span></label><label><input type="radio" name="rival2" value="A"><span>トップ</span></label><label><input type="radio" name="rival2" value="robot"><span>軽い AI</span></label></fieldset>
     <fieldset class="rival"><legend>上家</legend><b aria-hidden="true">上家</b><label><input type="radio" name="rival3" value="C"><span>逃げ</span></label><label><input type="radio" name="rival3" value="B" checked><span>バランス</span></label><label><input type="radio" name="rival3" value="A"><span>トップ</span></label><label><input type="radio" name="rival3" value="robot"><span>軽い AI</span></label></fieldset>
     <fieldset class="rival"><legend>自分</legend><b aria-hidden="true">自分<small>全自動</small></b><label><input type="radio" name="rival0" value="C"><span>逃げ</span></label><label><input type="radio" name="rival0" value="B" checked><span>バランス</span></label><label><input type="radio" name="rival0" value="A"><span>トップ</span></label><label><input type="radio" name="rival0" value="robot"><span>軽い AI</span></label></fieldset>
-    <div class="go"><button id="resume" class="main" type="button" hidden>続きから<small></small></button><button id="begin" class="main" type="button">打つ</button><button id="watch" class="main plain" type="button">観る</button><button id="friends" class="main plain" type="button">友だちと打つ</button></div>
+    <div class="go"><button id="resume" class="main" type="button" hidden>続きから<small></small></button><button id="begin" class="main" type="button">打つ</button><button id="watch" class="main plain" type="button">観る</button><button id="friends" class="main plain" type="button">友だちと打つ</button><button id="kifu" class="main plain" type="button" hidden>牌譜</button></div>
     </div>
     <form id="door" hidden>
       <label>合言葉<span><input id="word" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" required><button id="any" type="button">おまかせ</button></span></label>
@@ -62,7 +68,8 @@
     </details>
   </div>
 </section>
-<section id="result" class="sheet" hidden aria-labelledby="title"><div><h2 id="title"></h2><div id="detail"></div><table class="board"><tbody id="points"></tbody></table><button id="go" class="main plain" type="button">次へ</button></div></section>
+<section id="result" class="sheet" hidden aria-labelledby="title"><div><h2 id="title"></h2><div id="detail"></div><table class="board"><tbody id="points"></tbody></table><button id="look" class="main plain" type="button" hidden>牌譜</button><button id="go" class="main plain" type="button">次へ</button></div></section>
+<section id="shelf" class="sheet" hidden><div><h2>牌譜</h2><ol id="shelf-list"></ol><button id="shelf-back" class="main plain" type="button">戻る</button></div></section>
 <section id="over" class="sheet" hidden><div><h2 role="alert"></h2><button id="again" class="main" type="button">はじめに戻る</button></div></section>
 <script type="module" src="./main.ts"></script>
 </body>

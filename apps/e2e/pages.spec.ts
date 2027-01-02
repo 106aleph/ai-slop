@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './github.ts';
+import { robot } from '../web/mahjong/ai.ts';
+import { Game } from '../web/mahjong/game.ts';
+import { pack, type Hand } from '../web/mahjong/kifu.ts';
 
 // GitHub の代わりを返すには、Service Worker を通さないほうが確実。オフラインは offline.spec.ts で試す
 test.use({ serviceWorkers: 'block' });
@@ -512,6 +515,43 @@ test('麻雀: 途中で閉じても、同じところから続きを打てる', 
   expect(await tiles()).toEqual(hand);
   await mine.last().press('Enter');
   await expect.poll(left).toBeGreaterThan(acts);
+});
+
+test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async ({ page }) => {
+  // 1 対局を、先に打っておく
+  const hands: Hand[] = [];
+  const game: Game = new Game([robot, robot, robot, robot], (event) => { if (event.type === 'result') hands.push({ ...game.tape!, deltas: event.result.deltas }); });
+  await game.play();
+  const match = pack({ id: 'a', at: 0, seats: 4, winds: 1, spin: 0, who: Array(4).fill('robot'), helped: false, auto: false, hands, next: { ...game.mark!, scores: game.scores } });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 420, height: 560 });
+  await page.goto('mahjong.html');
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  const list = page.getByRole('button', { name: '牌譜', exact: true });
+  await expect(list).toBeHidden();
+  // 読めないものは、出さない
+  await page.evaluate((all) => localStorage.setItem('slop-19', all), JSON.stringify([{ v: 99 }, match]));
+  await page.reload();
+  await list.click();
+  await expect(page.locator('#shelf-list button')).toHaveCount(1);
+  await page.locator('#shelf-list button').filter({ hasText: game.scores[0]!.toLocaleString('ja-JP') }).click();
+  const next = page.getByRole('button', { name: '1 手進む' });
+  const tiles = () => page.locator('#hand button').count();
+  await expect.poll(tiles).toBe(13);
+  // 自分が起家なので、次は自分のツモ
+  await next.click();
+  await expect.poll(tiles).toBe(14);
+  await page.getByRole('button', { name: '全員の手を開ける' }).click();
+  await page.getByRole('button', { name: '見る席を変える' }).click();
+  await expect(page.locator('#tags')).toContainText('あなた');
+  // 局の終わりまで動かすと結果が出て、その先は次の局
+  await page.locator('#reel-bar').press('End');
+  await expect(page.locator('#reel-tale')).not.toBeEmpty();
+  await next.click();
+  await expect(page.locator('#reel-hand')).toHaveValue('1');
+  await page.getByRole('button', { name: '閉じる' }).click();
+  await page.getByRole('button', { name: '戻る', exact: true }).click();
+  await expect(page.getByRole('button', { name: '打つ', exact: true })).toBeVisible();
 });
 
 test('麻雀: 点を数えて、次の局へ進み、全自動にもできる', async ({ page }) => {
