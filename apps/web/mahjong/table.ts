@@ -1,12 +1,13 @@
 // 卓を 3D で見せる。牌の置き場所を決めて、そこへ動かすだけで、進行は知らない。
 import {
   BoxGeometry, BufferAttribute, CanvasTexture, Color, DirectionalLight, Euler, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
-  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
+  PointLight, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
 import type { Game, Result } from './game.ts';
+import { acts, type ActName, type Play, type Pose } from './theatre.ts';
 import { doraOf, isRed, kindOf, lay, sideOf, WINDS } from './tiles.ts';
 
 const W = 1;
@@ -28,7 +29,6 @@ const SIDE = turn(0, Math.PI / 2).multiply(UP);
 /** 卓の 4 つの辺。下、右、上、左。3 人のときは、上が空く */
 const SEATS = [0, 1, 2, 3].map((seat) => turn(0, (seat * Math.PI) / 2));
 
-interface Pose { at: Vector3; turn: Quaternion; size: number; held: boolean }
 
 /** 牌の形を 136 個分まとめて描く。手に持っている分は、影を落とさない別の組にする */
 class Tiles {
@@ -128,6 +128,17 @@ export class Table {
   #paper: CanvasTexture;
   #host: HTMLElement;
   #still: boolean;
+  /** 卓の中で流している演出。終わったら null */
+  #act: { name: ActName; play: Play; t: number; start: { position: Vector3; quaternion: Quaternion }; from: Pose | null } | null = null;
+  #acts = acts();
+  /** 最後に見せた、あがり牌の姿。続けて次の演出を流すとき、ここから始める */
+  #seen: Pose | null = null;
+  /** 描くのが間に合わなかったコマの数。続いたら、演出のあいだだけ、細かさを落とす */
+  #slow = 0;
+  #eye = new PerspectiveCamera();
+  #lights = [new PointLight(0xffffff, 0, 40, 1.6), new PointLight(0xffffff, 0, 40, 1.6)];
+  #sky = new HemisphereLight(0xffffff, 0x8fa39b, 1.6);
+  #lamp = new DirectionalLight(0xfff3dc, 2.1);
   #busy = true;
   #last = 0;
   #game: Game | null = null;
@@ -176,8 +187,9 @@ export class Table {
     center.receiveShadow = true;
     this.#scene.add(center);
 
-    this.#scene.add(new HemisphereLight(0xffffff, 0x8fa39b, 1.6));
-    const lamp = new DirectionalLight(0xfff3dc, 2.1);
+    // 灯りの数が変わると、絵の部品を作り直して止まるので、演出の灯りも、消したまま置いておく
+    this.#scene.add(this.#sky, ...this.#lights);
+    const lamp = this.#lamp;
     lamp.position.set(-9, 24, 7);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(2048, 2048);
@@ -196,6 +208,8 @@ export class Table {
     new ResizeObserver(() => { this.#fit(); this.show(this.#game, this.#result, true); }).observe(host);
     this.#fit();
     requestAnimationFrame((time) => this.#draw(time));
+    // 演出の部品を、先に準備しておく。初めて流すときに、止まって見えないように
+    setTimeout(() => { for (const { props } of Object.values(this.#acts)) this.#renderer.compile(props, this.#camera, this.#scene); }, 1500);
   }
 
   /** 卓の全体が、手牌の上に収まる場所までカメラを引く */
@@ -440,6 +454,40 @@ export class Table {
     return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, wide: (pose.size * W * height) / (-2 * far * Math.tan((this.#camera.fov * Math.PI) / 360)) };
   }
 
+  /**
+   * 卓の中で、演出を流す。hold なら、終わっても次の演出までそのまま待つ。
+   * 返す関数を呼ぶと、途中でも止まって、牌もカメラも、元に戻る
+   */
+  perform(name: ActName, play: Play): () => void {
+    const old = this.#act;
+    const { position, quaternion } = old ? this.#eye : this.#camera;
+    if (old) this.#finish(true);
+    const mine = this.#act = { name, play, t: 0, start: { position: position.clone(), quaternion: quaternion.clone() }, from: old && this.#seen };
+    this.#scene.add(this.#acts[name].props);
+    // 金色の印は、灯りの色をくすませるので、演出のあいだは外す
+    this.#table.paint(play.hero, WHITE);
+    this.#hand.paint(play.hero, WHITE);
+    this.#busy = true;
+    return () => { if (this.#act === mine) this.#finish(); };
+  }
+  /** next は、すぐ次の演出が続くとき */
+  #finish(next = false) {
+    const old = this.#act;
+    if (!old) return;
+    this.#act = null;
+    this.#scene.remove(this.#acts[old.name].props);
+    if (next) return;
+    this.#table.paint(old.play.hero, TIP);
+    this.#hand.paint(old.play.hero, TIP);
+    for (const light of this.#lights) light.intensity = 0;
+    [this.#sky.intensity, this.#lamp.intensity] = [1.6, 2.1];
+    if (this.#slow >= 8) this.#sharp(2);
+    this.#slow = 0;
+    this.#busy = true;
+  }
+  /** 画面の細かさ */
+  #sharp(most: number) { this.#renderer.setPixelRatio(Math.min(most, devicePixelRatio)); }
+
   #draw(time: number) {
     requestAnimationFrame((next) => this.#draw(next));
     const dt = Math.min(0.1, (time - this.#last) / 1000);
@@ -457,6 +505,33 @@ export class Table {
     let moving = false;
     const matrix = new Matrix4();
     const none = new Matrix4().makeScale(0, 0, 0);
+    // 演出のあいだは、牌の写しと、別のカメラを渡す。元の場所は変えないので、終われば戻る
+    const show = this.#act;
+    let tiles = this.#now;
+    let eye = this.#camera;
+    let follow: Matrix4 | null = null;
+    if (show) {
+      moving = true;
+      const { play, start, from } = show;
+      const act = this.#acts[show.name];
+      show.t = Math.min(play.life, show.t + dt * (play.speed?.() ?? 1));
+      // 重くて間に合わなければ、細かさを落とす
+      if (dt > 0.03 && this.#slow < 8 && ++this.#slow === 8) this.#sharp(1);
+      eye = this.#eye.copy(this.#camera);
+      tiles = this.#now.map(({ at, turn, size, held }) => ({ at: at.clone(), turn: turn.clone(), size, held }));
+      const seat = tiles[play.hero]!;
+      tiles[play.hero] = { ...(from ?? seat), at: (from ?? seat).at.clone(), turn: (from ?? seat).turn.clone() };
+      act.draw({
+        ...play, beats: play.beats ?? 0, hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, seat, home: this.#camera, eye, start,
+        lights: this.#lights, still: this.#still, tall: this.#host.clientHeight * this.#renderer.getPixelRatio(),
+        room: (bright) => { [this.#sky.intensity, this.#lamp.intensity] = [1.6 * bright, 2.1 * bright]; },
+      });
+      const won = tiles[play.hero]!;
+      this.#seen = { ...won, at: won.at.clone(), turn: won.turn.clone() };
+      eye.updateMatrixWorld();
+      // 手牌は、画面にくっついたまま動く
+      follow = eye.matrixWorld.clone().multiply(this.#camera.matrixWorldInverse);
+    }
     const size = new Vector3();
     for (let i = 0; i < 136; i++) {
       const now = this.#now[i]!;
@@ -468,15 +543,18 @@ export class Table {
         now.size += (to.size - now.size) * speed;
       }
       now.held = to.held;
-      matrix.compose(now.at, now.turn, size.setScalar(now.size));
-      this.#table.set(i, now.held ? none : matrix);
-      this.#hand.set(i, now.held ? matrix : none);
+      const seen = tiles[i]!;
+      matrix.compose(seen.at, seen.turn, size.setScalar(seen.size));
+      if (seen.held && follow) matrix.premultiply(follow);
+      this.#table.set(i, seen.held ? none : matrix);
+      this.#hand.set(i, seen.held ? matrix : none);
       this.#shine.setMatrixAt(i, this.#dora.has(i) ? matrix : none);
     }
     this.#table.done();
     this.#hand.done();
     this.#shine.instanceMatrix.needsUpdate = true;
-    this.#renderer.render(this.#scene, this.#camera);
+    this.#renderer.render(this.#scene, eye);
     this.#busy = moving;
+    if (show && show === this.#act && show.t >= show.play.life && !show.play.hold) this.#finish();
   }
 }

@@ -97,7 +97,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), table: $('table'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), thick: (kind) => thick(table.art, kind), speed: () => on('fast') ? 5 : 1,
+  host: $('stage'), table: $('table'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), perform: (name, play) => table.perform(name, play), thick: (kind) => thick(table.art, kind), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
