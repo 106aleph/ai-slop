@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 組み立て済みのものを付けるリリースのタグ（例 v2687.1.2.3）
+        description: 組み立て済みのものを付けるリリースのタグ（例 v2687.1.2.4）
         required: true
 
 permissions:
