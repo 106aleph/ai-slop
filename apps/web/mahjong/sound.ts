@@ -2,7 +2,7 @@
 // どの音も「いつ鳴らすか」を受け取るので、拍に合わせて並べられる。
 
 import { cuesOf, type Beat } from './cues.ts';
-import { bake, EFFECTS, RATE, type Effect } from './effects.ts';
+import { bake, EFFECTS, RATE, STEPS, type Effect } from './effects.ts';
 import { Music } from './music.ts';
 
 /** 440 Hz から半音でいくつ離れているか */
@@ -93,7 +93,7 @@ export class Sound {
       kiln.onmessage = ({ data: { name, way, wave } }: MessageEvent<{ name: Effect; way: number; wave: Float32Array<ArrayBuffer> }>) => this.#shelve(name, way, wave);
       kiln.onerror = () => { this.#kiln = null; };
       // はじめに 1 通りずつ焼いておく。残りは、鳴らすたびに、次の分だけを焼く
-      for (const name of Object.keys(EFFECTS) as Effect[]) { const way = Math.floor(Math.random() * EFFECTS[name].ways); this.#turns.set(name, way); kiln.postMessage({ name, way }); }
+      for (const name of Object.keys(EFFECTS) as Effect[]) { const way = STEPS.has(name) ? 0 : Math.floor(Math.random() * EFFECTS[name].ways); this.#turns.set(name, way); kiln.postMessage({ name, way }); }
     }
     // 重ねても割れないように、最後でまとめて押さえる
     const limit = new DynamicsCompressorNode(box, { threshold: -9, knee: 4, ratio: 16, attack: 0.002, release: 0.12 });
@@ -590,11 +590,10 @@ export class Sound {
     const { ways } = EFFECTS[name];
     const turn = way ?? this.#turns.get(name) ?? Math.floor(Math.random() * ways);
     const buffer = this.#baked.get(`${name} ${turn}`) ?? this.#shelve(name, turn, bake(name, turn));
-    if (way === undefined) {
-      const next = (turn + 1) % ways;
-      this.#turns.set(name, next);
-      if (this.#kiln && !this.#baked.has(`${name} ${next}`)) this.#kiln.postMessage({ name, way: next });
-    }
+    // 順番が決まっている音も、次に鳴るのは、たいてい 1 つ先
+    const next = (turn + 1) % ways;
+    if (way === undefined) this.#turns.set(name, next);
+    if (this.#kiln && !this.#baked.has(`${name} ${next}`)) this.#kiln.postMessage({ name, way: next });
     const source = new AudioBufferSourceNode(this.box, { buffer });
     const loud = new GainNode(this.box, { gain });
     source.connect(loud).connect(this.#place(pan, 0.15));
