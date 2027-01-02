@@ -19,8 +19,9 @@ import { faceOf, readRules, STANDARD, type Rules } from './rules.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, topRow, type Meld, type MeldType } from './tiles.ts';
-import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
+import { type InstancedMesh, Matrix4, PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
+import { LAND, PAY, sticksOf } from './payout.ts';
 import { acts, type ActName, type Pose } from './theatre.ts';
 import { LAUNCH } from './launch.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
@@ -617,6 +618,24 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
   assert.ok(!/style\.transform|shake|jolt/.test(source));
 });
 
+const around = (i: number) => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (i * Math.PI) / 2);
+const flows = [{ from: around(1), to: around(0), points: 7700 }, { from: null, to: around(0), points: 1000 }];
+test('点棒は、動く点と同じ本数だけ飛んで、点の数字が止まるまでに着く', () => {
+  assert.deepEqual([300, 1000, 7700, 48000].map(sticksOf), [{ big: 0, small: 3 }, { big: 1, small: 0 }, { big: 7, small: 7 }, { big: 48, small: 0 }]);
+  const moment = moments().点棒;
+  const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
+  const flying = (t: number, still = false) => {
+    moment.draw({ t, life: PAY.life, marks: [], flock: [], tiles: [], goal: [], way: around(0), n: 2, color: 0xffffff, rivals: [], flows, tall: 800, still, lights: [new PointLight(), new PointLight()], room: () => {}, home });
+    const mesh = moment.props.children[0] as InstancedMesh;
+    const matrix = new Matrix4();
+    return Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, matrix); return matrix.getMaxScaleOnAxis(); }).filter((size) => size > 0).length;
+  };
+  // 7,700 点は 14 本、供託の立直棒は 1 本
+  assert.equal(flying(0.6), 15);
+  for (const t of [0, PAY.leave, LAND.to, PAY.life]) assert.equal(flying(t), 0, `${t}`);
+  assert.equal(flying(0.6, true), 0);
+});
+
 test('対局の途中の演出は、手牌を大きく動かさず、終われば元の場所に戻る。動きを減らす設定では、牌が動かない', () => {
   const all = moments();
   const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
@@ -632,7 +651,7 @@ test('対局の途中の演出は、手牌を大きく動かさず、終われ�
       let bright = 1;
       for (const light of lights) light.intensity = 0;
       const now = Math.min(life, t);
-      all[name].draw({ t: now, life, marks: [7, 8, 9], flock, tiles, goal, way: new Quaternion(), n, color: 0xff3b6b, rivals: [0, 1, 2].map((i) => ({ way: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), i * 1.57), color: 0x2fa8ff })), tall: 800, still, lights, room: (one) => { bright = one; }, home });
+      all[name].draw({ t: now, life, marks: [7, 8, 9], flock, tiles, goal, way: new Quaternion(), n, color: 0xff3b6b, rivals: [0, 1, 2].map((i) => ({ way: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), i * 1.57), color: 0x2fa8ff })), flows, tall: 800, still, lights, room: (one) => { bright = one; }, home });
       const label = `${name} ${still} ${now}`;
       for (const [i, { at, turn, held }] of tiles.entries()) {
         assert.ok([...at.toArray(), ...turn.toArray()].every(Number.isFinite), label);
@@ -651,7 +670,7 @@ test('流局しても、捨て牌は表のまま', () => {
   const poses = (): Pose[] => Array.from({ length: 136 }, (_, i) => ({ at: new Vector3((i % 17) * 1.03 - 8, 0.4, (i >> 4) * 1.5 - 6), turn: new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2), size: 1, held: false }));
   for (const name of ['流局', '途中流局', '流し満貫'] as const) for (let t = 0; t <= MOMENTS[name]; t += 0.02) {
     const tiles = poses();
-    all[name].draw({ t, life: MOMENTS[name], marks: [], flock: tiles.map((_, i) => i), tiles, goal: poses(), way: new Quaternion(), n: 1, color: 0xffffff, rivals: [], tall: 800, still: false, lights: [new PointLight(), new PointLight()], room: () => {}, home });
+    all[name].draw({ t, life: MOMENTS[name], marks: [], flock: tiles.map((_, i) => i), tiles, goal: poses(), way: new Quaternion(), n: 1, color: 0xffffff, rivals: [], flows: [], tall: 800, still: false, lights: [new PointLight(), new PointLight()], room: () => {}, home });
     for (const { turn } of tiles) assert.ok(new Vector3(0, 0, 1).applyQuaternion(turn).y > 0.5, `${name} ${t}`);
   }
 });
@@ -757,7 +776,7 @@ test('拡大するのは、役満のムービーの中だけ。満貫から三�
   const middle = moments();
   for (const name of Object.keys(MOMENTS) as MomentName[]) for (let t = 0; t <= MOMENTS[name]; t += 0.05) {
     const tiles = poses();
-    middle[name].draw({ t, life: MOMENTS[name], marks: [7, 8, 9], flock: [123, 124, 125], tiles, goal: poses(), way: new Quaternion(), n: 3, color: 0xffffff, rivals: [0, 1, 2].map(() => ({ way: new Quaternion(), color: 0xffffff })), tall: 800, still: false, lights, room: () => {}, home });
+    middle[name].draw({ t, life: MOMENTS[name], marks: [7, 8, 9], flock: [123, 124, 125], tiles, goal: poses(), way: new Quaternion(), n: 3, color: 0xffffff, rivals: [0, 1, 2].map(() => ({ way: new Quaternion(), color: 0xffffff })), flows, tall: 800, still: false, lights, room: () => {}, home });
     assert.ok(tiles.every(({ size }) => size === 1), `${name} ${t}`);
   }
 });

@@ -118,8 +118,10 @@ function shine(scene: Scene): InstancedMesh<PlaneGeometry, ShaderMaterial> {
 
 export interface Spot { tile: number; x: number; y: number; width: number; height: number }
 
+/** だれから、だれへ、何点か */
+export interface Payment { from: number | null; to: number; points: number }
 /** 途中の演出の、だれの、どの牌か */
-export interface Cue { seat?: number; marks?: readonly number[]; n?: number; color?: number; /** 同時にロンした人の席と色 */ rivals?: readonly { seat: number; color: number }[]; /** 長さ（秒）。なければ、いつもの長さ */ life?: number; speed?: () => number }
+export interface Cue { seat?: number; marks?: readonly number[]; n?: number; color?: number; /** 同時にロンした人の席と色 */ rivals?: readonly { seat: number; color: number }[]; /** 点の動き。from が null なら、供託 */ flows?: readonly Payment[]; /** 長さ（秒）。なければ、いつもの長さ */ life?: number; speed?: () => number }
 
 export class Table {
   readonly art = atlas();
@@ -502,6 +504,8 @@ export class Table {
     const me = game?.players[0];
     const flock = !game || !me ? [] : name === '聴牌' ? [...me.hand, ...me.drawn === null ? [] : [me.drawn]]
       : name === '流し満貫' ? river(cue.seat ?? 0) : name === '流局' || name === '途中流局' ? game.players.flatMap((_, seat) => river(seat)) : [];
+    // 供託の点棒は、あがった人のところへ飛んでいく
+    if (cue.flows?.some(({ from }) => from === null)) for (const stick of this.#sticks) stick.visible = false;
     this.#live = this.#live.filter((one) => one.name !== name);
     this.#live.push({ name, cue, flock, t: 0 });
     this.#spread(this.#moments[name].props);
@@ -640,6 +644,7 @@ export class Table {
         const goal = this.#goal.map((pose, i) => pose ?? this.#now[i]!);
         act.draw({
           t: this.#still ? life * act.still : Math.min(life, one.t), life, marks: cue.marks ?? [], flock: one.flock, tiles, goal, way: SEATS[this.#side(cue.seat ?? 0)]!, n: cue.n ?? 1, color: cue.color ?? 0xffffff, rivals: (cue.rivals ?? []).map(({ seat, color }) => ({ way: SEATS[this.#side(seat)]!, color })),
+          flows: (cue.flows ?? []).map(({ from, to, points }) => ({ from: from === null ? null : SEATS[this.#side(from)]!, to: SEATS[this.#side(to)]!, points })),
           tall: this.#host.clientHeight * this.#renderer.getPixelRatio(), still: this.#still, lights: this.#lights, room: (bright) => { dim = Math.min(dim, bright); }, home: this.#camera,
         });
         if (one.t >= life) this.#scene.remove(act.props);

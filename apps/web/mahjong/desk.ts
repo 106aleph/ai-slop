@@ -53,7 +53,9 @@ export const small = (tile: number, side = false) => draw(table.art, face(tile),
 /** 結果の板に置く、厚みのある牌 */
 export const solid = (tile: number, way?: 'up' | 'side' | 'back') => shot(table.art, face(tile), way);
 export const tileName = (tile: number) => nameTile(face(tile));
-export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') || desk.behind > 6 ? ms * 0.2 : ms));
+/** 進む速さ。「速く」と、遠くの卓に追いつくときは、5 倍 */
+export const pace = () => on('fast') || desk.behind > 6 ? 5 : 1;
+export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms / pace()));
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 export const fever = canDraw ? new Fever({

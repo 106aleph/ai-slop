@@ -1,9 +1,10 @@
-// 対局の途中の演出。鳴き、北、ドラ、聴牌、立直、放銃、流局。
+// 対局の途中の演出。鳴き、北、ドラ、聴牌、立直、放銃、流局。あがりの点が動くところは payout.ts。
 // カメラは動かさず、牌も大きくしない。拡大するのは、役満の演出だけ。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
 // 光の色と強さ、粒と輪は、あがりの演出と同じ部品を使って、そろえる。
 import { BoxGeometry, ConeGeometry, Group, Mesh, PlaneGeometry } from 'three';
 import { around, bend, both, clamp, dice, dye, halo, light, mix, out, set, span, sparks, TURN, UP, wave } from './props.ts';
 import { bolt, cracks, glow, glowing, middle, pillar, shine, splash, spread, throwing, type Moment } from './kit.ts';
+import { PAY, payout } from './payout.ts';
 import { signs, SIGNS } from './signs.ts';
 import { solid, v } from './stage.ts';
 
@@ -331,6 +332,6 @@ function stream(): Moment {
 }
 
 /** 長さ（秒）。対局を止めないので、次に進んでも、消えるまで流れる */
-export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 0.7, ドラ: 1.4, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, あがり: 0.75, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
+export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 0.7, ドラ: 1.4, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, あがり: 0.75, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, 点棒: PAY.life, ...SIGNS } as const;
 export type MomentName = keyof typeof MOMENTS;
-export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 聴牌: near(), 立直: reach(), 待つ: tense(), あがり: won(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), ...signs() });
+export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 聴牌: near(), 立直: reach(), 待つ: tense(), あがり: won(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), 点棒: payout(), ...signs() });
