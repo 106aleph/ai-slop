@@ -266,6 +266,13 @@ export class Room {
 
   /** 卓の決まりを変えて、みんなに伝える。卓を持つ人だけ */
   agree(rules: Rules, ai: boolean) { Object.assign(this, { rules, ai }); if (this.role === 'host') this.#members(); }
+  /** 席決め。対局の前に、自分のほかの席を引き直して、みんなに伝える。対局中は、席は動かない。卓を持つ人だけ */
+  draw(random: () => number = Math.random) {
+    if (this.role !== 'host' || this.playing) return;
+    const left = Array.from({ length: this.seats - 1 }, (_, i) => i + 1);
+    for (const guest of this.#guests) guest.seat = left.splice(Math.floor(random() * left.length), 1)[0]!;
+    this.#members();
+  }
   /** 対局を始める。ここから、tell() で卓の出来事を配る */
   start() { this.playing = true; this.#game = null; this.#result = null; this.#ended = false; this.#members(); void this.#call(); }
   /** 対局が終わった。いなくなった人の席は、空ける */
