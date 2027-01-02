@@ -97,7 +97,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), front: (seat) => table.front(seat), spot: (tile) => table.spot(tile), sprite: (tile) => small(table.art, tile), perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), speed: () => on('fast') ? 5 : 1,
+  host: $('stage'), front: (seat) => table.front(seat), sprite: (tile) => small(table.art, tile), perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
@@ -206,7 +206,7 @@ const human: Brain = {
     const { riichi, drawn } = game.players[0]!;
     // 立直のあとは、することがなければ勝手に切る
     if (riichi && !options.tsumo && !options.ankan.length && !options.north.length) { await wait(450); return { type: 'discard', tile: drawn! }; }
-    if (fever.on && (options.tsumo || options.riichi.length)) fever.chance(options.tsumo);
+    if (fever.on && (options.tsumo || options.riichi.length)) fever.chance(options.tsumo, drawn ?? -1);
     return new Promise((answer) => {
       turn = { options, answer, riichi: false, tip: null };
       const mine = turn;
@@ -233,7 +233,7 @@ const human: Brain = {
   call(game, me, options: CallOptions): Call | Promise<Call> {
     if (on('auto')) return brain().call(game, me, options);
     if (!options.ron && on('quiet')) return { type: 'pass' };
-    if (fever.on && options.ron) fever.chance(true);
+    if (fever.on && options.ron) fever.chance(true, last.tile);
     return new Promise((answer) => {
       let over = false;
       const done = (call: Call) => { if (over) return; over = true; $('actions').replaceChildren(); note(''); table.hovered = table.tip = -1; skip = () => {}; answer(call); };
@@ -440,7 +440,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     if (event.result.winners.length) {
       if (event.result.from === 0 && !on('auto')) await fever.ouch(event.result.winners[0]!.tile);
       await fever.win(event.result, NAMES);
-    } else await fever.nothing(event.result.title, event.result.title === '三家和' ? { players: now.players.flatMap((_, seat) => seat === last.player ? [] : [seat]), tile: last.tile, from: last.player } : undefined, event.result.deltas.indexOf(Math.max(...event.result.deltas)));
+    } else await fever.nothing(event.result.title, event.result.title === '三家和' ? { players: now.players.flatMap((_, seat) => seat === last.player ? [] : [seat]), tile: last.tile } : undefined, event.result.deltas.indexOf(Math.max(...event.result.deltas)));
     await showResult(now, event.result);
   } else return false;
   return true;
@@ -458,7 +458,7 @@ function dice(): () => number {
 async function rehearse() {
   let yaku = '';
   try { yaku = decodeURIComponent(location.hash.slice(1)); } catch { /* 名前ではない */ }
-  if (yaku === '三家和') { fever.on = true; await fever.nothing(yaku, { players: [0, 2, 3], tile: 53, from: 1 }); return; }
+  if (yaku === '三家和') { fever.on = true; await fever.nothing(yaku, { players: [0, 2, 3], tile: 53 }); return; }
   const one = sampleOf(yaku);
   const wins = one ? [one] : togetherOf(yaku);
   if (!wins) return;

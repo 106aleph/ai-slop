@@ -1,61 +1,11 @@
 // 対局の途中の演出。鳴き、北、ドラ、局の始まり、聴牌、立直、放銃、流局。
 // カメラは動かさない。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
 // 光の色と強さ、粒と輪は、あがりの演出と同じ部品を使って、そろえる。
-import { BoxGeometry, type Camera, ConeGeometry, CylinderGeometry, Group, Mesh, PlaneGeometry, type PointLight, Quaternion, Vector3 } from 'three';
-import { around, bend, both, clamp, crowd, dice, dye, halo, light, mix, out, set, span, sparks, TURN, UP, wave, type Pose } from './props.ts';
+import { BoxGeometry, ConeGeometry, Group, Mesh, PlaneGeometry, Vector3 } from 'three';
+import { around, bend, both, clamp, crowd, dice, dye, halo, light, mix, out, set, span, sparks, TURN, UP, wave } from './props.ts';
+import { bolt, cracks, glow, glowing, middle, pillar, shine, splash, spread, throwing, type Moment } from './kit.ts';
+import { signs, SIGNS } from './signs.ts';
 import { solid, v } from './stage.ts';
-
-/** 1 コマ分。tiles は写しで、goal はその牌が落ち着く場所 */
-export interface Beat {
-  t: number; life: number;
-  /** 主役の牌。鳴いた牌や、めくれたドラ */
-  marks: readonly number[];
-  /** ほかに動かす牌。河の牌など */
-  flock: readonly number[];
-  tiles: Pose[]; goal: readonly Pose[];
-  /** その席の向き。自分の席なら、回さない */
-  way: Quaternion;
-  /** 何人めの立直か */
-  n: number;
-  color: number; tall: number; still: boolean;
-  lights: readonly PointLight[]; room: (bright: number) => void; home: Camera;
-}
-export interface Moment { readonly props: Group; readonly still: number; draw(beat: Beat): void }
-
-// ---- 部品 ----
-
-/** 出て、消える。0 から 1 */
-const glowing = (t: number, life: number, quick = 0.12, slow = 0.4) => span(t, 0, quick) * (1 - span(t, life - slow, life));
-const middle = ({ marks, goal }: Beat) => { const at = v(0, 0, 0); for (const i of marks) at.add(goal[i]!.at); return at.multiplyScalar(1 / Math.max(1, marks.length)); };
-const shine = ({ lights }: Beat, i: number, at: Vector3, color: number, force: number) => { const one = lights[i]!; one.position.copy(at); one.color.set(color); one.intensity = force; };
-/** 輪が、at から広がる */
-const spread = (ring: Mesh, at: Vector3, t: number, from: number, long: number, size: number, color: number, force = 1) => { const q = span(t, from, from + long); ring.position.set(at.x, 0.1, at.z); ring.scale.setScalar(0.4 + out(q) * size); dye(ring, color); set(ring, { force: q > 0 && q < 1 ? (1 - q) * force : 0 }); };
-/** いつもカメラを向く光 */
-const glow = (mesh: Mesh, { home }: Beat, at: Vector3, size: number, color: number, force: number) => { mesh.position.copy(at); mesh.quaternion.copy(home.quaternion); mesh.scale.setScalar(size); dye(mesh, color); set(mesh, { force }); };
-/** 粒。一度だけ飛び散って落ちる。time が 0 より前は見えない */
-const splash = (count: number, wide: number, high: number, size = 0.3) => sparks(count, `float a = seed.x * 6.2832; float q = time * (0.8 + seed.y * 0.5); p = vec3(cos(a) * seed.z * ${wide.toFixed(1)} * (1.0 - exp(-q * 3.0)), max(0.0, ${high.toFixed(1)} * (0.3 + seed.w) * q * 2.4 - 9.0 * q * q), sin(a) * seed.z * ${wide.toFixed(1)} * (1.0 - exp(-q * 3.0))); glow = step(0.0, time) * max(0.0, 1.0 - q);`, size);
-const throwing = (dots: ReturnType<typeof splash>, at: Vector3, time: number, tall: number, color: number, force = 1.3, party = 0) => { dots.position.copy(at); dye(dots, color); set(dots, { time, force, tall, party }); };
-/** 光の柱 */
-const pillar = (r: number, high: number) => new Mesh(new CylinderGeometry(r * 0.8, r, high, 32, 1, true).translate(0, high / 2, 0), light('float d = abs(dot(side, see)); gl_FragColor = vec4(mix(color, vec3(1.0), d * 0.55), force * d * d * pow(1.0 - at.y, 1.4));'));
-/** 卓に走る、光るひび */
-const cracks = () => { const mesh = new Mesh(new PlaneGeometry(1, 1), light('vec2 p = at - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x) / 6.2832 * 9.0; a += (noise(vec2(r * 9.0, floor(a + 0.5))) - 0.5) * 0.7; float way = abs(fract(a) - 0.5); float line = 1.0 - smoothstep(0.0, 0.05 / (r + 0.12), way * r); gl_FragColor = vec4(mix(color, vec3(1.0), line * 0.5), line * step(r, time) * (1.0 - r) * force);')); mesh.rotation.x = -Math.PI / 2; return mesh; };
-/** 稲妻。上から at まで、折れ曲がって落ちる */
-function bolt(color: number) {
-  const skin = solid(color, 2.2);
-  const parts = crowd(new BoxGeometry(1, 1, 1), skin, 14);
-  return { mesh: parts.mesh, skin, draw(at: Vector3, seed: number, force: number) {
-    let from = at.clone();
-    for (let i = 0; i < 14; i++) {
-      const up = ((i + 1) / 14) * 17;
-      const to = at.clone().add(v((dice(seed + i) - 0.5) * 2.6 * Math.min(1, i / 2), up, (dice(seed + i + 50) - 0.5) * 1.6 * Math.min(1, i / 2)));
-      const way = to.clone().sub(from);
-      const thick = force * (0.1 + i * 0.012);
-      parts.place(i, from.clone().add(to).multiplyScalar(0.5), new Quaternion().setFromUnitVectors(UP, way.clone().normalize()), new Vector3(thick, way.length() * 1.04 * (force > 0 ? 1 : 0), thick));
-      from = to;
-    }
-    parts.done();
-  } };
-}
 
 // ---- 鳴き ----
 
@@ -381,6 +331,6 @@ function stream(): Moment {
 }
 
 /** 長さ（秒）。対局を止めないので、次に進んでも、消えるまで流れる */
-export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 1.3, ドラ: 1.4, 開局: 1, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9 } as const;
+export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 1.3, ドラ: 1.4, 開局: 1, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
 export type MomentName = keyof typeof MOMENTS;
-export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 開局: dawn(), 聴牌: near(), 立直: reach(), 待つ: tense(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream() });
+export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 開局: dawn(), 聴牌: near(), 立直: reach(), 待つ: tense(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), ...signs() });
