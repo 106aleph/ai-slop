@@ -598,9 +598,12 @@ test('麻雀: 点を数えて、次の局へ進み、全自動にもできる', 
   }
   await page.setViewportSize({ width: 420, height: 560 });
   await expect(page.locator('.yaku li').first()).toContainText('翻');
-  const points = await page.locator('#points td:nth-child(2)').allTextContents();
-  expect(points.reduce((sum, text) => sum + Number(text.replace(/,/g, '')), 0) % 1000).toBe(0);
+  // 板を閉じると、卓の上で、全員の点が動く。終わると消えて、次の局へ進む
   await next.click();
+  await expect(page.locator('#moves .score')).toHaveCount(4);
+  const points = await page.locator('#moves .score').allTextContents();
+  expect(points.reduce((sum, text) => sum + Number(text.replace(/,/g, '')), 0) % 1000).toBe(0);
+  await expect(page.locator('#moves')).toBeHidden({ timeout: 20_000 });
   await expect(hand.first()).toBeVisible({ timeout: 20_000 });
 
   // 演出は、切ると消えて、そのまま打てる
@@ -646,7 +649,8 @@ test('麻雀: 役満の名前を付けて開くと、その演出が見られて
   await expect.poll(said, { timeout: 60_000 }).toContain('SKIP ▶▶');
   expect((await said()).filter((text) => /確定|満|士/.test(text))).toEqual([]);
   await expect.poll(said, { timeout: 60_000 }).toContain('国士無双');
-  await page.locator('#fever').click();
+  // 名前が出てから、次に進むまでは 2 秒ほど。描くのが遅いと、押す前に終わって、押すところがなくなるので、キーで飛ばす
+  await page.keyboard.press('Escape');
   await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
 });
 
@@ -682,7 +686,8 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await page.context().route('https://raw.githubusercontent.com/**', (route) => route.abort());
   await page.getByRole('button', { name: '観る' }).click();
   await expect(page.getByRole('button', { name: '全自動' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#points tr')).toHaveCount(4, { timeout: 150_000 });
+  // あがりなら卓の上に、流局なら板に、全員の点が並ぶ
+  await expect(page.locator('#moves > div, #points tr')).toHaveCount(4, { timeout: 150_000 });
 });
 
 test('麻雀: 3 人を選ぶと、相手が 2 人になって、北を抜いて、最後まで打てる', async ({ page }) => {
@@ -1113,7 +1118,9 @@ test('麻雀: 音が止められても、押せば、また鳴る', async ({ pag
   for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
   await page.getByRole('button', { name: '打つ', exact: true }).click();
   await expect.poll(loud, { timeout: 30_000 }).toBeGreaterThan(0.05);
-  await page.locator('#fever').click();
+  // 飛ばす。押す前に演出が終わっていても、卓の真ん中を押すだけなので、何も起きない
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.click(width / 2, height / 2);
   await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
   // 全自動なら、牌の音が続く
   await page.getByRole('button', { name: '全自動' }).click();

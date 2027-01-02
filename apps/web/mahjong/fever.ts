@@ -2,25 +2,23 @@
 // 自分で打つときも、全自動のときも出る。卓の上に 1 枚かぶせて描く。進行も点も変えない。
 // 光は強く点滅させない。画面が白くなるのは、あいだを 1 秒あける。動きを減らす設定では、絵を止めて見せる。
 // 画面とカメラは、くり返し揺らさない。拡大と縮小もくり返さない。画面酔いの元になるため、設定に関係なく、だれにも出さない。迫力は、牌、光、音で出す。
-// 絵は全部、3D の卓の中で動く（対局の途中は moments.ts、あがりは theatre.ts）。ここでは、いつ何を流すかを決めて、字と点数の板だけを重ねる。
+// 絵は全部、3D の卓の中で動く（対局の途中は moments.ts、あがりは theatre.ts）。ここでは、いつ何を流すかを決めて、字だけを重ねる。役と点は、結果の板（main.ts の showResult）の上で、1 回だけ数える。
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
 import { BLAZE } from './glare.ts';
-import { LAID, reachOf } from './cues.ts';
+import { LAID, reachOf, hitOf } from './cues.ts';
 import type { Effect as Sting } from './effects.ts';
-import type { Sound } from './sound.ts';
+import { landOf, type Sound } from './sound.ts';
 import { RANKS, rankOf } from './ranks.ts';
 import type { MomentName } from './moments.ts';
 import type { Cue } from './table.ts';
 import type { ActName, Play } from './theatre.ts';
-import { prizeOf } from './scenes.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
 import { LEGENDS } from './yakuman.ts';
 
 export interface Ground {
   host: HTMLElement;
   front(seat: number): { x: number; y: number };
-  sprite(tile: number): HTMLCanvasElement;
   /** 見た目の牌。赤なしの卓では、赤い 5 も、ただの 5 */
   face(tile: number): number;
   /** 3D の卓の中で、演出を流す。返す関数で、止める */
@@ -40,7 +38,6 @@ export interface Ground {
   live(): boolean;
 }
 interface Effect { born: number; life: number; draw(age: number, part: number): void }
-interface Board { who: string; /** ツモかロン */ word: string; tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; /** 満貫、跳満、役満など */ stamp: string; total: number; born: number; hit: number }
 
 const SEATS = ['#ff3b6b', '#2fa8ff', '#33d17a', '#b06bff'];
 const FONT = '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif';
@@ -53,34 +50,22 @@ const tint = (seat: number) => Number.parseInt(SEATS[seat]!.slice(1), 16);
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
-/** その翻と符で、どこまで届いたか。満貫より下なら空 */
-export const limitOf = (han: number, fu: number) => han >= 13 ? '数え役満' : han >= 11 ? '三倍満' : han >= 8 ? '倍満' : han >= 6 ? '跳満' : fu * 2 ** (han + 2) >= 2000 ? '満貫' : '';
-
-/** 満貫から役満までの段。2 が満貫、6 が役満。満貫より下は 0 */
-export const stepOf = (title: string) => ({ '': 0, 満貫: 2, 跳満: 3, 倍満: 4, 三倍満: 5 } as Record<string, number>)[title] ?? 6;
-
 /** 点の高さ。0 が安い手で、2 が満貫、6 が役満 */
 export const tierOf = ({ basic, yakuman }: Pick<Score, 'basic' | 'yakuman'>) => yakuman || basic >= 8000 ? 6 : basic >= 6000 ? 5 : basic >= 4000 ? 4 : basic >= 3000 ? 3 : basic >= 2000 ? 2 : basic >= 960 ? 1 : 0;
-/** 満貫からは、あがった瞬間に、光と音だけで知らせる。手の高さを先に言わないように、字は出さない。点が高いほど、長くて、何度も叩きつける。三倍満からは、先に画面が落ちる。時間はミリ秒 */
-export const jackpotOf = (tier: number) => ({
-  freeze: [0, 0, 0, 0, 0, 1300, 2000][tier]!,
-  shout: [0, 0, 2000, 2800, 3700, 4600, 5700][tier]!,
-  /** 何回叩きつけるか */
-  slams: [0, 0, 1, 1, 3, 4, 5][tier]!,
-});
-/** 高いほど、長くなる。時間はミリ秒 */
-export const planOf = (tier: number) => ({
-  hearts: tier > 1 ? tier : 0,
-  /** 満貫からは、牌を叩きつける前に、ためる */
-  charge: tier > 1 ? tier * 260 - 250 : 0,
-  lay: [22, 30, 36, 40, 44, 48, 52][tier]!,
-  /** 役を 1 つ、一覧に足すあいだ */
-  yaku: [200, 240, 300, 330, 360, 400, 460][tier]!,
-  roll: 10 + tier * 5,
-  /** 花火を、曲に合わせて何回り上げるか */
-  laps: [0, 1, 1, 2, 2, 3, 4][tier]!,
+/** あがってから、あがり牌に落ちた光が消えるまで。時間はミリ秒。満貫に届かなければ、牌が見えるだけの間を置いて、すぐ結果に進む。大きく見せるために止めたり、ためたりしない。三倍満からは、先に画面が落ちる */
+export const winOf = (tier: number) => ({
+  freeze: [0, 0, 0, 0, 0, 600, 800][tier]!,
+  /** 光が落ちる時刻 */
+  peak: [0, 0, 400, 480, 560, 650, 740][tier]!,
+  tail: [600, 600, 600, 650, 700, 750, 800][tier]!,
   power: 0.55 + tier * 0.13,
 });
+/** 結果の板の上で、役を足しながら、点を数え終わるまで（ミリ秒）。満貫より下は、初めから全部見せる */
+export const countOf = (tier: number, rows: number) => tier < 2 ? 0 : Math.min(1300, 420 + rows * 90 + tier * 40);
+/** 役満の演出は、決めどころのあと、これだけ見せたら、結果の板に替わる（秒）。続きは、板の後ろで流れる */
+const SHOWN = 2.2;
+/** 点数の名前の演出が、結果の板の後ろで続く長さ（秒） */
+const BEHIND = 5;
 
 /** その手で見せる、役満の専用の演出。複合していたら、役の数だけ続ける。数え役満は、役を数え終わってから見せる */
 export const legendsOf = ({ yakuman, yaku }: Pick<Score, 'yakuman' | 'yaku'>) => yakuman ? yaku.map(({ name }) => name).filter((name) => Object.hasOwn(LEGENDS, name)) : [];
@@ -227,131 +212,79 @@ export class Fever {
     await this.#ground.wait(150);
   }
 
-  /** あがり。卓の中で、あがり牌の演出を見せて、点数の板を出して、花火を上げる。卓の中の演出のあとに、平らな絵は重ねない */
-  async win(result: Result, names: readonly string[]) {
-    const tsumo = result.from === null;
-    const { wait, sprite } = this.#ground;
+  /**
+   * あがり。あがり牌に落ちる光、点数の名前の演出、の順に 1 回ずつ見せて、すぐ結果の板に渡す。
+   * 役と点は、結果の板の上で数える（count）。ここで先に見せると、結果が 2 回になるため
+   */
+  async win({ winners }: Result) {
     this.#skipped = false;
-    this.#stage(true);
     this.#play((sound) => sound.groove(0));
     const gone = () => !this.#on || !this.#ground.live() || this.#skipped;
-    if (result.winners.length > 1) await this.#together(result.winners.map(({ player }) => player), result.winners[0]!.tile, gone);
-    for (const [order, { player, hand, melds, tile, score, points }] of result.winners.entries()) {
+    this.#clear();
+    const top = Math.max(...winners.map(({ score }) => tierOf(score)));
+    // 満貫より下は、あがり牌に細い光が降りるだけ。派手な音も出さない
+    if (top < 2) { this.#moment('あがり', { marks: [winners[0]!.tile] }); this.#play((sound) => sound.clack(1.6)); await this.#ground.wait(winOf(top).tail); return; }
+    this.#stage(true);
+    if (winners.length > 1) await this.#together(winners.map(({ player }) => player), winners[0]!.tile, gone);
+    // 1. あがり牌に光が落ちる。同じ牌で何人あがっても、1 回だけ
+    if (!gone()) await this.#strike(winners[0]!.tile, top, gone);
+    for (const { hand, melds, tile, score } of winners) {
       if (gone()) break;
-      this.#clear();
       const tier = tierOf(score);
       const legends = legendsOf(score);
-      const counted = score.title === '数え役満';
-      // 本物の役満は、役ごとの専用の演出が続くので、ためるところは省く
-      const plan = legends.length ? { ...planOf(tier), hearts: 0, charge: 0 } : planOf(tier);
-      const { power, charge } = plan;
       const all = [...hand, ...melds.flatMap((meld) => meld.tiles), tile];
-      const { scene, n } = prizeOf(this.#ground.face(tile));
-
-      // 0. 満貫からは、あがった瞬間に、光と音。そのあと、音も動きも止める。次を大きく見せるため
-      if (tier > 1) { await this.#jackpot(tile, tier, true, gone); if (gone()) break; await wait(260 + tier * 70); }
-      if (gone()) break;
-      if (charge) this.#perform('ため', { hero: tile, tier, life: (plan.hearts * 440 + charge) / 1000, cue: plan.hearts * 0.44, beats: plan.hearts, hold: !order });
-      // 1. 心臓が鳴るあいだに、少しずつ寄る
-      for (let beat = 0; beat < plan.hearts && !gone(); beat++) { this.#play((sound) => sound.heart(0.8 + beat * 0.08)); await wait(440); }
-      if (gone()) break;
-      // 2. 光を集めて、ためる
-      if (charge) this.#play((sound) => sound.riser(charge / 1000, power));
-      for (let left = charge; left > 0 && !gone(); left -= 500) await wait(Math.min(500, left));
-      if (gone()) break;
-
-      // 3. あがり牌を叩きつけると、牌の種類ごとに、違うことが起きる。中なら、ビームを撃つ
-      // 2 人目からは、同じ牌なので、くり返さない
-      const proof = order ? 0 : 1380 + tier * 70 + (charge ? 700 : 0);
-      const peak = charge ? 850 : 560;
-      if (proof) {
-        this.#perform(scene, { hero: tile, tier, life: proof / 1000, cue: peak / 1000, beats: n, hold: legends.length > 0 });
-        const speed = this.#ground.speed() * 1000;
-        this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); if (scene === '中') sound.beam(peak / speed, (proof - peak - 420) / speed); else sound.prize(scene, n, this.#ground.speed(), sound.now + (peak - 300) / speed); });
-        this.#flash(BLAZE[tier]!, peak);
-        await wait(peak);
-        if (gone()) break;
-        await wait(proof - peak);
-        if (gone()) break;
-      }
-      // 役満は、続けて、役ごとの演出を見せる。複合していたら、役の数だけ続ける
-      for (const [i, name] of legends.entries()) { await this.#legend(name, tile, all, i + 1 < legends.length, gone); if (gone()) break; }
-      if (gone()) break;
-      this.#halt();
-
-      // 4. 板を出して、手を並べて、あがり牌を最後に置く。鳴いた牌も、いっしょに並べる
-      const rest = [...hand, ...melds.flatMap((meld) => meld.tiles)];
-      const tiles = [...rest, tile].map((one) => sprite(one));
-      const board: Board = { who: names[player]!, word: tsumo ? 'ツモ' : 'ロン', tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now() };
-      this.#add(300_000, () => this.#board(board));
-      this.#play((sound) => { sound.impact(power * 0.8); sound.fx('板', 0.55); if (tier) sound.kyuin('掛け声', 1, sound.now + 0.05, 0, tier); });
-      await wait(260);
-      for (let i = 0; i < rest.length && !gone(); i++) { board.laid++; this.#play((sound) => sound.clack(0.9, (i / rest.length - 0.5) * 1.4)); await wait(plan.lay); }
-      if (gone()) break;
-      await wait(120);
-      board.laid++;
-      this.#play((sound) => { sound.clack(1.6); sound.impact(power * 0.6); sound.fx('最後の牌', 0.45); });
-      await wait(240);
-
-      // 5. 役を 1 つずつ、一覧に足す。満貫、跳満、倍満と上がるたびに、音を 1 段ずつ足していく
-      this.#counting = true;
-      this.#light(0);
-      for (const [step, one] of score.yaku.entries()) {
-        if (gone()) break;
-        const heavy = score.yakuman > 0 || one.han > 1;
-        board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han}`);
-        board.han += score.yakuman ? 0 : one.han;
-        board.hit = performance.now();
-        this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.fx('役', 0.46, sound.now, { way: Math.min(7, step) }); if (heavy && tier > 1) sound.kyuin('役', 0.8, sound.now + 0.05, Math.min(4, step), 1); });
-        await wait(plan.yaku * (heavy ? 1.3 : 1));
-        // 翻が増えて、満貫や跳満に届いたら、その場で書く
-        const limit = score.yakuman ? '' : limitOf(board.han, score.fu);
-        if (gone() || limit === board.stamp) continue;
-        const level = stepOf(limit);
-        board.stamp = limit;
-        board.hit = performance.now();
-        this.#flash(BLAZE[Math.min(level, tier)]! * 0.45);
-        this.#play((sound) => { sound.promote(level - 2, 0.6); sound.fx('昇格', 0.5, sound.now, { way: Math.min(4, Math.max(0, level - 2)) }); });
-        await wait(420);
-      }
-      if (gone()) break;
-      await wait(120 + tier * 60);
-      if (gone()) break;
-
-      // 6. 満貫からは、点数の名前ごとの演出を、卓の中で見せる。高いほど、長くて豪華。そのまま、点数の板の後ろで続く
-      const long = plan.laps ? plan.laps * 3080 + 1800 : 900;
-      const later = (plan.roll * 46 + tier * 55 + long) / 1000;
-      const rank = RANKS[rankOf(score.title)]!;
-      if (score.title) {
-        board.stamp = score.title;
-        // 数え役満は、ここで専用の演出
-        if (counted) await this.#legend(score.title, tile, all, false, gone, later);
-        else {
-          this.#play((sound) => { const at = sound.now + rank.hit / this.#ground.speed(); sound.kyuin('発表', 1, at, 0, tier); sound.fx('発表', 0.5, at, { way: Math.min(4, Math.max(0, tier - 2)) }); });
-          await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: rank.show + later, cue: rank.hit, hand: [tile] }, rank.show, rank.cues, gone);
-        }
-        if (gone()) break;
-        board.hit = performance.now();
-      } else if (tier) this.#perform('花火', { hero: tile, tier, life: later, cue: 0.5 });
-      // 7. 点が、回りながら上がる
-      this.#play((sound) => sound.riser((plan.roll * 46) / 1000, power * 0.7));
-      for (let n = 1; n <= plan.roll && !gone(); n++) {
-        board.total = Math.round((points * ease(n / plan.roll)) / 100) * 100;
-        if (n % 2) this.#play((sound) => sound.fx('数える', 0.26, sound.now, { way: Math.min(5, Math.floor((n / plan.roll) * 6)), pan: Math.random() * 1.2 - 0.6 }));
-        await wait(46);
-      }
-      if (gone()) break;
-      await wait(tier * 55);
-      board.total = points;
-      board.hit = performance.now();
-
-      // 8. 勝ちの曲が始まる。曲は、結果を見ているあいだも続く
-      this.#play((sound) => { sound.impact(power + 0.2); sound.fx('数え終わり', 0.5); if (tier < 2) sound.fx('小さな勝ち', 0.34, sound.now + 0.25); sound.song(tier); if (tier > 2) sound.kyuin('余韻', 0.9, sound.now + 0.9, tier); });
-      for (let left = long; left > 0 && !gone(); left -= 420) { if (tier && left > 900) this.#play((sound) => sound.fx('花火', 0.28 + tier * 0.02, sound.now, { pan: Math.random() * 1.2 - 0.6 })); await wait(Math.min(420, left)); }
+      // 2. 役満は、役ごとの演出。複合していたら、役の数だけ続けて、「2 倍役満」で締める
+      for (const [i, name] of legends.entries()) if (!gone()) await this.#legend(name, tile, all, i + 1 < legends.length, gone);
+      if (gone() || !score.title || legends.length === 1) continue;
+      // 満貫からは、点数の名前ごとの演出。数え役満には、専用のものがある
+      if (score.title === '数え役満') { await this.#legend(score.title, tile, all, false, gone); continue; }
+      const { show, hit, cues } = RANKS[rankOf(score.title)]!;
+      this.#play((sound) => { const at = sound.now + hit / this.#ground.speed(); sound.kyuin('発表', 1, at, 0, tier); sound.fx('発表', 0.5, at, { way: Math.min(4, Math.max(0, tier - 2)) }); });
+      await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: show + BEHIND, cue: hit, hand: [tile] }, show, cues, gone);
     }
     this.#stage(false);
-    this.#clear();
-    this.#ground.flash(0);
+    // 流れている演出は止めずに、結果の板の後ろで続ける。飛ばしたら、すぐ片付ける
+    if (gone()) { this.#clear(); this.#ground.flash(0); } else { this.#effects = []; this.#light(0); }
+  }
+  /** 結果の板を閉じた。後ろで続いていた演出を、片付ける */
+  rest() { this.#clear(); this.#ground.flash(0); }
+
+  /**
+   * 結果の板の上で、役を 1 つずつ足しながら、点を数える。paint は、役を rows 個まで、点を part（0 から 1）まで見せる。
+   * 板はもう使えるので、待たせない。途中で閉じたら、そこでやめる
+   */
+  async count(winners: Result['winners'], paint: (rows: number, part: number) => void, closed: () => boolean) {
+    const { still, speed, wait } = this.#ground;
+    const tier = Math.max(...winners.map(({ score }) => tierOf(score)));
+    const { power } = winOf(tier);
+    const rows = Math.max(...winners.map(({ score }) => score.yaku.length));
+    const long = countOf(tier, rows);
+    if (tier < 2) { paint(rows, 1); this.#play((sound) => { sound.fx('小さな勝ち', 0.3); sound.song(tier); }); return; }
+    this.#play((sound) => { sound.fx('板', 0.5); sound.kyuin('掛け声', 0.8, sound.now + 0.05, 0, tier); });
+    let [t, last, shown, ticks] = [0, performance.now(), 0, 0];
+    while (!still && t < long) {
+      const part = t / long;
+      const now = Math.min(rows, 1 + Math.floor((part / 0.8) * rows));
+      paint(now, ease(part));
+      if (now > shown) { shown = now; this.#play((sound) => { sound.impact(power * 0.4); sound.fx('役', 0.42, sound.now, { way: Math.min(7, now - 1) }); if (now === rows) sound.kyuin('役', 0.7, sound.now, Math.min(4, now), 1); }); }
+      if (t > ticks * 92) { ticks++; this.#play((sound) => sound.fx('数える', 0.24, sound.now, { way: Math.min(5, Math.floor(part * 6)), pan: Math.random() * 1.2 - 0.6 })); }
+      await wait(16);
+      if (closed()) return;
+      const time = performance.now();
+      t += (time - last) * speed();
+      last = time;
+    }
+    paint(rows, 1);
+    // 数え終わると、勝ちの曲が始まる。結果を見ているあいだ、ずっと続く
+    this.#play((sound) => {
+      sound.impact(power + 0.2);
+      sound.fx('数え終わり', 0.5);
+      sound.promote(tier - 2, 0.6);
+      sound.fx('昇格', 0.45, sound.now, { way: tier - 2 });
+      sound.song(tier);
+      if (tier > 2) sound.kyuin('余韻', 0.9, sound.now + 0.9, tier);
+    });
+    for (let n = 0; n < 4; n++) { await wait(840); if (closed()) return; this.#play((sound) => sound.fx('花火', 0.26 + tier * 0.02, sound.now, { pan: Math.random() * 1.2 - 0.6 })); }
   }
 
   /** 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない */
@@ -361,20 +294,19 @@ export class Fever {
     for (let left = time; left > 0 && !gone(); left -= 250) await this.#ground.wait(Math.min(250, left));
   }
 
-  /** 役満の、役ごとの演出。later 秒だけ、そのまま後ろで続く */
-  async #legend(name: string, tile: number, hand: readonly number[], hold: boolean, gone: () => boolean, later = 0) {
+  /** 役満の、役ごとの演出 */
+  async #legend(name: string, tile: number, hand: readonly number[], hold: boolean, gone: () => boolean) {
     const { life, hit, cues } = LEGENDS[name]!;
     this.#light(6);
-    await this.#named(name, name, { hero: tile, tier: 6, life: life + later, cue: hit, hand, hold }, life, cues, gone);
+    await this.#named(name, name, { hero: tile, tier: 6, life: hold ? life : life + BEHIND - 2, cue: hit, hand, hold }, Math.min(life, hit + SHOWN), cues, gone);
   }
 
-  /** 名前の付いた演出を、卓の中で見せる。点数の板は、よけておいて、show 秒たったら戻す。名前は、cue 秒に、下に重ねる */
+  /** 名前の付いた演出を、卓の中で見せる。show 秒たったら、次へ進む。名前は、cue 秒に、下に重ねる */
   async #named(title: string, name: string, play: Play, show: number, cues: readonly { at: number; play(sound: Sound): void }[], gone: () => boolean) {
     const { still, speed, wait } = this.#ground;
     // 「速く」を途中で押しても、絵と音がずれないように、1 つの時計で進める
     let [t, last] = [0, performance.now()];
     const clock = () => { const now = performance.now(); t += ((now - last) / 1000) * speed(); last = now; return t; };
-    const under = this.#effects;
     this.#effects = [];
     this.#perform(name as ActName, play);
     let lit = false;
@@ -395,7 +327,6 @@ export class Fever {
       // 「速く」では、待つ時間も縮む
       await wait(30);
     }
-    if (!gone()) this.#effects = under;
   }
 
   /** 2 人、3 人が、同じ 1 枚で同時にロンした。それぞれの席から、その牌に光が走る。字は出さない */
@@ -409,34 +340,38 @@ export class Fever {
     for (let left = count > 2 ? 3000 : 1900; left > 0 && !gone(); left -= 250) await wait(Math.min(250, left));
   }
 
-  /** あがった瞬間。ふちが虹に光り、卓の中で、あがり牌のまわりに、牌が舞う。点数を出す前なので、字は 1 つも出さない。hold なら、次の演出が続く */
-  async #jackpot(tile: number, tier: number, hold: boolean, gone: () => boolean) {
-    const { wait, still } = this.#ground;
-    const plan = jackpotOf(tier);
+  /**
+   * あがった瞬間。あがり牌のあるところに、そのまま光が落ちる。牌は動かさず、大きくもしない。
+   * 満貫からは、光が太くなり、ふちが虹に光って、確定の音が重なる。点数を出す前なので、字は 1 つも出さない
+   */
+  async #strike(tile: number, tier: number, gone: () => boolean) {
+    const { wait, still, speed } = this.#ground;
+    const { freeze, peak, tail, power } = winOf(tier);
     const step = async (ms: number) => { for (let left = ms; left > 0 && !gone(); left -= 250) await wait(Math.min(250, left)); };
-    if (plan.freeze) await this.#blackout(plan.freeze, gone);
+    if (freeze) await this.#blackout(freeze, gone);
     if (gone()) return;
-    const long = plan.shout;
     this.#light(tier);
-    let land = 500;
-    this.#play((sound) => { land = Math.min(long * 0.45, sound.jackpot(tier - 2, long / 1000) * 1000); });
-    // 牌は、本物が卓から飛び上がるので、絵のほうは出さない
-    this.#perform('確定', { hero: tile, tier, life: long / 1000, cue: land / 1000, beats: plan.slams, hold });
-    await step(land);
+    this.#moment('あがり', { marks: [tile], n: tier, life: (peak + tail) / 1000 });
+    this.#play((sound) => {
+      const rate = speed() * 1000;
+      sound.clack(1.8);
+      sound.fx('最後の牌', 0.4);
+      // キュイーンと伸びるところを、光の落ちるところに合わせる
+      const land = sound.now + Math.max(landOf(tier - 2), peak / rate);
+      sound.jackpot(tier - 2, (peak + tail) / rate, land - landOf(tier - 2));
+      sound.impact(power * 0.6, land);
+      sound.fx(hitOf(tier), 0.5, land + 0.2);
+    });
+    this.#flash(BLAZE[tier]!, peak);
+    await step(peak);
     if (gone()) return;
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
-    // 高い手では、止まらずに、何度も叩きつける
-    for (let n = 0; n < plan.slams && !gone(); n++) {
-      this.#flash(BLAZE[tier]! * (0.98 + n * 0.04));
-      if (n) this.#play((sound) => { sound.impact(0.7 + n * 0.1); sound.fx('叩き直し', 0.5); });
-      await step(n + 1 < plan.slams ? 900 : long - land - n * 900);
-    }
+    await step(tail);
   }
   /** 画面じゅうに光があふれる。「速く」なら、待つ時間も縮む */
   #flash(power: number, late = 0) { this.#ground.flash(power, late / this.#ground.speed()); }
   /** 卓の中の演出を流す。前のものが流れていたら、そこから続ける */
   #perform(name: ActName, play: Play) {
-    this.#play((sound) => sound.act(name, play, this.#ground.speed()));
     this.#halt = this.#ground.perform(name, { ...play, speed: this.#ground.speed });
   }
 
@@ -459,11 +394,9 @@ export class Fever {
     this.#clear();
   }
 
-  #clear() { this.#halt(); this.#ground.hush(); this.#effects = []; this.#counting = false; this.#light(0); }
-  /** 点を数えているあいだ。ここからは点がいちばん大事なので、ふちと上の帯の虹も消しておく */
-  #counting = false;
+  #clear() { this.#halt(); this.#ground.hush(); this.#effects = []; this.#light(0); }
   /** ふちと、上の帯の虹。0 なら消す */
-  #light(tier: number) { this.#lamps = this.#counting ? 0 : tier; document.documentElement.classList.toggle('jackpot', this.#lamps > 0); }
+  #light(tier: number) { this.#lamps = tier; document.documentElement.classList.toggle('jackpot', this.#lamps > 0); }
   /** あがりの演出のあいだだけ、押すと飛ばせるようにする */
   #stage(on: boolean) {
     // 見本では、まだ 1 コマも描いていない。場所を決める前に、大きさを測っておく
@@ -578,73 +511,6 @@ export class Fever {
     pen.fillRect(0, h / 2 + open, w, h / 2 - open);
     const thin = clamp(1 - (age - 150) / 260);
     if (age > 90 && thin > 0 && !this.#ground.still) { pen.fillStyle = '#eafcff'; pen.fillRect(w / 2 - (w / 2) * thin, h / 2 - 2, w * thin, 4); }
-    pen.restore();
-  }
-
-  /** あがった手、役、翻、点を並べた板 */
-  #board({ who, word, tiles: sprites, laid, yaku, han, stamp, total, born, hit: struck }: Board) {
-    const age = performance.now() - born;
-    const hit = performance.now() - struck;
-    const pen = this.#pen;
-    const [w, h] = [this.#w, this.#h];
-    const still = this.#ground.still;
-    const open = still ? 1 : ease(age / 260);
-    const wide = Math.min(w, 1000);
-    const tall = Math.min(h * 0.86, 640);
-    const top = (h - tall) / 2;
-    pen.save();
-    // 後ろの卓と花火が見えるように、字のあるところだけを暗くする
-    const shade = pen.createLinearGradient(0, top, 0, top + tall);
-    for (const [at, deep] of [[0, 0.78], [0.3, 0.42], [0.5, 0.12], [0.68, 0.3], [1, 0.78]] as const) shade.addColorStop(at, `rgb(16 17 20 / ${deep})`);
-    pen.fillStyle = shade;
-    pen.fillRect(0, h / 2 - (tall / 2) * open, w, tall * open);
-    if (open < 0.9) { pen.restore(); return; }
-
-    const head = Math.min(26, (wide * 0.9) / (who.length + 3));
-    const middle = w / 2 + ((who.length - 2.6) * head) / 2;
-    this.#plain(who, middle - head * 0.3, top + 14 + head * 0.7, head, 'right');
-    this.#plain(word, middle + head * 0.3, top + 14 + head * 0.7, head, 'left');
-    const one = Math.min(58, (wide - 84) / (sprites.length + 1.2));
-    const left = w / 2 - (one * (sprites.length + 1)) / 2;
-    for (const [i, sprite] of sprites.entries()) {
-      if (i >= laid) break;
-      const last = i === sprites.length - 1;
-      // あがり牌は、離して置く
-      const [x, y, size] = last ? [left + i * one + one * 0.45, top + head * 1.6 + 22 + one * 0.3, one - 3] : [left + i * one, top + head * 1.6 + 22 + one * 0.3, one - 3];
-      pen.drawImage(sprite, x, y, size, size * 1.375);
-    }
-    const list = top + head * 1.6 + 22 + one * 1.78 + 14;
-    const room = tall - (list - top) - Math.min(190, tall * 0.4);
-    const two = yaku.length > 4 || room < 150;
-    const rows = Math.ceil(Math.max(yaku.length, two ? 6 : 4) / (two ? 2 : 1));
-    // 役は、点の 3 分の 1 より小さく。点と張り合わせない
-    const size = Math.min(26, room / rows / 1.18, wide / (two ? 20 : 11));
-    for (const [i, text] of yaku.entries()) {
-      const fresh = i === yaku.length - 1 && !still ? 1 + 0.3 * (1 - ease(hit / 170)) : 1;
-      pen.save();
-      pen.translate(two ? w / 2 + (i % 2 ? 1 : -1) * wide * 0.24 : w / 2, list + (Math.floor(two ? i / 2 : i) + 0.5) * size * 1.2);
-      pen.scale(fresh, fresh);
-      // 名前は左、翻は右にそろえる
-      const [name, value = ''] = text.split('　');
-      const half = Math.min(wide * (two ? 0.21 : 0.3), size * 4.2);
-      if (value) { this.#plain(name!, -half, 0, size, 'left', '#f7f2e4'); this.#plain(value, half, 0, size, 'right', '#f7f2e4'); } else this.#plain(text, 0, 0, size, 'center', '#f7f2e4');
-      pen.restore();
-    }
-    const floor = top + tall - Math.min(190, tall * 0.4);
-    const main = Math.min(92, tall * 0.17, w / 7.5);
-    // 上に「倍満」と翻、下に点。点が出るまでは、真ん中に大きく
-    const first = stamp || (han ? `${han} 翻` : '');
-    if (first) {
-      const pop = still || total ? 1 : 1 + (stamp ? 0.5 : 0.2) * (1 - ease(hit / 200));
-      const tall = main;
-      pen.save();
-      pen.translate(w / 2, floor + main * (total ? 0.55 : 1));
-      pen.scale(pop, pop);
-      this.#big(first, 0, 0, tall, stamp ? 'red' : 'ivory');
-      if (stamp && han) this.#plain(`${han} 翻`, (stamp.length * tall) / 2 + tall * 0.25, tall * 0.2, Math.min(26, tall * 0.42), 'left', '#f7f2e4');
-      pen.restore();
-    }
-    if (total) this.#big(total.toLocaleString(), w / 2, floor + main * 1.7, main, 'ivory');
     pen.restore();
   }
 

@@ -15,7 +15,7 @@ import { shanten, waits } from './shanten.ts';
 import Kiln from './kiln.worker.ts?worker&inline';
 import { Sound } from './sound.ts';
 import { Table } from './table.ts';
-import { evaluate, finals, payments } from './score.ts';
+import { evaluate, finals, payments, rankOf } from './score.ts';
 import { countKinds, doraOf, isRed, kindOf, lay, nameOf, parse, tileName as nameTile, WINDS, type Meld, type Seats } from './tiles.ts';
 import { sampleOf, togetherOf } from './yakuman.ts';
 import { Viewer } from './viewer.ts';
@@ -121,7 +121,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), front: (seat) => table.front(seat), sprite: (tile) => small(tile), face, perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), flash: (power, late) => table.glare?.flash(power, late), speed: () => on('fast') ? 5 : 1,
+  host: $('stage'), front: (seat) => table.front(seat), face, perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), flash: (power, late) => table.glare?.flash(power, late), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
@@ -357,12 +357,12 @@ function meldTiles(meld: Meld, seat: number, seats: Seats): HTMLElement[] {
 }
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString()}`;
 
-/** 役の一覧の 1 行。「翻」は、合計のところに 1 回だけ書いて、あとは読み上げのためだけに残す。裏ドラは、ここでしか見られないので、牌も出す */
-const yakuRow = (name: string, han: number, tiles: readonly number[] = []) => { const line = document.createElement('li'); line.append(name, ...tiles.map((tile) => small(tile))); if (han) { const right = text('span', '', String(han)); right.append(text('small', 'hush', ' 翻')); line.append(right); } return line; };
+/** 役の一覧の 1 行。「翻」は、合計のところに 1 回だけ書いて、あとは読み上げのためだけに残す */
+const yakuRow = (name: string, han: number) => { const line = document.createElement('li'); line.append(name); if (han) { const right = text('span', '', String(han)); right.append(text('small', 'hush', ' 翻')); line.append(right); } return line; };
 const text = (tag: string, className: string, body: string) => { const one = document.createElement(tag); one.className = className; one.textContent = body; return one; };
 /**
  * 1 局の結果。字の大きさは 3 段だけで、いちばん大きいのは、1 つの画面に 1 つ。あがりなら点、対局の終わりなら自分の順位。
- * 流局は、開けた手がいちばん目立つ。全員の点は、どの画面でも同じ並べ方にする
+ * 流局は、開けた手がいちばん目立つ。全員の点は、流局と対局の終わりで、同じ並べ方にする。あがりでは、板を閉じたあとに卓の上で見せる
  */
 function showResult(game: Game, result: Result): Promise<void> {
   const [first] = result.winners;
@@ -382,15 +382,70 @@ function showResult(game: Game, result: Result): Promise<void> {
     const notes = [score.yakuman ? '' : `${score.han} 翻 ${score.fu} 符`, liable === undefined ? '' : `包 ${NAMES[liable]}`, pot && !i ? `供託 ${pot.toLocaleString()}` : ''].filter(Boolean);
     const list = document.createElement('ul');
     list.className = score.yaku.length > 1 ? 'yaku two' : 'yaku';
-    const under = game.under.map((t) => doraOf(kindOf(t), game.seats) * 4 + 1);
-    list.append(...score.yaku.map(({ name, han }) => yakuRow(name, score.yakuman ? 0 : han, name === '裏ドラ' ? under : [])));
-    box.append(text('p', 'head', `${NAMES[player]} ${result.from === null ? 'ツモ' : 'ロン'}`), total, text('p', 'notes', notes.join('　')), handRow(hand, melds, player, game, tile), list);
+    list.append(...score.yaku.map(({ name, han }) => yakuRow(name, score.yakuman ? 0 : han)));
+    box.append(text('p', 'head', `${NAMES[player]} ${result.from === null ? 'ツモ' : 'ロン'}`), total, text('p', 'notes', notes.join('　')), handRow(hand, melds, player, game, tile), doraRow(game, score.yaku.some(({ name }) => name.endsWith('立直'))), list);
     return box;
   }));
-  const open = first ? [] : game.players.map(({ hand, drawn, melds }, seat) => result.tenpai[seat] ? handRow(drawn === null ? hand : [...hand, drawn], melds, seat, game) : null);
-  rank(game.scores.map((score, i) => score + result.deltas[i]!), result.deltas, game, open);
-  if (on('sound')) speaker?.song(result.winners.length ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
-  return ask('次へ');
+  // あがりの点の動きは、板を閉じたあと、卓の上で見せる（transfer）
+  if (first) $('points').replaceChildren();
+  else rank(game.scores.map((score, i) => score + result.deltas[i]!), result.deltas, game, game.players.map(({ hand, drawn, melds }, seat) => result.tenpai[seat] ? handRow(drawn === null ? hand : [...hand, drawn], melds, seat, game) : null));
+  const done = ask('次へ');
+  // 演出を入れているときは、この板の上で、役を足しながら点を数える。結果を見せるのは、ここで 1 回だけ
+  const counts = Boolean(first) && Boolean(fever?.on);
+  const boxes = [...$('detail').children];
+  const paint = (rows: number, part: number) => {
+    for (const [i, box] of boxes.entries()) {
+      for (const [n, line] of box.querySelectorAll<HTMLElement>('.yaku li').entries()) line.style.visibility = n < rows ? '' : 'hidden';
+      box.querySelector('.total span')!.textContent = (part < 1 ? Math.round((result.winners[i]!.points * part) / 100) * 100 : result.winners[i]!.points).toLocaleString();
+    }
+  };
+  if (counts) void fever.count(result.winners, paint, () => Boolean($('result').hidden) || !boxes[0]!.isConnected);
+  else if (on('sound')) speaker?.song(first ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
+  return done.then(() => { if (counts) fever.rest(); return first ? transfer(game, result.deltas) : undefined; });
+}
+/** ドラと裏ドラ。裏ドラは、ここでしか見られない */
+function doraRow(game: Game, lucky: boolean) {
+  const row = text('p', 'notes luck', '');
+  for (const [name, signs] of [['ドラ', game.indicators], ['裏ドラ', lucky && game.rules.lucky ? game.under : []]] as const) if (signs.length) row.append(text('span', '', name), ...signs.map((tile) => small(doraOf(kindOf(tile), game.seats) * 4 + 1)));
+  return row;
+}
+/** あがりの点の動き。卓に戻って、それぞれの席の前で、持ち点が動いて、順位が入れ替わる。押せば、すぐ次へ進む */
+async function transfer(game: Game, deltas: readonly number[]) {
+  const box = $('moves');
+  const before = [...game.scores];
+  const after = before.map((score, seat) => score + deltas[seat]!);
+  const [was, now] = [rankOf(before, game.spin), rankOf(after, game.spin)];
+  const tags = before.map((_, seat) => {
+    const tag = text('div', deltas[seat] ? 'lit' : '', '');
+    const { x, y } = table.front(seat, 7);
+    tag.style.left = `${x}px`;
+    tag.style.top = `${y}px`;
+    const who = text('div', 'who', '');
+    who.append(text('b', '', ''), text('span', 'name', NAMES[seat]!));
+    tag.append(who, text('span', 'change', deltas[seat] ? signed(deltas[seat]!) : ''), text('span', 'score', ''));
+    return tag;
+  });
+  const paint = (part: number, places: readonly number[]) => { for (const [seat, tag] of tags.entries()) { tag.querySelector('b')!.textContent = `${places.indexOf(seat) + 1}位`; tag.querySelector('.score')!.textContent = (part < 1 ? Math.round((before[seat]! + deltas[seat]! * part) / 100) * 100 : after[seat]!).toLocaleString(); } };
+  let over = false;
+  const stop = () => { over = true; };
+  box.replaceChildren(...tags);
+  box.hidden = false;
+  box.addEventListener('click', stop);
+  window.addEventListener('keydown', stop);
+  const hold = async (ms: number) => { for (let left = ms; left > 0 && !over; left -= 100) await wait(Math.min(100, left)); };
+  // 前の点を読んでから、動いて、入れ替わって、読み終わるまで
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    paint(0, was);
+    await hold(500);
+    for (let n = 1; n <= 20 && !over; n++) { paint(n / 20, was); if (n % 3 === 1) loud()?.fx('数える', 0.2, undefined, { way: Math.floor(n / 4) }); await wait(30); }
+  }
+  paint(1, now);
+  for (const [seat, tag] of tags.entries()) { tag.classList.toggle('moved', was.indexOf(seat) !== now.indexOf(seat)); tag.classList.toggle('up', was.indexOf(seat) > now.indexOf(seat)); }
+  if (!over) clack(0.9);
+  await hold(1500);
+  box.removeEventListener('click', stop);
+  window.removeEventListener('keydown', stop);
+  box.hidden = true;
 }
 /** 開けた手を 1 段に並べる。あがり牌は、離して置く */
 function handRow(hand: readonly number[], melds: readonly Meld[], player: number, game: Game, won: number | null = null) {
@@ -525,8 +580,8 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     $('waits').hidden = true;
     table.show(now, event.result);
     if (event.result.winners.length) {
-      if (event.result.from === 0 && !on('auto')) await fever.ouch(event.result.winners[0]!.tile);
-      await fever.win(event.result, NAMES);
+      if (event.result.from === 0 && !on('auto') && event.result.winners.some(({ score }) => tierOf(score) > 1)) await fever.ouch(event.result.winners[0]!.tile);
+      await fever.win(event.result);
     } else await fever.nothing(event.result.title, event.result.title === '三家和' ? { players: now.players.flatMap((_, seat) => seat === last.player ? [] : [seat]), tile: last.tile } : undefined, event.result.deltas.indexOf(Math.max(...event.result.deltas)));
     await showResult(now, event.result);
   } else return false;
@@ -558,7 +613,8 @@ async function rehearse() {
     return [{ player: win.seat, tile: win.tile, hand: win.hand.filter((tile) => tile !== win.tile), melds: win.melds, score, points }];
   });
   fever.on = true;
-  await fever.win({ title: tsumo ? 'ツモ' : 'ロン', winners, from: tsumo ? null : 1, tenpai: [false, false, false, false], deltas: [0, 0, 0, 0], flows: [], again: false, aborted: false }, NAMES);
+  await fever.win({ title: tsumo ? 'ツモ' : 'ロン', winners, from: tsumo ? null : 1, tenpai: [false, false, false, false], deltas: [0, 0, 0, 0], flows: [], again: false, aborted: false });
+  fever.rest();
   speaker?.song(null);
 }
 

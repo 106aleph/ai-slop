@@ -1,7 +1,6 @@
 // 効果音。曲は music.ts にある。どれも録音は使わず、波を重ねて、その場で作る。
 // どの音も「いつ鳴らすか」を受け取るので、拍に合わせて並べられる。
 
-import { cuesOf, type Beat } from './cues.ts';
 import { bake, EFFECTS, RATE, STEPS, type Effect } from './effects.ts';
 import { Music } from './music.ts';
 
@@ -66,6 +65,9 @@ export function cry(kind: Kyuin, chirps: number): { land: number; wave: Wave; cr
     case '発表': { const long = 0.34 + chirps * 0.05; return last('叫び', long + 0.07, [{ late: 0, from: 330, to: 2090, rise: long * 0.95, length: long, sway: 0.05, rate: 22 }], { from: 1040, to: 3140, rise: 0.05, length: 1.05, sway: 0.02, rate: 14 }); }
   }
 }
+
+/** 確定の音が鳴り始めてから、キュイーンと伸びて、衝撃が来るまで（秒） */
+export const landOf = (level: number) => cry('当たり', 3 + level).land + 0.12;
 
 export class Sound {
   readonly box: BaseAudioContext;
@@ -486,10 +488,11 @@ export class Sound {
    * 確定。キュイーンをいちばん前に出して、伸びたところで全部が鳴りだす。level は 0（満貫）から 4（役満）。
    * 前から順に: キュイン、衝撃とシンバル、きらきら、走る低音と太鼓、上がっていく和音、ピロリロ、玉、灯。
    */
-  jackpot(level: number, length: number, at = this.now): number {
+  jackpot(level: number, length: number, at = this.now) {
     this.clap(0.9, at);
     // 鳴き方によって、伸びるところまでの長さが違う。衝撃は、そこに合わせる
-    const land = this.kyuin('当たり', 1.35, at, 0, 3 + level) + 0.12;
+    this.kyuin('当たり', 1.35, at, 0, 3 + level);
+    const land = landOf(level);
     this.impact(0.9 + level * 0.1, at + land);
     this.drop(0.8 + level * 0.1, at + land);
     this.crash(1, at + land);
@@ -507,10 +510,9 @@ export class Sound {
     }
     this.balls(length, 18 + level * 12, at + land);
     if (level) this.siren(length - land, 0.04 + level * 0.008, at + land);
-    return land;
   }
   /**
-   * 満貫、跳満、倍満と、段が上がる音。step は 0（満貫）から 4（役満）。上がるたびに、高くなって、楽器が増えて、長くなる。
+   * 点を数え終わったときの、高さごとの音。step は 0（満貫）から 4（役満）。上がるたびに、高くなって、楽器が増えて、長くなる。
    * 0 から順に: 衝撃と和音とキュイン、きらきらとシンバル、地響きと太鼓の連打、サイレンと駆け上がる和音、全部。
    */
   promote(step: number, length: number, at = this.now) {
@@ -524,36 +526,6 @@ export class Sound {
     if (step > 1) this.trill([15, 19, 22, 27].map((note) => note + up), length * 0.8, 0.045 + step * 0.008, at + 0.2);
     if (step > 2) { this.siren(length, 0.07, at); for (let n = 1; n < 4; n++) this.stab([-12, 0, 4, 7, 12].map((note) => note + up + n * 2), 0.4, 0.13, at + n * length * 0.22); }
     if (step > 3) { this.kyuin('昇格', 1.3, at + length * 0.5, up + 5, 8); this.balls(length, 60, at); }
-  }
-  /** 光線。ためて、撃って、うなりながら伸びる。fire 秒後に撃つ */
-  beam(fire = 0.6, length = 0.9, at = this.now) {
-    const t = at + fire;
-    this.#osc('sawtooth', 160, 1900, at + 0.1, fire - 0.1, this.#to(0.16, at + 0.1, fire + 0.2, { wet: 0.3, attack: fire * 0.8 }), fire - 0.1);
-    this.#osc('sine', 320, 3400, at + 0.1, fire - 0.1, this.#to(0.14, at + 0.1, fire + 0.2, { wet: 0.4, attack: fire * 0.8 }), fire - 0.1);
-    const dirty = new WaveShaperNode(this.box, { curve: Float32Array.from({ length: 257 }, (_, i) => Math.tanh(((i - 128) / 128) * 6)), oversample: '2x' });
-    dirty.connect(this.#to(0.5, t, length, { wet: 0.4, attack: 0.004 }));
-    for (const [from, to] of [[2600, 190], [2640, 97], [1300, 143]] as const) this.#osc('sawtooth', from, to, t, length, dirty, 0.22);
-    this.#hiss(t, length, this.#to(0.6, t, length, { wet: 0.5 }), 'bandpass', 5200, 900, 0.7);
-    this.impact(1, t);
-  }
-  /** あがり牌の音。見えているものの音だけを鳴らす。n は牌の数。speed は進む速さ */
-  prize(scene: string, n: number, speed = 1, at = this.now) {
-    const late = (seconds: number) => at + seconds / speed;
-    switch (scene) {
-      case '發': this.rumble(1.2 / speed, 1, late(0.25)); this.slash(0.8, late(0.6), 0.9 / speed); break;
-      case '白': this.voices([3, 7, 10, 15], 1.3 / speed, 0.16, late(0.2)); this.bell(27, 1.1, 0.1, late(0.3)); break;
-      case '東': this.gong(0.9, late(0.25)); this.voices([-9, -2, 3], 1.2 / speed, 0.12, late(0.3)); break;
-      case '南': this.wind(1.3 / speed, 1.2, 0, late(0.1)); for (let i = 0; i < 16; i++) this.knock(0.25 + Math.random() * 0.3, 12 + Math.random() * 12, late(0.3 + Math.random()), Math.random() * 1.6 - 0.8); break;
-      case '西': this.wind(1.3 / speed, 0.9, 0, late(0.1)); for (const [i, note] of [12, 10, 7, 5, 3].entries()) this.pluck(note, 0.3, late(0.3 + i * 0.13), i * 0.3 - 0.6); break;
-      case '北': this.wind(1.4 / speed, 1.5, 0, at); for (let i = 0; i < 7; i++) this.bell(30 + i * 2, 0.5, 0.07, late(0.5 + i * 0.05), i * 0.25 - 0.75); break;
-      case '一萬': for (let i = 0; i < 4; i++) this.taiko(1.2, i % 2 ? 3 : 0, late(0.3 + i * 0.32)); break;
-      case '一筒': for (let i = 0; i < 9; i++) this.knock(0.7, i % 2 ? 5 : 0, late(0.25 + i * 0.13), i % 2 ? 0.5 : -0.5); this.creak(1 / speed, late(0.2)); break;
-      case '一索': for (let i = 0; i < 9; i++) this.pluck([3, 5, 8, 10, 15][i % 5]! + 12 * Math.floor(i / 5), 0.26, late(0.25 + i * 0.07), i * 0.2 - 0.8); break;
-      case '赤五': for (let i = 0; i < 5; i++) this.slash(0.55, late(0.2 + i * 0.14), 0.16); this.stab([3, 7, 10, 15], 0.6, 0.12, late(0.95)); break;
-      case '萬子': for (let i = 0; i < n; i++) this.slash(0.4, late(0.18 + i * 0.05), 0.14); this.taiko(1.1, 0, late(0.3)); this.taiko(1.2, 3, late(0.7)); break;
-      case '筒子': for (let i = 0; i < n; i++) this.coin(late(0.15 + i * 0.05), i * 0.2 - 0.8, 0.14); this.wind(0.8 / speed, 0.8, 0, late(0.8)); break;
-      case '索子': for (let i = 0; i < n; i++) this.knock(0.9, i * 2, late(0.2 + Math.abs(i - (n - 1) / 2) * 0.06), i * 0.2 - 0.8); this.rumble(0.7 / speed, 0.7, late(0.1)); break;
-    }
   }
   /** 同時のあがり。ダブロンは、左右から 2 つ走ってきて、ぶつかる。三家和は、太鼓が 3 つ回ってきて、銅鑼が鳴り、吸い込まれて消える */
   together(count: number, speed = 1, at = this.now) {
@@ -600,8 +572,6 @@ export class Sound {
     source.onended = () => loud.disconnect();
     source.start(at);
   }
-  /** 卓の中の演出に合わせて鳴らす。speed は進む速さ */
-  act(name: string, beat: Beat, speed = 1, at = this.now) { for (const cue of cuesOf(name, beat)) this.fx(cue.name, cue.gain, at + cue.at / speed, cue); }
 
   // ---- 曲 ----
   /**

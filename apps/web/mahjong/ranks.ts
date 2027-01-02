@@ -1,5 +1,5 @@
 // 点数の名前の演出。満貫は桜、跳満は跳ねる鯉、倍満はぶつかる大波、三倍満は日食と竜、役満は金の鳳凰。どれも 3D の卓の中で動く。
-// 手が高いほど、長く、動く牌が多く、空の花火も増える。名前が出たあとは、そのまま点数の板の後ろで続く。
+// 手が高いほど、長く、動く牌が多く、空の花火も増える。名前が出たあとは、そのまま結果の板の後ろで続く。
 import {
   BoxGeometry, type BufferAttribute, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Matrix4, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, Quaternion, SphereGeometry, Vector3,
 } from 'three';
@@ -8,31 +8,31 @@ import { back, burst, lamp, narrow, open, solid, v } from './stage.ts';
 import type { Sound } from './sound.ts';
 
 interface Cue { at: number; play(sound: Sound): void }
-/** show は、名前を見せて、点数の板に替わるまで。hit は、名前が出る時刻。秒で書く */
+/** show は、名前を見せて、結果の板に替わるまで。hit は、名前が出る時刻。秒で書く */
 export const RANKS: Readonly<Record<string, { show: number; hit: number; cues: readonly Cue[] }>> = {
-  満貫: { show: 2.8, hit: 1.1, cues: [
+  満貫: { show: 2.2, hit: 1.1, cues: [
     { at: 0.1, play: (s) => { for (const [i, note] of [3, 7, 10, 15, 19, 22].entries()) s.pluck(note, 0.3, s.now + i * 0.14); s.fx('桜', 0.34); } },
     { at: 1.1, play: (s) => { s.crash(0.5); s.fx('満開', 0.5); } },
   ] },
-  跳満: { show: 3.5, hit: 1.45, cues: [
+  跳満: { show: 2.7, hit: 1.45, cues: [
     { at: 0.45, play: (s) => { s.drop(0.8); s.wind(0.8, 0.9, -0.6); s.fx('鯉', 0.46, s.now, { pan: -0.5 }); } },
     { at: 1.15, play: (s) => { s.drop(0.9); s.wind(0.8, 1, 0.6); s.fx('鯉', 0.5, s.now, { pan: 0.5 }); } },
     { at: 1.45, play: (s) => { s.taiko(1.2); s.crash(0.7); s.stab([-12, 0, 5, 9, 12], 1, 0.12); s.fx('滝越え', 0.52); } },
     { at: 2.3, play: (s) => { s.drop(1); s.fx('着水', 0.46); } },
   ] },
-  倍満: { show: 4.2, hit: 1.9, cues: [
+  倍満: { show: 3.2, hit: 1.9, cues: [
     { at: 0, play: (s) => { s.rumble(2.2, 1); s.wind(2, 1.1, -0.7); s.wind(2, 1.1, 0.7); s.fx('大波', 0.46); } },
     { at: 1.9, play: (s) => { s.boom(); s.crash(1); s.taiko(1.4, -5); s.drop(1.1); s.stab([-24, -12, 0, 4, 7, 12], 1.5, 0.13); s.fx('激突', 0.56); } },
     { at: 2.4, play: (s) => { s.wind(1.8, 0.8); s.fx('引き波', 0.32); } },
   ] },
-  三倍満: { show: 5.4, hit: 2.5, cues: [
+  三倍満: { show: 4.1, hit: 2.5, cues: [
     { at: 0, play: (s) => { s.rumble(2.6, 0.7); s.voices([-21, -14, -9], 2.8, 0.16); s.fx('日食', 0.44); } },
     { at: 1.4, play: (s) => s.riser(1.1, 0.8) },
     { at: 2.5, play: (s) => { s.gong(1.1); s.boom(); s.crash(1); s.voices([-21, -9, -2, 3, 7, 10], 3, 0.2); s.fx('皆既', 0.56); } },
     { at: 2.9, play: (s) => { s.roar(1.2, 2); s.fx('竜', 0.38, s.now, { pan: -0.4 }); } },
     { at: 4, play: (s) => { s.roar(0.8, -3); s.fx('竜', 0.34, s.now, { pan: 0.4 }); } },
   ] },
-  役満: { show: 5.6, hit: 2.2, cues: [
+  役満: { show: 4.4, hit: 2.2, cues: [
     { at: 0, play: (s) => { s.riser(2.2, 1); s.voices([-12, -5, 0], 2.4, 0.16); s.fx('集まる牌', 0.44); } },
     { at: 2.2, play: (s) => { s.gong(1.2); s.boom(); s.crash(1.1); s.taiko(1.5, -5); s.voices([-12, 0, 4, 7, 12, 16], 3.4, 0.22); s.pearl(1, s.now + 0.2, 4); s.fx('金の翼', 0.6); } },
     { at: 3, play: (s) => { s.boom(s.now, -0.6); s.boom(s.now + 0.3, 0.6); s.fx('光の柱', 0.46); } },
@@ -41,14 +41,12 @@ export const RANKS: Readonly<Record<string, { show: number; hit: number; cues: r
 /** 点数の名前から、演出の名前。2 倍役満なども、役満と同じ */
 export const rankOf = (title: string) => Object.hasOwn(RANKS, title) ? title : '役満';
 
-// ---- 花火。点数を出すときに、卓の上で開く ----
+// ---- 花火。名前が出てから、結果の板の後ろまで、空で開き続ける ----
 
 const LOOP = 2.8;
 const SHELLS = 4;
 /** 開き方。手の高さで、形が違う。u は上下、a はぐるりの向きで、b は開いてからの進み（0 から 1）。near は縮めて使う */
 const BLOOMS: Readonly<Record<number, string>> = {
-  // 満貫より下: 小さな丸
-  1: 'p = ball * 2.6 * grow;',
   // 満貫: 丸い大輪
   2: 'p = ball * 4.6 * grow;',
   // 跳満: 芯のまわりに、かたむいた輪
@@ -78,42 +76,6 @@ class Sky {
     this.points.scale.setScalar(clamp(home.aspect / 0.9, 0.55));
     set(this.points, { time: Math.max(0, t - from), force, tall, party: 1 });
   }
-}
-/** 何番目の玉が、何回めに、どこで開くか。絵の部品（GPU）の中の式と、同じ */
-const spotOf = (k: number, turn: number) => [(k * 0.37 + turn * 0.618) % 1, (k * 0.53 + turn * 0.414) % 1] as const;
-/** 満貫より下: 小さな花火だけ */
-function fireworks(): Act {
-  const props = new Group();
-  const sky = new Sky(1);
-  props.add(sky.points);
-  const color = new Color();
-  return { props, still: 0.3, draw(cast) {
-    const { t, life, tiles, home, lights, still, room } = cast;
-    const leave = both(span(t, life - 0.6, life));
-    const here = 1 - leave;
-    look(cast, new Vector3(0, 5.4, -2), still ? 0 : mix(-0.3, 0.3, t / life), 0.24, 31, both(span(t, 0, 0.9)), leave);
-    clear(cast, both(span(t, 0, 0.5)) * here);
-    room(mix(1, 0.42, both(span(t, 0, 0.5)) * here));
-    const size = clamp(home.aspect / 0.9, 0.55);
-    sky.draw(cast, 0, here);
-    // 開いた花火が、卓と牌を照らして、近くの牌が跳ねる。灯りは 2 つなので、いちばん新しい 2 つの玉に使う
-    for (const lamp of lights) lamp.intensity = 0;
-    for (let k = 0; k < SHELLS; k++) {
-      const clock = t / LOOP - k / SHELLS;
-      const since = (clock - Math.floor(clock) - 0.25) * LOOP;
-      if (clock < 0 || since < 0 || since > SHELLS / 2 * LOOP / SHELLS) continue;
-      const [x, y] = spotOf(k, Math.floor(clock));
-      const fade = Math.min(1, since * 6) * (1 - since / (LOOP / 2)) ** 1.5 * here;
-      const lamp = lights[k % 2]!;
-      lamp.position.set((x - 0.5) * 19 * size, 6.5, -3 - y * 4);
-      lamp.color.copy(color.setHSL(x, 0.9, 0.6));
-      lamp.intensity = fade * 260;
-      for (const [i, tile] of tiles.entries()) if (loose(cast, tile, i)) {
-        const late = since - Math.hypot(tile.at.x - lamp.position.x, tile.at.z + 4) * 0.022;
-        tile.at.y += Math.max(0, Math.sin(span(late, 0, 0.4) * Math.PI)) * 0.55 * here;
-      }
-    }
-  } };
 }
 
 /** 満貫: 卓の向こうで、2 本の桜が咲く。花びらが舞って、卓の牌に風が走る */
@@ -387,7 +349,7 @@ function phoenix(): Act {
   return { props, still: 0.25, draw(cast) {
     const { t, tiles, tall, still, eye } = cast;
     const center = v(0, 4.9, 1.5);
-    const { here, crew, end, after } = open(cast, { hit, away: show, hero: center, size: 2.6, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], far: [31, 24], dark: 0.3 });
+    const { here, crew, end, after } = open(cast, { hit, away: show, hero: center, size: 1.7, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], far: [31, 24], dark: 0.3 });
     const size = narrow(cast);
     const spread = still ? 1 : both(span(t, 0.9, hit + 0.15));
     for (const side of [-1, 1]) {
@@ -420,4 +382,4 @@ function phoenix(): Act {
   } };
 }
 
-export const ranks = () => ({ 花火: fireworks(), 満貫: cherry(), 跳満: carp(), 倍満: billow(), 三倍満: eclipse(), 役満: phoenix() });
+export const ranks = () => ({ 満貫: cherry(), 跳満: carp(), 倍満: billow(), 三倍満: eclipse(), 役満: phoenix() });
