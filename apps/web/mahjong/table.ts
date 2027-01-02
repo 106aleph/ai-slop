@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
 import type { Game, Result } from './game.ts';
+import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Play, type Pose } from './theatre.ts';
 import { doraOf, isRed, kindOf, lay, sideOf, WINDS } from './tiles.ts';
 
@@ -104,6 +105,9 @@ function shine(scene: Scene): InstancedMesh<PlaneGeometry, ShaderMaterial> {
 
 export interface Spot { tile: number; x: number; y: number; width: number; height: number }
 
+/** 途中の演出の、だれの、どの牌か */
+export interface Cue { seat?: number; marks?: readonly number[]; n?: number; color?: number; speed?: () => number }
+
 export class Table {
   readonly art = atlas();
   /** 自分の手牌が、画面のどこにあるか */
@@ -131,6 +135,9 @@ export class Table {
   /** 卓の中で流している演出。終わったら null */
   #act: { name: ActName; play: Play; t: number; start: { position: Vector3; quaternion: Quaternion }; from: Pose | null } | null = null;
   #acts = acts();
+  /** 対局の途中の、短い演出。カメラを動かさないので、いくつか重なってもよい */
+  #moments = moments();
+  #live: { name: MomentName; cue: Cue; flock: number[]; t: number }[] = [];
   /** 最後に見せた、あがり牌の姿。続けて次の演出を流すとき、ここから始める */
   #seen: Pose | null = null;
   /** 描くのが間に合わなかったコマの数。続いたら、演出のあいだだけ、細かさを落とす */
@@ -209,7 +216,7 @@ export class Table {
     this.#fit();
     requestAnimationFrame((time) => this.#draw(time));
     // 演出の部品を、先に準備しておく。初めて流すときに、止まって見えないように
-    for (const [i, { props }] of Object.values(this.#acts).entries()) setTimeout(() => this.#renderer.compile(props, this.#camera, this.#scene), 1500 + i * 150);
+    for (const [i, { props }] of [...Object.values(this.#moments), ...Object.values(this.#acts)].entries()) setTimeout(() => this.#renderer.compile(props, this.#camera, this.#scene), 1500 + i * 150);
   }
 
   /** 卓の全体が、手牌の上に収まる場所までカメラを引く */
@@ -459,6 +466,7 @@ export class Table {
    * 返す関数を呼ぶと、途中でも止まって、牌もカメラも、元に戻る
    */
   perform(name: ActName, play: Play): () => void {
+    this.hush();
     const old = this.#act;
     const { position, quaternion } = old ? this.#eye : this.#camera;
     if (old) this.#finish(true);
@@ -470,6 +478,33 @@ export class Table {
     this.#busy = true;
     return () => { if (this.#act === mine) this.#finish(); };
   }
+  /** 対局の途中の演出を流す。待たせない。あがりの演出が始まったら、消える */
+  moment(name: MomentName, cue: Cue = {}) {
+    const game = this.#game;
+    if (!game || this.#act) return;
+    const river = (seat: number) => game.players[seat]?.river.filter(({ called }) => !called).map(({ tile }) => tile) ?? [];
+    const me = game.players[0]!;
+    const flock = name === '聴牌' ? [...me.hand, ...me.drawn === null ? [] : [me.drawn]]
+      : name === '開局' ? game.wall.filter((_, i) => i >= game.next)
+        : name === '流し満貫' ? river(cue.seat ?? 0) : name === '流局' || name === '途中流局' ? game.players.flatMap((_, seat) => river(seat)) : [];
+    this.#live = this.#live.filter((one) => one.name !== name);
+    this.#live.push({ name, cue, flock, t: 0 });
+    this.#scene.add(this.#moments[name].props);
+    this.#busy = true;
+  }
+  /** 途中の演出を、全部消す */
+  hush() {
+    if (!this.#live.length) return;
+    for (const { name } of this.#live) this.#scene.remove(this.#moments[name].props);
+    this.#live = [];
+    this.#calm();
+  }
+  /** 灯りを、ふだんに戻す */
+  #calm() {
+    for (const light of this.#lights) light.intensity = 0;
+    [this.#sky.intensity, this.#lamp.intensity] = [1.6, 2.1];
+    this.#busy = true;
+  }
   /** next は、すぐ次の演出が続くとき */
   #finish(next = false) {
     const old = this.#act;
@@ -479,11 +514,9 @@ export class Table {
     if (next) return;
     this.#table.paint(old.play.hero, TIP);
     this.#hand.paint(old.play.hero, TIP);
-    for (const light of this.#lights) light.intensity = 0;
-    [this.#sky.intensity, this.#lamp.intensity] = [1.6, 2.1];
+    this.#calm();
     if (this.#slow >= 8) this.#sharp(2);
     this.#slow = 0;
-    this.#busy = true;
   }
   /** 画面の細かさ */
   #sharp(most: number) { this.#renderer.setPixelRatio(Math.min(most, devicePixelRatio)); }
@@ -538,6 +571,27 @@ export class Table {
       eye.updateMatrixWorld();
       // 手牌は、画面にくっついたまま動く
       follow = eye.matrixWorld.clone().multiply(this.#camera.matrixWorldInverse);
+    }
+    if (!show && this.#live.length) {
+      moving = true;
+      tiles = this.#now.map(({ at, turn, size, held }) => ({ at: at.clone(), turn: turn.clone(), size, held }));
+      for (const light of this.#lights) light.intensity = 0;
+      let dim = 1;
+      for (const one of this.#live) {
+        const { name, cue } = one;
+        const life = MOMENTS[name];
+        const act = this.#moments[name];
+        one.t += dt * (cue.speed?.() ?? 1);
+        const goal = this.#goal.map((pose, i) => pose ?? this.#now[i]!);
+        act.draw({
+          t: this.#still ? life * act.still : Math.min(life, one.t), life, marks: cue.marks ?? [], flock: one.flock, tiles, goal, way: SEATS[this.#side(cue.seat ?? 0)]!, n: cue.n ?? 1, color: cue.color ?? 0xffffff,
+          tall: this.#host.clientHeight * this.#renderer.getPixelRatio(), still: this.#still, lights: this.#lights, room: (bright) => { dim = Math.min(dim, bright); }, home: this.#camera,
+        });
+        if (one.t >= life) this.#scene.remove(act.props);
+      }
+      [this.#sky.intensity, this.#lamp.intensity] = [1.6 * dim, 2.1 * dim];
+      this.#live = this.#live.filter(({ name, t }) => t < MOMENTS[name]);
+      if (!this.#live.length) this.#calm();
     }
     const size = new Vector3();
     for (let i = 0; i < 136; i++) {

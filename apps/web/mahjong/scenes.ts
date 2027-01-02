@@ -246,81 +246,6 @@ function bow({ pen, w, h, t, life, text, sub, n }: Stage) {
   for (const row of range(3)) for (const i of range(12)) disc(pen, ((i + dice(i + row * 20)) / 11) * w * 1.1 - w * 0.05 + Math.sin(t * 0.7 + row * 2) * 16, ground + h * (0.03 + row * 0.055), Math.hypot(w, h) * (0.045 + 0.025 * dice(i + row * 9)), ['#d5e8fb', '#ecf5ff', '#ffffff'][row]!);
 }
 
-/** 立直: 席の色の丸に、点棒が飛んできて突き刺さり、丸が割れる。前に立直した人の分も、いっしょに並ぶ */
-function stick({ pen, w, h, t, life, text, sub, n, color, x, y }: Stage) {
-  const [cx, cy] = [w / 2, h * 0.44];
-  const unit = Math.min(w, h);
-  const land = 0.26;
-  const gone = span(t, life - 0.3, life);
-  pen.globalAlpha = 1 - gone;
-  const r = Math.max(0, unit * 0.36 * over(span(t, 0, 0.24)));
-  const split = out(span(t, land, land + 0.5));
-  const tilt = -0.16;
-  for (const side of [-1, 1]) {
-    pen.save();
-    pen.translate(cx, cy);
-    pen.rotate(tilt);
-    pen.translate(side * unit * 0.07 * split, side * unit * 0.045 * split);
-    pen.fillStyle = color;
-    pen.beginPath(); pen.arc(0, 0, r, side < 0 ? Math.PI : 0, side < 0 ? TURN : Math.PI); pen.fill();
-    pen.restore();
-  }
-  for (const i of range(Math.min(4, n)).reverse()) {
-    const p = i ? 1 : out(span(t, 0, land));
-    const long = Math.min(w * 0.92, unit * 1.5);
-    const fat = long * 0.05;
-    pen.save();
-    pen.translate(mix(x, cx, p), mix(y, cy + i * fat * 2.6 + (i ? unit * 0.16 : 0), p));
-    pen.rotate(tilt + (1 - p) * 9);
-    pen.globalAlpha = (1 - gone) * (i ? 0.75 * split : 1);
-    pen.fillStyle = 'rgb(0 0 0 / .45)'; pen.beginPath(); pen.roundRect(-long / 2 + 5, -fat / 2 + 8, long, fat, fat / 2); pen.fill();
-    pen.fillStyle = '#fbf7ea'; pen.beginPath(); pen.roundRect(-long / 2, -fat / 2, long, fat, fat / 2); pen.fill();
-    pen.fillStyle = '#d9d0b8'; pen.fillRect(-long / 2 + fat / 2, fat * 0.24, long - fat, fat * 0.12);
-    disc(pen, 0, 0, fat * 0.34, '#d5001c');
-    pen.restore();
-  }
-  // 突き刺さったところから、火花が棒に沿って走る
-  const spark = span(t, land, land + 0.45);
-  if (spark && spark < 1) for (const i of range(26)) { const way = (i % 2 ? 0 : Math.PI) + tilt + (dice(i) - 0.5) * 0.9; const far = unit * (0.3 + dice(i + 40) * 0.8) * out(spark); pen.globalAlpha = 1 - spark; pen.strokeStyle = i % 3 ? '#fff3b0' : '#ffffff'; pen.lineWidth = 3; pen.beginPath(); pen.moveTo(cx + Math.cos(way) * far * 0.8, cy + Math.sin(way) * far * 0.8); pen.lineTo(cx + Math.cos(way) * far, cy + Math.sin(way) * far); pen.stroke(); }
-  pen.globalAlpha = (1 - gone) * span(t, land, land + 0.08);
-  const size = Math.min(unit * 0.34, 210);
-  write(pen, text, cx, cy - size * 0.72 + size * 0.1 * (1 - split), size, ['#ffffff', '#ffe9a8', '#ffb020'], { edge: '#2a0008' });
-  seal(pen, sub, cx, cy + unit * 0.27, Math.min(42, w * 0.07));
-}
-
-/** 放銃: 画面が、ガラスのようにひび割れて、字が落ちる */
-function glass({ pen, w, h, t, life, text }: Stage) {
-  const [cx, cy] = [w / 2, h * 0.42];
-  const far = Math.hypot(w, h) * 0.62;
-  const fall = span(t, life - 0.4, life);
-  const spread = out(span(t, 0, 0.12));
-  const rays = 15;
-  const at = (ray: number, ring: number): readonly [number, number] => { const k = ((ray % rays) + rays) % rays; const a = ((ray + (dice(k * 7) - 0.5) * 0.7) / rays) * TURN; const r = ring ? far * [0, 0.12, 0.3, 0.58, 1.1][ring]! * (0.8 + 0.4 * dice(k * 5 + ring)) * spread : 0; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
-  for (const ring of range(4)) for (const ray of range(rays)) {
-    const seed = ring * 31 + ray;
-    pen.save();
-    pen.globalAlpha = 1 - fall;
-    pen.translate(0, fall ** 2 * h * (0.3 + dice(seed)));
-    path(pen, ring ? [at(ray, ring), at(ray + 1, ring), at(ray + 1, ring + 1), at(ray, ring + 1)] : [at(ray, 0), at(ray, 1), at(ray + 1, 1)]);
-    pen.fillStyle = `rgb(${dice(seed) > 0.5 ? '190 215 240' : '10 14 30'} / ${0.1 + dice(seed + 3) * 0.28})`;
-    pen.fill();
-    pen.strokeStyle = 'rgb(235 245 255 / .8)';
-    pen.lineWidth = ring < 2 ? 2.5 : 1.3;
-    pen.stroke();
-    pen.restore();
-  }
-  const size = fit({ w, h } as Stage, text, 0.7);
-  for (const [i, letter] of [...text].entries()) {
-    const slip = both(span(t, 0.35 + i * 0.15, life));
-    pen.save();
-    pen.globalAlpha = 1 - fall;
-    pen.translate(cx + (i - 0.5) * size * 1.06, cy + slip * h * 0.12 * (1 + i));
-    pen.rotate(slip * (i ? 0.38 : -0.2));
-    write(pen, letter, 0, 0, size, ['#dfe5ec', '#8a93a0', '#4b525e'], { edge: '#0c0e16' });
-    pen.restore();
-  }
-}
-
 // ---- あがった瞬間。あがり牌に向けて、光を集める。x と y は牌の真ん中、n は牌の幅 ----
 // 点数を出す前なので、字は書かない。画面を塗りつぶさず、卓が透けて見えるようにする。牌は、この上に重なる
 
@@ -425,7 +350,6 @@ function trinity(v: Stage) {
 export const SCENES = {
   糸: { still: 0.4, draw: thread }, 蛍: { still: 0.5, draw: fireflies }, 流れ星: { still: 0.4, draw: meteor }, 蝶: { still: 0.6, draw: butterfly }, 霜: { still: 0.6, draw: frost },
   提灯: { still: 0.6, draw: lanterns }, 障子: { still: 0.7, draw: shoji }, 虹の橋: { still: 0.7, draw: bow },
-  立直: { still: 0.6, draw: stick }, 放銃: { still: 0.3, draw: glass },
   挟み撃ち: { still: 0.44, draw: clash }, 三つ巴: { still: 0.55, draw: trinity },
 } as const satisfies Record<string, Scene>;
 export type SceneName = keyof typeof SCENES;

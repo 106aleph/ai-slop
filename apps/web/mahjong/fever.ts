@@ -9,6 +9,8 @@ import { callOf, reachOf } from './cues.ts';
 import type { Effect as Sting } from './effects.ts';
 import type { Sound } from './sound.ts';
 import { RANKS, rankOf } from './ranks.ts';
+import type { MomentName } from './moments.ts';
+import type { Cue } from './table.ts';
 import type { ActName, Play } from './theatre.ts';
 import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName, type Stage } from './scenes.ts';
 import { LEGENDS } from './yakuman.ts';
@@ -21,6 +23,9 @@ export interface Ground {
   sprite(tile: number): HTMLCanvasElement;
   /** 3D の卓の中で、演出を流す。返す関数で、止める */
   perform(name: ActName, play: Play): () => void;
+  /** 対局の途中の、短い演出を流す。カメラは動かさず、待たせない */
+  moment(name: MomentName, cue: Cue): void;
+  hush(): void;
   still: boolean;
   /** 音を切っているか、まだ鳴らせなければ null */
   sound(): Sound | null;
@@ -46,6 +51,7 @@ const PAINTS: Record<Paint, string[]> = {
   ice: ['#ffffff', '#a8ecff', '#2fa8ff', '#d8f7ff', '#1456c0'],
   rainbow: ['#ff4d6d', '#ffb02e', '#fff04d', '#3ddc84', '#35b6ff', '#b06bff'],
 };
+const tint = (seat: number) => Number.parseInt(SEATS[seat]!.slice(1), 16);
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const any = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]!;
@@ -125,6 +131,7 @@ export class Fever {
     if (on) { this.#last = performance.now(); this.#frame = requestAnimationFrame((time) => this.#draw(time)); return; }
     cancelAnimationFrame(this.#frame);
     this.#halt();
+    this.#ground.hush();
     this.#effects = [];
     this.#bits = [];
     this.#hero = null;
@@ -154,8 +161,9 @@ export class Fever {
   }
 
   /** 自分が振り込んだ */
-  async ouch() {
-    this.#show('放銃', 1000, { text: '放銃' });
+  async ouch(tile: number) {
+    this.#moment('放銃', { marks: [tile] });
+    this.#title('放銃', '', 1000);
     this.#play((sound) => { sound.impact(0.8); sound.fall(); sound.fx('放銃', 0.5); });
     await this.#ground.wait(950);
   }
@@ -167,8 +175,8 @@ export class Fever {
     this.#play((sound) => { sound.clack(1, pan); if (this.#hot) sound.groove(this.#heat); });
   }
 
-  /** 自分の手が、あと 1 枚になった */
-  ready() { this.#play((sound) => sound.fx('聴牌', 0.36)); }
+  /** 自分の手が、あと 1 枚になった。自分の画面にしか出ない */
+  ready() { this.#moment('聴牌'); this.#play((sound) => sound.fx('聴牌', 0.36)); }
 
   /** 自分の聴牌した手が、どの待ちでもこの点に届く。ほかの人の分は出さない。手の高さがばれるため */
   async promise(title: string) {
@@ -188,23 +196,27 @@ export class Fever {
     await this.#ground.wait(480);
   }
 
+  /** 鳴いた牌、抜いた北、めくれたドラが、卓に置かれた */
+  laid(name: 'ポン' | 'チー' | 'カン' | '北' | 'ドラ', marks: readonly number[], seat = 0) { this.#moment(name, { marks, seat }); }
+  /** 牌が配られた */
+  dawn() { this.#moment('開局'); }
+
   async riichi(seat: number, name: string) {
     this.#hot++;
     // 一度、全部止める
     this.#play((sound) => sound.groove(0));
     await this.#ground.wait(260);
-    this.#dark(2300);
+    this.#moment('立直', { seat, n: this.#hot, color: tint(seat) });
     this.#play((sound) => { sound.riser(0.42, 0.7); sound.fx('引き金', 0.5); });
     await this.#ground.wait(420);
-    this.#show('立直', 1900, { text: '立直', sub: name, n: this.#hot, color: SEATS[seat]!, ...this.#ground.front(seat) });
+    this.#title('立直', name, 1800);
     this.#play((sound) => { sound.impact(1); sound.kyuin('立直', 1.15, sound.now + 0.03, 0, 3); sound.fx(reachOf(this.#hot), 0.5, sound.now + 0.12); });
     await this.#ground.wait(1500);
   }
 
   /** 立直した人が引くたびに、少しだけ待たせる */
   async tense(seat: number) {
-    const { x, y } = this.#ground.front(seat);
-    this.#ring(x, y, SEATS[seat]!, 480);
+    this.#moment('待つ', { seat, color: tint(seat) });
     this.#play((sound) => { sound.heart(0.7); sound.fx('待つ', 0.22); });
     await this.#ground.wait(150);
   }
@@ -438,8 +450,10 @@ export class Fever {
     this.#halt = this.#ground.perform(name, { ...play, speed: this.#ground.speed });
   }
 
-  /** 流局。three は、三家和の 3 人と、その 1 枚 */
-  async nothing(title: string, three?: { players: readonly number[]; tile: number; from: number }) {
+  #moment(name: MomentName, cue: Cue = {}) { this.#ground.moment(name, { ...cue, speed: this.#ground.speed }); }
+
+  /** 流局。flow は、流し満貫の人。three は、三家和の 3 人と、その 1 枚 */
+  async nothing(title: string, three?: { players: readonly number[]; tile: number; from: number }, flow = 0) {
     this.#play((sound) => sound.groove(0));
     if (three) {
       this.#skipped = false;
@@ -448,13 +462,14 @@ export class Fever {
       this.#clear();
       this.#stage(false);
     }
+    this.#moment(title === '流し満貫' ? title : /^流/.test(title) ? '流局' : '途中流局', { seat: flow });
     this.#play((sound) => sound.fx(/^流/.test(title) ? '流局' : '途中流局', 0.4));
     this.#word(title, this.#w / 2, this.#h * 0.42, 1300, 1.4);
     await this.#ground.wait(1300);
     this.#clear();
   }
 
-  #clear() { this.#halt(); this.#effects = []; this.#hero = null; this.#counting = false; this.#light(0); }
+  #clear() { this.#halt(); this.#ground.hush(); this.#effects = []; this.#hero = null; this.#counting = false; this.#light(0); }
   /** 点を数えているあいだ。ここからは点がいちばん大事なので、ふちの電球も上の帯の虹も消しておく */
   #counting = false;
   /** ふちの電球と、上の帯の色。0 なら消す */
@@ -561,7 +576,19 @@ export class Fever {
       pen.globalAlpha = clamp((1 - part) * 4);
       pen.translate(Math.min(this.#w - half, Math.max(half, x)), y);
       pen.scale(pop, pop);
-      this.#plain(text, 0, 0, size);
+      this.#big(text, 0, 0, size * 1.15, 'ivory');
+      pen.restore();
+    });
+  }
+  /** 卓の中の演出に重ねる、大きな字。上のほうに出して、卓を隠さない */
+  #title(text: string, sub: string, life: number) {
+    this.#add(life / this.#ground.speed(), (age, part) => {
+      const pen = this.#pen;
+      const size = Math.min(this.#h * 0.15, this.#w * 0.2);
+      pen.save();
+      pen.globalAlpha = (this.#ground.still ? 1 : clamp((age - 60) / 160)) * clamp((1 - part) * 5);
+      this.#big(text, this.#w / 2, this.#h * 0.2, size, 'red');
+      if (sub) this.#plain(sub, this.#w / 2, this.#h * 0.2 - size * 0.8, size * 0.26);
       pen.restore();
     });
   }
@@ -739,14 +766,15 @@ export class Fever {
   #edge(time: number) {
     const pen = this.#pen;
     const fever = this.#hot > 1;
-    const beat = (0.14 + this.#heat * 0.13) * (this.#ground.still ? 1 : 1 + 0.35 * Math.sin(time / 380));
+    // 濃さは、曲の激しさだけで決まる。脈のように明るさを変えると、画面酔いの元になる
+    const force = 0.14 + this.#heat * 0.13;
     const deep = Math.min(this.#w, this.#h) * 0.13;
     const color = fever ? PAINTS.rainbow[Math.floor(time / 900) % 6]! : '#ff1f3d';
     for (const [x0, y0, x1, y1] of [[0, 0, 0, deep], [0, this.#h, 0, this.#h - deep], [0, 0, deep, 0], [this.#w, 0, this.#w - deep, 0]] as const) {
       const shade = pen.createLinearGradient(x0, y0, x1, y1);
       shade.addColorStop(0, color);
       shade.addColorStop(1, `${color}00`);
-      pen.globalAlpha = beat;
+      pen.globalAlpha = force;
       pen.fillStyle = shade;
       pen.fillRect(0, 0, this.#w, this.#h);
     }
