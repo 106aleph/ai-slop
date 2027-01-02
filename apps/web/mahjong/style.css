@@ -20,6 +20,9 @@ header .sill { border: 0; height: auto; flex: none; } header .sill nav { order: 
 .tools button { display: grid; place-items: center; width: 46px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; opacity: .62; }
 .tools svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .tools button:hover { opacity: 1; }
 .tools button[aria-pressed=true] { background: #fff; color: #1b2230; opacity: 1; }
+.tools text { fill: currentColor; stroke: none; font-size: 11px; font-weight: 700; text-anchor: middle; }
+/* 勝手にすること。上の帯には、もう入らない */
+#habits { position: absolute; z-index: 3; top: 8px; right: 8px; padding: 0; }
 #says b { position: absolute; transform: translate(-50%, -50%); padding: 4px 22px; background: #c9201a; color: #fff; font-size: clamp(1.6rem, 5vw, 2.6rem); line-height: 1.4; pointer-events: none; animation: say .25s ease-out; }
 @keyframes say { from { transform: translate(-50%, -50%) scale(1.7); opacity: 0; } }
 #hand button { position: absolute; min-height: 0; padding: 0; border: 0; background: none; }

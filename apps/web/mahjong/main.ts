@@ -5,6 +5,7 @@ import { Miai } from './miai/client.ts';
 import type { Bot } from './miai/engine.ts';
 import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Mark, type Result, type Turn, type TurnOptions } from './game.ts';
+import { callBy, turnBy } from './habits.ts';
 import { forget, keep, load, only, summary } from './record.ts';
 import { waits } from './shanten.ts';
 import Kiln from './kiln.worker.ts?worker&inline';
@@ -76,7 +77,11 @@ $('auto').onclick = () => {
   helped = true;
   skip();
 };
-for (const id of ['advice', 'quiet', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
+for (const id of ['advice', 'win', 'quiet', 'toss', 'fast', 'sound']) $(id).onclick = () => $(id).setAttribute('aria-pressed', String(!on(id)));
+/** 勝手にすること。もう聞かれていることにも、入れたらすぐ効く */
+const habits = () => ({ win: on('win'), toss: on('toss'), quiet: on('quiet') });
+let urge: () => void = () => {};
+for (const id of ['win', 'quiet', 'toss']) $(id).addEventListener('click', () => urge());
 $('advice').addEventListener('click', () => tip());
 /** 自分の番に、AI ならどうするか聞いておく */
 function tip() {
@@ -103,7 +108,8 @@ const fever = canDraw ? new Fever({
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
 function party() {
   fever.on = Boolean(game) && on('show');
-  for (const id of ['advice', 'quiet']) $(id).hidden = on('auto');
+  $('advice').hidden = on('auto');
+  $('habits').hidden = !game || on('auto');
 }
 $('show').onclick = () => { $('show').setAttribute('aria-pressed', String(!on('show'))); party(); };
 
@@ -206,11 +212,15 @@ const human: Brain = {
     const { riichi, drawn } = game.players[0]!;
     // 立直のあとは、することがなければ勝手に切る
     if (riichi && !options.tsumo && !options.ankan.length && !options.north.length) { await wait(450); return { type: 'discard', tile: drawn! }; }
-    if (fever.on && (options.tsumo || options.riichi.length)) fever.chance(options.tsumo, drawn ?? -1);
+    const soon = turnBy(habits(), options, drawn);
+    if (fever.on && (options.tsumo || (options.riichi.length && !soon))) fever.chance(options.tsumo, drawn ?? -1);
+    // 何を引いたか、見えるくらいは待つ
+    if (soon) { await wait(options.tsumo ? 900 : 300); return soon; }
     return new Promise((answer) => {
       turn = { options, answer, riichi: false, tip: null };
       const mine = turn;
       skip = () => { void Promise.resolve(brain().turn(game, me, options)).then((want) => { if (turn === mine) finish(want); }); };
+      urge = () => { const want = turn === mine && turnBy(habits(), options, drawn); if (want) finish(want); };
       if (options.tsumo) action('ツモ', () => finish({ type: 'tsumo' }));
       if (options.riichi.length) action('立直', (button) => {
         turn!.riichi = !turn!.riichi;
@@ -232,12 +242,15 @@ const human: Brain = {
   },
   call(game, me, options: CallOptions): Call | Promise<Call> {
     if (on('auto')) return brain().call(game, me, options);
-    if (!options.ron && on('quiet')) return { type: 'pass' };
+    const soon = callBy(habits(), options);
+    if (soon?.type === 'pass') return soon;
     if (fever.on && options.ron) fever.chance(true, last.tile);
+    if (soon) return wait(900).then(() => soon);
     return new Promise((answer) => {
       let over = false;
       const done = (call: Call) => { if (over) return; over = true; $('actions').replaceChildren(); note(''); table.hovered = table.tip = -1; skip = () => {}; answer(call); };
       skip = () => { void Promise.resolve(brain().call(game, me, options)).then(done); };
+      urge = () => { const want = callBy(habits(), options); if (want) done(want); };
       table.hovered = options.tile;
       table.show(game);
       note(`${NAMES[options.from]}が切った ${tileName(options.tile)}`);
@@ -361,6 +374,8 @@ function ask(label: string): Promise<void> {
 async function tell(event: Happening) {
   const now = game!;
   miai?.note(now, event);
+  // 次の局の手は、まだ見ていない。ツモ切りは、持ち越さない
+  if (event.type === 'deal') $('toss').setAttribute('aria-pressed', 'false');
   if (fever.on && await cheer(now, event)) return;
   if (event.type === 'deal') { speaker?.song(null); $('doras').replaceChildren(); loud()?.shuffle(); await table.wash(now, wait); doras(now); table.show(now); await wait(900); } else if (event.type === 'draw') { table.show(now); await wait(event.player ? 260 : 180); } else if (event.type === 'discard') {
     table.show(now);

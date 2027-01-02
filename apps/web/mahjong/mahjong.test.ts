@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { only, parse as readRecord, summary } from './record.ts';
 import { robot } from './ai.ts';
+import { callBy, turnBy } from './habits.ts';
 import { slots } from './band.ts';
 import { chordOf, melodyOf, TUNES, tuneFor } from './tunes.ts';
 import { cuesOf, LAID, reachOf } from './cues.ts';
@@ -682,4 +683,20 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
       assert.ok(lights.every(({ intensity }) => Math.abs(intensity) < 1e-6), label);
     }
   }
+});
+
+test('自動和了とツモ切りは、あがれる牌を捨てない。決めないことは、人に聞く', () => {
+  const turn = { tsumo: false, riichi: [], ankan: [], kakan: [], north: [], nine: false, discards: [0, 4, 8] };
+  const call = { tile: 4, from: 1, ron: false, pon: [], chi: [], kan: false };
+  const off = { win: false, toss: false, quiet: false };
+  assert.equal(turnBy(off, turn, 8), null);
+  assert.deepEqual(turnBy({ ...off, toss: true }, turn, 8), { type: 'discard', tile: 8 });
+  assert.equal(turnBy({ ...off, toss: true }, turn, null), null, '鳴いたあとは、引いた牌がない');
+  assert.equal(turnBy({ ...off, toss: true }, { ...turn, tsumo: true }, 8), null);
+  assert.deepEqual(turnBy({ ...off, win: true, toss: true }, { ...turn, tsumo: true }, 8), { type: 'tsumo' });
+  assert.equal(turnBy({ ...off, win: true }, turn, 8), null);
+  assert.equal(callBy({ ...off, win: true }, call), null);
+  assert.deepEqual(callBy({ ...off, win: true, quiet: true }, { ...call, ron: true }), { type: 'ron' });
+  assert.equal(callBy({ ...off, quiet: true }, { ...call, ron: true }), null);
+  assert.deepEqual(callBy({ ...off, quiet: true }, call), { type: 'pass' });
 });

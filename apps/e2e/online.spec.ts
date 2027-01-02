@@ -55,9 +55,9 @@ test('麻雀: 同じ合言葉を入れた 2 人が、同じ卓で打てる', asy
   await guest.getByRole('button', { name: '卓につく' }).click();
   for (const page of [host, guest]) await expect(page.locator('#members li')).toHaveText([/<b>主<\/b>/, /たぬき/, 'AI'], { timeout: 20_000 });
   await expect(guest.getByRole('button', { name: '始める' })).toBeHidden();
-  for (const page of [host, guest]) { expect(await page.evaluate(() => document.querySelector('#start')!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await page.getByRole('button', { name: '速く' }).click(); await page.getByRole('button', { name: '鳴かない' }).click(); }
+  for (const page of [host, guest]) { expect(await page.evaluate(() => document.querySelector('#start')!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await page.getByRole('button', { name: '速く' }).click(); }
   await host.getByRole('button', { name: '始める' }).click();
-  for (const page of [host, guest]) await expect(page.locator('#hand button').nth(12)).toBeVisible({ timeout: 30_000 });
+  for (const page of [host, guest]) { await page.getByRole('button', { name: '鳴かない' }).click(); await expect(page.locator('#hand button').nth(12)).toBeVisible({ timeout: 30_000 }); }
   await expect(host.locator('#tags b')).toHaveText(['たぬき']);
   await expect(guest.locator('#tags b')).toHaveText(['<b>主</b>']);
 

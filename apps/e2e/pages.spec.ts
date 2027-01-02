@@ -439,9 +439,9 @@ const deal = async (page: Page, seed: number, want: Locator, quiet: boolean) => 
   await page.goto('about:blank');
   await page.goto(`mahjong.html#${seed}`);
   await page.getByRole('button', { name: '速く' }).click();
-  if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
   for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
   await page.getByRole('button', { name: '打つ', exact: true }).click();
+  if (quiet) await page.getByRole('button', { name: '鳴かない' }).click();
   await expect(async () => {
     // できることが出ていないのを確かめてから切るまでを、1 度にする。あいだに出ると、押しのがす
     await page.evaluate(() => { if (!document.querySelector('#actions button')) [...document.querySelectorAll<HTMLButtonElement>('#hand button:enabled')].at(-1)?.click(); });
@@ -505,6 +505,13 @@ test('麻雀: 点を数えて、次の局へ進み、全自動にもできる', 
   await expect(page.locator('#fever')).toBeVisible();
   await page.getByRole('button', { name: '演出' }).click();
   await expect(page.locator('#fever')).toBeHidden();
+
+  // ツモ切りを入れると、触らなくても流局まで進む。次の局には持ち越さない
+  const toss = page.getByRole('button', { name: 'ツモ切り' });
+  await toss.click();
+  await expect(next).toBeVisible({ timeout: 90_000 });
+  await next.click();
+  await expect(toss).toHaveAttribute('aria-pressed', 'false', { timeout: 20_000 });
 
   // 途中から全自動にすると、自分の番でも止まらず、結果も勝手に進む
   const auto = page.getByRole('button', { name: '全自動' });
