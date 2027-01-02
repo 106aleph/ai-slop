@@ -5,7 +5,7 @@ import { only, parse as readRecord, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { slots } from './band.ts';
 import { chordOf, melodyOf, TUNES, tuneFor } from './tunes.ts';
-import { callOf, cuesOf, reachOf } from './cues.ts';
+import { cuesOf, LAID, reachOf } from './cues.ts';
 import { bake, EFFECTS, type Effect } from './effects.ts';
 import { cry, KYUINS } from './sound.ts';
 import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
@@ -69,7 +69,7 @@ test('効果音は、どれも音が出て、同じ場面でも違う音にな�
   }
   // 作ったのに、どこでも鳴らない音を残さない
   const source = ['fever.ts', 'main.ts', 'ranks.ts', 'yakuman.ts'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join();
-  const linked = new Set<string>([...OMENS, ...SURES, ...[1, 2, 3, 4].map(reachOf), ...['チー', 'ポン', 'カン', '北'].map(callOf)]);
+  const linked = new Set<string>([...OMENS, ...SURES, ...[1, 2, 3, 4].map(reachOf), ...Object.values(LAID).map(({ name }) => name)]);
   for (const act of Object.keys(acts())) for (const tier of [2, 3, 4, 5, 6]) for (const { name, at } of cuesOf(act, { tier, life: 6, cue: 0.8 })) { linked.add(name); assert.ok(at >= 0 && at < 6, `${act} の音`); }
   for (const name of names) assert.ok(linked.has(name) || source.includes(`'${name}'`), `${name} は、どこでも鳴らない`);
 });
