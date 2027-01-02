@@ -4,7 +4,7 @@ import {
   BoxGeometry, type BufferAttribute, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Matrix4, Mesh, MeshStandardMaterial, NormalBlending, PlaneGeometry, Quaternion, SphereGeometry, Vector3,
 } from 'three';
 import { AHEAD, around, bend, both, clamp, clear, crowd, dice, halo, light, look, loose, mix, out, set, span, sparks, dye, TURN, UP, wave, type Act, type Cast } from './props.ts';
-import { back, burst, lamp, narrow, open, NEARER, solid, stay, v } from './stage.ts';
+import { back, burst, lamp, narrow, open, NEARER, solid, stay, v, wide } from './stage.ts';
 import type { Sound } from './sound.ts';
 
 interface Cue { at: number; play(sound: Sound): void }
@@ -363,7 +363,7 @@ function phoenix(): Act {
   return { props, still: 0.25, draw(cast) {
     const { t, tiles, tall, still, eye } = cast;
     const center = v(0, 4.9, 1.5);
-    const { here, crew, end, after } = open(cast, { hit, away: show, hero: center, size: 1.7, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], far: [31, 24], dark: 0.3 });
+    const { here, crew, end, after } = open(cast, { hit, away: show, hero: center, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], dark: 0.3 });
     const size = narrow(cast);
     const spread = still ? 1 : both(span(t, 0.9, hit + 0.15));
     for (const side of [-1, 1]) {
@@ -379,7 +379,7 @@ function phoenix(): Act {
         const at = v(side * (0.7 * size + Math.cos(a) * far), Math.sin(a) * far + (q - 0.5) * 0.4, -1 - row * 0.5 - Math.cos(a) * 1.1).applyQuaternion(eye.quaternion).add(center);
         const turn = eye.quaternion.clone().multiply(around(AHEAD, side * (a - Math.PI / 2))).multiply(around(UP, Math.PI + side * 0.35));
         const on = (still ? 1 : both(span(t, 0.1 + dice(i) * 0.5, 0.9 + dice(i) * 0.5))) * here;
-        tiles[i]!.at.lerp(at, on).add(v(0, Math.sin(on * Math.PI) * 2 * (1 - spread), 0)); tiles[i]!.turn.slerp(turn, on); tiles[i]!.size = mix(tiles[i]!.size, 1.1 * mix(1, size, 0.5), on);
+        tiles[i]!.at.lerp(at, on).add(v(0, Math.sin(on * Math.PI) * 2 * (1 - spread), 0)); tiles[i]!.turn.slerp(turn, on); 
         if (++col >= many) { row++; col = 0; }
       }
     }
@@ -396,4 +396,4 @@ function phoenix(): Act {
   } };
 }
 
-export const ranks = () => ({ 満貫: cherry(), 跳満: carp(), 倍満: billow(), 三倍満: eclipse(), 役満: phoenix() });
+export const ranks = () => ({ 満貫: cherry(), 跳満: carp(), 倍満: billow(), 三倍満: eclipse(), 役満: wide(phoenix()) });

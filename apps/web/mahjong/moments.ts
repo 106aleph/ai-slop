@@ -1,5 +1,5 @@
 // 対局の途中の演出。鳴き、北、ドラ、聴牌、立直、放銃、流局。
-// カメラは動かさず、牌も大きくしない。拡大するのは、役満の演出だけ。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
+// カメラは動かさず、牌も大きくしない。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
 // 光の色と強さ、粒と輪は、あがりの演出と同じ部品を使って、そろえる。
 import { BoxGeometry, ConeGeometry, Group, Mesh, PlaneGeometry } from 'three';
 import { around, bend, both, clamp, dice, dye, halo, light, mix, out, set, span, sparks, TURN, UP, wave } from './props.ts';

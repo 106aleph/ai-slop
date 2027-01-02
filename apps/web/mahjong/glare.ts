@@ -9,6 +9,8 @@ export interface Light {
   picture: CanvasImageSource; from: number; wide: number; high: number;
   x: number; y: number; color: readonly [number, number, number];
   tile: { x: number; y: number; r: number } | null;
+  /** 手の牌のところ */
+  hand?: readonly { x: number; y: number; r: number }[];
   /** ずっとあふれている強さ */
   level: number;
 }
@@ -160,6 +162,16 @@ export class Glare {
       pen.globalCompositeOperation = 'destination-out';
       pen.fillStyle = hole;
       pen.fillRect(0, 0, w, h);
+    }
+    // 手の牌も大きくしないので、光に埋もれて読めなくならないように、薄く抜く
+    for (const one of light.hand ?? []) {
+      const [tx, ty, tr] = [one.x * k, (one.y + top) * k, one.r * k];
+      const hole = pen.createRadialGradient(tx, ty, tr * 0.5, tx, ty, tr);
+      hole.addColorStop(0, 'rgb(0 0 0 / .62)');
+      hole.addColorStop(1, 'rgb(0 0 0 / 0)');
+      pen.globalCompositeOperation = 'destination-out';
+      pen.fillStyle = hole;
+      pen.fillRect(tx - tr, ty - tr, tr * 2, tr * 2);
     }
     // 5. ボタンや名札も、光の来るほうのふちが光って、反対へ影が伸びる
     const lit = clamp(force * 0.55 + flash);

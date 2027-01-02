@@ -3,7 +3,7 @@
 import { Group, Vector3 } from 'three';
 import { around, both, clamp, halo, look, mix, set, span, sparks, dye, UP, wave, type Act } from './props.ts';
 import { pillar } from './kit.ts';
-import { back, lamp, v } from './stage.ts';
+import { afar, back, lamp, v } from './stage.ts';
 
 /** 長さと、あがり牌が飛び上がる時刻（秒） */
 export const LAUNCH = { life: 1.3, off: 0.38 } as const;
@@ -22,9 +22,8 @@ export function launch(): Act {
     const { t, tiles, hero, hand, home, still, room, tall, seat } = cast;
     const { off, life } = LAUNCH;
     if (still) { for (const one of [beam, ring, spot, trail]) set(one, { force: 0 }); look(cast, v(0, 0, 0), 0, 0, 1, 0, 0); return; }
-    // 近づいて見えないように、ふだんとほぼ同じ距離のまま、向きだけを変える。縦長の画面で look が引く分は、先に割っておく
-    const far = home.position.length() * 0.85;
-    look(cast, v(0, 6, 0), 0, 0.42, far / Math.max(1, 1.02 / home.aspect) ** 0.82, both(span(t, 0, off + 0.35)), 0);
+    // 近づいて見えないように、ふだんと同じ距離のまま、向きだけを変える
+    look(cast, v(0, 6, 0), 0, 0.42, afar(home), both(span(t, 0, off + 0.35)), 0);
     room(mix(1, 0.3, span(t, 0, 0.3)));
     const mine = new Set([...hand, hero]);
     const high = new Vector3(0, 1, 0).applyQuaternion(home.quaternion);
@@ -39,7 +38,7 @@ export function launch(): Act {
         const deep = tile.at.clone().sub(home.position).dot(ahead);
         tile.at.addScaledVector(high, deep * 2 * Math.tan((home.fov * Math.PI) / 360) * 1.25 * p);
         tile.turn.premultiply(around(ahead, p * (n % 2 ? 1 : -1) * (n ? 0.5 : 0)));
-      } else { tile.at.y += far * 0.72 * p; tile.turn.premultiply(around(UP, p * Math.PI * 2)); }
+      } else { tile.at.y += home.position.length() * 0.62 * p; tile.turn.premultiply(around(UP, p * Math.PI * 2)); }
     }
     // ほかの手牌は、画面の下へよける。卓の牌は、飛び上がった勢いで、小さく跳ねる
     for (const [i, tile] of tiles.entries()) {

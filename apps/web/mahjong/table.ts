@@ -536,7 +536,7 @@ export class Table {
     this.#scene.add(props);
   }
   /** 光るものだけを、画面の隅に小さく描いて、渡す。このあと、本物の絵で上書きする */
-  #leak(eye: PerspectiveCamera, props: readonly Group[], tiles: readonly Pose[], hero: number, level: number) {
+  #leak(eye: PerspectiveCamera, props: readonly Group[], tiles: readonly Pose[], hero: number, level: number, hand: readonly number[] = []) {
     if (!this.glare) return;
     const canvas = this.#renderer.domElement;
     const [w, h] = [this.#host.clientWidth, this.#host.clientHeight];
@@ -561,10 +561,11 @@ export class Table {
     const main = this.#lights.reduce((a, b) => weight(b) > weight(a) ? b : a);
     const won = tiles[hero];
     const ink = main.intensity > 1 && main.color.getHSL(tone).s > 0.25 ? main.color.clone().convertLinearToSRGB() : new Color(1, 0.86, 0.55);
-    const middle = won && won.size > 0 && won.at.y > -1 ? { ...spot(won.at), r: 0 } : null;
+    const up = new Vector3(0, 1, 0).applyQuaternion(eye.quaternion);
+    const place = ({ at, size }: Pose) => { const here = spot(at); return { ...here, r: Math.abs(spot(at.clone().addScaledVector(up, size)).y - here.y) }; };
+    const middle = won && won.size > 0 && won.at.y > -1 ? place(won) : null;
     const from = middle ?? (main.intensity > 1 ? spot(main.position) : { x: w / 2, y: h / 2 });
-    if (middle) middle.r = Math.abs(spot(won!.at.clone().add(new Vector3(0, won!.size, 0).applyQuaternion(eye.quaternion))).y - middle.y);
-    this.glare.draw({ picture: canvas, from: canvas.height - high, wide, high, x: from.x, y: from.y, color: [ink.r, ink.g, ink.b], tile: middle, level });
+    this.glare.draw({ picture: canvas, from: canvas.height - high, wide, high, x: from.x, y: from.y, color: [ink.r, ink.g, ink.b], tile: middle, hand: hand.flatMap((i) => { const one = tiles[i]!; return i !== hero && one.size && !one.held && one.at.y > -1 ? [place(one)] : []; }), level });
   }
 
   #draw(time: number) {
@@ -602,9 +603,10 @@ export class Table {
       tiles = this.#now.map(({ at, turn, size, held }) => ({ at: at.clone(), turn: turn.clone(), size, held }));
       const seat = tiles[play.hero]!;
       tiles[play.hero] = { ...(from ?? seat), at: (from ?? seat).at.clone(), turn: (from ?? seat).turn.clone() };
-      // 前の演出で飛んでいた手牌も、あがり牌と同じように、そこから続ける。終わりには、元の場所へ帰る
-      const home = both(span(show.t, play.life - 0.6, play.life));
-      if (!this.#still) for (const [i, old] of show.hand) { const now = tiles[i]!; if (i !== play.hero) tiles[i] = { at: old.at.clone().lerp(now.at, home), turn: old.turn.clone().slerp(now.turn, home), size: mix(old.size, now.size, home), held: now.held }; }
+      // 前の演出で飛んでいた手牌も、あがり牌と同じように、そこから続ける。終わりには、元の場所へ帰る。次の人の手に入っていない牌は、すぐ帰る
+      const late = both(span(show.t, play.life - 0.6, play.life));
+      const soon = both(span(show.t, 0, 0.6));
+      if (!this.#still) for (const [i, old] of show.hand) { const now = tiles[i]!; const home = play.hand?.includes(i) ? late : soon; if (i !== play.hero) tiles[i] = { at: old.at.clone().lerp(now.at, home), turn: old.turn.clone().slerp(now.turn, home), size: mix(old.size, now.size, home), held: now.held }; }
       act.draw({
         ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, seat, home: this.#camera, eye, start,
         lights: this.#lights, still: this.#still, tall: this.#host.clientHeight * this.#renderer.getPixelRatio(),
@@ -666,7 +668,7 @@ export class Table {
     this.#table.done();
     this.#hand.done();
     this.#shine.instanceMatrix.needsUpdate = true;
-    if (show) this.#leak(eye, [this.#acts[show.name].props], tiles, show.play.hero, SPILL[show.play.tier] ?? 0);
+    if (show) this.#leak(eye, [this.#acts[show.name].props], tiles, show.play.hero, SPILL[show.play.tier] ?? 0, show.play.hand);
     else if (this.#live.length || this.glare?.hot) {
       const level = Math.max(0, ...this.#live.map(({ name }) => LEAK[name] ?? 0));
       if (level || this.glare?.hot) this.#leak(eye, this.#live.map(({ name }) => this.#moments[name].props), tiles, this.#live[0]?.cue.marks?.[0] ?? -1, level);
