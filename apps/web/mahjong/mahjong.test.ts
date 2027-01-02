@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { only, parse as readRecord, summary } from './record.ts';
+import { blank, count, detail, only, parse as readRecord, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { callBy, turnBy } from './habits.ts';
 import { slots } from './band.ts';
@@ -415,7 +415,7 @@ test('成績は、おかしなものを除いて、平均と順位を出す', ()
   assert.deepEqual(readRecord('[{"place":1,"score":40000,"winds":1},{"place":9,"score":1,"winds":1},null,"x"]'), [{ place: 1, score: 40000, winds: 1 }]);
   assert.deepEqual([readRecord('{'), readRecord(null), readRecord('{}')], [[], [], []]);
   assert.equal(summary([]), '');
-  assert.equal(summary([{ place: 1, score: 41200, winds: 1 }, { place: 4, score: -300, winds: 2 }]), '2 戦　平均 2.50 位　最高 41,200 点');
+  assert.equal(summary([{ place: 1, score: 41200, winds: 1 }, { place: 4, score: -300, winds: 2 }]), '2 戦　平均 2.50 位');
 });
 
 test('満貫確定: どの待ちでも満貫に届くときだけ。裏ドラは数えない', () => {
@@ -546,8 +546,8 @@ test('3 人: 上家から鳴いた牌は、左に横向きで置く', () => {
 test('3 人の成績は、4 人の成績と分けて数える', () => {
   const games = readRecord('[{"place":1,"score":40000,"winds":1},{"place":3,"score":9000,"winds":1,"seats":3},{"place":2,"score":1,"winds":1,"seats":5}]');
   assert.equal(games.length, 2);
-  assert.equal(summary(only(games, 3)), '1 戦　平均 3.00 位　最高 9,000 点');
-  assert.equal(summary(only(games, 4)), '1 戦　平均 1.00 位　最高 40,000 点');
+  assert.equal(summary(only(games, 3)), '1 戦　平均 3.00 位');
+  assert.equal(summary(only(games, 4)), '1 戦　平均 1.00 位');
 });
 
 test('3 人: Miai には 3 席分だけ見せて、北抜きの答えを受け取る', async () => {
@@ -699,4 +699,42 @@ test('自動和了とツモ切りは、あがれる牌を捨てない。決め�
   assert.deepEqual(callBy({ ...off, win: true, quiet: true }, { ...call, ron: true }), { type: 'ron' });
   assert.equal(callBy({ ...off, quiet: true }, { ...call, ron: true }), null);
   assert.deepEqual(callBy({ ...off, quiet: true }, call), { type: 'pass' });
+});
+
+test('くわしい成績: 結果から自分の分を数えて、前の成績はそのまま引き継ぐ', async () => {
+  let tally = blank();
+  const seen = { hands: 0, wins: 0, losses: 0 };
+  for (let i = 0; i < 6; i++) {
+    const game: Game = new Game([robot, robot, robot, robot], (event) => {
+      if (event.type !== 'result') return;
+      const { winners, from } = event.result;
+      tally = count(tally, game, event.result);
+      seen.hands++;
+      if (winners.some(({ player }) => player === 0)) seen.wins++;
+      if (winners.length && from === 0) seen.losses++;
+    }, random);
+    await game.play();
+  }
+  assert.deepEqual({ hands: tally.hands, wins: tally.wins, losses: tally.losses }, seen);
+  assert.ok(seen.wins && seen.losses && tally.gain >= tally.wins * 1000 && tally.loss >= tally.losses * 1000, JSON.stringify(tally));
+  assert.ok(!Object.keys(tally.yaku).some((name) => /ドラ|風|^役牌./.test(name)), Object.keys(tally.yaku).join());
+
+  // 前の形の成績と、集計だけが壊れた成績も、対局としては残る
+  const old = { place: 2, score: 28000, winds: 1 };
+  const games = readRecord(JSON.stringify([old, { ...old, place: 1, tally }, { ...old, tally: { ...tally, wins: -1 } }]));
+  assert.deepEqual(games, [old, { ...old, place: 1, tally }, old]);
+  const now = detail(games, 4);
+  assert.deepEqual(now.places, ['33.3%', '66.7%', '0.0%', '0.0%']);
+  assert.deepEqual(now.facts.slice(0, 3), [['最高', '28,000'], ['局数', String(seen.hands)], ['和了率', `${(seen.wins / seen.hands * 100).toFixed(1)}%`]]);
+  assert.deepEqual(detail([old as never], 3), { places: ['0.0%', '100.0%', '0.0%'], facts: [['最高', '28,000']], yaku: [] });
+});
+
+test('くわしい成績: ダブロンの放銃は合計で、途中流局は局だけを数える', () => {
+  const game = new Game([robot, robot, robot, robot]);
+  game.players = [0, 1, 2, 3].map(() => ({ hand: [], drawn: null, melds: [], river: [], norths: [], riichi: 1, ippatsu: false, missed: false }));
+  const win = { tile: 0, hand: [], melds: [], points: 3900, score: { yaku: [], han: 3, fu: 40, yakuman: 0, basic: 1280, title: '' } };
+  const result = { title: 'ロン', winners: [{ ...win, player: 1 }, { ...win, player: 2 }], from: 0, tenpai: [], deltas: [-7800, 3900, 3900, 0], flows: [], again: false, aborted: false };
+  const one = count(blank(), game, result);
+  assert.deepEqual(one, { ...blank(), hands: 1, losses: 1, riichi: 1, loss: 7800 });
+  assert.deepEqual(count(one, game, { ...result, title: '三家和', winners: [], from: null, deltas: [0, 0, 0, 0] }), { ...one, hands: 2, riichi: 2 });
 });
