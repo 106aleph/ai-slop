@@ -2,6 +2,7 @@
 // カメラは 1 回寄ったら止まる。くり返し揺らしたり、寄ったり引いたりしない。画面酔いの元になるため。
 import { type Mesh, MeshStandardMaterial, type Quaternion, Vector3 } from 'three';
 import { both, clamp, clear, dye, facing, look, mix, out, part, rest, set, span, type Cast } from './props.ts';
+import { kindOf } from './tiles.ts';
 
 export const solid = (color: number, glow = 0, rough = 0.5) => new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: glow, roughness: rough });
 export const lamp = ({ lights }: Cast, i: number, at: Vector3, color: number, force: number) => { const one = lights[i]!; one.position.copy(at); one.color.set(color); one.intensity = force; };
@@ -16,6 +17,8 @@ export function open(cast: Cast, { hit, hero, size = 2.3, aim, way, down, far, d
   const here = 1 - both(span(t, life - 0.6, life));
   const k = still ? 1 : both(span(t, 0, hit));
   look(cast, aim, mix(...way, k), mix(...down, k), mix(...far, k), both(span(t, 0, 0.9)), 1 - here);
+  /** あがり牌のほかの、手の牌 */
+  const others = cast.hand.filter((one) => one !== cast.hero).sort((a, b) => kindOf(a) - kindOf(b) || a - b);
   for (const one of cast.hand) tiles[one]!.held = false;
   clear(cast, here);
   room(mix(1, dark, both(span(t, 0, 0.7)) * here));
@@ -37,7 +40,7 @@ export function open(cast: Cast, { hit, hero, size = 2.3, aim, way, down, far, d
     tile.size = mix(tile.size, big, q);
   };
   const end = () => { part(cast, here * near); rest(cast, 1 - here); };
-  return { here, crew, sink, won, near, put, end, after: span(t, hit, hit + 0.5) * here };
+  return { here, others, crew, sink, won, near, put, end, after: span(t, hit, hit + 0.5) * here };
 }
 /** 名前が出る瞬間に、卓を走る輪 */
 export const burst = (ring: Mesh, t: number, hit: number, color: number, here: number, y = 0.12) => { const q = span(t, hit, hit + 1.1); ring.position.set(0, y, 0); ring.scale.setScalar(1 + out(q) * 17); dye(ring, color); set(ring, { force: q > 0 && q < 1 ? (1 - q) * here : 0 }); };

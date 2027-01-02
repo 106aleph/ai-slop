@@ -8,11 +8,10 @@ import type { Score } from './score.ts';
 import { callOf, reachOf } from './cues.ts';
 import type { Effect as Sting } from './effects.ts';
 import type { Sound } from './sound.ts';
-import { kindOf } from './tiles.ts';
 import { RANKS, rankOf } from './ranks.ts';
 import type { ActName, Play } from './theatre.ts';
 import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName, type Stage } from './scenes.ts';
-import { LEGENDS, type View } from './yakuman.ts';
+import { LEGENDS } from './yakuman.ts';
 
 export interface Ground {
   host: HTMLElement;
@@ -22,8 +21,6 @@ export interface Ground {
   sprite(tile: number): HTMLCanvasElement;
   /** 3D の卓の中で、演出を流す。返す関数で、止める */
   perform(name: ActName, play: Play): () => void;
-  /** 大きく見せる牌。種類で渡す。-1 なら裏 */
-  thick(kind: number): HTMLCanvasElement;
   still: boolean;
   /** 音を切っているか、まだ鳴らせなければ null */
   sound(): Sound | null;
@@ -109,7 +106,6 @@ export class Fever {
   #lamps = 0;
   /** 何種類かある場面で、前に出した絵 */
   #shown = new Map<readonly SceneName[], SceneName>();
-  #thick = new Map<number, HTMLCanvasElement>();
 
   constructor(ground: Ground) {
     this.#ground = ground;
@@ -228,11 +224,10 @@ export class Fever {
       const tier = tierOf(score);
       const legends = legendsOf(score);
       const counted = score.title === '数え役満';
-      // 本物の役満は、役を出すところの専用の演出で盛り上げるので、ためるところは省く
+      // 本物の役満は、役ごとの専用の演出が続くので、ためるところは省く
       const plan = legends.length ? { ...planOf(tier), hearts: 0, charge: 0 } : planOf(tier);
       const { power, charge } = plan;
-      const kinds = [...hand, ...melds.flatMap((meld) => meld.tiles), tile].map(kindOf).sort((a, b) => a - b);
-      const legend = (name: string) => this.#legend(name, kinds, kindOf(tile), gone);
+      const all = [...hand, ...melds.flatMap((meld) => meld.tiles), tile];
       const { scene, n } = prizeOf(tile);
 
       // 0. 満貫からは、あがった瞬間に、光と音。そのあと、音も動きも止める。次を大きく見せるため
@@ -252,7 +247,7 @@ export class Fever {
       const proof = order ? 0 : 1380 + tier * 70 + (charge ? 700 : 0);
       const peak = charge ? 850 : 560;
       if (proof) {
-        this.#perform(scene, { hero: tile, tier, life: proof / 1000, cue: peak / 1000, beats: n });
+        this.#perform(scene, { hero: tile, tier, life: proof / 1000, cue: peak / 1000, beats: n, hold: legends.length > 0 });
         const speed = this.#ground.speed() * 1000;
         this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); if (scene === '中') sound.beam(peak / speed, (proof - peak - 420) / speed); else sound.prize(scene, n, this.#ground.speed(), sound.now + (peak - 300) / speed); });
         await wait(peak);
@@ -260,6 +255,9 @@ export class Fever {
         await wait(proof - peak);
         if (gone()) break;
       }
+      // 役満は、続けて、役ごとの演出を見せる。複合していたら、役の数だけ続ける
+      for (const [i, name] of legends.entries()) { await this.#legend(name, tile, all, i + 1 < legends.length, gone); if (gone()) break; }
+      if (gone()) break;
       this.#halt();
 
       // 4. 板を出して、手を並べて、あがり牌を最後に置く。鳴いた牌も、いっしょに並べる
@@ -282,8 +280,6 @@ export class Fever {
       for (const [step, one] of score.yaku.entries()) {
         if (gone()) break;
         const heavy = score.yakuman > 0 || one.han > 1;
-        // 役満は、役の名前を出す代わりに、役ごとの演出を見せる
-        if (legends.includes(one.name)) { await legend(one.name); if (gone()) break; }
         board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
         board.han += score.yakuman ? 0 : one.han;
         board.hit = performance.now();
@@ -300,8 +296,6 @@ export class Fever {
         await wait(420);
       }
       if (gone()) break;
-      // 数え役満は、ここで専用の演出
-      if (counted) { await legend(score.title); if (gone()) break; }
       await wait(120 + tier * 60);
       if (gone()) break;
 
@@ -312,8 +306,12 @@ export class Fever {
       if (score.title) {
         this.#light(tier);
         board.stamp = score.title;
-        this.#play((sound) => { const at = sound.now + rank.hit / this.#ground.speed(); sound.kyuin('発表', 1, at, 0, tier); sound.fx('発表', 0.5, at, { way: Math.min(4, Math.max(0, tier - 2)) }); });
-        await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: rank.show + later, cue: rank.hit, hand: [tile] }, rank.show, rank.cues, gone);
+        // 数え役満は、ここで専用の演出
+        if (counted) await this.#legend(score.title, tile, all, false, gone, later);
+        else {
+          this.#play((sound) => { const at = sound.now + rank.hit / this.#ground.speed(); sound.kyuin('発表', 1, at, 0, tier); sound.fx('発表', 0.5, at, { way: Math.min(4, Math.max(0, tier - 2)) }); });
+          await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: rank.show + later, cue: rank.hit, hand: [tile] }, rank.show, rank.cues, gone);
+        }
         if (gone()) break;
         board.hit = performance.now();
       } else if (tier) this.#perform('花火', { hero: tile, tier, life: later, cue: 0.5 });
@@ -344,41 +342,11 @@ export class Fever {
     for (let left = time; left > 0 && !gone(); left -= 250) await this.#ground.wait(Math.min(250, left));
   }
 
-  /** 役満の、役ごとの演出。画面を全部使う。飛ばしたら、その場で終わる */
-  async #legend(name: string, hand: readonly number[], won: number, gone: () => boolean) {
-    const { still, speed, wait } = this.#ground;
-    const { life, hit, still: pose, colors, draw, cues } = LEGENDS[name]!;
-    const tile: View['tile'] = (kind) => { let one = this.#thick.get(kind); if (!one) this.#thick.set(kind, one = this.#ground.thick(kind)); return one; };
-    // 「速く」を途中で押しても、絵と音がずれないように、1 つの時計で進める
-    let [t, last] = [0, performance.now()];
-    const clock = () => { const now = performance.now(); t += ((now - last) / 1000) * speed(); last = now; return t; };
-    // 後ろの板や光は、よけておいて、終わったら戻す
-    const under = this.#effects;
-    this.#clear();
-    this.#bits = [];
-    const scene: Effect = { born: last, life: 600_000, draw: () => {
-      const pen = this.#pen;
-      const [w, h, at] = [this.#w, this.#h, clock()];
-      pen.save();
-      pen.beginPath(); pen.rect(0, 0, w, h); pen.clip();
-      pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h);
-      draw({ pen, w, h, t: still ? pose : at, tile, hand, won });
-      pen.restore();
-      // 始まりと終わりは、黒から、黒へ
-      pen.fillStyle = `rgb(0 0 0 / ${1 - Math.min(clamp(at / 0.4), clamp((life - at) / 0.4))})`;
-      pen.fillRect(0, 0, w, h);
-    } };
-    this.#effects.push(scene);
-    const todo = [...cues].sort((a, b) => a.at - b.at);
-    let thrown = false;
-    while (clock() < life && !gone()) {
-      while (todo[0] && todo[0].at <= t) { const { play } = todo.shift()!; this.#play(play); }
-      if (!thrown && t >= hit) { thrown = true; this.#burst(this.#w / 2, this.#h * 0.55, this.#w < 620 ? 130 : 240, colors, 900); }
-      // 「速く」では、待つ時間も縮む
-      await wait(30);
-    }
-    if (!gone()) this.#effects = under;
-    this.#bits = [];
+  /** 役満の、役ごとの演出。later 秒だけ、そのまま後ろで続く */
+  async #legend(name: string, tile: number, hand: readonly number[], hold: boolean, gone: () => boolean, later = 0) {
+    const { life, hit, cues } = LEGENDS[name]!;
+    this.#light(6);
+    await this.#named(name, name, { hero: tile, tier: 6, life: life + later, cue: hit, hand, hold }, life, cues, gone);
   }
 
   /** 名前の付いた演出を、卓の中で見せる。点数の板は、よけておいて、show 秒たったら戻す。名前は、cue 秒に、下に重ねる */

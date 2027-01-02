@@ -1,7 +1,30 @@
 // 役満より下の演出。場面ごとに、絵も動きも違う。同じ絵は、ほかの場面では使わない。
 // どの絵も、始まってからの秒数だけで決まる。光は強く点滅させない。動きを減らす設定では、still のところの絵を止めて見せる。
 import { isRed, kindOf } from './tiles.ts';
-import { FONT, TURN, both, clamp, dice, disc, glow, mix, oval, out, over, range, span } from './yakuman.ts';
+
+const FONT = '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif';
+const TURN = Math.PI * 2;
+const clamp = (t: number) => Math.min(1, Math.max(0, t));
+/** a 秒から b 秒までを、0 から 1 にする */
+const span = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+const out = (t: number) => 1 - (1 - clamp(t)) ** 4;
+const both = (t: number) => { const p = clamp(t); return p * p * (3 - 2 * p); };
+/** 少し行きすぎてから、戻って止まる */
+const over = (t: number) => { const p = clamp(t) - 1; return 1 + 2.7 * p ** 3 + 1.7 * p ** 2; };
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** 番号で決まる、0 から 1 のでたらめ */
+const dice = (n: number) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+/** ぼんやりした光。color は「255 200 80」のように書く */
+function glow(pen: Pen, x: number, y: number, r: number, color: string, alpha: number) {
+  if (alpha <= 0 || r <= 0) return;
+  const light = pen.createRadialGradient(x, y, 0, x, y, r);
+  for (const [stop, part] of [[0, 1], [0.35, 0.5], [1, 0]] as const) light.addColorStop(stop, `rgb(${color} / ${clamp(alpha) * part})`);
+  pen.fillStyle = light;
+  pen.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function disc(pen: Pen, x: number, y: number, r: number, color: string) { pen.fillStyle = color; pen.beginPath(); pen.arc(x, y, Math.max(0, r), 0, TURN); pen.fill(); }
+function oval(pen: Pen, x: number, y: number, rx: number, ry: number, color: string, turn = 0) { pen.fillStyle = color; pen.beginPath(); pen.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), turn, 0, TURN); pen.fill(); }
 
 type Pen = CanvasRenderingContext2D;
 /** 1 コマを描くのに要るもの。t は始まってからの秒数で、life は全部の長さ */
