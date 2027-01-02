@@ -11,7 +11,7 @@ import type { Effect as Sting } from './effects.ts';
 import { landOf, type Sound } from './sound.ts';
 import { RANKS, rankOf } from './ranks.ts';
 import type { MomentName } from './moments.ts';
-import { LAND } from './payout.ts';
+import { hasChange, LAND, PAY } from './payout.ts';
 import type { Cue, Payment } from './table.ts';
 import type { ActName, Play } from './theatre.ts';
 import { LAUNCH } from './launch.ts';
@@ -302,6 +302,7 @@ export class Fever {
     this.#moment('点棒', { flows, n: tier });
     const late = LAND.from / this.#ground.speed();
     this.#play((sound) => sound.fx('点棒', 0.26 + tier * 0.04, sound.now + late));
+    if (hasChange(flows)) this.#play((sound) => sound.fx('点棒', 0.22, sound.now + (PAY.back + PAY.fly) / this.#ground.speed()));
     if (tier > 1) this.#ground.flash(BLAZE[tier]! * 0.4, late * 1000);
     return () => { this.#ground.hush(); this.#ground.flash(0); };
   }
