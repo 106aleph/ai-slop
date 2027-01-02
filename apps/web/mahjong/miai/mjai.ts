@@ -14,6 +14,14 @@ export function pai(tile: number): string {
   return kind >= 27 ? HONORS[kind - 27]! : `${(kind % 9) + 1}${'mps'[Math.floor(kind / 9)]}${isRed(tile) ? 'r' : ''}`;
 }
 
+/** 名前から、その絵の牌を 1 枚 */
+export function unpai(name: string): number {
+  const honor = HONORS.indexOf(name);
+  if (honor >= 0) return (27 + honor) * 4;
+  const kind = 'mps'.indexOf(name[1]!) * 9 + Number(name[0]) - 1;
+  return kind * 4 + Number(!name.endsWith('r'));
+}
+
 /** 起きたことを、seat から見た形にする。ほかの人の手は「?」 */
 export function translate(game: Game, event: Happening, seat: number): Mjai[] {
   const name = (tile: number) => pai(faceOf(tile, game.rules));

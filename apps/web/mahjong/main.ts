@@ -4,7 +4,7 @@ import { shiny, small as draw } from './art.ts';
 import { Fever, tierOf } from './fever.ts';
 import { Miai } from './miai/client.ts';
 import type { Bot } from './miai/engine.ts';
-import { Player } from './miai/mjai.ts';
+import { Player, unpai } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Mark, type Result, type Turn, type TurnOptions } from './game.ts';
 import { callBy, turnBy } from './habits.ts';
 import { archive, archived, clear, pause, paused, readHand, turned, type Match } from './kifu.ts';
@@ -54,6 +54,8 @@ let turn: { options: TurnOptions; answer: (turn: Turn) => void; riichi: boolean;
 /** Miai が打つなら、その人。軽い AI なら null */
 let miai: Player | null = null;
 let engine: Miai | null = null;
+/** 読み込んだ Miai。3 人用と 4 人用は、別の重み */
+const minds: Partial<Record<Seats, Miai>> = {};
 type Style = Bot | 'robot';
 /** この対局で、自分の席の全自動と助言をする AI */
 let own: Style = 'B';
@@ -655,6 +657,15 @@ const viewer = canDraw ? new Viewer({
   places: PLACES,
   enter(viewing) { document.body.classList.toggle('viewing', viewing); table.spare = viewing ? 60 : 0; if (!viewing) { table.peek = false; $('waits').hidden = true; } },
   peek(open) { table.peek = open; },
+  async miai(seats, part) {
+    const found = minds[seats] ?? await Miai.load(seats, part);
+    return minds[seats] = found;
+  },
+  choice({ word, tiles, part, mine }) {
+    const one = text('span', mine ? 'mine' : '', word);
+    one.append(...tiles.map((tile) => small(unpai(tile))), `${Math.round(part * 100)}%`);
+    return one;
+  },
   tags(names) { label(names.map((name) => ({ name, gone: false }))); },
   show(mirror, result, jump) { game = mirror; table.show(mirror, result, jump); doras(mirror); status(); note(''); if (result) $('waits').hidden = true; },
 }) : null!;
@@ -744,11 +755,12 @@ if (canDraw) $('watch').onclick = () => { if (!on('auto')) $('auto').click(); $(
 const STARTS = ['resume', 'begin', 'watch', 'friends', 'open'];
 /** 1 人でも Miai がいたら、読み込む。友だちと打つときは、自分の席は、選んであるときだけ数える。だめなら、軽い AI で始める */
 async function invite() {
+  engine = minds[seats()] ?? null;
   if (engine || rivals().slice(room && !picked ? 1 : 0).every((one) => one === 'robot')) return;
   const bar = $<HTMLProgressElement>('loading');
   bar.hidden = false;
   for (const id of STARTS) $<HTMLButtonElement>(id).disabled = true;
-  try { engine = await Miai.load(seats(), (part) => { bar.value = part * 0.95; }); } catch (error) {
+  try { engine = minds[seats()] = await Miai.load(seats(), (part) => { bar.value = part * 0.95; }); } catch (error) {
     console.warn(error);
     $('trouble').hidden = false;
     $('trouble').textContent = 'Miai を読めないので、軽い AI が打ちます';

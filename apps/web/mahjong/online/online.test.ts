@@ -207,7 +207,7 @@ test('3 人でも、北を抜いて、最後まで打てる', async () => {
     const mine = turned(readHand(hand, 3), 1);
     const deltas = event.type === 'result' ? event.result.deltas : [];
     assert.deepEqual(mine.deltas, [1, 2, 0].map((seat) => deltas[seat]));
-    assert.equal((await develop({ id: '', at: 0, seats: 3, winds: 1, rules: host.room.rules, spin: 0, who: [], helped: false, auto: false, hands: [] }, mine)).at(-1)!.event.type, 'result');
+    assert.equal((await develop({ id: '', at: 0, seats: 3, winds: 1, rules: host.room.rules, spin: 0, who: [], helped: false, auto: false, hands: [] }, mine)).frames.at(-1)!.event.type, 'result');
   }
   assert.ok(guest.events.includes('north'));
   assert.deepEqual(guest.mirror.rules, host.room.rules);

@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { robot } from './ai.ts';
 import { Game, type Brain, type Happening } from './game.ts';
 import { archive, archived, pack, packHand, read, readHand, turned, type Hand, type Match } from './kifu.ts';
+import { pai, unpai, type Mjai } from './miai/mjai.ts';
+import { study, type Advice, type Guess } from './miai/study.ts';
 import { Mirror, viewOf } from './online/view.ts';
 import { develop, project } from './reel.ts';
 import { STANDARD, type Rules } from './rules.ts';
-import type { Seats } from './tiles.ts';
+import { isRed, type Seats } from './tiles.ts';
 
 const dice = (seed: number) => () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 2 ** 32; };
 /** 答えが届く順番を、ばらばらにする。本物の Miai や友だちは、聞いた順に答えるとは限らない */
@@ -82,7 +84,7 @@ test('牌譜は、どの席からでも、1 手ずつ見られる。点が合わ
   for (const seats of [4, 3] as const) {
     const { match, seen } = await record(seats, 66);
     for (const [i, hand] of match.hands.entries()) {
-      const frames = await develop(match, hand);
+      const { frames } = await develop(match, hand);
       assert.deepEqual(frames.map(({ event }) => event.type), seen[i]!.map((one) => JSON.parse(one).type).filter((type) => !['say', 'riichi', 'dora'].includes(type)));
       for (let seat = 0; seat < seats; seat++) {
         const mirror = new Mirror(seats);
@@ -105,7 +107,7 @@ test('友だちから届いた局も、自分の席から見た牌譜になる',
   const hand = match.hands.at(-1)!;
   for (const you of [1, 2, 3]) {
     const mine: Match = { ...match, spin: (4 - you) % 4, hands: [turned(readHand(JSON.parse(JSON.stringify(packHand(hand))), 4), you)] };
-    const [theirs, ours] = [await develop(match, hand), await develop(mine, mine.hands[0]!)];
+    const [theirs, ours] = [(await develop(match, hand)).frames, (await develop(mine, mine.hands[0]!)).frames];
     const [a, b] = [new Mirror(4), new Mirror(4)];
     for (const [i, frame] of theirs.entries()) { assert.deepEqual(project(b, ours[i]!, 0), project(a, frame, you)); assert.deepEqual(viewOf(b, 0), viewOf(a, 0)); }
   }
@@ -133,4 +135,38 @@ test('牌譜は新しいものから並び、読めないものは出さずに�
   box.set('slop-19', 'こわれた');
   assert.deepEqual(archived(), []);
   Reflect.deleteProperty(globalThis, 'localStorage');
+});
+
+test('検討は、その席に見えていたものだけを見せて、打った手と比べる', async () => {
+  const { match } = await record(4, 99);
+  const { frames, trail } = await develop(match, match.hands[0]!);
+  const shown: Mjai[] = [];
+  const notes = new Map<number, Advice>();
+  // いつも、引いた牌を切ると答える
+  const weigh = async (seat: number, event: Mjai): Promise<Guess[] | null> => { shown.push(event); return event.type === 'tsumo' && event.actor === seat ? [{ mjai: { type: 'dahai', pai: event.pai }, prob: 0.9 }, { mjai: { type: 'hora' }, prob: 0.06 }, { mjai: { type: 'dahai', pai: 'X' }, prob: 0.005 }] : null; };
+  await study(trail, 2, weigh, (at, advice) => { if (advice) notes.set(at, advice); return true; });
+  for (const event of shown) if (event.type === 'tsumo' && event.actor !== 2) assert.equal(event.pai, '?');
+  for (const [seat, hand] of (shown[0]!.tehais as string[][]).entries()) assert.equal(hand.includes('?'), seat !== 2);
+  assert.ok(notes.size > 4);
+  for (const [at, { choices, off }] of notes) {
+    const { event } = frames[at]!;
+    assert.ok(event.type === 'draw' && event.player === 2);
+    const mine = choices.filter((one) => one.mine);
+    assert.equal(mine.length, 1);
+    assert.equal(off, mine[0]!.part < 0.05);
+    assert.ok(choices.every(({ tiles }) => tiles[0] !== 'X' || mine[0]!.tiles[0] === 'X'));
+  }
+  // 赤なしの卓では、赤い 5 の番号の牌を切っても、Miai の言うただの 5 と同じ手になる
+  const plain = await record(4, 99, { ...STANDARD, reds: false });
+  let fives = 0;
+  for (const hand of plain.match.hands) for (const one of (await develop(plain.match, hand)).trail.asked) {
+    assert.ok(!one.held.some(isRed));
+    if (one.act.type === 'discard') { assert.ok(!isRed(one.act.tile)); if (pai(one.act.tile).startsWith('5')) fives++; }
+  }
+  assert.ok(fives);
+  // やめたら、そこで止まる
+  let asked = 0;
+  await study(trail, 0, async () => { asked++; return null; }, () => false);
+  assert.equal(asked, 1);
+  for (const tile of Array.from({ length: 136 }, (_, i) => i)) assert.equal(pai(unpai(pai(tile))), pai(tile));
 });

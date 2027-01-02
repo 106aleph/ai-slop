@@ -84,6 +84,8 @@ export class Game {
   /** 今の局の記録。配るか、だれかが答えるたびに、onTape を呼ぶ */
   tape: Tape | null = null;
   onTape: () => void = () => {};
+  /** 記録のとおりに進めているときに、だれが、何を聞かれて、どう答えたか */
+  onFollow: (player: number, options: TurnOptions | CallOptions, answer: Turn | Call) => void = () => {};
   /** 次に配る山と、先に決まっている答え。記録のとおりに進めるときに使う */
   #script: Tape | null = null;
   #told: (Turn | Call)[] = [];
@@ -156,10 +158,10 @@ export class Game {
   /** 記録の答えが、まだ残っている */
   get following() { return this.#script !== null || this.#told.length > 0; }
   /** 答えを聞いて、聞いた順に書き留める */
-  async #hear<T extends Turn | Call>(ask: () => T | Promise<T>): Promise<T> {
+  async #hear<T extends Turn | Call>(player: number, options: TurnOptions | CallOptions, ask: () => T | Promise<T>): Promise<T> {
     const { acts } = this.tape!;
     const at = acts.push(this.#told[0] ?? null) - 1;
-    if (this.#told.length) return this.#told.shift() as T;
+    if (this.#told.length) { const told = this.#told.shift() as T; this.onFollow(player, options, told); return told; }
     const answer = await ask();
     acts[at] = answer;
     this.onTape();
@@ -317,7 +319,7 @@ export class Game {
       if (!me.riichi) me.missed = false;
 
       const options = this.#turnOptions(player, mode === 'rinshan', banned);
-      const turn = await this.#hear(() => this.#brains[player]!.turn(this, player, options));
+      const turn = await this.#hear(player, options, () => this.#brains[player]!.turn(this, player, options));
       if (turn.type === 'tsumo' && options.tsumo) { await this.#tell({ type: 'say', player, word: 'ツモ' }); return this.#won([player], null, me.drawn!, { rinshan: mode === 'rinshan' }); }
       if (turn.type === 'nine' && options.nine) { await this.#tell({ type: 'say', player, word: '九種九牌' }); return this.#abort('九種九牌'); }
 
@@ -416,7 +418,10 @@ export class Game {
       const score = this.#win(player, tile, false, more);
       return score && (!orphansOnly || score.yaku.some(({ name }) => name === '国士無双'));
     });
-    const answers = await Promise.all(can.map(async (player) => (await this.#hear(() => this.#brains[player]!.call(this, player, { tile, from, ron: true, pon: [], chi: [], kan: false, ...(callable ? this.#callable(player, tile, from) : {}) }))).type === 'ron'));
+    const answers = await Promise.all(can.map(async (player) => {
+      const options: CallOptions = { tile, from, ron: true, pon: [], chi: [], kan: false, ...(callable ? this.#callable(player, tile, from) : {}) };
+      return (await this.#hear(player, options, () => this.#brains[player]!.call(this, player, options))).type === 'ron';
+    }));
     const winners = can.filter((_, i) => answers[i]);
     if (!winners.length) for (const [i, one] of this.players.entries()) if (i !== from && (orphansOnly ? can.includes(i) : this.waitsOf(i).includes(kindOf(tile)))) one.missed = true;
     for (const player of winners) await this.#tell({ type: 'say', player, word: 'ロン' });
@@ -427,7 +432,7 @@ export class Game {
 
   async #calls(from: number, tile: number): Promise<{ player: number } & ({ type: 'kan' } | { type: 'pon' | 'chi'; use: [number, number] }) | null> {
     const others = this.#others(from).map((player) => ({ player, options: { ...this.#callOptions(player, tile, from), ron: false } })).filter(({ options: { pon, chi, kan } }) => pon.length || chi.length || kan);
-    const answers = await Promise.all(others.map(async ({ player, options }) => ({ player, options, answer: await this.#hear(() => this.#brains[player]!.call(this, player, options)) })));
+    const answers = await Promise.all(others.map(async ({ player, options }) => ({ player, options, answer: await this.#hear(player, options, () => this.#brains[player]!.call(this, player, options)) })));
     for (const want of ['kan', 'pon', 'chi'] as const) for (const { player, options, answer } of answers) {
       if (answer.type !== want) continue;
       if (answer.type === 'kan') { if (options.kan) return { player, type: 'kan' }; } else if ((answer.type === 'pon' || answer.type === 'chi') && options[answer.type].some((pair) => String(pair) === String(answer.use))) return { player, type: answer.type, use: answer.use };
