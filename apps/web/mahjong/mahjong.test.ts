@@ -21,7 +21,7 @@ import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, topRow, type Meld, type MeldType } from './tiles.ts';
 import { type InstancedMesh, Matrix4, PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
-import { LAND, PAY, sticksOf } from './payout.ts';
+import { endOf, LAND, PAY, settle, STICKS } from './payout.ts';
 import { acts, type ActName, type Pose } from './theatre.ts';
 import { LAUNCH } from './launch.ts';
 import { OMENS, pick, SURES, type SignName } from './signs.ts';
@@ -619,9 +619,19 @@ test('演出のカメラとあがり牌は、行ったり来たりしない。�
 });
 
 const around = (i: number) => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (i * Math.PI) / 2);
-const flows = [{ from: around(1), to: around(0), points: 7700 }, { from: null, to: around(0), points: 1000 }];
-test('点棒は、動く点と同じ本数だけ飛んで、点の数字が止まるまでに着く', () => {
-  assert.deepEqual([300, 1000, 7700, 48000].map(sticksOf), [{ big: 0, small: 3 }, { big: 1, small: 0 }, { big: 7, small: 7 }, { big: 48, small: 0 }]);
+const flows = [{ from: around(1), to: around(0), points: 8000 }, { from: null, to: around(0), points: 1000 }];
+test('点棒は、お釣りも入れて、いちばん少ない本数でやり取りして、数字が止まるまでに着く', () => {
+  const said = (points: number) => { const { pay, back } = settle(points); return `${pay.join(' ')}${back.length ? ` / ${back.join(' ')}` : ''}`; };
+  assert.deepEqual([300, 1000, 2000, 3900, 7700, 8000, 12_000, 48_000].map(said), ['100 100 100', '1000', '1000 1000', '5000 / 1000 100', '5000 1000 1000 500 100 100', '10000 / 1000 1000', '10000 1000 1000', '10000 10000 10000 10000 10000 / 1000 1000']);
+  // ほかの払い方を全部試しても、これより少なくならない
+  const least = new Map([[0, 0]]);
+  for (let n = 1, edge = [0]; n <= 11; n++) edge = edge.flatMap((sum) => STICKS.flatMap((stick) => [sum + stick, sum - stick])).filter((sum) => Math.abs(sum) <= 60_000 && !least.has(sum) && least.set(sum, n));
+  for (let points = 100; points <= 48_000; points += 100) {
+    const { pay, back } = settle(points);
+    const sum = (sticks: readonly number[]) => sticks.reduce((all, one) => all + one, 0);
+    assert.equal(sum(pay) - sum(back), points);
+    assert.equal(pay.length + back.length, least.get(points), `${points}`);
+  }
   const moment = moments().点棒;
   const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
   const flying = (t: number, still = false) => {
@@ -630,10 +640,12 @@ test('点棒は、動く点と同じ本数だけ飛んで、点の数字が止�
     const matrix = new Matrix4();
     return Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, matrix); return matrix.getMaxScaleOnAxis(); }).filter((size) => size > 0).length;
   };
-  // 7,700 点は 14 本、供託の立直棒は 1 本
-  assert.equal(flying(0.6), 15);
-  for (const t of [0, PAY.leave, LAND.to, PAY.life]) assert.equal(flying(t), 0, `${t}`);
-  assert.equal(flying(0.6, true), 0);
+  // 8,000 点は 10,000 点棒 1 本、供託の立直棒は 1 本。着いてから、お釣りが 2 本
+  assert.equal(flying(0.35), 2);
+  assert.equal(flying(PAY.back + 0.35), 2);
+  for (const t of [0, PAY.leave, LAND.to, endOf(flows), PAY.life]) assert.equal(flying(t), 0, `${t}`);
+  assert.equal(flying(0.35, true), 0);
+  assert.equal(endOf([{ from: 1, points: 2000 }]), LAND.to);
 });
 
 test('対局の途中の演出は、手牌を大きく動かさず、終われば元の場所に戻る。動きを減らす設定では、牌が動かない', () => {

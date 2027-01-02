@@ -3,7 +3,7 @@ import { desk, fever, pace, solid, table, tileName, wait } from './desk.ts';
 import { tierOf } from './fever.ts';
 import type { Game, Result } from './game.ts';
 import { $, calm, on, text } from './page.ts';
-import { FRONT, LAND, PAY } from './payout.ts';
+import { endOf, FRONT, LAND, PAY } from './payout.ts';
 import { span } from './props.ts';
 import { finals, rankOf } from './score.ts';
 import { doraOf, kindOf, lay, type Meld, type Seats } from './tiles.ts';
@@ -98,22 +98,24 @@ async function transfer(game: Game, { deltas, flows, winners }: Result) {
   window.addEventListener('keydown', stop);
   const top = Math.max(...winners.map(({ score }) => tierOf(score)));
   const pot = deltas.reduce((sum, change) => sum + change, 0);
-  // 点棒が、払う席から飛んで、もらう席に着く。数字は、出た席から減って、着いた席から増える
-  const clean = fever.pay([...flows, ...(pot > 0 ? [{ from: null, to: winners[0]!.player, points: pot }] : [])], top);
+  // 点棒が、払う席から飛んで、もらう席に着く。数字は、出た席から減って、着いた席から増える。お釣りがあれば、それが返るまで
+  const moves = [...flows, ...(pot > 0 ? [{ from: null, to: winners[0]!.player, points: pot }] : [])];
+  const end = endOf(moves);
+  const clean = fever.pay(moves, top);
   let t = 0;
   /** 始まってから、秒のところまで待つ。間に合わないコマがあっても、点棒とずれない */
   const until = async (end: number, draw = () => {}) => { for (let last = performance.now(); t < end && !over;) { draw(); await wait(Math.min(30, Math.max(4, (end - t) * 1000))); const now = performance.now(); t += ((now - last) / 1000) * pace(); last = now; } };
   if (!calm()) {
     let ticks = 0;
-    await until(LAND.to, () => {
-      paint([span(t, PAY.leave, PAY.leave + PAY.last), span(t, LAND.from, LAND.to)], was);
+    await until(end, () => {
+      paint([span(t, PAY.leave, end), span(t, LAND.from, end)], was);
       if (t > LAND.from + ticks * 0.08) { loud()?.fx('数える', 0.2, undefined, { way: Math.min(5, ticks) }); ticks++; }
     });
   }
   paint([1, 1], now);
   for (const [seat, tag] of tags.entries()) { tag.classList.toggle('moved', was.indexOf(seat) !== now.indexOf(seat)); tag.classList.toggle('up', was.indexOf(seat) > now.indexOf(seat)); }
   if (!over) clack(0.9);
-  await until(t + 1.5);
+  await until(calm() ? 1.5 : PAY.done);
   clean();
   box.removeEventListener('click', stop);
   window.removeEventListener('keydown', stop);
