@@ -633,6 +633,12 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         const won = tiles[hero]!;
         const seen = won.at.clone().project(eye);
         assert.ok(Math.abs(seen.x) < 0.85 && Math.abs(seen.y) < 0.85, `${label} ${t} ${seen.x} ${seen.y}`);
+        // 下に出る名前が、あがり牌に重ならない。牌の縦の半分は 0.68、名前の真ん中は、上から 0.885 のところ
+        if (rank || legend) {
+          const foot = won.at.clone().addScaledVector(new Vector3(0, 1, 0).applyQuaternion(eye.quaternion), -0.68 * won.size).project(eye);
+          const top = 0.885 - Math.min(0.13, (w * 0.8) / Math.max(3, name.length) / h) / 2;
+          assert.ok((1 - foot.y) / 2 < top + 0.005, `${label} ${t} ${(1 - foot.y) / 2} ${top}`);
+        }
         const way = won.at.clone().sub(eye.position);
         for (const [i, { at, held }] of tiles.entries()) {
           if (i === hero || held) continue;

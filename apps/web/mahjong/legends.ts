@@ -474,7 +474,7 @@ function chiho(): Act {
   const { life, hit, still } = LEGENDS['地和']!;
   return { props, still: still / life, draw(cast) {
     const { t, tall, eye } = cast;
-    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 2.6, 4), size: 2, aim: v(0, 4.9, 0), way: [0.3, 0], down: [0.3, 0.16], far: [28, 22.5], dark: 0.22 });
+    const { here, others, sink, put, end, after } = open(cast, { hit, hero: v(0, 2.7, 4), size: 2, aim: v(0, 4.1, 0), way: [0.3, 0], down: [0.3, 0.16], far: [28, 22.5], dark: 0.22 });
     sink();
     const up = both(span(t, 0.3, 5.4)) * here;
     const center = v(0, mix(-4.2, 6.2, up), -3);

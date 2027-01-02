@@ -325,7 +325,7 @@ function eclipse(): Act {
   const { show, hit } = RANKS['三倍満']!;
   return { props, still: 0.25, draw(cast) {
     const { t, tiles, tall, still, eye } = cast;
-    const { here, crew, sink, end, after } = open(cast, { hit, away: show, hero: v(0, 2.9, 4), aim: v(0, 5.3, 0), way: [0.3, 0], down: [0.1, 0.13], far: [30, 24], dark: mix(0.62, 0.2, both(span(t, 0.6, hit))) });
+    const { here, crew, sink, end, after } = open(cast, { hit, away: show, hero: v(0, 3.7, 4), aim: v(0, 5.3, 0), way: [0.3, 0], down: [0.1, 0.13], far: [30, 24], dark: mix(0.62, 0.2, both(span(t, 0.6, hit))) });
     const size = mix(1, narrow(cast), 0.6);
     const center = v(0, 7.8, -9);
     const cover = both(span(t, 0, hit));
