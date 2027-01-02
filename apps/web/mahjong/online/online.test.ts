@@ -188,12 +188,14 @@ test('3 人でも、北を抜いて、最後まで打てる', async () => {
   const { connect } = relay(() => false);
   const [first, second] = await pair();
   const host = await friend('ふとんくじら', '主', connect, first, 3);
+  host.room.rules = { ...STANDARD, reds: false, bust: false };
   await until(() => host.has('host'), '卓を出す');
   const guest = await friend('ふとんくじら', 'あ', connect, second, 3);
   await until(() => guest.has('guest'), '席につく');
   assert.equal(host.room.names.length, 3);
+  assert.deepEqual(guest.room.rules, host.room.rules, '卓を引き継いでも同じルールで打てるように、席についたら分かる');
   host.room.start();
-  const game: Game = new Game([robot, host.room.brain(robot), robot], (event) => host.room.tell(game, event), random, 1, 1);
+  const game: Game = new Game([robot, host.room.brain(robot), robot], (event) => host.room.tell(game, event), random, 1, 1, host.room.rules);
   await game.play();
   await until(() => guest.events.at(-1) === 'end', '最後まで届く');
   // 終わった局の記録も届いて、自分の席から見返せる
@@ -203,9 +205,10 @@ test('3 人でも、北を抜いて、最後まで打てる', async () => {
     const mine = turned(readHand(hand, 3), 1);
     const deltas = event.type === 'result' ? event.result.deltas : [];
     assert.deepEqual(mine.deltas, [1, 2, 0].map((seat) => deltas[seat]));
-    assert.equal((await develop({ id: '', at: 0, seats: 3, winds: 1, spin: 0, who: [], helped: false, auto: false, hands: [] }, mine)).at(-1)!.event.type, 'result');
+    assert.equal((await develop({ id: '', at: 0, seats: 3, winds: 1, rules: host.room.rules, spin: 0, who: [], helped: false, auto: false, hands: [] }, mine)).at(-1)!.event.type, 'result');
   }
   assert.ok(guest.events.includes('north'));
+  assert.deepEqual(guest.mirror.rules, host.room.rules);
   assert.deepEqual(guest.mirror.scores, [1, 2, 0].map((seat) => game.scores[seat]!));
   host.room.leave();
   guest.room.leave();

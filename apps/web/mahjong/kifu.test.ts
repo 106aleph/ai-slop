@@ -5,6 +5,7 @@ import { Game, type Brain, type Happening } from './game.ts';
 import { archive, archived, pack, packHand, read, readHand, turned, type Hand, type Match } from './kifu.ts';
 import { Mirror, viewOf } from './online/view.ts';
 import { develop, project } from './reel.ts';
+import { STANDARD, type Rules } from './rules.ts';
 import type { Seats } from './tiles.ts';
 
 const dice = (seed: number) => () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 2 ** 32; };
@@ -13,33 +14,33 @@ const slow = (random: () => number): Brain => ({
   turn: async (...all) => robot.turn(...all),
   call: async (...all) => { for (let i = random() * 6; i > 0; i--) await null; return robot.call(...all); },
 });
-async function record(seats: Seats, seed: number): Promise<{ match: Match; seen: string[][]; scores: number[] }> {
+async function record(seats: Seats, seed: number, rules: Rules = STANDARD): Promise<{ match: Match; seen: string[][]; scores: number[] }> {
   const random = dice(seed);
-  const match: Match = { id: 'a', at: 1, seats, winds: 1, spin: 0, who: Array(seats).fill('robot'), helped: true, auto: false, hands: [] };
+  const match: Match = { id: 'a', at: 1, seats, winds: 1, rules, spin: 0, who: Array(seats).fill('robot'), helped: true, auto: false, hands: [] };
   const seen: string[][] = [];
   const game: Game = new Game(Array.from({ length: seats }, () => slow(random)), (event) => {
     if (event.type === 'deal') seen.push([]);
     if (event.type !== 'end') seen.at(-1)!.push(JSON.stringify(event));
     if (event.type === 'result') match.hands.push({ ...game.tape!, deltas: event.result.deltas });
-  }, random);
+  }, random, 1, 0, rules);
   await game.play();
   return { match, seen, scores: game.scores };
 }
 const never: Brain = { turn: () => { throw new Error('聞かれた'); }, call: () => { throw new Error('聞かれた'); } };
-async function replay(seats: Seats, hand: Hand): Promise<string[]> {
+async function replay({ seats, rules }: Match, hand: Hand): Promise<string[]> {
   const list: string[] = [];
-  const game = new Game(Array(seats).fill(never), (event) => void list.push(JSON.stringify(event)));
+  const game = new Game(Array(seats).fill(never), (event) => void list.push(JSON.stringify(event)), Math.random, 1, 0, rules);
   game.follow(hand);
   const result = await game.hand();
   return [...list, JSON.stringify({ type: 'result', result } satisfies Happening)];
 }
 
 test('記録は、しまって読み直しても同じで、同じ局をそのまま進められる', async () => {
-  for (const seats of [4, 3] as const) for (const seed of [11, 22, 33]) {
-    const { match, seen } = await record(seats, seed);
+  for (const seats of [4, 3] as const) for (const [seed, rules] of [[11, STANDARD], [22, STANDARD], [33, { reds: false, tanyao: false, lucky: false, bust: false }]] as const) {
+    const { match, seen } = await record(seats, seed, rules);
     const back = read(JSON.parse(JSON.stringify(pack(match))))!;
     assert.deepEqual(back, match);
-    for (const [i, hand] of back.hands.entries()) assert.deepEqual(await replay(seats, hand), seen[i]);
+    for (const [i, hand] of back.hands.entries()) { assert.deepEqual(await replay(back, hand), seen[i]); assert.ok(await develop(back, hand), '牌譜でも、同じルールで進む'); }
   }
 });
 
@@ -71,6 +72,8 @@ test('おかしな記録と、知らない書き方の記録は、開かない',
   assert.equal(broken((one) => { one.hands[0].wall.pop(); }), null);
   assert.equal(broken((one) => { one.hands[0].acts = 'd1 z9'; }), null);
   assert.equal(broken((one) => { one.hands[0].mark.scores = [1]; }), null);
+  assert.deepEqual(broken((one) => { delete one.rules; })!.rules, STANDARD, 'ルールを書いていない、古い記録');
+  assert.equal(broken((one) => { one.rules.threeRons = true; }), null);
   assert.equal(broken((one) => { one.who[1] = 'D'; }), null);
   for (const one of [null, 3, [], {}, 'x']) assert.equal(read(one), null);
 });

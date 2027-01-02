@@ -19,7 +19,7 @@ export async function develop(match: Match, hand: Hand): Promise<Frame[]> {
     if (event.type === 'deal') open = game.wall.map((tile, slot) => [slot, tile]);
     frames.push({ event: tellOf(game, event), view: { ...viewOf(game, 0, event.type === 'result' ? event.result : null), open } });
   };
-  const game: Game = new Game(Array.from({ length: match.seats }, () => nobody), (event) => { if (STEPS.has(event.type)) keep(event); }, () => 0, match.winds, match.spin);
+  const game: Game = new Game(Array.from({ length: match.seats }, () => nobody), (event) => { if (STEPS.has(event.type)) keep(event); }, () => 0, match.winds, match.spin, match.rules);
   game.follow(hand);
   const result = await game.hand();
   if (String(result.deltas) !== String(hand.deltas)) throw new Error('記録と結果が違う');

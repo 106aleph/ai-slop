@@ -53,6 +53,9 @@ fieldset { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin
 fieldset label { position: relative; cursor: pointer; } fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 fieldset span { display: grid; place-content: center; min-height: 46px; border-radius: 4px; color: var(--dim); } fieldset input:checked + span { color: var(--ivory); } fieldset input:checked + span::after { position: absolute; right: 12%; bottom: 5px; left: 12%; height: 2px; background: var(--ivory); content: ''; } fieldset input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
 .both { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+/* ルール。外したものは、暗くして線で消す。Miai が知らないルールのあいだは、Miai の段も暗い */
+.house { margin-top: 8px; } .house input { z-index: 1; } .house span { font-size: var(--s); white-space: nowrap; } .house input:not(:checked) + span { opacity: .6; text-decoration: line-through; } .rival input:disabled { cursor: default; } .rival input:disabled + span { opacity: .4; }
+#house { display: flex; flex-wrap: wrap; gap: 0 1.2em; margin-top: 12px; font-size: var(--s); } #house s { color: var(--dim); opacity: .6; }
 /* 相手の 3 人と自分。1 人が 1 段で、左の 3 つが Miai、右の 1 つが軽い AI */
 .kinds { margin-top: 18px; padding: 0 23% 4px 3.4em; color: var(--dim); font-size: var(--s); line-height: 1.3; text-align: center; white-space: nowrap; } .kinds small { margin-left: 8px; }
 .rival { grid-auto-flow: row; grid-template-columns: 3.4em repeat(4, 1fr); align-items: center; padding: 4px 0; border-top: 1px solid var(--line); } .rival > b { font-size: var(--s); font-weight: 400; line-height: 1.25; } .rival > b small { display: block; color: var(--dim); } .rival span { font-size: var(--s); white-space: nowrap; }
