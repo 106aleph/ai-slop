@@ -6,6 +6,7 @@ import { miaiKnows } from './rules.ts';
 import { study, type Advice, type Choice, type Trail } from './miai/study.ts';
 import { develop, project, type Frame } from './reel.ts';
 import type { Result } from './game.ts';
+import { $ } from './page.ts';
 import { rankOf } from './score.ts';
 import { WINDS } from './tiles.ts';
 
@@ -24,7 +25,6 @@ export interface Ground {
   /** 席の呼び名。0 番が自分 */
   places: Record<3 | 4, readonly string[]>;
 }
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const cell = (tag: string, body: string) => { const one = document.createElement(tag); one.textContent = body; return one; };
 const labelOf = ({ mark }: Hand, seats: number) => `${WINDS[Math.floor(mark.round / seats)]}${mark.round % seats + 1}局${mark.honba ? ` ${mark.honba}本場` : ''}`;
 

@@ -76,7 +76,7 @@ test('効果音は、どれも音が出て、同じ場面でも違う音にな�
     assert.equal(powers.size, EFFECTS[name].ways, `${name} に、同じ音がある`);
   }
   // 作ったのに、どこでも鳴らない音を残さない
-  const source = ['fever.ts', 'main.ts', 'ranks.ts', 'yakuman.ts'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join();
+  const source = ['fever.ts', 'match.ts', 'ranks.ts', 'result.ts', 'tell.ts', 'yakuman.ts'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join();
   const linked = new Set<string>([...OMENS, ...SURES, ...[1, 2, 3, 4].map(reachOf), ...Object.values(LAID).map(({ name }) => name)]);
   for (let tier = 2; tier <= 6; tier++) linked.add(hitOf(tier));
   for (const name of names) assert.ok(linked.has(name) || source.includes(`'${name}'`), `${name} は、どこでも鳴らない`);
@@ -385,7 +385,7 @@ test('結果は 1 回だけ見せる。役と点は、演出の中では出さ�
   const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
   const win = source.slice(source.indexOf('async win('), source.indexOf('async count('));
   assert.ok(!/points|\.yaku\b|toLocaleString/.test(win));
-  assert.equal(readFileSync(new URL('main.ts', import.meta.url), 'utf8').split('fever.count(').length, 2);
+  assert.equal(readFileSync(new URL('result.ts', import.meta.url), 'utf8').split('fever.count(').length, 2);
 });
 
 test('鳴いた牌は、捨てた人のほうに横向きで置く', () => {
