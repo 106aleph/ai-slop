@@ -11,6 +11,7 @@ import { cuesOf, LAID, reachOf } from './cues.ts';
 import { bake, EFFECTS, type Effect } from './effects.ts';
 import { cry, KYUINS } from './sound.ts';
 import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
+import { BLAZE, GAP, SPILL, swellOf } from './glare.ts';
 import { Engine, type Mikiri } from './miai/engine.ts';
 import { pai, Player, translate, type Mjai } from './miai/mjai.ts';
 import { Game, type Brain, type Result } from './game.ts';
@@ -565,6 +566,19 @@ test('3 人: Miai には 3 席分だけ見せて、北抜きの答えを受け�
   const starts = seen[0]!.filter(({ type }) => type === 'start_kyoku');
   for (const { scores, tehais, kyoku, oya } of starts) { assert.equal((scores as number[]).length, 3); assert.equal((tehais as string[][]).length, 3); assert.equal(kyoku, Number(oya) + 1); }
   assert.ok(seen[0]!.some(({ type, actor, pai }) => type === 'kita' && actor === 0 && pai === 'N'));
+});
+
+test('画面にあふれる光は、役が高いほど強い。大きく光るのは 1 回で、あとは引くだけ', () => {
+  for (const steps of [SPILL, BLAZE]) for (let i = 1; i < steps.length; i++) assert.ok(steps[i]! > steps[i - 1]!);
+  // 満貫より下は、満貫の半分も光らない
+  assert.ok(SPILL[1] < SPILL[2] / 2 && BLAZE[1] < BLAZE[2] / 2);
+  // 光に敏感な人のため、1 秒に 3 回より多くは光らせない
+  assert.ok(GAP > 1000 / 3);
+  const curve = Array.from({ length: 200 }, (_, i) => swellOf(i * 10));
+  const top = curve.indexOf(Math.max(...curve));
+  assert.ok(curve.every((one, i) => !i || (i <= top ? one >= curve[i - 1]! : one <= curve[i - 1]!)));
+  assert.ok(curve.at(-1)! < 0.01);
+  assert.equal(swellOf(-1), 0);
 });
 
 test('演出のカメラとあがり牌は、行ったり来たりしない。画面酔いの元になるため', () => {

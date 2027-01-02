@@ -2,6 +2,7 @@ import { bookFor } from './book.ts';
 import { respond, robot, think, visible } from './ai.ts';
 import { shiny, small as draw } from './art.ts';
 import { Fever, tierOf } from './fever.ts';
+import { Glare } from './glare.ts';
 import { Miai } from './miai/client.ts';
 import type { Bot } from './miai/engine.ts';
 import { Player, unpai } from './miai/mjai.ts';
@@ -41,6 +42,7 @@ if (!canDraw) {
   $('start').querySelector('div')!.replaceChildren($('start').querySelector('h2')!, why);
 }
 const table = canDraw ? new Table($('table'), matchMedia('(prefers-reduced-motion: reduce)').matches) : null!;
+if (canDraw && !matchMedia('(prefers-reduced-motion: reduce)').matches) table.glare = new Glare($('stage'));
 let game: Game | null = null;
 /** 牌の絵と名前。赤なしの卓では、赤い 5 も、ただの 5 に見せる */
 const face = (tile: number) => faceOf(tile, game?.rules ?? STANDARD);
@@ -119,7 +121,7 @@ $('sound').addEventListener('click', () => { if (!on('sound')) { speaker?.groove
 
 /** 派手な演出。「演出」を切るまで、いつも出る */
 const fever = canDraw ? new Fever({
-  host: $('stage'), front: (seat) => table.front(seat), sprite: (tile) => small(tile), face, perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), speed: () => on('fast') ? 5 : 1,
+  host: $('stage'), front: (seat) => table.front(seat), sprite: (tile) => small(tile), face, perform: (name, play) => table.perform(name, play), moment: (name, cue) => table.moment(name, cue), hush: () => table.hush(), flash: (power, late) => table.glare?.flash(power, late), speed: () => on('fast') ? 5 : 1,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: loud, wait: (ms) => wait(ms), live: () => on('show'),
 }) : null!;
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */

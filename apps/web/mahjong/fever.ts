@@ -5,6 +5,7 @@
 // 絵は全部、3D の卓の中で動く（対局の途中は moments.ts、あがりは theatre.ts）。ここでは、いつ何を流すかを決めて、字と点数の板だけを重ねる。
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
+import { BLAZE } from './glare.ts';
 import { LAID, reachOf } from './cues.ts';
 import type { Effect as Sting } from './effects.ts';
 import type { Sound } from './sound.ts';
@@ -27,6 +28,8 @@ export interface Ground {
   /** 対局の途中の、短い演出を流す。カメラは動かさず、待たせない */
   moment(name: MomentName, cue: Cue): void;
   hush(): void;
+  /** 画面じゅうに光があふれる。1 が、役満の決めどころ */
+  flash(power: number, late?: number): void;
   still: boolean;
   /** 音を切っているか、まだ鳴らせなければ null */
   sound(): Sound | null;
@@ -42,7 +45,10 @@ interface Board { who: string; /** ツモかロン */ word: string; tiles: HTMLC
 const SEATS = ['#ff3b6b', '#2fa8ff', '#33d17a', '#b06bff'];
 const FONT = '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif';
 const FACE = '"Hiragino Sans", "Yu Gothic", "BIZ UDPGothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif';
-const RAINBOW = ['#ff4d6d', '#ffb02e', '#fff04d', '#3ddc84', '#35b6ff', '#b06bff'];
+/** ふちの虹が、1 周する時間（ミリ秒） */
+const FLOW = 16_000;
+/** ふちの虹の色。明るさと鮮やかさをそろえて、どの色も目立たないようにする。style.css の上の帯と同じ */
+const hueOf = (turn: number) => `oklch(0.76 0.13 ${turn % 360})`;
 const tint = (seat: number) => Number.parseInt(SEATS[seat]!.slice(1), 16);
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
@@ -96,8 +102,14 @@ export class Fever {
   #hot = 0;
   /** 曲の激しさ。立直した人数と、残りの牌の少なさで決まる */
   #heat = 0;
-  /** 画面のふちを回る電球。点の高さで、色が変わる。0 なら消えている */
+  /** 画面のふちの虹。手が高いほど、濃くて深い。0 なら消えている */
   #lamps = 0;
+  #rim = document.createElement('canvas').getContext('2d')!;
+  #fade: ImageData | null = null;
+  #deep = 0;
+  #force = 0;
+  #wide = 0;
+  #many = false;
   /** 何種類かある場面で、前に出した絵 */
   #shown = new Map<readonly SignName[], SignName>();
 
@@ -120,6 +132,7 @@ export class Fever {
     cancelAnimationFrame(this.#frame);
     this.#halt();
     this.#ground.hush();
+    this.#ground.flash(0);
     this.#effects = [];
     this.#stage(false);
     this.#hot = 0;
@@ -142,12 +155,14 @@ export class Fever {
     if (!win) { this.#play((sound) => sound.fx('できる', 0.3)); return; }
     const omen = this.#next(OMENS);
     this.#moment(omen, { marks: [tile] });
+    this.#flash(0.34, 550);
     this.#play((sound) => { sound.kyuin('先バレ', 0.4); sound.fx(omen as Sting, 0.34, sound.now + 0.12); sound.heart(0.8, sound.now + 0.6); });
   }
 
   /** 自分が振り込んだ */
   async ouch(tile: number) {
     this.#moment('放銃', { marks: [tile] });
+    this.#flash(0.45, 100);
     this.#title('放銃', '', 1000);
     this.#play((sound) => { sound.impact(0.8); sound.fall(); sound.fx('放銃', 0.5); });
     await this.#ground.wait(950);
@@ -170,6 +185,7 @@ export class Fever {
     const sure = this.#next(SURES);
     this.#moment(sure, { n: tier, life: life / 1000 });
     this.#title(`${title}確定`, 'あなた', life);
+    this.#flash(BLAZE[tier]! * 0.8, 300);
     this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.55, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.fx(sure as Sting, 0.42, sound.now + land); sound.heart(1, sound.now + land + 0.5); });
     await this.#ground.wait(life - 100);
   }
@@ -201,6 +217,7 @@ export class Fever {
     this.#play((sound) => { sound.riser(0.42, 0.7); sound.fx('引き金', 0.5); });
     await this.#ground.wait(420);
     this.#title('立直', name, 1800);
+    this.#flash(0.5);
     this.#play((sound) => { sound.impact(1); sound.kyuin('立直', 1.15, sound.now + 0.03, 0, 3); sound.fx(reachOf(this.#hot), 0.5, sound.now + 0.12); });
     await this.#ground.wait(1500);
   }
@@ -253,6 +270,7 @@ export class Fever {
         this.#perform(scene, { hero: tile, tier, life: proof / 1000, cue: peak / 1000, beats: n, hold: legends.length > 0 });
         const speed = this.#ground.speed() * 1000;
         this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); if (scene === '中') sound.beam(peak / speed, (proof - peak - 420) / speed); else sound.prize(scene, n, this.#ground.speed(), sound.now + (peak - 300) / speed); });
+        this.#flash(BLAZE[tier]!, peak);
         await wait(peak);
         if (gone()) break;
         await wait(proof - peak);
@@ -294,6 +312,7 @@ export class Fever {
         const level = stepOf(limit);
         board.stamp = limit;
         board.hit = performance.now();
+        this.#flash(BLAZE[Math.min(level, tier)]! * 0.45);
         this.#play((sound) => { sound.promote(level - 2, 0.6); sound.fx('昇格', 0.5, sound.now, { way: Math.min(4, Math.max(0, level - 2)) }); });
         await wait(420);
       }
@@ -334,6 +353,7 @@ export class Fever {
     }
     this.#stage(false);
     this.#clear();
+    this.#ground.flash(0);
   }
 
   /** 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない */
@@ -359,7 +379,9 @@ export class Fever {
     const under = this.#effects;
     this.#effects = [];
     this.#perform(name as ActName, play);
+    let lit = false;
     this.#add(600_000, () => {
+      if (!lit && t >= play.cue) { lit = true; this.#flash(BLAZE[play.tier]! * 1.15); }
       const on = still ? 1 : clamp((t - play.cue) * 5) * clamp((show - t) * 4);
       if (!on) return;
       const pen = this.#pen;
@@ -385,10 +407,11 @@ export class Fever {
     this.#clear();
     this.#moment(count > 2 ? '三つ巴' : '挟み撃ち', { marks: [tile], rivals: players.map((seat) => ({ seat, color: tint(seat) })) });
     this.#play((sound) => { sound.together(count, speed()); sound.fx(count > 2 ? '三家和' : 'ダブロン', 0.5); });
+    this.#flash(count > 2 ? 0.95 : 0.8, count > 2 ? 1350 : 420);
     for (let left = count > 2 ? 3000 : 1900; left > 0 && !gone(); left -= 250) await wait(Math.min(250, left));
   }
 
-  /** あがった瞬間。ふちの電球がつき、卓の中で、あがり牌のまわりに、牌が舞う。点数を出す前なので、字は 1 つも出さない。hold なら、次の演出が続く */
+  /** あがった瞬間。ふちが虹に光り、卓の中で、あがり牌のまわりに、牌が舞う。点数を出す前なので、字は 1 つも出さない。hold なら、次の演出が続く */
   async #jackpot(tile: number, tier: number, hold: boolean, gone: () => boolean) {
     const { wait, still } = this.#ground;
     const plan = jackpotOf(tier);
@@ -406,10 +429,13 @@ export class Fever {
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
     // 高い手では、止まらずに、何度も叩きつける
     for (let n = 0; n < plan.slams && !gone(); n++) {
+      this.#flash(BLAZE[tier]! * (0.98 + n * 0.04));
       if (n) this.#play((sound) => { sound.impact(0.7 + n * 0.1); sound.fx('叩き直し', 0.5); });
       await step(n + 1 < plan.slams ? 900 : long - land - n * 900);
     }
   }
+  /** 画面じゅうに光があふれる。「速く」なら、待つ時間も縮む */
+  #flash(power: number, late = 0) { this.#ground.flash(power, late / this.#ground.speed()); }
   /** 卓の中の演出を流す。前のものが流れていたら、そこから続ける */
   #perform(name: ActName, play: Play) {
     this.#play((sound) => sound.act(name, play, this.#ground.speed()));
@@ -436,9 +462,9 @@ export class Fever {
   }
 
   #clear() { this.#halt(); this.#ground.hush(); this.#effects = []; this.#counting = false; this.#light(0); }
-  /** 点を数えているあいだ。ここからは点がいちばん大事なので、ふちの電球も上の帯の虹も消しておく */
+  /** 点を数えているあいだ。ここからは点がいちばん大事なので、ふちと上の帯の虹も消しておく */
   #counting = false;
-  /** ふちの電球と、上の帯の色。0 なら消す */
+  /** ふちと、上の帯の虹。0 なら消す */
   #light(tier: number) { this.#lamps = this.#counting ? 0 : tier; document.documentElement.classList.toggle('jackpot', this.#lamps > 0); }
   /** あがりの演出のあいだだけ、押すと飛ばせるようにする */
   #stage(on: boolean) {
@@ -504,38 +530,42 @@ export class Fever {
       pen.restore();
     });
   }
-  /** ふちを回る電球。1 つの電球がつくのは、1 秒に 1 回ほど */
-  #bulbs(time: number) {
-    const pen = this.#pen;
+  /** 画面のふちから、内側へとけていく光。粒も、線も、色の境目もない。色は 1 周で 1 回だけ変わり、ゆっくり流れる */
+  #glow(time: number, rainbow: boolean, deep: number, force: number) {
     const [w, h] = [this.#w, this.#h];
-    const r = Math.max(7, Math.min(13, w / 62));
-    const gap = r * 3.1;
-    const [across, down] = [Math.round(w / gap), Math.round(h / gap)];
-    const all = (across + down) * 2;
-    const wide = this.#lamps > 2 ? 2 : 1; // 跳満からは、2 重
-    const run = this.#ground.still ? 0 : time / 170;
-    pen.save();
-    // ふちに沿って、虹の管が光る
-    const tube = pen.createConicGradient(run / 9, w / 2, h / 2);
-    for (let i = 0; i <= 12; i++) tube.addColorStop(i / 12, `hsl(${(i * 60) % 360} 100% 58%)`);
-    pen.strokeStyle = tube;
-    for (const [width, alpha] of [[r * 9, 0.16], [r * 5.5, 0.28], [r * 2.6, 0.85]] as const) { pen.globalAlpha = alpha; pen.lineWidth = width; pen.strokeRect(0, 0, w, h); }
-    for (let ring = 0; ring < wide; ring++) for (let i = 0; i < all; i++) {
-      const inset = ring * r * 3;
-      const [x0, y0] = i < across ? [(i / across) * w, 0] : i < across + down ? [w, ((i - across) / down) * h] : i < across * 2 + down ? [w - ((i - across - down) / across) * w, h] : [0, h - ((i - across * 2 - down) / down) * h];
-      const [x, y] = [Math.min(w - inset, Math.max(inset, x0)), Math.min(h - inset, Math.max(inset, y0))];
-      const way = ring % 2 ? i + run : i - run;
-      const lit = this.#ground.still ? 1 : 0.25 + 0.75 * Math.max(0, Math.cos((way / 6) * Math.PI * 2));
-      const color = `hsl(${(i * 14 + run * 26) % 360} 100% 60%)`;
-      pen.globalAlpha = lit * 0.4;
-      pen.fillStyle = color;
-      pen.beginPath(); pen.arc(x, y, r * 2.5, 0, Math.PI * 2); pen.fill();
-      pen.globalAlpha = 0.35 + lit * 0.65;
-      pen.beginPath(); pen.arc(x, y, r, 0, Math.PI * 2); pen.fill();
-      pen.globalAlpha = lit;
-      pen.fillStyle = '#ffffff';
-      pen.beginPath(); pen.arc(x, y, r * 0.55, 0, Math.PI * 2); pen.fill();
+    if (!w || !h || force < 0.005) return;
+    // ぼけた光なので、小さく描いて、広げる
+    const k = 128 / Math.max(w, h);
+    const [sw, sh] = [Math.max(8, Math.round(w * k)), Math.max(8, Math.round(h * k))];
+    const { canvas } = this.#rim;
+    if (canvas.width !== sw || canvas.height !== sh || this.#deep !== deep) {
+      [canvas.width, canvas.height, this.#deep] = [sw, sh, deep];
+      const fade = this.#rim.createImageData(sw, sh);
+      const reach = deep * k;
+      // 角を丸くした四角からの近さ。ふちで濃く、内側へなめらかに薄くなる
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        const [a, b] = [Math.max(0, 1 - Math.min(x, sw - 1 - x) / reach), Math.max(0, 1 - Math.min(y, sh - 1 - y) / reach)];
+        const near = Math.min(1, Math.hypot(a, b));
+        fade.data[(y * sw + x) * 4 + 3] = 255 * near * near * (3 - 2 * near) * (0.35 + 0.65 * near);
+      }
+      this.#fade = fade;
     }
+    const rim = this.#rim;
+    rim.putImageData(this.#fade!, 0, 0);
+    rim.globalCompositeOperation = 'source-in';
+    if (rainbow) {
+      const ring = rim.createConicGradient(this.#ground.still ? 0 : (time / FLOW) * Math.PI * 2, sw / 2, sh / 2);
+      for (let i = 0; i <= 24; i++) ring.addColorStop(i / 24, hueOf(i * 15));
+      rim.fillStyle = ring;
+    } else rim.fillStyle = '#f0455c';
+    rim.fillRect(0, 0, sw, sh);
+    rim.globalCompositeOperation = 'source-over';
+    const pen = this.#pen;
+    pen.save();
+    pen.globalAlpha = Math.min(1, force);
+    pen.globalCompositeOperation = 'lighter';
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(canvas, 0, 0, w, h);
     pen.restore();
   }
   /** 画面が線になって、点になって、消える */
@@ -633,32 +663,22 @@ export class Fever {
     pen.setTransform(scale, 0, 0, scale, 0, 0);
     pen.clearRect(0, 0, w, h);
 
-    if (this.#hot) this.#edge(time);
+    this.#edge(time);
     const now = performance.now();
     this.#effects = this.#effects.filter(({ born, life }) => now - born < life);
     for (const { born, life, draw } of [...this.#effects]) { const age = Math.max(0, now - born); draw(age, clamp(age / life)); }
 
-    if (this.#lamps) this.#bulbs(time);
     if (this.#scene) this.#plain('SKIP ▶▶', w / 2, h - 20, 15, 'center', '#d8d2ea');
   }
 
-  /** 立直のあいだ、画面のふちが色づく。2 人からは、虹になる */
+  /** 画面のふちの光。立直のあいだは赤く、2 人からと、満貫からのあがりでは、虹になる。急につけたり消したりしない */
   #edge(time: number) {
-    const pen = this.#pen;
-    const fever = this.#hot > 1;
-    // 濃さは、曲の激しさだけで決まる。脈のように明るさを変えると、画面酔いの元になる
-    const force = 0.14 + this.#heat * 0.13;
-    const deep = Math.min(this.#w, this.#h) * 0.13;
-    const color = fever ? RAINBOW[Math.floor(time / 900) % 6]! : '#ff1f3d';
-    for (const [x0, y0, x1, y1] of [[0, 0, 0, deep], [0, this.#h, 0, this.#h - deep], [0, 0, deep, 0], [this.#w, 0, this.#w - deep, 0]] as const) {
-      const shade = pen.createLinearGradient(x0, y0, x1, y1);
-      shade.addColorStop(0, color);
-      shade.addColorStop(1, `${color}00`);
-      pen.globalAlpha = force;
-      pen.fillStyle = shade;
-      pen.fillRect(0, 0, this.#w, this.#h);
-    }
-    pen.globalAlpha = 1;
+    const side = Math.min(this.#w, this.#h);
+    // 濃さは、曲の激しさと、手の高さだけで決まる。脈のように明るさを変えると、画面酔いの元になる
+    const goal = this.#lamps ? 0.62 + this.#lamps * 0.05 : this.#hot ? 0.2 + this.#heat * 0.13 : 0;
+    this.#force += (goal - this.#force) * (this.#ground.still ? 1 : 0.08);
+    if (goal) [this.#wide, this.#many] = [Math.round(side * (this.#lamps ? 0.13 + this.#lamps * 0.016 : 0.15)), this.#lamps > 0 || this.#hot > 1];
+    this.#glow(time, this.#many, this.#wide, this.#force);
   }
 
   /** 音を鳴らす。見えていないときは鳴らさない */

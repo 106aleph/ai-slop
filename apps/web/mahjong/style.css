@@ -7,6 +7,8 @@ body { --top: var(--sill); }
 #table { position: absolute; inset: 0; overflow: hidden; }
 #table canvas { display: block; }
 #fever { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+/* 演出の光。上の帯やボタンの上にも、かぶさる */
+#glare { position: fixed; inset: 0; z-index: 6; width: 100%; height: 100%; mix-blend-mode: screen; pointer-events: none; }
 p { margin: 0; }
 a { color: inherit; }
 :focus-visible { outline: 4px solid #ffc93c; outline-offset: 2px; }
@@ -150,6 +152,7 @@ body:has(#start:not([hidden])) #tags { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .dora::after { animation: none; } }
 /* 満貫以上が確定すると、上の帯も虹に光る */
 @keyframes flow { to { background-position: 200% 0; } }
-.jackpot header { background: linear-gradient(90deg, #ff3b5c, #ff9d1f, #ffe93b, #2fdc7a, #2fb4ff, #b45cff, #ff3b5c) 0 0 / 200% 100%; animation: flow 1.5s linear infinite; }
-.jackpot header .sill { background: none; } .jackpot header h1 { color: #1b2230; }
+/* 色の明るさと鮮やかさは、画面のふちの虹（fever.ts）と同じ。ゆっくり流す */
+.jackpot header { background: linear-gradient(90deg, oklch(.76 .13 0), oklch(.76 .13 30), oklch(.76 .13 60), oklch(.76 .13 90), oklch(.76 .13 120), oklch(.76 .13 150), oklch(.76 .13 180), oklch(.76 .13 210), oklch(.76 .13 240), oklch(.76 .13 270), oklch(.76 .13 300), oklch(.76 .13 330), oklch(.76 .13 360)) 0 0 / 200% 100%; animation: flow 16s linear infinite; }
+.jackpot header .sill { background: none; } .jackpot header h1, .jackpot #doras { color: #1b2230; }
 @media (prefers-reduced-motion: reduce) { .jackpot header { animation: none; } }
