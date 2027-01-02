@@ -1,7 +1,8 @@
 // 卓の進行。3 人か 4 人に順番に聞いて、ルールのとおりに進める。画面のことは何も知らない。
 import { evaluate, payments, rankOf, type Score, type Win } from './score.ts';
+import { faceOf, STANDARD, type Rules } from './rules.ts';
 import { waits } from './shanten.ts';
-import { countKinds, ENDS, isEnd, isHonor, inUse, isKan, kindOf, NORTH, suitOf, type Meld, type Seats } from './tiles.ts';
+import { countKinds, ENDS, isEnd, isHonor, inUse, isKan, isRed, kindOf, NORTH, suitOf, type Meld, type Seats } from './tiles.ts';
 
 export interface Thrown { tile: number; riichi: boolean; called: boolean; /** ツモったまま切った */ straight: boolean }
 export interface Player {
@@ -75,6 +76,7 @@ export class Game {
   #random: () => number;
   /** 1 なら東風戦、2 なら半荘戦 */
   readonly winds: 1 | 2;
+  readonly rules: Rules;
   /** 起家の席。遠隔対戦では、起家を抽選するのと、画面ごとに自分を 0 番の席に回すのに使う */
   spin: number;
   /** 続けるなら、どこからか。今の局の始まりで、結果が出たあとは、次の局の始まり */
@@ -86,7 +88,8 @@ export class Game {
   #script: Tape | null = null;
   #told: (Turn | Call)[] = [];
 
-  constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random, winds: 1 | 2 = 1, spin = 0) {
+  constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random, winds: 1 | 2 = 1, spin = 0, rules: Rules = STANDARD) {
+    this.rules = rules;
     this.winds = winds;
     this.spin = spin;
     this.seats = brains.length === 3 ? 3 : 4;
@@ -179,7 +182,7 @@ export class Game {
     let [行き先, 手] = [1, this.round];
     for (; 行き先; ) switch (行き先) {
       // 手は、今の局。終わるなら -1
-      case 1: 行き先 = this.scores.some((score) => score < 0) ? 5 : result.aborted || 手 < this.winds * this.seats - 1 || top < (this.seats === 3 ? 40000 : 30000) ? 3 : 2; break;
+      case 1: 行き先 = this.rules.bust && this.scores.some((score) => score < 0) ? 5 : result.aborted || 手 < this.winds * this.seats - 1 || top < (this.seats === 3 ? 40000 : 30000) ? 3 : 2; break;
       // 最後の局（4 人なら東 4 局か南 4 局）からは、30,000 点（3 人なら 40,000 点）に届いた人がいれば終わり。親が続くときは、親がトップのときだけ
       case 2: 行き先 = !result.again || (this.scores[this.dealer] === top && this.ranking()[0] === this.dealer) ? 5 : 3; break;
       case 3: 行き先 = 手 + Number(!result.again) >= (this.winds + 1) * this.seats ? 5 : 4; break;
@@ -225,7 +228,7 @@ export class Game {
     if (!waits(countKinds(hand), melds.length).includes(kindOf(tile))) return null;
     return evaluate({
       hand: [...hand, tile], melds, tile, tsumo, round: this.roundWind, seat: this.windOf(player), riichi, ippatsu,
-      last: this.left === 0, first: tsumo && this.#quiet && !river.length, indicators: this.indicators, under: this.under, seats: this.seats, norths: norths.length, ...more,
+      last: this.left === 0, first: tsumo && this.#quiet && !river.length, indicators: this.indicators, under: this.under, seats: this.seats, norths: norths.length, rules: this.rules, ...more,
     });
   }
 
@@ -277,7 +280,7 @@ export class Game {
   /** 赤いかどうかが違うものだけを、別の取り方として数える */
   #pairs(left: number[], right: number[]): [number, number][] {
     const found = new Map<string, [number, number]>();
-    const red = (t: number) => t === 16 || t === 52 || t === 88;
+    const red = (t: number) => isRed(faceOf(t, this.rules));
     for (const a of left) for (const b of right) if (a < b || (left !== right && a !== b)) found.set(`${Number(red(a)) + Number(red(b))}`, [a, b]);
     return [...found.values()];
   }

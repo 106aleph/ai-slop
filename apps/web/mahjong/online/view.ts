@@ -1,11 +1,12 @@
 // 遠くの人に見せる卓。見えていない牌は、山の何番目かだけを送って、何の牌かは送らない。
 import { Game, type Call, type CallOptions, type Happening, type Mark, type Player, type Result, type Turn, type TurnOptions } from '../game.ts';
 import { robot } from '../ai.ts';
+import { STANDARD, type Rules } from '../rules.ts';
 import { inUse, kindOf, type Meld } from '../tiles.ts';
 
 /** 牌は全部、山の何番目かで書く。open が、見えている牌の中身（何番目、何の牌） */
 export interface View {
-  round: number; honba: number; sticks: number; spin: number; winds: 1 | 2; next: number; kans: number; shown: number; current: number;
+  round: number; honba: number; sticks: number; spin: number; winds: 1 | 2; rules: Rules; next: number; kans: number; shown: number; current: number;
   dice: [number, number]; scores: number[]; players: Player[]; open: [number, number][]; mark: Mark | null;
 }
 type Swap = (n: number) => number;
@@ -43,9 +44,9 @@ export function viewOf(game: Game, seat: number, result: Result | null = null): 
     if (won && game.players[i]!.riichi) for (const tile of game.under) seen.add(tile);
   }
   for (const { tile } of result?.winners ?? []) seen.add(tile);
-  const { round, honba, sticks, spin, winds, next, kans, shown, current, dice, scores } = game;
+  const { round, honba, sticks, spin, winds, rules, next, kans, shown, current, dice, scores } = game;
   return {
-    round, honba, sticks, spin, winds, next, kans, shown, current, dice, scores: [...scores],
+    round, honba, sticks, spin, winds, rules, next, kans, shown, current, dice, scores: [...scores],
     players: game.players.map((one, i) => {
       const out = playerOf(one, slot, same);
       // 並び順から手が読めないように、引いた順にする。見送ったことも、教えない
@@ -106,10 +107,10 @@ export class Mirror extends Game {
       this.wall[other] = now;
       this.#swap(now, tile);
     }
-    const { round, honba, sticks, winds, next, kans, shown, current, dice, scores, spin } = view;
+    const { round, honba, sticks, winds, next, kans, shown, current, dice, scores, spin, rules = STANDARD } = view;
     this.scores = this.#turn(scores);
     this.mark = view.mark && { ...view.mark, scores: this.#turn(view.mark.scores) };
-    Object.assign(this, { round, honba, sticks, winds, next, kans, shown, dice, spin: this.#seat(spin), current: this.#seat(current) });
+    Object.assign(this, { round, honba, sticks, winds, rules, next, kans, shown, dice, spin: this.#seat(spin), current: this.#seat(current) });
     this.players = this.#turn(view.players).map((one) => playerOf(one, this.#tile, this.#seat));
   }
   hear(event: Happening): Happening { return eventOf(event, this.#tile, this.#seat, this.#turn); }

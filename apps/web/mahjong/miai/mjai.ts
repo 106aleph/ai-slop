@@ -1,6 +1,7 @@
 // 卓の出来事を、麻雀 AI の共通の書き方（MJAI）にする。返ってきた答えを、卓の言葉に戻す。
 import { think, respond } from '../ai.ts';
 import type { Brain, Call, CallOptions, Game, Happening, Turn, TurnOptions } from '../game.ts';
+import { faceOf } from '../rules.ts';
 import { isRed, kindOf } from '../tiles.ts';
 
 export interface Mjai { type: string; [key: string]: unknown }
@@ -15,24 +16,25 @@ export function pai(tile: number): string {
 
 /** 起きたことを、seat から見た形にする。ほかの人の手は「?」 */
 export function translate(game: Game, event: Happening, seat: number): Mjai[] {
+  const name = (tile: number) => pai(faceOf(tile, game.rules));
   switch (event.type) {
     case 'deal': return [{
       type: 'start_kyoku', bakaze: HONORS[game.roundWind]!, kyoku: game.kyoku, honba: game.honba, kyotaku: game.sticks, oya: game.dealer, scores: [...game.scores],
-      dora_marker: pai(game.indicators[0]!), tehais: game.players.map(({ hand }, i) => hand.map((tile) => i === seat ? pai(tile) : '?')),
+      dora_marker: name(game.indicators[0]!), tehais: game.players.map(({ hand }, i) => hand.map((tile) => i === seat ? name(tile) : '?')),
     }];
-    case 'draw': return [{ type: 'tsumo', actor: event.player, pai: event.player === seat ? pai(event.tile) : '?' }];
+    case 'draw': return [{ type: 'tsumo', actor: event.player, pai: event.player === seat ? name(event.tile) : '?' }];
     case 'say': return event.word === '立直' ? [{ type: 'reach', actor: event.player }] : [];
-    case 'discard': return [{ type: 'dahai', actor: event.player, pai: pai(event.tile), tsumogiri: game.players[event.player]!.river.at(-1)!.straight }];
+    case 'discard': return [{ type: 'dahai', actor: event.player, pai: name(event.tile), tsumogiri: game.players[event.player]!.river.at(-1)!.straight }];
     case 'riichi': return [{ type: 'reach_accepted', actor: event.player }];
-    case 'north': return [{ type: 'kita', actor: event.player, pai: pai(event.tile) }];
-    case 'dora': return [{ type: 'dora', dora_marker: pai(game.indicators.at(-1)!) }];
+    case 'north': return [{ type: 'kita', actor: event.player, pai: name(event.tile) }];
+    case 'dora': return [{ type: 'dora', dora_marker: name(game.indicators.at(-1)!) }];
     case 'meld': {
       const { type, tiles, called, from } = event.meld;
       const actor = event.player;
-      if (type === 'ankan') return [{ type, actor, consumed: tiles.map(pai) }];
+      if (type === 'ankan') return [{ type, actor, consumed: tiles.map(name) }];
       // 加えた牌は、いちばん後ろにある
-      if (type === 'kakan') return [{ type, actor, pai: pai(tiles.at(-1)!), consumed: tiles.slice(0, -1).map(pai) }];
-      return [{ type: type === 'minkan' ? 'daiminkan' : type, actor, target: from, pai: pai(called!), consumed: tiles.filter((tile) => tile !== called).map(pai) }];
+      if (type === 'kakan') return [{ type, actor, pai: name(tiles.at(-1)!), consumed: tiles.slice(0, -1).map(name) }];
+      return [{ type: type === 'minkan' ? 'daiminkan' : type, actor, target: from, pai: name(called!), consumed: tiles.filter((tile) => tile !== called).map(name) }];
     }
     default: return [];
   }
@@ -79,16 +81,17 @@ export class Player implements Brain {
 
   turn = async (game: Game, me: number, options: TurnOptions): Promise<Turn> => {
     const want = await this.#ask(me);
+    const name = (tile: number) => pai(faceOf(tile, game.rules));
     const held = game.held(me);
     const drawn = game.players[me]!.drawn;
     if (want?.type === 'hora' && options.tsumo) return { type: 'tsumo' };
     if (want?.type === 'ryukyoku' && options.nine) return { type: 'nine' };
-    if (want?.type === 'ankan') { const kind = options.ankan.find((one) => same(want.consumed, held.filter((tile) => kindOf(tile) === one).map(pai))); if (kind !== undefined) return { type: 'ankan', kind }; }
-    if (want?.type === 'kakan') { const tile = options.kakan.find((one) => pai(one) === want.pai); if (tile !== undefined) return { type: 'kakan', tile }; }
+    if (want?.type === 'ankan') { const kind = options.ankan.find((one) => same(want.consumed, held.filter((tile) => kindOf(tile) === one).map(name))); if (kind !== undefined) return { type: 'ankan', kind }; }
+    if (want?.type === 'kakan') { const tile = options.kakan.find((one) => name(one) === want.pai); if (tile !== undefined) return { type: 'kakan', tile }; }
     if (want?.type === 'kita' && options.north.length) return { type: 'north', tile: options.north[0]! };
     if (want?.type === 'dahai' || want?.type === 'reach_dahai') {
       const riichi = want.type === 'reach_dahai';
-      const list = (riichi ? options.riichi : options.discards).filter((tile) => pai(tile) === want.pai);
+      const list = (riichi ? options.riichi : options.discards).filter((tile) => name(tile) === want.pai);
       // 引いた牌を切るのか、手の中の同じ牌を切るのかも、そのとおりにする
       const tile = list.find((one) => (one === drawn) === Boolean(want.tsumogiri)) ?? list[0];
       if (tile !== undefined) return { type: 'discard', tile, riichi };
@@ -98,10 +101,11 @@ export class Player implements Brain {
   };
   call = async (game: Game, me: number, options: CallOptions): Promise<Call> => {
     const want = await this.#ask(me);
+    const name = (tile: number) => pai(faceOf(tile, game.rules));
     if (!want) { this.missed++; return respond(game, me, options); }
     if (want.type === 'hora' && options.ron) return { type: 'ron' };
     if (want.type === 'daiminkan' && options.kan) return { type: 'kan' };
-    if (want.type === 'pon' || want.type === 'chi') { const use = options[want.type].find((pair) => same(want.consumed, pair.map(pai))); if (use) return { type: want.type, use }; }
+    if (want.type === 'pon' || want.type === 'chi') { const use = options[want.type].find((pair) => same(want.consumed, pair.map(name))); if (use) return { type: want.type, use }; }
     return { type: 'pass' };
   };
 }
