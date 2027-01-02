@@ -8,5 +8,5 @@ export type { Pose } from './props.ts';
 
 export const acts = () => ({ ...ranks(), ...legends(), 打ち上げ: launch() });
 export type ActName = keyof ReturnType<typeof acts>;
-/** 流し方。時間は秒。speed は進む速さ */
-export interface Play { hero: number; tier: number; life: number; cue: number; beats?: number; hand?: readonly number[]; hold?: boolean; speed?: () => number }
+/** 流し方。時間は秒。cue は、名前が出て、いちばん大きな音が鳴る時刻。speed は進む速さ */
+export interface Play { hero: number; tier: number; life: number; cue: number; hand?: readonly number[]; hold?: boolean; speed?: () => number }

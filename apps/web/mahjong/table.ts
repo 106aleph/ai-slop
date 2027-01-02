@@ -32,7 +32,6 @@ const SIDE = turn(0, Math.PI / 2).multiply(UP);
 /** 卓の 4 つの辺。下、右、上、左。3 人のときは、上が空く */
 const SEATS = [0, 1, 2, 3].map((seat) => turn(0, (seat * Math.PI) / 2));
 
-
 /** 牌の形を 136 個分まとめて描く。手に持っている分は、影を落とさない別の組にする */
 class Tiles {
   body: InstancedMesh;
@@ -605,7 +604,7 @@ export class Table {
       const seat = tiles[play.hero]!;
       tiles[play.hero] = { ...(from ?? seat), at: (from ?? seat).at.clone(), turn: (from ?? seat).turn.clone() };
       act.draw({
-        ...play, beats: play.beats ?? 0, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, copies, seat, home: this.#camera, eye, start,
+        ...play, hand: play.hand ?? [], hold: play.hold ?? false, t: this.#still ? play.life * act.still : show.t, tiles, copies, seat, home: this.#camera, eye, start,
         lights: this.#lights, still: this.#still, tall: this.#host.clientHeight * this.#renderer.getPixelRatio(),
         room: (bright) => { [this.#sky.intensity, this.#lamp.intensity] = [1.6 * bright, 2.1 * bright]; },
       });

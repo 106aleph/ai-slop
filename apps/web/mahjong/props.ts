@@ -7,11 +7,7 @@ import {
 export interface Pose { at: Vector3; turn: Quaternion; size: number; held: boolean }
 /** 1 コマ分の舞台。tiles は写しなので、好きに動かしていい */
 export interface Cast {
-  t: number; life: number; tier: number;
-  /** いちばん大きな音が鳴る秒数。そこで、舞ったり、撃ったりする */
-  cue: number;
-  /** 何回、叩きつけるか。または、心臓が何回鳴るか、ものがいくつ出るか */
-  beats: number;
+  t: number; life: number;
   /** 終わっても、次の演出までそのまま待つ。false なら、最後に、元の場所へ戻る */
   hold: boolean;
   /** 画面の高さ。粒の大きさに使う */
@@ -155,5 +151,3 @@ export function crowd(shape: BufferGeometry, skin: Material, count: number) {
 export const around = (axis: Vector3, angle: number) => new Quaternion().setFromAxisAngle(axis, angle);
 export const bend = (x: number, y: number, z: number) => new Quaternion().setFromEuler(new Euler(x, y, z));
 export const AHEAD = new Vector3(0, 0, 1);
-/** 演出で動かしてよい牌か。手牌、山から消えた牌、あがり牌は動かさない */
-export const loose = ({ hero, still }: Cast, tile: Pose, i: number) => !still && i !== hero && !tile.held && tile.size > 0 && tile.at.y >= 0;

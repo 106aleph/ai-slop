@@ -3,7 +3,7 @@
 import {
   CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, Group, type Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry, Mesh as Shape, type ShaderMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, BoxGeometry,
 } from 'three';
-import { bend, both, clamp, crowd, dice, dye, facing, halo, light, mix, out, set, span, sparks, TURN, wave } from './props.ts';
+import { bend, both, clamp, crowd, dice, dye, halo, light, mix, out, set, span, sparks, TURN, wave } from './props.ts';
 import { glow, glowing, shine, splash, spread, throwing, type Beat, type Moment } from './kit.ts';
 import { solid, v } from './stage.ts';
 

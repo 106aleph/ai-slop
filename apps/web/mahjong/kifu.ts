@@ -30,6 +30,8 @@ export interface Match {
   /** 成績の集計など、ほかのところの預かりもの。中身は見ない */
   extra?: unknown;
 }
+/** まだ 1 局も打っていない、新しい記録 */
+export const fresh = (about: Omit<Match, 'id' | 'at' | 'hands'>): Match => ({ id: Math.random().toString(36).slice(2), at: Date.now(), ...about, hands: [] });
 /** 書き方の番号。読めない書き方に変えたら、増やす */
 const VERSION = 1;
 const WHO = ['A', 'B', 'C', 'robot'];
