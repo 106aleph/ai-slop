@@ -1,12 +1,13 @@
 // 卓を 3D で見せる。牌の置き場所を決めて、そこへ動かすだけで、進行は知らない。
 import {
-  BoxGeometry, BufferAttribute, CanvasTexture, Color, DirectionalLight, Euler, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
+  AdditiveBlending, BoxGeometry, BufferAttribute, CanvasTexture, Color, DirectionalLight, Euler, type Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
   PointLight, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { atlas, cellOf, COLUMNS, ROWS } from './art.ts';
 import type { Game, Result } from './game.ts';
+import { type Glare, LEAK, SMALL, SPILL } from './glare.ts';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Play, type Pose } from './theatre.ts';
 import { faceOf, STANDARD, type Rules } from './rules.ts';
@@ -159,6 +160,8 @@ export class Table {
   #lights = [new PointLight(0xffffff, 0, 40, 1.6), new PointLight(0xffffff, 0, 40, 1.6)];
   #sky = new HemisphereLight(0xffffff, 0x8fa39b, 1.6);
   #lamp = new DirectionalLight(0xfff3dc, 2.1);
+  /** 演出の光を、卓の外まであふれさせる。動きを減らす設定では、渡さない */
+  glare: Glare | null = null;
   #busy = true;
   #last = 0;
   #game: Game | null = null;
@@ -475,7 +478,7 @@ export class Table {
     const { position, quaternion } = old ? this.#eye : this.#camera;
     if (old) this.#finish(true);
     const mine = this.#act = { name, play, t: 0, start: { position: position.clone(), quaternion: quaternion.clone() }, from: old && this.#seen };
-    this.#scene.add(this.#acts[name].props);
+    this.#spread(this.#acts[name].props);
     // 金色の印は、灯りの色をくすませるので、演出のあいだは外す
     this.#table.paint(play.hero, WHITE);
     this.#hand.paint(play.hero, WHITE);
@@ -493,7 +496,7 @@ export class Table {
         : name === '流し満貫' ? river(cue.seat ?? 0) : name === '流局' || name === '途中流局' ? game.players.flatMap((_, seat) => river(seat)) : [];
     this.#live = this.#live.filter((one) => one.name !== name);
     this.#live.push({ name, cue, flock, t: 0 });
-    this.#scene.add(this.#moments[name].props);
+    this.#spread(this.#moments[name].props);
     this.#busy = true;
   }
   /** 途中の演出を、全部消す */
@@ -525,6 +528,43 @@ export class Table {
   /** 画面の細かさ */
   #sharp(most: number) { this.#renderer.setPixelRatio(Math.min(most, devicePixelRatio)); }
 
+  /** 演出の部品を、卓に置く。光るものだけは、あふれる光の絵にも写す */
+  #spread(props: Group) {
+    props.traverse((one) => { const skin = (one as Mesh).material; if (skin instanceof ShaderMaterial && skin.blending === AdditiveBlending) one.layers.enable(1); });
+    this.#scene.add(props);
+  }
+  /** 光るものだけを、画面の隅に小さく描いて、渡す。このあと、本物の絵で上書きする */
+  #leak(eye: PerspectiveCamera, props: readonly Group[], tiles: readonly Pose[], hero: number, level: number) {
+    if (!this.glare) return;
+    const canvas = this.#renderer.domElement;
+    const [w, h] = [this.#host.clientWidth, this.#host.clientHeight];
+    const ratio = this.#renderer.getPixelRatio();
+    const [wide, high] = w > h ? [SMALL, Math.round((SMALL * h) / w)] : [Math.round((SMALL * w) / h), SMALL];
+    // 粒の大きさは、画面の点の数で決まるので、絵に合わせて縮める
+    const dots = props.flatMap((one) => one.children.flatMap((child) => { const tall = child.visible && ((child as Mesh).material as ShaderMaterial | undefined)?.uniforms?.tall; return tall ? [{ tall, was: tall.value as number }] : []; }));
+    for (const { tall, was } of dots) tall.value = was * (high / (h * ratio));
+    const back = this.#scene.background;
+    this.#scene.background = null;
+    eye.layers.set(1);
+    this.#renderer.setViewport(0, 0, wide / ratio, high / ratio);
+    this.#renderer.render(this.#scene, eye);
+    this.#renderer.setViewport(0, 0, w, h);
+    eye.layers.set(0);
+    this.#scene.background = back;
+    for (const { tall, was } of dots) tall.value = was;
+    // 光の元は、主役の牌。色は、いちばん色の濃い灯りに合わせる
+    const spot = (at: Vector3) => { const p = at.clone().project(eye); return p.z < 1 ? { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h } : { x: w / 2, y: h / 2 }; };
+    const tone = { h: 0, s: 0, l: 0 };
+    const weight = (lamp: PointLight) => lamp.intensity * (0.1 + lamp.color.getHSL(tone).s);
+    const main = this.#lights.reduce((a, b) => weight(b) > weight(a) ? b : a);
+    const won = tiles[hero];
+    const ink = main.intensity > 1 && main.color.getHSL(tone).s > 0.25 ? main.color.clone().convertLinearToSRGB() : new Color(1, 0.86, 0.55);
+    const middle = won && won.size > 0 && won.at.y > -1 ? { ...spot(won.at), r: 0 } : null;
+    const from = middle ?? (main.intensity > 1 ? spot(main.position) : { x: w / 2, y: h / 2 });
+    if (middle) middle.r = Math.abs(spot(won!.at.clone().add(new Vector3(0, won!.size, 0).applyQuaternion(eye.quaternion))).y - middle.y);
+    this.glare.draw({ picture: canvas, from: canvas.height - high, wide, high, x: from.x, y: from.y, color: [ink.r, ink.g, ink.b], tile: middle, level });
+  }
+
   #draw(time: number) {
     requestAnimationFrame((next) => this.#draw(next));
     const dt = Math.min(0.1, Math.max(0, time - this.#last) / 1000);
@@ -536,6 +576,8 @@ export class Table {
     // 走り終えたあとにも 1 回描いて、途中の光を残さない
     if (glint < 9 || clock.value < 9) this.#busy = true;
     clock.value = glint;
+    if (this.glare?.hot) this.#busy = true;
+    else if (!this.#act && !this.#live.length) this.glare?.draw(null);
     // 何も動いていなければ、描き直さない
     if (!this.#busy || !this.#goal.length && !this.#game) { if (!this.#busy) return; }
     const speed = this.#still ? 1 : 1 - Math.exp(-dt * 15);
@@ -618,6 +660,11 @@ export class Table {
     this.#table.done();
     this.#hand.done();
     this.#shine.instanceMatrix.needsUpdate = true;
+    if (show) this.#leak(eye, [this.#acts[show.name].props], tiles, show.play.hero, SPILL[show.play.tier] ?? 0);
+    else if (this.#live.length || this.glare?.hot) {
+      const level = Math.max(0, ...this.#live.map(({ name }) => LEAK[name] ?? 0));
+      if (level || this.glare?.hot) this.#leak(eye, this.#live.map(({ name }) => this.#moments[name].props), tiles, this.#live[0]?.cue.marks?.[0] ?? -1, level);
+    }
     this.#renderer.render(this.#scene, eye);
     this.#busy = moving;
     if (show && show === this.#act && show.t >= show.play.life && !show.play.hold) this.#finish();

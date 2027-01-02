@@ -5,6 +5,7 @@
 // 絵は全部、3D の卓の中で動く（対局の途中は moments.ts、あがりは theatre.ts）。ここでは、いつ何を流すかを決めて、字と点数の板だけを重ねる。
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
+import { BLAZE } from './glare.ts';
 import { LAID, reachOf } from './cues.ts';
 import type { Effect as Sting } from './effects.ts';
 import type { Sound } from './sound.ts';
@@ -27,6 +28,8 @@ export interface Ground {
   /** 対局の途中の、短い演出を流す。カメラは動かさず、待たせない */
   moment(name: MomentName, cue: Cue): void;
   hush(): void;
+  /** 画面じゅうに光があふれる。1 が、役満の決めどころ */
+  flash(power: number, late?: number): void;
   still: boolean;
   /** 音を切っているか、まだ鳴らせなければ null */
   sound(): Sound | null;
@@ -120,6 +123,7 @@ export class Fever {
     cancelAnimationFrame(this.#frame);
     this.#halt();
     this.#ground.hush();
+    this.#ground.flash(0);
     this.#effects = [];
     this.#stage(false);
     this.#hot = 0;
@@ -142,12 +146,14 @@ export class Fever {
     if (!win) { this.#play((sound) => sound.fx('できる', 0.3)); return; }
     const omen = this.#next(OMENS);
     this.#moment(omen, { marks: [tile] });
+    this.#flash(0.34, 550);
     this.#play((sound) => { sound.kyuin('先バレ', 0.4); sound.fx(omen as Sting, 0.34, sound.now + 0.12); sound.heart(0.8, sound.now + 0.6); });
   }
 
   /** 自分が振り込んだ */
   async ouch(tile: number) {
     this.#moment('放銃', { marks: [tile] });
+    this.#flash(0.45, 100);
     this.#title('放銃', '', 1000);
     this.#play((sound) => { sound.impact(0.8); sound.fall(); sound.fx('放銃', 0.5); });
     await this.#ground.wait(950);
@@ -170,6 +176,7 @@ export class Fever {
     const sure = this.#next(SURES);
     this.#moment(sure, { n: tier, life: life / 1000 });
     this.#title(`${title}確定`, 'あなた', life);
+    this.#flash(BLAZE[tier]! * 0.8, 300);
     this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.55, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.fx(sure as Sting, 0.42, sound.now + land); sound.heart(1, sound.now + land + 0.5); });
     await this.#ground.wait(life - 100);
   }
@@ -201,6 +208,7 @@ export class Fever {
     this.#play((sound) => { sound.riser(0.42, 0.7); sound.fx('引き金', 0.5); });
     await this.#ground.wait(420);
     this.#title('立直', name, 1800);
+    this.#flash(0.5);
     this.#play((sound) => { sound.impact(1); sound.kyuin('立直', 1.15, sound.now + 0.03, 0, 3); sound.fx(reachOf(this.#hot), 0.5, sound.now + 0.12); });
     await this.#ground.wait(1500);
   }
@@ -253,6 +261,7 @@ export class Fever {
         this.#perform(scene, { hero: tile, tier, life: proof / 1000, cue: peak / 1000, beats: n, hold: legends.length > 0 });
         const speed = this.#ground.speed() * 1000;
         this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); if (scene === '中') sound.beam(peak / speed, (proof - peak - 420) / speed); else sound.prize(scene, n, this.#ground.speed(), sound.now + (peak - 300) / speed); });
+        this.#flash(BLAZE[tier]!, peak);
         await wait(peak);
         if (gone()) break;
         await wait(proof - peak);
@@ -294,6 +303,7 @@ export class Fever {
         const level = stepOf(limit);
         board.stamp = limit;
         board.hit = performance.now();
+        this.#flash(BLAZE[Math.min(level, tier)]! * 0.45);
         this.#play((sound) => { sound.promote(level - 2, 0.6); sound.fx('昇格', 0.5, sound.now, { way: Math.min(4, Math.max(0, level - 2)) }); });
         await wait(420);
       }
@@ -334,6 +344,7 @@ export class Fever {
     }
     this.#stage(false);
     this.#clear();
+    this.#ground.flash(0);
   }
 
   /** 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない */
@@ -359,7 +370,9 @@ export class Fever {
     const under = this.#effects;
     this.#effects = [];
     this.#perform(name as ActName, play);
+    let lit = false;
     this.#add(600_000, () => {
+      if (!lit && t >= play.cue) { lit = true; this.#flash(BLAZE[play.tier]! * 1.15); }
       const on = still ? 1 : clamp((t - play.cue) * 5) * clamp((show - t) * 4);
       if (!on) return;
       const pen = this.#pen;
@@ -385,6 +398,7 @@ export class Fever {
     this.#clear();
     this.#moment(count > 2 ? '三つ巴' : '挟み撃ち', { marks: [tile], rivals: players.map((seat) => ({ seat, color: tint(seat) })) });
     this.#play((sound) => { sound.together(count, speed()); sound.fx(count > 2 ? '三家和' : 'ダブロン', 0.5); });
+    this.#flash(count > 2 ? 0.95 : 0.8, count > 2 ? 1350 : 420);
     for (let left = count > 2 ? 3000 : 1900; left > 0 && !gone(); left -= 250) await wait(Math.min(250, left));
   }
 
@@ -406,10 +420,13 @@ export class Fever {
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
     // 高い手では、止まらずに、何度も叩きつける
     for (let n = 0; n < plan.slams && !gone(); n++) {
+      this.#flash(BLAZE[tier]! * (0.75 + n * 0.08));
       if (n) this.#play((sound) => { sound.impact(0.7 + n * 0.1); sound.fx('叩き直し', 0.5); });
       await step(n + 1 < plan.slams ? 900 : long - land - n * 900);
     }
   }
+  /** 画面じゅうに光があふれる。「速く」なら、待つ時間も縮む */
+  #flash(power: number, late = 0) { this.#ground.flash(power, late / this.#ground.speed()); }
   /** 卓の中の演出を流す。前のものが流れていたら、そこから続ける */
   #perform(name: ActName, play: Play) {
     this.#play((sound) => sound.act(name, play, this.#ground.speed()));
