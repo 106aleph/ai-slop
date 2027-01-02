@@ -117,6 +117,11 @@ export class Table {
   tip = -1;
   hovered = -1;
   dimmed = new Set<number>();
+  /** 牌譜のとき、ほかの人の手も開ける */
+  peek = false;
+  #spare = 0;
+  /** 手牌の上に空けておく高さ。牌譜のボタンを置く */
+  set spare(spare: number) { this.#spare = spare; this.#fit(); this.show(this.#game, this.#result, true); }
   #renderer: WebGLRenderer;
   #scene = new Scene();
   #camera = new PerspectiveCamera(34, 1, 0.5, 200);
@@ -256,7 +261,7 @@ export class Table {
     const double = width < 620;
     return { double, wide: Math.min(double ? 48 : 62, (width - 20) / (double ? 7.6 : 15), height * 0.1) };
   }
-  #handTop() { const { double, wide } = this.#handSize(); return wide * 1.4 * (double ? 2 : 1) + 18; }
+  #handTop() { const { double, wide } = this.#handSize(); return wide * 1.4 * (double ? 2 : 1) + 18 + this.#spare; }
 
   /** その席が、卓のどの辺か */
   #side(seat: number) { return sideOf(0, seat, this.#game?.seats ?? 4); }
@@ -352,7 +357,7 @@ export class Table {
         right -= 0.2;
       }
       const winner = result?.winners.find((one) => one.player === seat);
-      const open = Boolean(winner || result?.tenpai[seat]);
+      const open = Boolean(winner || result?.tenpai[seat] || this.peek);
       if (seat === 0) { this.#hold(goal, player.hand, player.drawn); continue; }
       const line = player.drawn === null ? player.hand : [...player.hand, player.drawn];
       for (const [i, tile] of line.entries()) put(place, tile, -6.6 + i * GAP + (tile === player.drawn ? 0.4 : 0), open ? D / 2 : H / 2, 10.5, open ? UP : STAND);
