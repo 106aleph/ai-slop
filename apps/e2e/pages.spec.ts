@@ -699,10 +699,14 @@ test('麻雀: 3 人を選ぶと、相手が 2 人になって、北を抜いて�
   await page.evaluate(() => localStorage.setItem('slop-mahjong-record', '[{"place":2,"score":28000,"winds":1},{"place":1,"score":51000,"winds":1,"seats":3}]'));
   await page.reload();
   await expect(page.locator('#record')).toContainText('平均 2.00 位');
+  const tall = () => page.locator('#start > div').evaluate((one) => one.clientHeight);
+  const before = await tall();
   await page.getByLabel('3 人', { exact: true }).check();
+  // 人数を変えても、枠の大きさは変わらない
+  expect(await tall()).toBe(before);
   // 成績は、人数ごとに分ける
   await expect(page.locator('#record')).toContainText('平均 1.00 位');
-  await expect(page.getByRole('group', { name: '対面' })).toBeHidden();
+  await expect(page.getByRole('group', { name: '対面' }).getByLabel('トップ')).toBeDisabled();
   for (const who of ['下家', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
   await page.getByRole('button', { name: '速く' }).click();
   await page.getByRole('button', { name: '打つ', exact: true }).click();

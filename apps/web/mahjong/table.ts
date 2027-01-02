@@ -11,7 +11,7 @@ import { type Glare, LEAK, SMALL, SPILL } from './glare.ts';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Play, type Pose } from './theatre.ts';
 import { faceOf, STANDARD, type Rules } from './rules.ts';
-import { doraOf, isRed, kindOf, lay, sideOf, WINDS } from './tiles.ts';
+import { doraOf, isRed, kindOf, lay, sideOf, topRow, WINDS } from './tiles.ts';
 
 const W = 1;
 const H = 1.36;
@@ -422,13 +422,13 @@ export class Table {
     const [right, up, ahead] = [axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, -1)];
     const way = this.#camera.quaternion.clone().multiply(turn(-0.16));
     const all = drawn === null ? hand : [...hand, drawn];
-    const first = double ? Math.min(7, Math.ceil(all.length / 2)) : all.length;
+    // 切るたびに寄せ直すと牌が揺れるので、いつもツモ牌まである幅で場所を決める。面子の数が変わるまで、段の分け方も変えない
+    const first = double ? topRow(all.length) : all.length;
+    const start = (width - (double ? 7 : 14) * (wide + 2)) / 2 - (double ? wide * 0.15 : wide * 0.3);
     this.spots = all.map((tile, i) => {
       const row = i < first ? 0 : 1;
       const column = row ? i - first : i;
-      const length = row ? all.length - first : first;
       const extra = tile === drawn ? wide * 0.35 : 0;
-      const start = (width - Math.max(length, double ? 7 : 13) * (wide + 2)) / 2 - (double ? wide * 0.15 : wide * 0.3);
       const x = Math.max(4, start) + column * (wide + 2) + wide / 2 + extra;
       const lift = tile === this.lifted ? wide * 0.3 : tile === this.tip ? wide * 0.16 : 0;
       const y = height - 12 - tall / 2 - (double && !row ? tall * 1.06 : 0) - lift;
