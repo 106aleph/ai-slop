@@ -40,6 +40,8 @@ export function lay({ type, tiles, called, from }: Meld, seat: number, seats: Se
   if (called !== undefined) rest.splice([0, rest.length, 1, 0][sideOf(seat, from!, seats)]!, 0, called);
   return { row: rest, added };
 }
+/** 手牌を 2 段に分けるときの、上の段の枚数。ツモのあるときもないときも同じ */
+export const topRow = (held: number) => Math.ceil((held - held % 3 + 2) / 2);
 export const isKan = ({ type }: Meld) => type === 'ankan' || type === 'minkan' || type === 'kakan';
 
 /** 「123m456p11z」のような書き方を牌にする。0 は赤い 5。テストと見本で使う */

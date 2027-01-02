@@ -788,10 +788,14 @@ function fit() {
 /** 選んだ人数に、相手の段と成績を合わせる */
 function gather() {
   const mine = only(load(), seats());
-  $('across').hidden = seats() === 3;
+  // 段を消すと枠が縮むので、暗くして残す
+  $<HTMLFieldSetElement>('across').disabled = seats() === 3;
   $('kifu').hidden = !archived().length;
   suit();
-  $('record').hidden = !mine.length;
+  // もう片方の人数の成績があれば、ここの場所は空けておく
+  $('record').hidden = !load().length;
+  $('record').classList.toggle('none', !mine.length);
+  if (!mine.length) $<HTMLDetailsElement>('record').open = false;
   $('record').querySelector('summary')!.textContent = summary(mine);
   const { places, facts, yaku } = detail(mine, seats());
   $('places').replaceChildren(...places.map((part, i) => { const one = text('li', '', part); one.prepend(text('small', '', `${i + 1} 位`)); return one; }));

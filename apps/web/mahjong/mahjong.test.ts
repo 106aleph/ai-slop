@@ -18,7 +18,7 @@ import { Game, type Brain, type Result } from './game.ts';
 import { faceOf, readRules, STANDARD, type Rules } from './rules.ts';
 import { evaluate, finals, payments, type Win } from './score.ts';
 import { shanten, waits } from './shanten.ts';
-import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
+import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, topRow, type Meld, type MeldType } from './tiles.ts';
 import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Pose } from './theatre.ts';
@@ -33,6 +33,10 @@ const shuffle = (list: number[]) => { for (let i = list.length - 1; i > 0; i--) 
 
 test('ドラは、表示牌の次', () => {
   for (const [shown, dora] of [['1m', '2m'], ['9p', '1p'], ['4z', '1z'], ['7z', '5z'], ['5z', '6z']]) assert.equal(nameOf(doraOf(kindOf(parse(shown!)[0]!))), nameOf(kindOf(parse(dora!)[0]!)));
+});
+
+test('2 段の手牌は、ツモっても切っても、上の段の枚数が変わらない', () => {
+  assert.deepEqual([13, 10, 7, 4, 1].map((held) => [topRow(held), topRow(held + 1)]), [[7, 7], [6, 6], [4, 4], [3, 3], [1, 1]]);
 });
 
 test('楽器の録音が、一覧と合っている', () => {
