@@ -11,31 +11,31 @@ interface Cue { at: number; play(sound: Sound): void }
 /** show は、名前を見せて、点数の板に替わるまで。hit は、名前が出る時刻。秒で書く */
 export const RANKS: Readonly<Record<string, { show: number; hit: number; cues: readonly Cue[] }>> = {
   満貫: { show: 2.8, hit: 1.1, cues: [
-    { at: 0.1, play: (s) => { for (const [i, note] of [3, 7, 10, 15, 19, 22].entries()) s.pluck(note, 0.3, s.now + i * 0.14); } },
-    { at: 1.1, play: (s) => { s.crash(0.5); s.pearl(0.6, s.now + 0.1); } },
+    { at: 0.1, play: (s) => { for (const [i, note] of [3, 7, 10, 15, 19, 22].entries()) s.pluck(note, 0.3, s.now + i * 0.14); s.fx('桜', 0.34); } },
+    { at: 1.1, play: (s) => { s.crash(0.5); s.fx('満開', 0.5); } },
   ] },
   跳満: { show: 3.5, hit: 1.45, cues: [
-    { at: 0.45, play: (s) => { s.drop(0.8); s.wind(0.8, 0.9, -0.6); } },
-    { at: 1.15, play: (s) => { s.drop(0.9); s.wind(0.8, 1, 0.6); } },
-    { at: 1.45, play: (s) => { s.taiko(1.2); s.crash(0.7); s.stab([-12, 0, 5, 9, 12], 1, 0.12); } },
-    { at: 2.3, play: (s) => { s.drop(1); s.hat(1); } },
+    { at: 0.45, play: (s) => { s.drop(0.8); s.wind(0.8, 0.9, -0.6); s.fx('鯉', 0.46, s.now, { pan: -0.5 }); } },
+    { at: 1.15, play: (s) => { s.drop(0.9); s.wind(0.8, 1, 0.6); s.fx('鯉', 0.5, s.now, { pan: 0.5 }); } },
+    { at: 1.45, play: (s) => { s.taiko(1.2); s.crash(0.7); s.stab([-12, 0, 5, 9, 12], 1, 0.12); s.fx('滝越え', 0.52); } },
+    { at: 2.3, play: (s) => { s.drop(1); s.fx('着水', 0.46); } },
   ] },
   倍満: { show: 4.2, hit: 1.9, cues: [
-    { at: 0, play: (s) => { s.rumble(2.2, 1); s.wind(2, 1.1, -0.7); s.wind(2, 1.1, 0.7); } },
-    { at: 1.9, play: (s) => { s.boom(); s.crash(1); s.taiko(1.4, -5); s.drop(1.1); s.stab([-24, -12, 0, 4, 7, 12], 1.5, 0.13); } },
-    { at: 2.4, play: (s) => s.wind(1.8, 0.8) },
+    { at: 0, play: (s) => { s.rumble(2.2, 1); s.wind(2, 1.1, -0.7); s.wind(2, 1.1, 0.7); s.fx('大波', 0.46); } },
+    { at: 1.9, play: (s) => { s.boom(); s.crash(1); s.taiko(1.4, -5); s.drop(1.1); s.stab([-24, -12, 0, 4, 7, 12], 1.5, 0.13); s.fx('激突', 0.56); } },
+    { at: 2.4, play: (s) => { s.wind(1.8, 0.8); s.fx('引き波', 0.32); } },
   ] },
   三倍満: { show: 5.4, hit: 2.5, cues: [
-    { at: 0, play: (s) => { s.rumble(2.6, 0.7); s.voices([-21, -14, -9], 2.8, 0.16); } },
+    { at: 0, play: (s) => { s.rumble(2.6, 0.7); s.voices([-21, -14, -9], 2.8, 0.16); s.fx('日食', 0.44); } },
     { at: 1.4, play: (s) => s.riser(1.1, 0.8) },
-    { at: 2.5, play: (s) => { s.gong(1.1); s.boom(); s.crash(1); s.voices([-21, -9, -2, 3, 7, 10], 3, 0.2); } },
-    { at: 2.9, play: (s) => s.roar(1.2, 2) },
-    { at: 4, play: (s) => s.roar(0.8, -3) },
+    { at: 2.5, play: (s) => { s.gong(1.1); s.boom(); s.crash(1); s.voices([-21, -9, -2, 3, 7, 10], 3, 0.2); s.fx('皆既', 0.56); } },
+    { at: 2.9, play: (s) => { s.roar(1.2, 2); s.fx('竜', 0.38, s.now, { pan: -0.4 }); } },
+    { at: 4, play: (s) => { s.roar(0.8, -3); s.fx('竜', 0.34, s.now, { pan: 0.4 }); } },
   ] },
   役満: { show: 5.6, hit: 2.2, cues: [
-    { at: 0, play: (s) => { s.riser(2.2, 1); s.voices([-12, -5, 0], 2.4, 0.16); } },
-    { at: 2.2, play: (s) => { s.gong(1.2); s.boom(); s.crash(1.1); s.taiko(1.5, -5); s.voices([-12, 0, 4, 7, 12, 16], 3.4, 0.22); s.pearl(1, s.now + 0.2, 4); } },
-    { at: 3, play: (s) => { s.boom(s.now, -0.6); s.boom(s.now + 0.3, 0.6); } },
+    { at: 0, play: (s) => { s.riser(2.2, 1); s.voices([-12, -5, 0], 2.4, 0.16); s.fx('集まる牌', 0.44); } },
+    { at: 2.2, play: (s) => { s.gong(1.2); s.boom(); s.crash(1.1); s.taiko(1.5, -5); s.voices([-12, 0, 4, 7, 12, 16], 3.4, 0.22); s.pearl(1, s.now + 0.2, 4); s.fx('金の翼', 0.6); } },
+    { at: 3, play: (s) => { s.boom(s.now, -0.6); s.boom(s.now + 0.3, 0.6); s.fx('光の柱', 0.46); } },
   ] },
 };
 /** 点数の名前から、演出の名前。2 倍役満なども、役満と同じ */
