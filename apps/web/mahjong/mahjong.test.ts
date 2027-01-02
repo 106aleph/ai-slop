@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { blank, count, detail, only, parse as readRecord, summary } from './record.ts';
+import { BOOK, bookFor } from './book.ts';
 import { robot } from './ai.ts';
 import { callBy, turnBy } from './habits.ts';
 import { slots } from './band.ts';
@@ -779,4 +780,36 @@ test('ルール: 全部外しても、軽い AI どうしで最後まで打て�
     await game.play();
     assert.ok(game.round >= seats - 1, '途中では終わらない');
   }
+});
+
+test('役の一覧: 点の計算に出てくる役が全部あって、見本の牌に、その役が、書いてある翻で付く', () => {
+  const pages = BOOK.flatMap((part) => part.pages);
+  const source = readFileSync(new URL('score.ts', import.meta.url), 'utf8');
+  const names = new Set([...source.matchAll(/add\((?:great|big|lucky|yaku), .*?, '([^']+)', /g)].map(([, name]) => name!));
+  for (const name of ['七対子', '国士無双', '数え役満', '役牌']) { assert.ok(source.includes(name)); names.add(name); }
+  assert.ok(names.size > 35);
+  assert.deepEqual(pages.map(({ name }) => name).sort(), [...names].sort());
+  // 役になるところだけを見せているものは、残りを足して、あがりの形にする
+  const rest: Record<string, string> = { 役牌: '234m567p345s88s', 一盃口: '567p678s99s', 三色同順: '789s55p', 一気通貫: '234s55m', 三暗刻: '345m99s', 三色同刻: '123p99s', 三槓子: '567p99s', 小三元: '234m678p', 二盃口: '99s', 大三元: '234m99p', 小四喜: '234m', 大四喜: '99p' };
+  for (const { name, han: [closed, open], tiles } of pages) {
+    if (!tiles) continue;
+    const all = parse(`${tiles} ${rest[name] ?? ''}`);
+    const kans = tiles.split(' ').filter((group) => /^(.)\1{3}.$/.test(group)).length;
+    const hand = all.slice(kans * 4);
+    if (name === '四槓子') hand.push(...parse('99s'));
+    const melds = Array.from({ length: kans }, (_, i): Meld => ({ type: 'ankan', tiles: all.slice(i * 4, i * 4 + 4) }));
+    const has = (more: Partial<Win>) => { const last = name === '三暗刻' || name === '四暗刻'; const found = evaluate({ hand, melds, tile: hand.at(last ? -1 : 0)!, tsumo: name === '四暗刻', round: 0, seat: 1, ...more }); return found?.yaku.find((one) => one.name.startsWith(name))?.han ?? 0; };
+    assert.equal(has({}) * (closed > 12 ? 13 : 1), closed, name);
+    // 最初の 3 枚を鳴いたことにする。平和のように鳴けない形でなければ、面子になっている
+    if (kans || name === '国士無双' || name === '七対子' || name === '九蓮宝燈') continue;
+    const first = /^(.)\1/.test(tiles) && name !== '一盃口' && name !== '二盃口' ? 'pon' : 'chi';
+    const meld = first === 'pon' || !/盃口/.test(name) ? hand.slice(0, 3) : [hand[0]!, hand[2]!, hand[4]!];
+    // 暗刻の数で決まるものは、残りの組を鳴く
+    const use = name === '三暗刻' ? hand.slice(9, 12) : meld;
+    const left = hand.filter((tile) => !use.includes(tile));
+    assert.equal(has({ hand: left, tile: left.at(-1)!, melds: [{ type: name === '三暗刻' ? 'chi' : first, tiles: use, called: use[0]!, from: 0 }] }) * (open > 12 ? 13 : 1), open, `${name}（鳴き）`);
+  }
+  const plain = bookFor({ ...STANDARD, tanyao: false, lucky: false }).flatMap((part) => part.pages);
+  assert.ok(!plain.some(({ name }) => name === '一発'));
+  assert.deepEqual(plain.find(({ name }) => name === '断幺九')!.han, [1, 0]);
 });
