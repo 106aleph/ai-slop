@@ -2,7 +2,7 @@
 // どれも、始まってからの秒数だけで決まる。途中で飛ばしても、牌は元の場所に戻る。中のほかの、あがり牌の演出は prizes.ts にある。
 import { Color, CylinderGeometry, Euler, Group, Mesh, PlaneGeometry, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { prizes } from './prizes.ts';
-import { AHEAD, TURN, UP, around, bend, both, clamp, clear, dice, dye, facing, halo, light, look, mix, out, part, rest, set, span, sparks, wave, type Act } from './props.ts';
+import { AHEAD, TURN, UP, around, bend, both, clamp, clear, dice, dye, facing, halo, light, look, loose, mix, out, part, rest, set, span, sparks, wave, type Act } from './props.ts';
 
 export type { Pose } from './props.ts';
 
@@ -279,8 +279,72 @@ function beam(): Act {
   } };
 }
 
+// ---- 花火。点数を出すときに、卓の上で開く ----
+
+const LOOP = 2.8;
+const SHELLS = 4;
+/** 開き方。手の高さで、形が違う。u は上下、a はぐるりの向きで、b は開いてからの進み（0 から 1）。near は縮めて使う */
+const BLOOMS: Readonly<Record<number, string>> = {
+  // 満貫より下: 小さな丸
+  1: 'p = ball * 2.6 * grow;',
+  // 満貫: 丸い大輪
+  2: 'p = ball * 4.6 * grow;',
+  // 跳満: 芯のまわりに、かたむいた輪
+  3: 'p = seed.w < 0.3 ? ball * 1.8 * grow : vec3(cos(a), sin(a) * 0.35 + cos(a + k) * 0.45, sin(a)) * 5.4 * grow;',
+  // 倍満: しだれ柳
+  4: 'p = ball * vec3(4.6, 3.0, 4.6) * grow; p.y -= b * b * (5.0 + seed.w * 4.0); hue = seed.w * 0.08 - 0.12;',
+  // 三倍満: 渦を巻く
+  5: 'float arm = floor(seed.w * 5.0) / 5.0 * 6.2832; float far = seed.z; p = vec3(cos(arm + far * 4.0 + b * 3.0), sin(arm + far * 4.0 + b * 3.0), (seed.y - 0.5) * 0.5) * far * 6.2 * grow; hue = far * 0.8 + along.y;',
+  // 役満: 二重の大輪が、逆の色で、時間をずらして開く
+  6: 'float inner = step(seed.w, 0.45); p = ball * mix(6.8, 3.4, inner) * (1.0 - pow(1.0 - clamp(b * mix(1.0, 1.7, inner), 0.0, 1.0), 3.0)); hue += inner * 0.5; glow *= 0.6 + 0.8 * step(0.5, fract(seed.z * 9.0 + b * 1.5));',
+};
+/** 何番目の玉が、何回めに、どこで開くか。絵の部品（GPU）の中の式と、同じ */
+const spotOf = (k: number, turn: number) => [(k * 0.37 + turn * 0.618) % 1, (k * 0.53 + turn * 0.414) % 1] as const;
+function fireworks(): Act {
+  const props = new Group();
+  const skies = Object.entries(BLOOMS).map(([tier, bloom]) => {
+    const sky = sparks(1100, `float k = floor(seed.x * ${SHELLS}.0); float clock = time / ${LOOP.toFixed(1)} - k / ${SHELLS}.0; float turn = floor(clock); float q = fract(clock);
+      vec2 along = fract(vec2(k * 0.37 + turn * 0.618, k * 0.53 + turn * 0.414)); vec3 top = vec3((along.x - 0.5) * 19.0, 8.5 + along.y * 4.5, -5.0 - along.y * 6.0);
+      hue = along.x + seed.w * 0.14;
+      if (q < 0.25) { float u = q / 0.25; p = vec3(top.x, top.y * (1.0 - (1.0 - u) * (1.0 - u)) - seed.y * 1.6 * (1.0 - u), top.z); glow = step(seed.z, 0.04); }
+      else { float b = (q - 0.25) / 0.75; float grow = 1.0 - pow(1.0 - b, 3.0); float a = seed.y * 6.2832; float u = seed.z * 2.0 - 1.0; vec3 ball = vec3(cos(a) * sqrt(1.0 - u * u), u, sin(a) * sqrt(1.0 - u * u)) * (0.82 + seed.w * 0.18);
+        glow = pow(1.0 - b, 1.4); ${bloom} p += top; p.y -= b * b * 1.6; }
+      glow *= step(0.0, clock) * 1.7;`, 0.62);
+    props.add(sky);
+    return { tier: Number(tier), sky };
+  });
+  const color = new Color();
+  return { props, still: 0.3, draw(cast) {
+    const { t, life, tier, tiles, home, lights, still, room, tall } = cast;
+    const leave = both(span(t, life - 0.6, life));
+    const here = 1 - leave;
+    look(cast, new Vector3(0, 5.4, -2), still ? 0 : mix(-0.3, 0.3, t / life), 0.24, 31, both(span(t, 0, 0.9)), leave);
+    clear(cast, both(span(t, 0, 0.5)) * here);
+    room(mix(1, 0.42, both(span(t, 0, 0.5)) * here));
+    const size = clamp(home.aspect / 0.9, 0.55);
+    for (const one of skies) { one.sky.visible = one.tier === clamp(tier, 1, 6); one.sky.scale.setScalar(size); set(one.sky, { time: t, force: here, tall, party: 1 }); }
+    // 開いた花火が、卓と牌を照らして、近くの牌が跳ねる。灯りは 2 つなので、いちばん新しい 2 つの玉に使う
+    for (const lamp of lights) lamp.intensity = 0;
+    for (let k = 0; k < SHELLS; k++) {
+      const clock = t / LOOP - k / SHELLS;
+      const since = (clock - Math.floor(clock) - 0.25) * LOOP;
+      if (clock < 0 || since < 0 || since > SHELLS / 2 * LOOP / SHELLS) continue;
+      const [x, y] = spotOf(k, Math.floor(clock));
+      const fade = Math.min(1, since * 6) * (1 - since / (LOOP / 2)) ** 1.5 * here;
+      const lamp = lights[k % 2]!;
+      lamp.position.set((x - 0.5) * 19 * size, 6.5, -3 - y * 4);
+      lamp.color.copy(color.setHSL(x, 0.9, 0.6));
+      lamp.intensity = fade * 260;
+      for (const [i, tile] of tiles.entries()) if (loose(cast, tile, i)) {
+        const late = since - Math.hypot(tile.at.x - lamp.position.x, tile.at.z + 4) * 0.022;
+        tile.at.y += Math.max(0, Math.sin(span(late, 0, 0.4) * Math.PI)) * 0.55 * here;
+      }
+    }
+  } };
+}
+
 /** 卓の中で流せる演出。種類ごとに 1 つだけ作って、使い回す */
-export const acts = () => ({ 確定: soar(), ため: swell(), 中: beam(), ...prizes() });
+export const acts = () => ({ 確定: soar(), ため: swell(), 中: beam(), 花火: fireworks(), ...prizes() });
 export type ActName = keyof ReturnType<typeof acts>;
 /** 流し方。時間は秒。speed は進む速さ */
 export interface Play { hero: number; tier: number; life: number; cue: number; beats?: number; hold?: boolean; speed?: () => number }

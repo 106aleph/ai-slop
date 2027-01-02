@@ -534,7 +534,7 @@ test('麻雀: 役満の名前を付けて開くと、その演出が見られて
   await expect(page.locator('#fever')).toHaveCSS('cursor', 'pointer');
   await expect(page.locator('#hand button')).toHaveCount(0);
   // 点数を出す前は、光と音だけ。手の高さも、役の名前も書かない。役を出すところで、初めて書く
-  await expect.poll(said, { timeout: 60_000 }).toContain('ロ');
+  await expect.poll(async () => (await said()).some((text) => text.startsWith('ロン')), { timeout: 60_000 }).toBe(true);
   expect((await said()).filter((text) => /確定|満|士/.test(text))).toEqual([]);
   await expect.poll(said, { timeout: 60_000 }).toContain('士');
   await page.locator('#fever').click();

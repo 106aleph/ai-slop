@@ -62,7 +62,7 @@ export function light(fragment: string, extra: Record<string, { value: unknown }
 }
 export const set = (mesh: { material: unknown }, values: Record<string, number>) => { const { uniforms } = mesh.material as ShaderMaterial; for (const [name, value] of Object.entries(values)) uniforms[name]!.value = value; };
 
-/** 粒。1 粒ずつの動きは、絵の部品（GPU）の中で計算するので、何百あっても軽い。move は、seed（4 つの乱数）と time から、場所 p と、明るさ glow を決める */
+/** 粒。1 粒ずつの動きは、絵の部品（GPU）の中で計算するので、何百あっても軽い。move は、seed（4 つの乱数）と time から、場所 p と、明るさ glow を決める。虹にするときの色は hue で変えられる */
 export function sparks(count: number, move: string, size: number) {
   const shape = new BufferGeometry();
   shape.setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3));
@@ -71,10 +71,10 @@ export function sparks(count: number, move: string, size: number) {
     transparent: true, depthWrite: false, blending: AdditiveBlending,
     uniforms: { time: { value: 0 }, force: { value: 0 }, tall: { value: 800 }, color: { value: new Color(0xffffff) }, party: { value: 0 } },
     vertexShader: `attribute vec4 seed; uniform float time; uniform float force; uniform float tall; uniform float party; uniform vec3 color; varying vec4 tint; ${NOISE}
-      void main() { vec3 p = vec3(0.0); float glow = 1.0; ${move}
+      void main() { vec3 p = vec3(0.0); float glow = 1.0; float hue = seed.z; ${move}
         vec4 seen = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * seen;
         gl_PointSize = clamp(${size.toFixed(2)} * (0.5 + seed.w) * tall / -seen.z, 1.5, 60.0);
-        tint = vec4(mix(color, rainbow(seed.z), party), glow * force); }`,
+        tint = vec4(mix(color, rainbow(hue), party), glow * force); }`,
     fragmentShader: 'varying vec4 tint; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 1.8); gl_FragColor = vec4(mix(tint.rgb, vec3(1.0), a * 0.7), a * tint.a); }',
   });
   const points = new Points(shape, skin);
