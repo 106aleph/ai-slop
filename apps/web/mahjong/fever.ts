@@ -205,8 +205,6 @@ export class Fever {
   }
   /** 打ちかけの局の、途中から見る。もう立直している人の数を伝える */
   join(riichis: number) { this.#hot = riichis; }
-  /** 牌が配られた */
-  dawn() { this.#moment('開局'); }
 
   async riichi(seat: number, name: string) {
     this.#hot++;

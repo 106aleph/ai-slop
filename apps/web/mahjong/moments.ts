@@ -1,4 +1,4 @@
-// 対局の途中の演出。鳴き、北、ドラ、局の始まり、聴牌、立直、放銃、流局。
+// 対局の途中の演出。鳴き、北、ドラ、聴牌、立直、放銃、流局。
 // カメラは動かさない。打つ人が、次の牌を選んでいるため。牌は写しを動かすだけなので、対局の進み方も、待つ時間も変わらない。
 // 光の色と強さ、粒と輪は、あがりの演出と同じ部品を使って、そろえる。
 import { BoxGeometry, ConeGeometry, Group, Mesh, PlaneGeometry } from 'three';
@@ -112,29 +112,6 @@ function dora(): Moment {
     rain.position.copy(at); dye(rain, 0xffb850); set(rain, { time: t, force, tall });
     spread(ring, at, t, 0.58, 0.6, 6, 0xffa030);
     shine(beat, 0, at.clone().setY(4), 0xff9a40, 150 * force);
-  } };
-}
-
-/** 局の始まり: 光が、山に沿って卓を 1 周する。通ったところの牌が、波のように跳ねる */
-function dawn(): Moment {
-  const props = new Group();
-  const tail = Array.from({ length: 9 }, halo);
-  const dots = sparks(120, 'float a = time * 6.2832 - seed.x * 1.5; float s = max(abs(cos(a)), abs(sin(a))); p = vec3(cos(a), 0.0, sin(a)) / s * 8.0 + vec3(0.0, 1.0 + seed.y * 2.4 * seed.x, 0.0); glow = 1.0 - seed.x;', 0.3);
-  props.add(...tail, dots);
-  return { props, still: 0.5, draw(beat) {
-    const { t, life, flock, tiles, tall, still } = beat;
-    const run = both(span(t, 0, life - 0.1)) * 1.12;
-    const force = glowing(t, life, 0.1, 0.25);
-    const on = (turned: number) => { const a = turned * TURN; const s = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return v((Math.cos(a) / s) * 8, 1.1, (Math.sin(a) / s) * 8); };
-    for (const [i, one] of tail.entries()) glow(one, beat, on(run - i * 0.013), 5.4 - i * 0.45, 0xffa850, force * (0.75 - i * 0.07));
-    dots.position.set(0, 0, 0); dye(dots, 0xffe9b0); set(dots, { time: run, force: 1.1 * force, tall });
-    if (!still) for (const i of flock) {
-      const { at } = tiles[i]!;
-      const place = (Math.atan2(at.z, at.x) / TURN + 1) % 1;
-      const behind = run - place;
-      if (behind > 0 && behind < 0.13) at.y += Math.sin((behind / 0.13) * Math.PI) * 0.9;
-    }
-    shine(beat, 0, on(run).setY(3), 0xffa050, 120 * force);
   } };
 }
 
@@ -318,6 +295,6 @@ function stream(): Moment {
 }
 
 /** 長さ（秒）。対局を止めないので、次に進んでも、消えるまで流れる */
-export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 0.7, ドラ: 1.4, 開局: 1, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
+export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 0.7, ドラ: 1.4, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
 export type MomentName = keyof typeof MOMENTS;
-export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 開局: dawn(), 聴牌: near(), 立直: reach(), 待つ: tense(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), ...signs() });
+export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 聴牌: near(), 立直: reach(), 待つ: tense(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), ...signs() });

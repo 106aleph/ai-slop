@@ -484,8 +484,7 @@ async function cheer(now: Game, event: Happening): Promise<boolean> {
     await Promise.all([table.wash(now, wait), fever.deal(`${WINDS[now.roundWind]}${now.kyoku}局`, now.honba)]);
     doras(now);
     table.show(now);
-    fever.dawn();
-    await wait(700);
+    await wait(400);
   } else if (event.type === 'draw') {
     table.show(now);
     if (now.players[event.player]!.riichi) await fever.tense(event.player);

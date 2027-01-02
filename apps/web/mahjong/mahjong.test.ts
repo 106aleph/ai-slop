@@ -349,7 +349,7 @@ test('役満には、全部、その役だけの演出がある', () => {
 test('演出は、使い回さない。卓の中の演出に、平らな絵を重ねない', () => {
   const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
   // 1 つの演出を呼ぶのは、1 か所だけ
-  for (const name of ['立直', '放銃', '聴牌', '開局', '待つ']) assert.equal(source.split(`#moment('${name}'`).length, 2, name);
+  for (const name of ['立直', '放銃', '聴牌', '待つ']) assert.equal(source.split(`#moment('${name}'`).length, 2, name);
   const win = source.slice(source.indexOf('async win('), source.indexOf('async #blackout('));
   assert.ok(win.includes('#perform(scene') && !/#(?:title|word)\(/.test(win));
   // 先バレと同時のロンでは、字を出さない
