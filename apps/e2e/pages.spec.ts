@@ -484,6 +484,36 @@ test('麻雀: 鳴けて、立直できる', async ({ page }) => {
   await expect(page.locator('#hand button:enabled')).toHaveCount(0);
 });
 
+test('麻雀: 途中で閉じても、同じところから続きを打てる', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 420, height: 560 });
+  await page.goto('mahjong.html#7');
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  // 読めない記録は、ないのと同じ
+  await page.evaluate(() => localStorage.setItem('slop-18', '{"v":99}'));
+  await page.reload();
+  const resume = page.getByRole('button', { name: /^続きから/ });
+  await expect(resume).toBeHidden();
+  for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
+  await page.getByRole('button', { name: '速く' }).click();
+  await page.getByRole('button', { name: '打つ', exact: true }).click();
+  await page.getByRole('button', { name: '鳴かない' }).click();
+  const mine = page.locator('#hand button:enabled');
+  const tiles = () => page.locator('#hand button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+  const left = () => page.evaluate(() => JSON.parse(localStorage.getItem('slop-18')!).hands.at(-1).acts.split(' ').length);
+  for (let i = 0; i < 3; i++) { await expect(mine).toHaveCount(14, { timeout: 30_000 }); const before = await left(); await mine.last().press('Enter'); await expect.poll(left).toBeGreaterThan(before); }
+  await expect(mine).toHaveCount(14, { timeout: 30_000 });
+  const [hand, acts] = [await tiles(), await left()];
+  await page.getByRole('button', { name: '中断' }).click();
+  await expect(resume).toContainText('東1局');
+  await resume.click();
+  await expect(mine).toHaveCount(14, { timeout: 30_000 });
+  expect(await tiles()).toEqual(hand);
+  await mine.last().press('Enter');
+  await expect.poll(left).toBeGreaterThan(acts);
+});
+
 test('麻雀: 点を数えて、次の局へ進み、全自動にもできる', async ({ page }) => {
   test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });

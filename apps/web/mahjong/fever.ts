@@ -153,7 +153,7 @@ export class Fever {
 
   /** 1 枚切る。牌の音だけ。誰かが立直していれば、残りが減るほど、曲が激しくなる */
   discard(seat: number, left: number) {
-    const pan = (this.#ground.front(seat).x / this.#w - 0.5) * 1.4;
+    const pan = (this.#ground.front(seat).x / (this.#ground.host.clientWidth || Infinity) - 0.5) * 1.4;
     this.#heat = this.#hot ? Math.min(4, this.#hot + Math.floor((70 - left) / 18)) : 0;
     this.#play((sound) => { sound.clack(1, pan); if (this.#hot) sound.groove(this.#heat); });
   }
@@ -185,6 +185,8 @@ export class Fever {
     const { name: one, at, gain } = LAID[name];
     this.#play((sound) => sound.fx(one, gain, sound.now + at / this.#ground.speed()));
   }
+  /** 打ちかけの局の、途中から見る。もう立直している人の数を伝える */
+  join(riichis: number) { this.#hot = riichis; }
   /** 牌が配られた */
   dawn() { this.#moment('開局'); }
 

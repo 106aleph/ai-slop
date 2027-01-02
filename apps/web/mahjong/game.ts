@@ -45,6 +45,9 @@ export type Happening = { type: 'deal' | 'dora' | 'end' } | { type: 'draw' | 'ri
 /** 局の始まり。ここからなら、ほかの画面でも続きを打てる */
 export interface Mark { round: number; honba: number; sticks: number; scores: number[]; over: boolean }
 
+/** 1 局の記録。山と、聞いた順の答えがあれば、同じ局をもう 1 度進められる。まだ答えていない人のところは null */
+export interface Tape { mark: Mark; wall: number[]; dice: [number, number]; acts: (Turn | Call | null)[] }
+
 const DEAD = 14;
 
 export class Game {
@@ -76,6 +79,12 @@ export class Game {
   spin: number;
   /** 続けるなら、どこからか。今の局の始まりで、結果が出たあとは、次の局の始まり */
   mark: Mark | null = null;
+  /** 今の局の記録。配るか、だれかが答えるたびに、onTape を呼ぶ */
+  tape: Tape | null = null;
+  onTape: () => void = () => {};
+  /** 次に配る山と、先に決まっている答え。記録のとおりに進めるときに使う */
+  #script: Tape | null = null;
+  #told: (Turn | Call)[] = [];
 
   constructor(brains: Brain[], tell: (event: Happening) => void | Promise<void> = () => {}, random: () => number = Math.random, winds: 1 | 2 = 1, spin = 0) {
     this.winds = winds;
@@ -139,6 +148,21 @@ export class Game {
   #now(): Mark { const { round, honba, sticks, scores, over } = this; return { round, honba, sticks, scores: [...scores], over }; }
   /** ほかの画面で始まった対局の、続きから始める */
   resume(mark: Mark) { Object.assign(this, mark, { scores: [...mark.scores] }); }
+  /** 次の局を、記録のとおりに進める。答えを使いきったら、そこからは、いつものように聞く */
+  follow(tape: Tape) { this.#script = tape; this.resume(tape.mark); }
+  /** 記録の答えが、まだ残っている */
+  get following() { return this.#script !== null || this.#told.length > 0; }
+  /** 答えを聞いて、聞いた順に書き留める */
+  async #hear<T extends Turn | Call>(ask: () => T | Promise<T>): Promise<T> {
+    const { acts } = this.tape!;
+    const at = acts.push(this.#told[0] ?? null) - 1;
+    if (this.#told.length) return this.#told.shift() as T;
+    const answer = await ask();
+    acts[at] = answer;
+    this.onTape();
+    return answer;
+  }
+
   /** この結果のあとの、局の始まり。卓は、まだ動かさない */
   #after(result: Result): Mark {
     const now = this.#now();
@@ -174,6 +198,14 @@ export class Game {
     this.wall = Array.from({ length: 136 }, (_, tile) => tile).filter((tile) => inUse(kindOf(tile), this.seats));
     for (let i = this.size - 1; i > 0; i--) { const j = Math.floor(this.#random() * (i + 1)); [this.wall[i], this.wall[j]] = [this.wall[j]!, this.wall[i]!]; }
     this.dice = [1 + Math.floor(this.#random() * 6), 1 + Math.floor(this.#random() * 6)];
+    if (this.#script) {
+      [this.wall, this.dice] = [[...this.#script.wall], this.#script.dice];
+      const { acts } = this.#script;
+      // 何人かに同時に聞いて、答えのないところがあれば、その手前まで
+      this.#told = acts.slice(0, [...acts, null].indexOf(null)) as (Turn | Call)[];
+      this.#script = null;
+    }
+    this.tape = { mark: this.#now(), wall: [...this.wall], dice: this.dice, acts: [] };
     this.players = this.#each(() => ({ hand: [], drawn: null, melds: [], river: [], norths: [], riichi: 0, ippatsu: false, missed: false }));
     this.next = 0;
     this.kans = 0;
@@ -263,6 +295,7 @@ export class Game {
   /** 1 局 */
   async hand(): Promise<Result> {
     this.#deal();
+    this.onTape();
     await this.#tell({ type: 'deal' });
     let player = this.dealer;
     let mode: 'draw' | 'rinshan' | 'called' = 'draw';
@@ -280,7 +313,7 @@ export class Game {
       if (!me.riichi) me.missed = false;
 
       const options = this.#turnOptions(player, mode === 'rinshan', banned);
-      const turn = await this.#brains[player]!.turn(this, player, options);
+      const turn = await this.#hear(() => this.#brains[player]!.turn(this, player, options));
       if (turn.type === 'tsumo' && options.tsumo) { await this.#tell({ type: 'say', player, word: 'ツモ' }); return this.#won([player], null, me.drawn!, { rinshan: mode === 'rinshan' }); }
       if (turn.type === 'nine' && options.nine) { await this.#tell({ type: 'say', player, word: '九種九牌' }); return this.#abort('九種九牌'); }
 
@@ -379,7 +412,7 @@ export class Game {
       const score = this.#win(player, tile, false, more);
       return score && (!orphansOnly || score.yaku.some(({ name }) => name === '国士無双'));
     });
-    const answers = await Promise.all(can.map(async (player) => (await this.#brains[player]!.call(this, player, { tile, from, ron: true, pon: [], chi: [], kan: false, ...(callable ? this.#callable(player, tile, from) : {}) })).type === 'ron'));
+    const answers = await Promise.all(can.map(async (player) => (await this.#hear(() => this.#brains[player]!.call(this, player, { tile, from, ron: true, pon: [], chi: [], kan: false, ...(callable ? this.#callable(player, tile, from) : {}) }))).type === 'ron'));
     const winners = can.filter((_, i) => answers[i]);
     if (!winners.length) for (const [i, one] of this.players.entries()) if (i !== from && (orphansOnly ? can.includes(i) : this.waitsOf(i).includes(kindOf(tile)))) one.missed = true;
     for (const player of winners) await this.#tell({ type: 'say', player, word: 'ロン' });
@@ -390,7 +423,7 @@ export class Game {
 
   async #calls(from: number, tile: number): Promise<{ player: number } & ({ type: 'kan' } | { type: 'pon' | 'chi'; use: [number, number] }) | null> {
     const others = this.#others(from).map((player) => ({ player, options: { ...this.#callOptions(player, tile, from), ron: false } })).filter(({ options: { pon, chi, kan } }) => pon.length || chi.length || kan);
-    const answers = await Promise.all(others.map(async ({ player, options }) => ({ player, options, answer: await this.#brains[player]!.call(this, player, options) })));
+    const answers = await Promise.all(others.map(async ({ player, options }) => ({ player, options, answer: await this.#hear(() => this.#brains[player]!.call(this, player, options)) })));
     for (const want of ['kan', 'pon', 'chi'] as const) for (const { player, options, answer } of answers) {
       if (answer.type !== want) continue;
       if (answer.type === 'kan') { if (options.kan) return { player, type: 'kan' }; } else if ((answer.type === 'pon' || answer.type === 'chi') && options[answer.type].some((pair) => String(pair) === String(answer.use))) return { player, type: answer.type, use: answer.use };

@@ -18,6 +18,7 @@
   <div id="habits" class="tools" role="group" aria-label="自動" hidden><button id="win" type="button" aria-pressed="false" aria-label="自動和了" title="自動和了"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2" width="15" height="20" rx="2.5"/><text x="12" y="16">和</text></svg></button><button id="quiet" type="button" aria-pressed="false" aria-label="鳴かない" title="鳴かない"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4z"/><path d="M8 8l8 5M16 8l-8 5"/></svg></button><button id="toss" type="button" aria-pressed="false" aria-label="ツモ切り" title="ツモ切り"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2" width="15" height="20" rx="2.5"/><text x="12" y="16">切</text></svg></button></div>
   <div id="says"></div>
   <div id="tags"></div>
+  <button id="pause" type="button" aria-label="中断" title="中断" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   <p id="line" role="status" hidden>つなぎ直しています</p>
   <p id="note" class="hush" role="status"></p>
   <div id="waits" aria-hidden="true" hidden></div>
@@ -39,7 +40,7 @@
     <fieldset id="across" class="rival"><legend>対面</legend><b aria-hidden="true">対面</b><label><input type="radio" name="rival2" value="C"><span>逃げ</span></label><label><input type="radio" name="rival2" value="B" checked><span>バランス</span></label><label><input type="radio" name="rival2" value="A"><span>トップ</span></label><label><input type="radio" name="rival2" value="robot"><span>軽い AI</span></label></fieldset>
     <fieldset class="rival"><legend>上家</legend><b aria-hidden="true">上家</b><label><input type="radio" name="rival3" value="C"><span>逃げ</span></label><label><input type="radio" name="rival3" value="B" checked><span>バランス</span></label><label><input type="radio" name="rival3" value="A"><span>トップ</span></label><label><input type="radio" name="rival3" value="robot"><span>軽い AI</span></label></fieldset>
     <fieldset class="rival"><legend>自分</legend><b aria-hidden="true">自分<small>全自動</small></b><label><input type="radio" name="rival0" value="C"><span>逃げ</span></label><label><input type="radio" name="rival0" value="B" checked><span>バランス</span></label><label><input type="radio" name="rival0" value="A"><span>トップ</span></label><label><input type="radio" name="rival0" value="robot"><span>軽い AI</span></label></fieldset>
-    <div class="go"><button id="begin" class="main" type="button">打つ</button><button id="watch" class="main plain" type="button">観る</button><button id="friends" class="main plain" type="button">友だちと打つ</button></div>
+    <div class="go"><button id="resume" class="main" type="button" hidden>続きから<small></small></button><button id="begin" class="main" type="button">打つ</button><button id="watch" class="main plain" type="button">観る</button><button id="friends" class="main plain" type="button">友だちと打つ</button></div>
     </div>
     <form id="door" hidden>
       <label>合言葉<span><input id="word" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" required><button id="any" type="button">おまかせ</button></span></label>

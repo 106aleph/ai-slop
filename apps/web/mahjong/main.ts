@@ -6,7 +6,8 @@ import type { Bot } from './miai/engine.ts';
 import { Player } from './miai/mjai.ts';
 import { Game, type Brain, type Call, type CallOptions, type Happening, type Mark, type Result, type Turn, type TurnOptions } from './game.ts';
 import { callBy, turnBy } from './habits.ts';
-import { blank, count, detail, forget, keep, load, only, summary } from './record.ts';
+import { clear, pause, paused, type Match } from './kifu.ts';
+import { blank, count, detail, forget, keep, load, only, readTally, summary } from './record.ts';
 import { waits } from './shanten.ts';
 import Kiln from './kiln.worker.ts?worker&inline';
 import { Sound } from './sound.ts';
@@ -376,7 +377,6 @@ function ask(label: string): Promise<void> {
 async function tell(event: Happening) {
   const now = game!;
   miai?.note(now, event);
-  if (event.type === 'result') tally = count(tally, now, event.result);
   // 次の局の手は、まだ見ていない。ツモ切りは、持ち越さない
   if (event.type === 'deal') $('toss').setAttribute('aria-pressed', 'false');
   if (fever.on && await cheer(now, event)) return;
@@ -401,10 +401,13 @@ let ready = false;
 let told = 0;
 /** 最後に切られた牌か、槓に足された牌。三家和で、どの牌だったかを見せる */
 let last = { player: 0, tile: 0 };
-/** 派手にするときの進め方。ふつうの進め方でよければ、false を返す */
-async function cheer(now: Game, event: Happening): Promise<boolean> {
+function mind(event: Happening) {
   if (event.type === 'discard') last = { player: event.player, tile: event.tile };
   else if (event.type === 'meld' && /^(an|ka)kan$/.test(event.meld.type)) last = { player: event.player, tile: event.meld.tiles.at(-1)! };
+}
+/** 派手にするときの進め方。ふつうの進め方でよければ、false を返す */
+async function cheer(now: Game, event: Happening): Promise<boolean> {
+  mind(event);
   if (event.type === 'deal') {
     ready = false;
     told = 0;
@@ -494,11 +497,11 @@ async function rehearse() {
 }
 
 /** 1 回の対局。卓は、この画面が進める */
-async function match(random: () => number) {
+async function match(random: () => number, saved: Match | null = null) {
   if (!room) NAMES = PLACES[seats()];
   const winds = document.querySelector<HTMLInputElement>('input[name=winds]:checked')?.value === '2' ? 2 : 1;
-  helped = on('auto');
-  tally = blank();
+  helped = on('auto') || Boolean(saved?.helped);
+  tally = readTally(saved?.extra) ?? blank();
   const who = rivals();
   own = who[0]!;
   if (engine) {
@@ -507,22 +510,60 @@ async function match(random: () => number) {
   } else miai = null;
   const others = who.slice(1).map((one) => one === 'robot' ? robot : miai ?? robot);
   // 友だちと打つときは、起家を抽選する
-  await run(others, random, winds, room ? Math.floor(random() * seats()) : 0);
+  const spin = saved?.spin ?? (room ? Math.floor(random() * seats()) : 0);
+  // 友だちとの対局は、残った人が続きを引き継ぐので、しまわない
+  const log = room ? null : saved ?? { id: Math.random().toString(36).slice(2), at: Date.now(), seats: seats(), winds, spin, who, helped, auto: on('auto'), hands: [] };
+  await run(others, random, winds, spin, null, log);
 }
 /** 離れているあいだに、ほかの人が卓を引き継いだ。この画面の対局は、そこでやめる */
 const OUSTED = new Error('卓を引き継がれた');
 let stint = 0;
-async function run(others: Brain[], random: () => number, winds: 1 | 2, spin: number, mark: Mark | null = null) {
+async function run(others: Brain[], random: () => number, winds: 1 | 2, spin: number, mark: Mark | null = null, log: Match | null = null) {
   const [friends, mine] = [room, stint];
-  const now = game = new Game([friends ? patient : human, ...others.map((one) => friends ? friends.brain(one) : one)], async (event) => {
+  const me = friends ? patient : human;
+  /** 打ちかけの続きなら、前に見たところまで早送りしてから、卓を見せる */
+  let hidden = false;
+  const reveal = () => {
+    if (!hidden) return;
+    hidden = false;
+    table.show(now, null, true);
+    doras(now);
+    fever.join(now.players.filter(({ riichi }) => riichi).length);
+    const sure = now.promised(0); [ready, told] = [now.waitsOf(0).length > 0, sure?.title ? sure.basic : 0];
+    status();
+  };
+  const now = game = new Game([{ turn: (...all) => { reveal(); return me.turn(...all); }, call: (...all) => { reveal(); return me.call(...all); } }, ...others.map((one) => friends ? friends.brain(one) : one)], async (event) => {
     if (mine !== stint) throw OUSTED;
     friends?.tell(now, event);
+    if (now.following) { hidden = true; miai?.note(now, event); mind(event); return; }
+    reveal();
+    if (event.type === 'result') tally = count(tally, now, event.result);
+    if (log && event.type === 'result') {
+      log.extra = tally;
+      log.hands[log.hands.length - 1] = { ...now.tape!, deltas: event.result.deltas };
+      log.next = now.mark!;
+      pause(log);
+    }
     await tell(event);
     if (mine !== stint) throw OUSTED;
   }, random, winds, spin);
   if (mark) now.resume(mark);
+  if (log) {
+    const last = log.hands.at(-1);
+    if (log.next) now.resume(log.next); else if (last) now.follow(last);
+    now.onTape = () => {
+      if (now.following) return;
+      const open = log.hands.length > 0 && !log.hands.at(-1)!.deltas;
+      log.hands[log.hands.length - Number(open)] = now.tape!;
+      delete log.next;
+      pause(Object.assign(log, { helped, auto: on('auto') }));
+    };
+  }
   party();
+  $('pause').hidden = !log;
   await now.play();
+  $('pause').hidden = true;
+  if (log) clear();
   await finale(now, winds);
 }
 /** 終局 */
@@ -537,10 +578,29 @@ async function finale(game: Game, winds: 1 | 2) {
   if (on('sound')) { speaker?.song(6); loud()?.fx('終局', 0.5, undefined, { way: place === game.seats ? 3 : place - 1 }); }
   await ask(room ? '卓に戻る' : 'もう一度');
 }
-async function play() {
+async function play(saved: Match | null = null) {
   const random = dice();
-  await rehearse();
-  for (;;) await match(random);
+  if (!saved) await rehearse();
+  for (await match(random, saved); ;) await match(random);
+}
+/** 打ちかけの対局があれば、いちばん上に出す */
+function offer() {
+  const match = paused();
+  const mark = match?.next ?? match?.hands.at(-1)?.mark;
+  $('resume').hidden = !mark;
+  $('begin').classList.toggle('plain', Boolean(mark));
+  if (match && mark) $('resume').querySelector('small')!.textContent = mark.over ? '終局' : `${WINDS[Math.floor(mark.round / match.seats)]}${mark.round % match.seats + 1}局`;
+  return match;
+}
+/** 始まりの画面を、打ちかけの対局と同じ選び方にする */
+function recall({ seats, winds, who, auto }: Match) {
+  const check = (name: string, value: string) => { document.querySelector<HTMLInputElement>(`input[name=${name}][value='${value}']`)!.checked = true; };
+  check('seats', String(seats));
+  check('winds', String(winds));
+  for (const [i, style] of who.entries()) check(`rival${seats === 3 && i === 2 ? 3 : i}`, style);
+  picked = true;
+  gather();
+  if (auto && !on('auto')) $('auto').click();
 }
 /** 自分の席を選んでいなければ、相手に合わせる。相手がみんな軽い AI なら、重みを読まずに始められる */
 function suit() {
@@ -569,12 +629,13 @@ if (canDraw) {
   $('forget').onclick = () => { if ($('forget').textContent === '本当に?') { forget(seats()); gather(); } else $('forget').textContent = '本当に?'; };
 }
 if (canDraw) $('watch').onclick = () => { if (!on('auto')) $('auto').click(); $('begin').click(); };
+const STARTS = ['resume', 'begin', 'watch', 'friends', 'open'];
 /** 1 人でも Miai がいたら、読み込む。友だちと打つときは、自分の席は、選んであるときだけ数える。だめなら、軽い AI で始める */
 async function invite() {
   if (engine || rivals().slice(room && !picked ? 1 : 0).every((one) => one === 'robot')) return;
   const bar = $<HTMLProgressElement>('loading');
   bar.hidden = false;
-  for (const id of ['begin', 'watch', 'friends', 'open']) ($(id) as HTMLButtonElement).disabled = true;
+  for (const id of STARTS) $<HTMLButtonElement>(id).disabled = true;
   try { engine = await Miai.load(seats(), (part) => { bar.value = part * 0.95; }); } catch (error) {
     console.warn(error);
     $('trouble').hidden = false;
@@ -582,7 +643,7 @@ async function invite() {
     await new Promise((done) => setTimeout(done, 1800));
   }
   bar.hidden = true;
-  for (const id of ['begin', 'watch', 'friends', 'open']) ($(id) as HTMLButtonElement).disabled = false;
+  for (const id of STARTS) $<HTMLButtonElement>(id).disabled = false;
 }
 /** 音は、押した瞬間でないと鳴らせるようにならない */
 const warm = () => { try { speaker ??= new Sound(new AudioContext(), new Kiln()); } catch { /* 音が出せなくても遊べる */ } };
@@ -607,12 +668,20 @@ function rouse(pressed: boolean) {
 for (const name of ['pointerup', 'click', 'keydown']) document.addEventListener(name, () => rouse(true), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => rouse(false));
 for (const name of ['pageshow', 'focus']) window.addEventListener(name, () => rouse(false));
-if (canDraw) $('begin').onclick = async () => {
-  warm();
-  await invite();
-  $('start').hidden = true;
-  void play();
-};
+if (canDraw) {
+  const sit = async (saved: Match | null = null) => {
+    warm();
+    if (saved) recall(saved);
+    await invite();
+    $('start').hidden = true;
+    void play(saved);
+  };
+  $('begin').onclick = () => sit();
+  offer();
+  $('resume').onclick = () => sit(offer());
+  // 打ったところまでは、いつもしまってある
+  $('pause').onclick = () => location.reload();
+}
 
 // ---- 遠隔対戦 ----
 /** 1 人の人を待つのは、ここまで。過ぎたら、全自動に切り替わる。押せば、いつでも戻れる */
