@@ -686,7 +686,8 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await page.context().route('https://raw.githubusercontent.com/**', (route) => route.abort());
   await page.getByRole('button', { name: '観る' }).click();
   await expect(page.getByRole('button', { name: '全自動' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#points tr')).toHaveCount(4, { timeout: 150_000 });
+  // あがりなら卓の上に、流局なら板に、全員の点が並ぶ
+  await expect(page.locator('#moves > div, #points tr')).toHaveCount(4, { timeout: 150_000 });
 });
 
 test('麻雀: 3 人を選ぶと、相手が 2 人になって、北を抜いて、最後まで打てる', async ({ page }) => {
