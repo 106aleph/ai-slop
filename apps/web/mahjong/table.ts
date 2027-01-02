@@ -13,9 +13,9 @@ import { acts, type ActName, type Play, type Pose } from './theatre.ts';
 import { faceOf, STANDARD, type Rules } from './rules.ts';
 import { doraOf, isRed, kindOf, lay, sideOf, topRow, WINDS } from './tiles.ts';
 
-const W = 1;
-const H = 1.36;
-const D = 0.8;
+export const W = 1;
+export const H = 1.36;
+export const D = 0.8;
 const GAP = 1.03;
 const HALF = 13.4;
 const WHITE = new Color(0xffffff);
@@ -26,14 +26,20 @@ const TIP = new Color(0xffcf3a);
 
 const turn = (x: number, y = 0, z = 0) => new Quaternion().setFromEuler(new Euler(x, y, z));
 const STAND = turn(0);
-const UP = turn(-Math.PI / 2);
-const DOWN = turn(Math.PI / 2);
-const SIDE = turn(0, Math.PI / 2).multiply(UP);
+export const UP = turn(-Math.PI / 2);
+export const DOWN = turn(Math.PI / 2);
+export const SIDE = turn(0, Math.PI / 2).multiply(UP);
+/** 卓を照らす空と灯り。結果の板の牌（photo.ts）も、同じ光で撮る */
+export const daylight = () => {
+  const lamp = new DirectionalLight(0xfff3dc, 2.1);
+  lamp.position.set(-9, 24, 7);
+  return { sky: new HemisphereLight(0xffffff, 0x8fa39b, 1.6), lamp };
+};
 /** 卓の 4 つの辺。下、右、上、左。3 人のときは、上が空く */
 const SEATS = [0, 1, 2, 3].map((seat) => turn(0, (seat * Math.PI) / 2));
 
 /** 牌の形を 136 個分まとめて描く。手に持っている分は、影を落とさない別の組にする */
-class Tiles {
+export class Tiles {
   body: InstancedMesh;
   face: InstancedMesh;
   constructor(scene: Scene, map: CanvasTexture, shadow: boolean) {
@@ -160,8 +166,9 @@ export class Table {
   #slow = 0;
   #eye = new PerspectiveCamera();
   #lights = [new PointLight(0xffffff, 0, 40, 1.6), new PointLight(0xffffff, 0, 40, 1.6)];
-  #sky = new HemisphereLight(0xffffff, 0x8fa39b, 1.6);
-  #lamp = new DirectionalLight(0xfff3dc, 2.1);
+  #light = daylight();
+  #sky = this.#light.sky;
+  #lamp = this.#light.lamp;
   /** 演出の光を、卓の外まであふれさせる。動きを減らす設定では、渡さない */
   glare: Glare | null = null;
   #busy = true;
@@ -215,7 +222,6 @@ export class Table {
     // 灯りの数が変わると、絵の部品を作り直して止まるので、演出の灯りも、消したまま置いておく
     this.#scene.add(this.#sky, ...this.#lights);
     const lamp = this.#lamp;
-    lamp.position.set(-9, 24, 7);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(2048, 2048);
     Object.assign(lamp.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 5, far: 50 });
