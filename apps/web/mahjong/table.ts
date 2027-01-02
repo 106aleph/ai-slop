@@ -492,8 +492,7 @@ export class Table {
     const river = (seat: number) => game?.players[seat]?.river.filter(({ called }) => !called).map(({ tile }) => tile) ?? [];
     const me = game?.players[0];
     const flock = !game || !me ? [] : name === '聴牌' ? [...me.hand, ...me.drawn === null ? [] : [me.drawn]]
-      : name === '開局' ? game.wall.filter((_, i) => i >= game.next)
-        : name === '流し満貫' ? river(cue.seat ?? 0) : name === '流局' || name === '途中流局' ? game.players.flatMap((_, seat) => river(seat)) : [];
+      : name === '流し満貫' ? river(cue.seat ?? 0) : name === '流局' || name === '途中流局' ? game.players.flatMap((_, seat) => river(seat)) : [];
     this.#live = this.#live.filter((one) => one.name !== name);
     this.#live.push({ name, cue, flock, t: 0 });
     this.#spread(this.#moments[name].props);
