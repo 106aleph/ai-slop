@@ -646,7 +646,8 @@ test('麻雀: 役満の名前を付けて開くと、その演出が見られて
   await expect.poll(said, { timeout: 60_000 }).toContain('SKIP ▶▶');
   expect((await said()).filter((text) => /確定|満|士/.test(text))).toEqual([]);
   await expect.poll(said, { timeout: 60_000 }).toContain('国士無双');
-  await page.locator('#fever').click();
+  // 名前が出てから、次に進むまでは 2 秒ほど。描くのが遅いと、押す前に終わって、押すところがなくなるので、キーで飛ばす
+  await page.keyboard.press('Escape');
   await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
 });
 
@@ -1113,7 +1114,9 @@ test('麻雀: 音が止められても、押せば、また鳴る', async ({ pag
   for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
   await page.getByRole('button', { name: '打つ', exact: true }).click();
   await expect.poll(loud, { timeout: 30_000 }).toBeGreaterThan(0.05);
-  await page.locator('#fever').click();
+  // 飛ばす。押す前に演出が終わっていても、卓の真ん中を押すだけなので、何も起きない
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.click(width / 2, height / 2);
   await expect(page.locator('#hand button').first()).toBeVisible({ timeout: 60_000 });
   // 全自動なら、牌の音が続く
   await page.getByRole('button', { name: '全自動' }).click();
