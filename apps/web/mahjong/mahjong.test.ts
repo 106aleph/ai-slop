@@ -562,6 +562,36 @@ test('3 人: Miai には 3 席分だけ見せて、北抜きの答えを受け�
   assert.ok(seen[0]!.some(({ type, actor, pai }) => type === 'kita' && actor === 0 && pai === 'N'));
 });
 
+test('演出のカメラとあがり牌は、行ったり来たりしない。画面酔いの元になるため', () => {
+  const all = acts();
+  const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
+  home.position.set(0, 37, 28);
+  home.lookAt(0, 0, 0);
+  home.updateMatrixWorld();
+  const seat = (): Pose => ({ at: new Vector3(1, 0.4, -2), turn: new Quaternion(), size: 1, held: false });
+  for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 6]) {
+    // 鼓動や、何度も叩くところも入る長さで、コマごとの動く向きを見る。逆を向いた回数を数える
+    const [life, cue] = name === 'ため' ? [tier * 0.44 + 1, tier * 0.44] : name === '確定' ? [4, 0.8] : [2.6, 0.85];
+    const marks: { last?: Vector3; way?: Vector3; turns: number }[] = [{ turns: 0 }, { turns: 0 }, { turns: 0 }];
+    for (let t = 0; t <= life; t += 1 / 60) {
+      const eye = home.clone();
+      const tiles = [seat()];
+      all[name].draw({ t, life, cue, beats: tier, tier, hold: true, tall: 800, hero: 0, tiles, seat: seat(), home, eye, start: home, lights: [new PointLight(), new PointLight()], still: false, room: () => {} });
+      const spots = [eye.position, new Vector3(0, 0, -10).applyQuaternion(eye.quaternion), tiles[0]!.at.clone().setX(tiles[0]!.size * 4)];
+      for (const [i, mark] of marks.entries()) {
+        const way = mark.last ? spots[i]!.clone().sub(mark.last) : new Vector3();
+        if (way.length() > 1e-3) { if (mark.way && way.dot(mark.way) < 0) mark.turns++; mark.way = way; }
+        mark.last = spots[i]!.clone();
+      }
+    }
+    // 近づいて、離れる 1 往復まで
+    assert.deepEqual(marks.map(({ turns }) => turns <= 2), [true, true, true], `${name} ${tier} ${marks.map(({ turns }) => turns)}`);
+  }
+  // 画面ごと動かす仕組みも、置かない
+  const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
+  assert.ok(!/style\.transform|shake|jolt/.test(source));
+});
+
 test('卓の中の演出は、あがり牌がいつも見えて、終われば元の場所に戻る', () => {
   const all = acts();
   const poses = (): Pose[] => Array.from({ length: 136 }, (_, i) => ({ at: new Vector3((i % 17) * 1.03 - 8, 0.4, (i >> 4) * 1.5 - 6), turn: new Quaternion(), size: 1, held: i > 122 }));
