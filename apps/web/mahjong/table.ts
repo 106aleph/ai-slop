@@ -106,7 +106,7 @@ function shine(scene: Scene): InstancedMesh<PlaneGeometry, ShaderMaterial> {
 export interface Spot { tile: number; x: number; y: number; width: number; height: number }
 
 /** 途中の演出の、だれの、どの牌か */
-export interface Cue { seat?: number; marks?: readonly number[]; n?: number; color?: number; speed?: () => number }
+export interface Cue { seat?: number; marks?: readonly number[]; n?: number; color?: number; /** 同時にロンした人の席と色 */ rivals?: readonly { seat: number; color: number }[]; /** 長さ（秒）。なければ、いつもの長さ */ life?: number; speed?: () => number }
 
 export class Table {
   readonly art = atlas();
@@ -451,16 +451,6 @@ export class Table {
     return { x: ((point.x + 1) / 2) * this.#host.clientWidth, y: ((1 - point.y) / 2) * this.#host.clientHeight };
   }
 
-  /** その牌が、画面のどこに、どのくらいの幅で見えるか。卓になければ null */
-  spot(tile: number): { x: number; y: number; wide: number } | null {
-    const pose = this.#goal[tile];
-    if (!this.#game || !pose?.size || pose.at.y < 0) return null;
-    const { clientWidth: width, clientHeight: height } = this.#host;
-    const far = pose.at.clone().applyMatrix4(this.#camera.matrixWorldInverse).z;
-    const point = pose.at.clone().project(this.#camera);
-    return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, wide: (pose.size * W * height) / (-2 * far * Math.tan((this.#camera.fov * Math.PI) / 360)) };
-  }
-
   /**
    * 卓の中で、演出を流す。hold なら、終わっても次の演出までそのまま待つ。
    * 返す関数を呼ぶと、途中でも止まって、牌もカメラも、元に戻る
@@ -481,10 +471,10 @@ export class Table {
   /** 対局の途中の演出を流す。待たせない。あがりの演出が始まったら、消える */
   moment(name: MomentName, cue: Cue = {}) {
     const game = this.#game;
-    if (!game || this.#act) return;
-    const river = (seat: number) => game.players[seat]?.river.filter(({ called }) => !called).map(({ tile }) => tile) ?? [];
-    const me = game.players[0]!;
-    const flock = name === '聴牌' ? [...me.hand, ...me.drawn === null ? [] : [me.drawn]]
+    if (this.#act) return;
+    const river = (seat: number) => game?.players[seat]?.river.filter(({ called }) => !called).map(({ tile }) => tile) ?? [];
+    const me = game?.players[0];
+    const flock = !game || !me ? [] : name === '聴牌' ? [...me.hand, ...me.drawn === null ? [] : [me.drawn]]
       : name === '開局' ? game.wall.filter((_, i) => i >= game.next)
         : name === '流し満貫' ? river(cue.seat ?? 0) : name === '流局' || name === '途中流局' ? game.players.flatMap((_, seat) => river(seat)) : [];
     this.#live = this.#live.filter((one) => one.name !== name);
@@ -579,18 +569,18 @@ export class Table {
       let dim = 1;
       for (const one of this.#live) {
         const { name, cue } = one;
-        const life = MOMENTS[name];
+        const life = cue.life ?? MOMENTS[name];
         const act = this.#moments[name];
         one.t += dt * (cue.speed?.() ?? 1);
         const goal = this.#goal.map((pose, i) => pose ?? this.#now[i]!);
         act.draw({
-          t: this.#still ? life * act.still : Math.min(life, one.t), life, marks: cue.marks ?? [], flock: one.flock, tiles, goal, way: SEATS[this.#side(cue.seat ?? 0)]!, n: cue.n ?? 1, color: cue.color ?? 0xffffff,
+          t: this.#still ? life * act.still : Math.min(life, one.t), life, marks: cue.marks ?? [], flock: one.flock, tiles, goal, way: SEATS[this.#side(cue.seat ?? 0)]!, n: cue.n ?? 1, color: cue.color ?? 0xffffff, rivals: (cue.rivals ?? []).map(({ seat, color }) => ({ way: SEATS[this.#side(seat)]!, color })),
           tall: this.#host.clientHeight * this.#renderer.getPixelRatio(), still: this.#still, lights: this.#lights, room: (bright) => { dim = Math.min(dim, bright); }, home: this.#camera,
         });
         if (one.t >= life) this.#scene.remove(act.props);
       }
       [this.#sky.intensity, this.#lamp.intensity] = [1.6 * dim, 2.1 * dim];
-      this.#live = this.#live.filter(({ name, t }) => t < MOMENTS[name]);
+      this.#live = this.#live.filter(({ name, cue, t }) => t < (cue.life ?? MOMENTS[name]));
       if (!this.#live.length) this.#calm();
     }
     const size = new Vector3();

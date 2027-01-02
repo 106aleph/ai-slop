@@ -18,7 +18,8 @@ import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld
 import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { MOMENTS, moments, type MomentName } from './moments.ts';
 import { acts, type ActName, type Pose } from './theatre.ts';
-import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName } from './scenes.ts';
+import { prizeOf } from './scenes.ts';
+import { OMENS, pick, SURES, type SignName } from './signs.ts';
 import { RANKS } from './ranks.ts';
 import { LEGENDS, sampleOf, togetherOf } from './yakuman.ts';
 
@@ -341,43 +342,18 @@ test('役満には、全部、その役だけの演出がある', () => {
   assert.equal(sampleOf('constructor'), null);
 });
 
-test('場面ごとの絵は、使い回さない。点数を出す前の光には、字を書かない', () => {
-  const draws = Object.values(SCENES).map(({ draw }) => draw);
-  assert.equal(new Set(draws).size, draws.length);
-  // 1 つの演出を呼ぶのは、1 か所だけ
+test('演出は、使い回さない。卓の中の演出に、平らな絵を重ねない', () => {
   const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
-  for (const name of ['立直', '放銃']) assert.equal(source.split(`#moment('${name}'`).length, 2, name);
-  // 卓の中の演出のあとに、平らな絵は重ねない
+  // 1 つの演出を呼ぶのは、1 か所だけ
+  for (const name of ['立直', '放銃', '聴牌', '開局', '待つ']) assert.equal(source.split(`#moment('${name}'`).length, 2, name);
   const win = source.slice(source.indexOf('async win('), source.indexOf('async #blackout('));
-  assert.ok(win.includes('#perform(scene') && !/#(?:show|dark|burst|word)\(/.test(win));
-  // 描いたことを、全部書きとめるペン
-  const record = (name: SceneName, t: number, w: number, h: number) => {
-    const done: string[] = [];
-    const shade = { addColorStop: (at: number) => assert.ok(at >= 0 && at <= 1, name) };
-    const pen = new Proxy({ globalAlpha: 1 } as Record<string, unknown>, {
-      get: (kept, key: string) => kept[key] ?? ((...rest: unknown[]) => {
-        for (const one of rest) if (typeof one === 'number') assert.ok(Number.isFinite(one), `${name} ${key}`);
-        if (key === 'arc') assert.ok((rest[2] as number) >= 0, `${name} ${key}`);
-        if (key === 'ellipse') assert.ok((rest[2] as number) >= 0 && (rest[3] as number) >= 0, `${name} ${key}`);
-        done.push(key);
-        if (key === 'fillRect' && (rest[2] as number) >= w && (rest[3] as number) >= h) done.push('cover');
-        return key.startsWith('create') ? shade : key === 'measureText' ? { width: 50 } : undefined;
-      }),
-    });
-    SCENES[name].draw({ pen: pen as unknown as CanvasRenderingContext2D, w, h, t, life: 2, text: '三倍満', sub: '1 翻', n: 3, color: '#ff3b6b', x: w / 2, y: h, seats: [[0, h / 2], [w / 2, 0], [w, h / 2]].map(([x, y], i) => ({ x: x!, y: y!, color: ['#ff3b6b', '#2fa8ff', '#33d17a'][i]! })) });
-    assert.equal(done.filter((key) => key === 'save').length, done.filter((key) => key === 'restore').length, name);
-    return done;
-  };
-  const silent = new Set<string>(OMENS);
-  // 1 つの絵は、どれか 1 つの場面にだけ入っている
+  assert.ok(win.includes('#perform(scene') && !/#(?:title|word)\(/.test(win));
+  // 先バレと同時のロンでは、字を出さない
+  for (const [from, to] of [['  chance(', '  /** 自分が振り込んだ'], ['async #together(', '  /** あがった瞬間']] as const) assert.ok(!/#(?:title|word|big|plain)\(/.test(source.slice(source.indexOf(from), source.indexOf(to))), from);
+  // 1 つの演出は、どれか 1 つの場面にだけ入っている
   const pools = [OMENS, SURES];
   assert.equal(new Set(pools.flat()).size, pools.flat().length);
-  for (const pool of pools) { let last: SceneName | undefined; const seen = new Set<SceneName>(); for (let i = 0; i < 200; i++) { const now = pick(pool, last); assert.notEqual(now, last); seen.add(now); last = now; } assert.equal(seen.size, pool.length); }
-  for (const name of Object.keys(SCENES) as SceneName[]) for (const [w, h] of [[390, 844], [1180, 820]] as const) for (let t = 0; t <= 2; t += 0.1) {
-    const done = record(name, t, w, h);
-    if (silent.has(name)) assert.ok(!done.includes('fillText') && !done.includes('strokeText'), name);
-  }
-  for (const name of ['挟み撃ち', '三つ巴'] as const) for (const t of [0.5, 1, 1.9]) assert.ok(!record(name, t, 390, 844).some((key) => key === 'cover' || key.endsWith('Text')), name);
+  for (const pool of pools) { let last: SignName | undefined; const seen = new Set<SignName>(); for (let i = 0; i < 200; i++) { const now = pick(pool, last); assert.notEqual(now, last); seen.add(now); last = now; } assert.equal(seen.size, pool.length); }
   // あがり牌。字牌と、一の牌と、赤い五は、1 枚ずつ違う。ほかは、牌の数だけ、ものが出る
   const prizes = Array.from({ length: 136 }, (_, tile) => prizeOf(tile));
   assert.equal(new Set(prizes.map(({ scene }) => scene)).size, 14);
@@ -634,7 +610,7 @@ test('対局の途中の演出は、手牌を大きく動かさず、終われ�
       let bright = 1;
       for (const light of lights) light.intensity = 0;
       const now = Math.min(life, t);
-      all[name].draw({ t: now, life, marks: [7, 8, 9], flock, tiles, goal, way: new Quaternion(), n, color: 0xff3b6b, tall: 800, still, lights, room: (one) => { bright = one; }, home });
+      all[name].draw({ t: now, life, marks: [7, 8, 9], flock, tiles, goal, way: new Quaternion(), n, color: 0xff3b6b, rivals: [0, 1, 2].map((i) => ({ way: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), i * 1.57), color: 0x2fa8ff })), tall: 800, still, lights, room: (one) => { bright = one; }, home });
       const label = `${name} ${still} ${now}`;
       for (const [i, { at, turn, held }] of tiles.entries()) {
         assert.ok([...at.toArray(), ...turn.toArray()].every(Number.isFinite), label);
