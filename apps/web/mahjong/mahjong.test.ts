@@ -68,7 +68,7 @@ test('効果音は、どれも音が出て、同じ場面でも違う音にな�
     assert.equal(powers.size, EFFECTS[name].ways, `${name} に、同じ音がある`);
   }
   // 作ったのに、どこでも鳴らない音を残さない
-  const source = ['fever.ts', 'main.ts', 'ranks.ts'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join();
+  const source = ['fever.ts', 'main.ts', 'ranks.ts', 'yakuman.ts'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join();
   const linked = new Set<string>([...OMENS, ...SURES, ...[1, 2, 3, 4].map(reachOf), ...['チー', 'ポン', 'カン', '北'].map(callOf)]);
   for (const act of Object.keys(acts())) for (const tier of [2, 3, 4, 5, 6]) for (const { name, at } of cuesOf(act, { tier, life: 6, cue: 0.8 })) { linked.add(name); assert.ok(at >= 0 && at < 6, `${act} の音`); }
   for (const name of names) assert.ok(linked.has(name) || source.includes(`'${name}'`), `${name} は、どこでも鳴らない`);
