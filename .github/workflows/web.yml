@@ -85,6 +85,8 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # main に入ったあとの確認は、誰も待っていない。台を 3 つまでにして、次の PR に譲る
+      max-parallel: ${{ github.event_name == 'push' && 3 || 10 }}
       matrix:
         # 空いた台には上から順に入るので、長いものを上に置く
         include:
