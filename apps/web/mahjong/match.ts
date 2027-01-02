@@ -24,10 +24,14 @@ let tally = blank();
 /** 読み込んだ Miai。3 人用と 4 人用は、別の重み */
 export const minds: Partial<Record<Seats, Miai>> = {};
 
-/** #番号 を付けて開くと、いつも同じ山になる */
-export function dice(): () => number {
+/** #番号 を付けて開くと、いつも同じ山になって、いつも自分が起家になる。番号がなければ 0 */
+function numbered(): number {
   const seed = Number(location.hash.slice(1));
-  if (!Number.isInteger(seed) || seed <= 0) return Math.random;
+  return Number.isInteger(seed) && seed > 0 ? seed : 0;
+}
+export function dice(): () => number {
+  const seed = numbered();
+  if (!seed) return Math.random;
   let n = seed | 0 || 1;
   return () => { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; return (n >>> 0) / 2 ** 32; };
 }
@@ -67,9 +71,9 @@ export async function match(random: () => number, saved: Match | null = null) {
     desk.miai = new Player(engine.feed, (seat) => who[seat] !== 'robot' && (seat > 0 || on('auto') || on('advice')));
   } else desk.miai = null;
   const others = who.slice(1).map((one) => one === 'robot' ? robot : desk.miai ?? robot);
-  // 友だちと打つときは、起家を抽選する
   const house = saved?.rules ?? rules();
-  const spin = saved?.spin ?? (desk.room ? Math.floor(random() * seats()) : 0);
+  // 起家は、対局のたびに抽選する。打ちかけなら、前に決まったまま
+  const spin = saved?.spin ?? (numbered() ? 0 : Math.floor(random() * seats()));
   const old = desk.room || saved ? null : paused();
   if (old) archive(old);
   const log: Match = saved ?? fresh({ seats: seats(), winds, rules: house, spin, who, ...(desk.room ? { names: [...desk.room.names] } : {}), helped: desk.helped, auto: on('auto') });

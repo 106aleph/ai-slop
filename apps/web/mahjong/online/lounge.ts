@@ -208,6 +208,8 @@ if (canDraw) {
   };
   $('open').onclick = async () => {
     warm();
+    // 人の座らない席の AI だけを読み込むので、先に席を決める
+    desk.room!.draw();
     await invite();
     // 読み込んでいるあいだに、ほかの人の卓についたなら、始めない
     if (desk.room!.role !== 'host') return;

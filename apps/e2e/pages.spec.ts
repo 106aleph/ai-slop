@@ -533,6 +533,25 @@ test('麻雀: 途中で閉じても、同じところから続きを打てる', 
   await expect.poll(left).toBeGreaterThan(acts);
 });
 
+test('麻雀: 起家は抽選で決まり、続きから打っても変わらない', async ({ page }) => {
+  test.setTimeout(120_000);
+  // くじは、いつも最後の 1 本を引く。自分の上家が起家になる
+  await page.addInitScript(() => { Math.random = () => 0.99; });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 420, height: 560 });
+  await page.goto('mahjong.html');
+  if (await page.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
+  for (const who of ['下家', '対面', '上家']) await page.getByRole('group', { name: who }).getByLabel('軽い AI').check();
+  await page.getByRole('button', { name: '速く' }).click();
+  await page.getByRole('button', { name: '打つ', exact: true }).click();
+  const spin = () => page.evaluate(() => JSON.parse(localStorage.getItem('slop-18') ?? '{}').spin);
+  await expect.poll(spin, { timeout: 30_000 }).toBe(3);
+  await page.getByRole('button', { name: '中断' }).click();
+  await page.getByRole('button', { name: /^続きから/ }).click();
+  await expect(page.locator('#hand button').nth(12)).toBeVisible({ timeout: 30_000 });
+  expect(await spin()).toBe(3);
+});
+
 test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async ({ page }) => {
   // 1 対局を、先に打っておく
   const hands: Hand[] = [];

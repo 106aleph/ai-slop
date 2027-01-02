@@ -184,6 +184,24 @@ test('同時に来ても、卓は 1 つ。4 人の次は、入れない', async 
   for (const { room } of all) room.leave();
 });
 
+test('席は対局のたびに引き直して、全員に同じ並びが伝わる。対局中は動かない', async () => {
+  const { connect } = relay(() => false);
+  const [owner, second] = await pair();
+  const host = await friend('おでんかもめ', '主', connect, owner);
+  await until(() => host.has('host'), '卓を出す');
+  const guests = [await friend('おでんかもめ', 'あ', connect, second), await friend('おでんかもめ', 'い', connect)];
+  await until(() => host.room.names.filter(Boolean).length === 3, '席につく');
+  const seen = new Set<string>();
+  for (let i = 0; i < 60; i++) { host.room.draw(random); seen.add(host.room.names.map((name) => name ?? '-').join('')); }
+  assert.deepEqual([...seen].sort(), ['主あい-', '主あ-い', '主いあ-', '主い-あ', '主-あい', '主-いあ'].sort(), 'どの並びにもなる');
+  const settled = () => guests.every(({ name, state }) => host.room.names[state.you] === name);
+  await until(settled, '自分の席が伝わる');
+  host.room.start();
+  const before = host.room.names;
+  for (let i = 0; i < 20; i++) host.room.draw(random);
+  assert.deepEqual(host.room.names, before);
+});
+
 test('3 人でも、北を抜いて、最後まで打てる', async () => {
   const { connect } = relay(() => false);
   const [first, second] = await pair();
