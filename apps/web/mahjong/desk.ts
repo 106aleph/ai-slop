@@ -8,6 +8,7 @@ import type { Player } from './miai/mjai.ts';
 import type { Room } from './online/room.ts';
 import { $, calm, on } from './page.ts';
 import { faceOf, STANDARD } from './rules.ts';
+import { develop, solid as shot } from './photo.ts';
 import { Table } from './table.ts';
 import { doraOf, kindOf, nameOf, tileName as nameTile } from './tiles.ts';
 import { loud } from './voice.ts';
@@ -22,6 +23,7 @@ if (!canDraw) {
   $('start').querySelector('div')!.replaceChildren($('start').querySelector('h2')!, why);
 }
 export const table = canDraw ? new Table($('table'), calm()) : null!;
+if (canDraw) setTimeout(() => develop(table.art), 1200);
 if (canDraw && !calm()) table.glare = new Glare($('stage'));
 /** 打ち方。Miai の 3 つか、軽い AI */
 export type Style = Bot | 'robot';
@@ -48,6 +50,8 @@ export const desk: {
 /** 牌の絵と名前。赤なしの卓では、赤い 5 も、ただの 5 に見せる */
 const face = (tile: number) => faceOf(tile, desk.game?.rules ?? STANDARD);
 export const small = (tile: number, side = false) => draw(table.art, face(tile), side);
+/** 結果の板に置く、厚みのある牌 */
+export const solid = (tile: number, way?: 'up' | 'side' | 'back') => shot(table.art, face(tile), way);
 export const tileName = (tile: number) => nameTile(face(tile));
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, on('fast') || desk.behind > 6 ? ms * 0.2 : ms));
 

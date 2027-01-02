@@ -1,5 +1,5 @@
 // 局の結果と、終局の順位を見せる板。板を閉じたあとの、卓の上の点の動きも。
-import { desk, fever, small, table, tileName, wait } from './desk.ts';
+import { desk, fever, solid, table, tileName, wait } from './desk.ts';
 import { tierOf } from './fever.ts';
 import type { Game, Result } from './game.ts';
 import { $, calm, on, text } from './page.ts';
@@ -13,9 +13,8 @@ function meldTiles(meld: Meld, seat: number, seats: Seats): HTMLElement[] {
   const gap = document.createElement('span');
   gap.className = 'gap';
   return [gap, ...row.flatMap((tile, i) => {
-    const one = small(tile, tile === called);
-    if (type === 'ankan' && (i === 0 || i === 3)) one.style.filter = 'sepia(1) saturate(4) brightness(.8)';
-    return tile === called && added >= 0 ? [one, small(added, true)] : [one];
+    const one = solid(tile, tile === called ? 'side' : type === 'ankan' && (i === 0 || i === 3) ? 'back' : 'up');
+    return tile === called && added >= 0 ? [one, solid(added, 'side')] : [one];
   })];
 }
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString()}`;
@@ -68,7 +67,7 @@ export function showResult(game: Game, result: Result): Promise<void> {
 /** ドラと裏ドラ。裏ドラは、ここでしか見られない */
 function doraRow(game: Game, lucky: boolean) {
   const row = text('p', 'notes luck', '');
-  for (const [name, signs] of [['ドラ', game.indicators], ['裏ドラ', lucky && game.rules.lucky ? game.under : []]] as const) if (signs.length) row.append(text('span', '', name), ...signs.map((tile) => small(doraOf(kindOf(tile), game.seats) * 4 + 1)));
+  for (const [name, signs] of [['ドラ', game.indicators], ['裏ドラ', lucky && game.rules.lucky ? game.under : []]] as const) if (signs.length) row.append(text('span', '', name), ...signs.map((tile) => solid(doraOf(kindOf(tile), game.seats) * 4 + 1)));
   return row;
 }
 /** あがりの点の動き。卓に戻って、それぞれの席の前で、持ち点が動いて、順位が入れ替わる。押せば、すぐ次へ進む */
@@ -116,7 +115,7 @@ function handRow(hand: readonly number[], melds: readonly Meld[], player: number
   const gap = text('span', 'gap', '');
   row.setAttribute('role', 'img');
   row.setAttribute('aria-label', hand.map(tileName).join(' ') + (won === null ? '' : `、あがり牌 ${tileName(won)}`));
-  row.append(...hand.map((tile) => small(tile)), ...(won === null ? [] : [gap, small(won)]), ...called);
+  row.append(...hand.map((tile) => solid(tile)), ...(won === null ? [] : [gap, solid(won)]), ...called);
   // 全部が 1 段に入る大きさにする。鳴いた牌の横向きと、すき間の分も数える
   row.style.setProperty('--wide', String([...row.children].reduce((sum, one) => sum + (one.className === 'gap' ? 0.5 : one.classList.contains('side') ? 1.4 : 1), 0)));
   return row;

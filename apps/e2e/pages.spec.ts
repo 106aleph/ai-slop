@@ -657,6 +657,9 @@ test('麻雀: 点を数えて、次の局へ進み、全自動にもできる', 
   }
   await page.setViewportSize({ width: 420, height: 560 });
   await expect(page.locator('.yaku li').first()).toContainText('翻');
+  // 牌は、手牌もドラも、卓の牌と同じ厚みのあるもの
+  expect(await page.locator('#result .tile.solid').count()).toBeGreaterThan(14);
+  await expect(page.locator('#result .tile:not(.solid)')).toHaveCount(0);
   // 板を閉じると、卓の上で、全員の点が動く。終わると消えて、次の局へ進む
   await next.click();
   await expect(page.locator('#moves .score')).toHaveCount(4);
