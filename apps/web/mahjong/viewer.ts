@@ -3,7 +3,7 @@ import { archived, type Hand, type Match } from './kifu.ts';
 import { Mirror } from './online/view.ts';
 import type { Miai } from './miai/client.ts';
 import { miaiKnows } from './rules.ts';
-import { study, type Advice, type Choice, type Trail } from './miai/study.ts';
+import { study, type Advice, type Choice } from './miai/study.ts';
 import { best, develop, project, type Frame } from './reel.ts';
 import type { Result } from './game.ts';
 import { $ } from './page.ts';
@@ -26,6 +26,8 @@ export interface Ground {
   places: Record<3 | 4, readonly string[]>;
 }
 const cell = (tag: string, body: string) => { const one = document.createElement(tag); one.textContent = body; return one; };
+/** 1 局を、1 つの席から検討したもの。turns は、手ごとの、その席の何巡目か */
+interface Notes { all: Map<number, Advice>; turns: number[]; done: boolean }
 const placeOf = ({ next, spin }: Match) => next!.over ? `${rankOf(next!.scores, spin).indexOf(0) + 1} 位` : '途中';
 const roundOf = ({ mark }: Hand, seats: number) => `${WINDS[Math.floor(mark.round / seats)]}${mark.round % seats + 1}局`;
 const roundCells = (hand: Hand, seats: number) => [`${roundOf(hand, seats)} `, cell('small', hand.mark.honba ? `${hand.mark.honba}本場` : '')];
@@ -62,10 +64,9 @@ export class Viewer {
   #peek = false;
   /** 卓を、牌譜のために借りているか */
   #entered = false;
-  #trail: Trail | null = null;
   /** 検討しているか。覚えておくのは、局と席ごと */
   #study = false;
-  #advice = new Map<string, { all: Map<number, Advice>; done: boolean }>();
+  #advice = new Map<string, Notes>();
   #thinking = 0;
   /** 対局ごとの、自分のいちばん高いあがり。1 度調べたら、覚えておく */
   #prizes = new Map<string, { title: string; points: number } | null>();
@@ -87,7 +88,7 @@ export class Viewer {
     // 卓の右を押すと進み、左を押すと戻る
     $('table').addEventListener('click', ({ clientX }) => { if (this.#viewing) this.#step(clientX < innerWidth / 3 ? -1 : 1); });
     $('reel-study').onclick = () => { this.#study = !this.#study; void this.#think(); };
-    $('reel-off').onclick = () => { const all = this.#offs(); this.#go(all.find((at) => at > this.#at) ?? all[0]!); };
+    $('reel-off').onclick = () => this.#unfold($('reel-doubts').hidden !== false);
     $('reel-peek').onclick = () => { this.#peek = !this.#peek; $('reel-peek').setAttribute('aria-pressed', String(this.#peek)); ground.peek(this.#peek); this.#draw(true); };
     document.addEventListener('keydown', (event) => {
       if (!this.#viewing || event.target instanceof HTMLInputElement) return;
@@ -189,7 +190,6 @@ export class Viewer {
     $<HTMLButtonElement>('reel-prev-hand').disabled = !hand;
     $<HTMLButtonElement>('reel-next-hand').disabled = hand === match.hands.length - 1;
     this.#frames = found?.frames ?? [];
-    this.#trail = found?.trail ?? null;
     this.#trouble(found ? '' : 'この局は開けません');
     $<HTMLInputElement>('reel-bar').max = String(Math.max(0, this.#frames.length - 1));
     this.#go(at < 0 ? this.#frames.length - 1 : at, true);
@@ -198,32 +198,41 @@ export class Viewer {
   #trouble(text: string) { $('reel-trouble').textContent = text; }
 
   get #notes() { return this.#advice.get(`${this.#hand} ${this.#seat}`); }
-  #offs() { return this.#study ? [...this.#notes?.all ?? []].flatMap(([at, { off }]) => off ? [at] : []).sort((a, b) => a - b) : []; }
-  /** 今の局を、今の席から、Miai に考えてもらう。わかった分から見せる */
+  #offs() { return this.#study ? [...this.#notes?.all ?? []].flatMap(([at, { off }]) => off ? [at] : []) : []; }
+  /** 今の席から、全部の局を Miai に考えてもらう。今の局から始めて、わかった分から見せる */
   async #think() {
     const job = ++this.#thinking;
-    const [match, trail, seat, key, bar] = [this.#match, this.#trail, this.#seat, `${this.#hand} ${this.#seat}`, $<HTMLProgressElement>('reel-load')];
+    const [match, seat, now, bar] = [this.#match, this.#seat, this.#hand, $<HTMLProgressElement>('reel-load')];
     $('reel-study').setAttribute('aria-pressed', String(this.#study));
     $('reel').classList.toggle('study', this.#study);
     bar.hidden = true;
     this.#mark();
-    if (!this.#study || !match || !trail || this.#notes?.done) return;
+    this.#doubts();
+    if (!this.#study || !match) return;
+    const hands = [...match.hands.keys()].filter((hand) => !this.#advice.get(`${hand} ${seat}`)?.done).sort((a, b) => Number(b === now) - Number(a === now) || a - b);
+    if (!hands.length) return;
+    const mine = (hand: number) => hand === now;
     bar.value = 0;
-    bar.hidden = false;
+    bar.hidden = !mine(hands[0]!);
     this.#trouble('');
     try {
       const miai = await this.#ground.miai(match.seats, (part) => { if (job === this.#thinking) bar.value = part; });
-      if (job !== this.#thinking) return;
-      await miai.study(match.winds === 1, match.seats);
-      const notes = { all: new Map<number, Advice>(), done: false };
-      this.#advice.set(key, notes);
-      await study(trail, seat, miai.weigh, (at, advice, part) => {
-        if (job !== this.#thinking) return false;
-        bar.value = part;
-        if (advice) { notes.all.set(at, advice); if (advice.off || at === this.#at) this.#mark(); }
-        if (at < 0) { notes.done = true; bar.hidden = true; }
-        return true;
-      });
+      for (const hand of hands) {
+        const found = await develop(match, match.hands[hand]!).catch(() => null);
+        if (job !== this.#thinking) return;
+        if (!found) continue;
+        await miai.study(match.winds === 1, match.seats);
+        const notes: Notes = { all: new Map(), turns: found.frames.map(({ event }, at) => found.frames.slice(0, at).filter((one) => one.event.type === 'discard' && one.event.player === seat).length + Number(event.type !== 'result')), done: false };
+        this.#advice.set(`${hand} ${seat}`, notes);
+        await study(found.trail, seat, miai.weigh, (at, advice, part) => {
+          if (job !== this.#thinking) return false;
+          if (mine(hand)) bar.value = part;
+          if (advice) { notes.all.set(at, advice); if (mine(hand) && (advice.off || at === this.#at)) this.#mark(); if (advice.off) this.#doubts(); }
+          if (at < 0) { notes.done = true; if (mine(hand)) bar.hidden = true; this.#doubts(); }
+          return true;
+        });
+        if (job !== this.#thinking) return;
+      }
     } catch (error) {
       if (job !== this.#thinking) return;
       console.warn(error);
@@ -232,14 +241,40 @@ export class Viewer {
       void this.#think();
     }
   }
+  /** 疑問手の一覧。まだ考えている局があるあいだは、下に進み具合を出す */
+  #doubts() {
+    const match = this.#match;
+    const notes = match?.hands.map((_, hand) => this.#advice.get(`${hand} ${this.#seat}`)) ?? [];
+    const rows = this.#study ? notes.flatMap((one, hand) => [...one?.all ?? []].filter(([, { off }]) => off).sort(([a], [b]) => a - b).map(([at, { choices }]) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      const [best, mine] = [choices[0]!, choices.find((choice) => choice.mine)!];
+      const box = this.#ground.choice(mine);
+      box.classList.add('off');
+      row.append(cell('b', roundOf(match!.hands[hand]!, match!.seats)), cell('small', `${one!.turns[at]} 巡目`), this.#ground.choice(best), box);
+      row.onclick = () => { this.#unfold(false); if (hand === this.#hand) this.#go(at, true); else void this.#load(hand, at); };
+      const item = document.createElement('li');
+      item.append(row);
+      return item;
+    })) : [];
+    // 増えていなければ、作り直さない。押している途中の行を、差し替えないため
+    const list = $('reel-doubts').querySelector('ol')!;
+    if (list.textContent !== rows.map(({ textContent }) => textContent).join('')) list.replaceChildren(...rows);
+    const rest = $('reel-doubts').querySelector('progress')!;
+    rest.value = notes.filter((one) => one?.done).length / Math.max(1, notes.length);
+    rest.hidden = rest.value === 1;
+    $('reel-off').hidden = !this.#study;
+    $('reel-off').querySelector('b')!.textContent = String(rows.length);
+    $<HTMLButtonElement>('reel-off').disabled = !rows.length;
+    if (!rows.length) this.#unfold(false);
+  }
+  #unfold(on: boolean) { $('reel-doubts').hidden = !on; $('reel-off').setAttribute('aria-expanded', String(on)); }
   /** 今の手の考えと、つまみの上の印 */
   #mark() {
     const advice = this.#study ? this.#notes?.all.get(this.#at) : undefined;
     $('reel-advice').replaceChildren(...(advice?.choices ?? []).map((one) => { const box = this.#ground.choice(one); box.classList.toggle('off', one.mine && advice!.off); return box; }));
-    const offs = this.#offs();
-    $('reel-off').hidden = !offs.length;
     const most = Math.max(1, this.#frames.length - 1);
-    $('reel-ticks').replaceChildren(...offs.map((at) => { const tick = document.createElement('i'); tick.style.left = `${at / most * 100}%`; return tick; }));
+    $('reel-ticks').replaceChildren(...this.#offs().map((at) => { const tick = document.createElement('i'); tick.style.left = `${at / most * 100}%`; return tick; }));
   }
   /** 局の端では、となりの局へ移る。押したままのときは、端で止まる */
   #step(way: 1 | -1, held = false) {
