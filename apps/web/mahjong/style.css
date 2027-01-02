@@ -69,7 +69,7 @@ details { margin-top: 10px; } summary { min-height: 44px; color: var(--dim); lin
 /* 全員の点。どの画面でも、名前、点、動きの順で、同じ大きさと同じ位置 */
 .board, .board tbody { display: block; } .board { margin-top: 20px; }
 #points tr { display: grid; grid-template-columns: 1fr auto 4.6em; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); color: var(--dim); } #points tr:last-child { border-bottom: 1px solid var(--line); } #points .lit { color: var(--ivory); }
-#points td, #points th { padding: 0; text-align: right; white-space: nowrap; } #points .name { overflow: hidden; text-align: left; text-overflow: ellipsis; } #points .change { font-size: var(--s); }
+#points td, #points th { padding: 0; text-align: right; white-space: nowrap; } #points .name { overflow: hidden; text-align: left; } #points .change { font-size: var(--s); }
 /* 流局で開けた手 */
 #points .open { grid-column: 1 / -1; padding: 4px 0 6px; }
 /* 対局の終わり。大きいのは、自分の順位だけ */
