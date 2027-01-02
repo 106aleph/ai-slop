@@ -7,6 +7,7 @@ import type { Result } from './game.ts';
 import type { Score } from './score.ts';
 import type { Sound } from './sound.ts';
 import { kindOf } from './tiles.ts';
+import { RANKS, rankOf } from './ranks.ts';
 import type { ActName, Play } from './theatre.ts';
 import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName, type Stage } from './scenes.ts';
 import { LEGENDS, type View } from './yakuman.ts';
@@ -74,8 +75,6 @@ export const planOf = (tier: number) => ({
   lay: [22, 30, 36, 40, 44, 48, 52][tier]!,
   /** 役を 1 つ、一覧に足すあいだ */
   yaku: [200, 240, 300, 330, 360, 400, 460][tier]!,
-  /** 花火を上げて、点数の名前を見せる時間 */
-  title: [0, 0, 900, 1000, 1150, 1300, 1500][tier]!,
   roll: 10 + tier * 5,
   /** 花火を、曲に合わせて何回り上げるか */
   laps: [0, 1, 1, 2, 2, 3, 4][tier]!,
@@ -304,17 +303,18 @@ export class Fever {
       await wait(120 + tier * 60);
       if (gone()) break;
 
-      // 6. 卓の上に、花火が上がる。満貫からは、点数の名前も叩きつける。花火の形は、手の高さで違う
+      // 6. 満貫からは、点数の名前ごとの演出を、卓の中で見せる。高いほど、長くて豪華。そのまま、点数の板の後ろで続く
       const long = plan.laps ? plan.laps * 3080 + 1800 : 900;
-      if (tier) this.#perform('花火', { hero: tile, tier, life: (plan.title + plan.roll * 46 + tier * 55 + long) / 1000, cue: 0.5 });
+      const later = (plan.roll * 46 + tier * 55 + long) / 1000;
+      const rank = RANKS[rankOf(score.title)]!;
       if (score.title) {
         this.#light(tier);
         board.stamp = score.title;
-        board.hit = performance.now();
-        this.#play((sound) => { sound.impact(0.95 + tier * 0.07); sound.kyuin('発表', 1.15, sound.now + 0.03, 0, tier); sound.stab([-12, 0, 4, 7, 12].map((note) => note + tier), 1.4, 0.15); });
-        await wait(plan.title);
+        this.#play((sound) => sound.kyuin('発表', 1, sound.now + rank.hit / this.#ground.speed(), 0, tier));
+        await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: rank.show + later, cue: rank.hit, hand: [tile] }, rank.show, rank.cues, gone);
         if (gone()) break;
-      }
+        board.hit = performance.now();
+      } else if (tier) this.#perform('花火', { hero: tile, tier, life: later, cue: 0.5 });
       // 7. 点が、回りながら上がる
       this.#play((sound) => sound.riser((plan.roll * 46) / 1000, power));
       for (let n = 1; n <= plan.roll && !gone(); n++) {
@@ -377,6 +377,34 @@ export class Fever {
     }
     if (!gone()) this.#effects = under;
     this.#bits = [];
+  }
+
+  /** 名前の付いた演出を、卓の中で見せる。点数の板は、よけておいて、show 秒たったら戻す。名前は、cue 秒に、下に重ねる */
+  async #named(title: string, name: string, play: Play, show: number, cues: readonly { at: number; play(sound: Sound): void }[], gone: () => boolean) {
+    const { still, speed, wait } = this.#ground;
+    // 「速く」を途中で押しても、絵と音がずれないように、1 つの時計で進める
+    let [t, last] = [0, performance.now()];
+    const clock = () => { const now = performance.now(); t += ((now - last) / 1000) * speed(); last = now; return t; };
+    const under = this.#effects;
+    this.#effects = [];
+    this.#perform(name as ActName, play);
+    this.#add(600_000, () => {
+      const on = still ? 1 : clamp((t - play.cue) * 5) * clamp((show - t) * 4);
+      if (!on) return;
+      const pen = this.#pen;
+      const size = Math.min(this.#h * 0.13, (this.#w * 0.8) / Math.max(3, title.length));
+      pen.save();
+      pen.globalAlpha = on;
+      this.#big(title, this.#w / 2, this.#h * 0.885 + (1 - on) * size * 0.25, size, 'red');
+      pen.restore();
+    });
+    const todo = [...cues].sort((a, b) => a.at - b.at);
+    while (clock() < show && !gone()) {
+      while (todo[0] && todo[0].at <= t) this.#play(todo.shift()!.play);
+      // 「速く」では、待つ時間も縮む
+      await wait(30);
+    }
+    if (!gone()) this.#effects = under;
   }
 
   /** その席のほうの、画面の端に近いところ。光が長く走って見えるように、席の前より外へ出す */
