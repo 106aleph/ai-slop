@@ -38,38 +38,39 @@ header .sill { border: 0; height: auto; flex: none; } header .sill nav { order: 
 #actions button .tile { height: 34px; }
 #actions .hot { border-color: #c9201a; background: #c9201a; }
 #actions .hot[aria-pressed=true] { background: #fff; color: #a31611; }
-/* 始まりと結果。別の板は重ねず、卓の羅紗の上に、じかに並べる。色は、羅紗と、牌の象牙色と朱だけ。
+/* 始まりと結果。卓は緑なので、字は緑の上に書かず、紙の板に載せる。板は透かさず、卓はぼかさない。色は、紙と、墨と、朱だけ。牌は紙より白くして、ふちを付けて浮かせる。
    字の大きさは --l、--m、--s の 3 段。--l は 1 つの画面に 1 つだけで、太字と朱もそこだけに使う。ほかの強弱は、明るいか暗いかだけで付ける */
-.sheet { --l: 2.9rem; --m: 1.1rem; --s: .85rem; --ivory: #f7f2e4; --dim: #b3c4b9; --red: #f45b3f; --line: rgb(247 242 228 / .2); --felt: #0b2821; position: fixed; z-index: 4; inset: var(--top) 0 0; display: grid; place-items: safe center; padding: 20px 16px; overflow: auto; background: rgb(11 40 33 / .93); color: var(--ivory); font-size: var(--m); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; font-variant-numeric: tabular-nums; animation: lay .2s ease-out; }
+.sheet { --l: 2.9rem; --m: 1.1rem; --s: .85rem; --ink: #17181b; --dim: #595a5d; --red: #b8230f; --line: #c8c4b8; --paper: #e9e6dc; position: fixed; z-index: 4; inset: var(--top) 0 0; display: grid; place-items: safe center; overflow: auto; background: rgb(0 0 0 / .3); color: var(--ink); font-size: var(--m); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; font-variant-numeric: tabular-nums; animation: lay .2s ease-out; }
 @keyframes lay { from { opacity: 0; } }
-.sheet > div { width: min(440px, 100%); }
+.sheet > div { width: min(504px, 100%); padding: 20px 16px; background: var(--paper); }
 .sheet h2 { margin: 0 0 12px; font-size: var(--m); font-weight: 400; line-height: 1.4; }
 .sheet p + p { margin-top: 10px; }
-.sheet button { border-radius: 4px; } .sheet :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.sheet .main { min-height: 54px; padding: 0 20px; border: 0; background: var(--ivory); color: #1a1d2b; font-size: var(--m); font-weight: 700; } .sheet .main:disabled { opacity: .45; cursor: default; }
-.sheet .plain { border: 1px solid var(--dim); background: var(--felt); color: var(--ivory); font-weight: 400; }
+.sheet button { border-radius: 4px; } .sheet :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.sheet .main { min-height: 54px; padding: 0 20px; border: 0; background: var(--ink); color: var(--paper); font-size: var(--m); font-weight: 700; } .sheet .main:disabled { opacity: .45; cursor: default; }
+.sheet .plain { border: 1px solid var(--dim); background: var(--paper); color: var(--ink); font-weight: 400; }
 /* 選ぶところ。選んだものは、明るくして下に線。塗るのは「打つ」だけ */
 fieldset { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; padding: 0; border: 0; } legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 fieldset label { position: relative; cursor: pointer; } fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-fieldset span { display: grid; place-content: center; min-height: 46px; border-radius: 4px; color: var(--dim); } fieldset input:checked + span { color: var(--ivory); } fieldset input:checked + span::after { position: absolute; right: 12%; bottom: 5px; left: 12%; height: 2px; background: var(--ivory); content: ''; } fieldset input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+fieldset span { display: grid; place-content: center; min-height: 46px; border-radius: 4px; color: var(--dim); } fieldset input:checked + span { color: var(--ink); } fieldset input:checked + span::after { position: absolute; right: 12%; bottom: 5px; left: 12%; height: 2px; background: var(--ink); content: ''; } fieldset input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .both { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 /* ルール。外したものは、暗くして線で消す。Miai が知らないルールのあいだは、Miai の段も暗い */
-.house { margin-top: 8px; } .house input { z-index: 1; } .house span { font-size: var(--s); white-space: nowrap; } .house input:not(:checked) + span { opacity: .6; text-decoration: line-through; } .rival input:disabled { cursor: default; } .rival input:disabled + span { opacity: .4; }
+.house { margin-top: 8px; } .house input { z-index: 1; } .house span { font-size: var(--s); white-space: nowrap; } .house input:not(:checked) + span { text-decoration: line-through; } .rival input:disabled { cursor: default; } .rival input:disabled + span { opacity: .4; }
 #house input:disabled { cursor: default; }
 /* 相手の 3 人と自分。1 人が 1 段で、左の 3 つが Miai、右の 1 つが軽い AI */
 .kinds { margin-top: 18px; padding: 0 23% 4px 3.4em; color: var(--dim); font-size: var(--s); line-height: 1.3; text-align: center; white-space: nowrap; } .kinds small { margin-left: 8px; }
 .rival { grid-auto-flow: row; grid-template-columns: 3.4em repeat(4, 1fr); align-items: center; padding: 4px 0; border-top: 1px solid var(--line); } .rival > b { font-size: var(--s); font-weight: 400; line-height: 1.25; } .rival > b small { display: block; color: var(--dim); } .rival span { font-size: var(--s); white-space: nowrap; }
 .go { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 20px; } .go .main { padding: 0; } #resume, #friends:has(+ [hidden]) { grid-column: 1 / -1; } #resume small { margin-left: 10px; font-size: var(--s); font-weight: 400; }
-#loading { width: 100%; height: 8px; margin-top: 16px; accent-color: var(--ivory); } #trouble { margin-top: 14px; font-weight: 700; }
+#loading { width: 100%; height: 8px; margin-top: 16px; accent-color: var(--ink); } #trouble { margin-top: 14px; font-weight: 700; }
 details { margin-top: 10px; } summary { min-height: 44px; color: var(--dim); line-height: 44px; cursor: pointer; } details ul { margin: 4px 0 0; padding-left: 1.3em; }
 #record > * + * { margin-top: 14px; } #record :is(ol, dl, ul) { padding: 0; list-style: none; } #places { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; text-align: center; } #places small { display: block; color: var(--dim); font-size: var(--s); }
 #facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; margin-bottom: 0; } #facts div { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); white-space: nowrap; } #facts dt, #wins { color: var(--dim); font-size: var(--s); } #facts dd { margin: 0; }
 #wins:empty { display: none; } #forget { display: block; min-height: 44px; margin: 4px 0 0 auto; padding: 0 8px; border: 0; background: none; color: var(--dim); font-size: var(--s); font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
 
 /* 役の一覧。牌で見せて、牌で分からないことだけを書く */
-#book > div { width: min(560px, 100%); } #book h3 { margin: 28px 0 4px; color: var(--dim); font-size: var(--s); font-weight: 400; } #book section:first-child h3 { margin-top: 0; }
+#book > div { width: min(624px, 100%); } #book h3 { margin: 28px 0 4px; color: var(--dim); font-size: var(--s); font-weight: 400; } #book section:first-child h3 { margin-top: 0; }
 #book dl { margin: 0; } #book dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 0; border-top: 1px solid var(--line); } #book dt, #book dd { margin: 0; } #book dd:not(.han) { grid-column: 1 / -1; } #book .han, #book .notes { color: var(--dim); font-size: var(--s); }
 #book .tiles { --room: min(560px, 100vw - 32px); --size: min(32px, calc(var(--room) / 18 - 1px)); margin: 6px 0 4px; }
+.sheet .tile { box-shadow: 0 0 0 1px #a9a391, 0 2px 0 1px #a9a391; }
 /* 結果 */
 #result p { margin: 0; } #result .head { margin: 0; color: var(--dim); }
 #result .total { display: flex; flex-wrap: wrap; gap: 0 .3em; font-size: var(--l); font-weight: 700; line-height: 1.25; } .total b, #points.places .lit th { color: var(--red); } .total b { font-family: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif; font-weight: 900; }
@@ -80,27 +81,27 @@ details { margin-top: 10px; } summary { min-height: 44px; color: var(--dim); lin
 .yaku li { position: relative; display: flex; align-items: center; gap: 4px; line-height: 1.9; white-space: nowrap; } .yaku li span { margin-left: auto; } .yaku .tile { width: auto; height: 22px; margin-left: 3px; border-radius: 2px; }
 /* 全員の点。どの画面でも、名前、点、動きの順で、同じ大きさと同じ位置 */
 .board, .board tbody { display: block; } .board { margin-top: 20px; }
-#points tr { display: grid; grid-template-columns: 1fr auto 4.6em; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); color: var(--dim); } #points tr:last-child { border-bottom: 1px solid var(--line); } #points .lit { color: var(--ivory); }
+#points tr { display: grid; grid-template-columns: 1fr auto 4.6em; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); color: var(--dim); } #points tr:last-child { border-bottom: 1px solid var(--line); } #points .lit { color: var(--ink); }
 #points td, #points th { padding: 0; text-align: right; white-space: nowrap; } #points .name { overflow: hidden; text-align: left; } #points .change { font-size: var(--s); }
 /* 流局で開けた手 */
 #points .open { grid-column: 1 / -1; padding: 4px 0 6px; }
 /* 対局の終わり。大きいのは、自分の順位だけ */
 #points.places tr { grid-template-columns: calc(var(--l) * .9) 1fr auto 4.6em; } #points th { font-weight: 400; text-align: left; } #points.places .lit th { font-size: var(--l); font-weight: 700; line-height: 1; }
 /* 中身が画面より長いときも、「次へ」はいつも下に見えている */
-#go, #shut { position: sticky; z-index: 1; bottom: 0; width: 100%; margin-top: 20px; box-shadow: 0 0 0 8px var(--felt), 0 12px 0 8px var(--felt); }
+#go, #shut { position: sticky; z-index: 1; bottom: 12px; width: 100%; margin-top: 20px; box-shadow: 0 0 0 8px var(--paper), 0 4px 0 8px var(--paper); }
 /* 全自動のあいだは、下の線が伸びきったら進む */
-#go.count { background: linear-gradient(var(--dim) 0 0) 0 100% / 0 4px no-repeat var(--felt); animation: fill var(--time) linear forwards; }
+#go.count { background: linear-gradient(var(--dim) 0 0) 0 100% / 0 4px no-repeat var(--paper); animation: fill var(--time) linear forwards; }
 @keyframes fill { to { background-size: 100% 4px; } }
 /* 広い画面: 点と手牌を上いっぱいに、役を左、全員の点を右に */
 @media (min-width: 700px) {
-  .sheet { --l: 3.6rem; --m: 1.25rem; --s: .95rem; } #result:is(.one, .many) > div { width: min(880px, 100%); } .one .tiles { --room: min(880px, 100vw - 32px); }
+  .sheet { --l: 3.6rem; --m: 1.25rem; --s: .95rem; padding: 0 16px; } .sheet > div { padding: 28px 32px; } #result:is(.one, .many) > div { width: min(944px, 100%); } .one .tiles { --room: min(880px, 100vw - 96px); }
   .one > div { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; } .one #detail, .one .win { display: contents; } .one .head, .one .total, .one .notes, .one .tiles { grid-column: 1 / -1; } .one .tiles { margin: 24px 0; } .one .board { align-self: start; margin-top: 0; }
-  .many #detail { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 56px; } .many .tiles { --room: min(412px, 50vw - 44px); } .many #points { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; } .many #points tr:nth-last-child(2) { border-bottom: 1px solid var(--line); }
+  .many #detail { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 56px; } .many .tiles { --room: min(412px, 50vw - 76px); } .many #points { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; } .many #points tr:nth-last-child(2) { border-bottom: 1px solid var(--line); }
   .one #go { grid-column: 2; } .many #go { display: block; width: calc(50% - 28px); margin-left: auto; }
 }
 @media (max-width: 699px) { .win + .win { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); } }
 /* スマホの横など、低い画面 */
-@media (max-height: 760px) { .sheet { padding-block: 12px; } .win .tiles { margin: 12px 0; } #go { margin-top: 14px; } #start .go { margin-top: 12px; } .kinds { margin-top: 10px; } }
+@media (max-height: 760px) { .sheet > div { padding-block: 14px; } .win .tiles { margin: 12px 0; } #go { margin-top: 14px; } #start .go { margin-top: 12px; } .kinds { margin-top: 10px; } }
 /* iPad の縦でも、音のボタンまで収める */
 @media (max-width: 1000px) { header .sill .home ~ a, header .sill svg { display: none; } #doras { min-width: 0; margin-left: 10px; } #doras .dora { flex: 0 1 auto; min-width: 9px; } }
 @media (max-width: 860px) { header .sill h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } }
@@ -114,8 +115,8 @@ details { margin-top: 10px; } summary { min-height: 44px; color: var(--dim); lin
 /* 遠隔対戦。合言葉を入れるところと、待ち合わせと、卓の上の名札 */
 #share svg, #members svg, #tags svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 #door label { display: block; margin-top: 14px; color: var(--dim); font-size: var(--s); } #door label span { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-#door input { width: 100%; min-width: 0; min-height: 54px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--ivory); color: #1a1d2b; font: inherit; font-size: 1.15rem; font-weight: 700; } #door input::placeholder { color: #666a72; font-weight: 400; }
-#any, #share { border: 1px solid var(--dim); background: none; color: var(--ivory); }
+#door input { width: 100%; min-width: 0; min-height: 54px; padding: 0 14px; border: 1px solid var(--dim); border-radius: 4px; background: #fff; color: var(--ink); font: inherit; font-size: 1.15rem; font-weight: 700; } #door input::placeholder { color: #666a72; font-weight: 400; }
+#any, #share { border: 1px solid var(--dim); background: none; color: var(--ink); }
 #pass { font-size: clamp(1.4rem, 7vw, 2rem); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 #share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; }
 #members { margin: 16px 0 0; padding: 0; list-style: none; } #members li { display: flex; align-items: center; gap: 12px; min-height: 50px; border-top: 1px solid var(--line); font-weight: 700; } #members li:last-child { border-bottom: 1px solid var(--line); } #members i { line-height: 0; } #members small { margin-left: auto; color: var(--dim); font-weight: 400; }
@@ -137,7 +138,7 @@ body:has(#start:not([hidden])) #tags { visibility: hidden; }
 #reel-off { color: #f45b3f !important; } #reel-load { position: absolute; bottom: 2px; left: 0; width: 100%; height: 4px; accent-color: #f7f2e4; }
 #reel #reel-advice { right: auto; bottom: calc(var(--low) + 52px); gap: 2px; padding: 4px 6px; border-radius: 12px; background: rgb(10 22 31 / .88); } #reel-advice:empty, .study ~ #waits, body:has(#reel.study) #waits { display: none; }
 #reel-advice > span { display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-bottom: 3px solid transparent; font-weight: 700; } #reel-advice .mine { border-color: #f7f2e4; } #reel-advice .off { border-color: #f45b3f; color: #ff8f78; } #reel-advice .tile { height: 34px; }
-#shelf-list { margin: 0 0 20px; padding: 0; list-style: none; } #shelf-list button { display: grid; grid-template-columns: 3.4em 1fr auto auto; gap: 14px; align-items: baseline; width: 100%; min-height: 54px; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ivory); font-weight: 400; text-align: left; } #shelf-list b { font-weight: 400; } #shelf-list small { color: var(--dim); font-size: var(--s); } #shelf-list li:last-child button { border-bottom: 1px solid var(--line); } #shelf-back { position: sticky; bottom: 0; width: 100%; box-shadow: 0 0 0 8px var(--felt), 0 12px 0 8px var(--felt); }
+#shelf-list { margin: 0 0 20px; padding: 0; list-style: none; } #shelf-list button { display: grid; grid-template-columns: 3.4em 1fr auto auto; gap: 14px; align-items: baseline; width: 100%; min-height: 54px; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font-weight: 400; text-align: left; } #shelf-list b { font-weight: 400; } #shelf-list small { color: var(--dim); font-size: var(--s); } #shelf-list li:last-child button { border-bottom: 1px solid var(--line); } #shelf-back { position: sticky; bottom: 12px; width: 100%; box-shadow: 0 0 0 8px var(--paper), 0 4px 0 8px var(--paper); }
 #look { width: 100%; margin-top: 20px; } #look + #go { margin-top: 10px; }
 /* 残り 15 秒 */
 #clock { position: absolute; z-index: 3; left: 14px; right: 14px; height: 8px; margin-bottom: -11px; border-radius: 4px; background: #c9201a; transform-origin: 0 50%; animation: drain var(--time) linear forwards; }
