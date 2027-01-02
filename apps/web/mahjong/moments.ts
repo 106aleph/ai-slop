@@ -198,6 +198,27 @@ function tense(): Moment {
   } };
 }
 
+/** あがり: あがり牌に、細い光がすっと降りて、小さな輪が広がる。牌は動かさず、大きくもしない。安い手でも出るので、控えめにする */
+function won(): Moment {
+  const props = new Group();
+  const beam = pillar(0.5, 15);
+  const ring = wave();
+  const spot = halo();
+  props.add(beam, ring, spot);
+  return { props, still: 0.3, draw(beat) {
+    const { t, life, marks, goal } = beat;
+    const pose = goal[marks[0] ?? -1];
+    // 手の中の牌は、画面に近いので、光らせない
+    props.visible = Boolean(pose?.size) && !pose!.held;
+    const force = glowing(t, life, 0.1, 0.4);
+    const at = middle(beat).setY(0.1);
+    beam.position.copy(at); dye(beam, 0xffe2a8); set(beam, { force: 0.5 * force });
+    spread(ring, at, t, 0.08, life - 0.1, 3.4, 0xffe2a8, 0.6);
+    glow(spot, beat, at.clone().setY(0.6), 4, 0xffd58a, 0.35 * force);
+    shine(beat, 0, at.clone().setY(3.5), 0xffe2b0, props.visible ? 40 * force : 0);
+  } };
+}
+
 /** 放銃: 切った牌に、赤い稲妻が落ちる。牌が卓に沈んで、ひびが走る */
 function shot(): Moment {
   const props = new Group();
@@ -294,6 +315,6 @@ function stream(): Moment {
 }
 
 /** 長さ（秒）。対局を止めないので、次に進んでも、消えるまで流れる */
-export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 0.7, ドラ: 1.4, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
+export const MOMENTS = { ポン: 1.1, チー: 1.1, カン: 1.6, 北: 0.7, ドラ: 1.4, 聴牌: 1.1, 立直: 2.3, 待つ: 0.55, あがり: 0.75, 放銃: 1.05, 流局: 1.7, 途中流局: 1.4, 流し満貫: 1.9, ...SIGNS } as const;
 export type MomentName = keyof typeof MOMENTS;
-export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 聴牌: near(), 立直: reach(), 待つ: tense(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), ...signs() });
+export const moments = (): Record<MomentName, Moment> => ({ ポン: pon(), チー: chi(), カン: kan(), 北: kita(), ドラ: dora(), 聴牌: near(), 立直: reach(), 待つ: tense(), あがり: won(), 放銃: shot(), 流局: sunset(), 途中流局: gust(), 流し満貫: stream(), ...signs() });

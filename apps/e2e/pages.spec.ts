@@ -598,9 +598,12 @@ test('麻雀: 点を数えて、次の局へ進み、全自動にもできる', 
   }
   await page.setViewportSize({ width: 420, height: 560 });
   await expect(page.locator('.yaku li').first()).toContainText('翻');
-  const points = await page.locator('#points td:nth-child(2)').allTextContents();
-  expect(points.reduce((sum, text) => sum + Number(text.replace(/,/g, '')), 0) % 1000).toBe(0);
+  // 板を閉じると、卓の上で、全員の点が動く。終わると消えて、次の局へ進む
   await next.click();
+  await expect(page.locator('#moves .score')).toHaveCount(4);
+  const points = await page.locator('#moves .score').allTextContents();
+  expect(points.reduce((sum, text) => sum + Number(text.replace(/,/g, '')), 0) % 1000).toBe(0);
+  await expect(page.locator('#moves')).toBeHidden({ timeout: 20_000 });
   await expect(hand.first()).toBeVisible({ timeout: 20_000 });
 
   // 演出は、切ると消えて、そのまま打てる

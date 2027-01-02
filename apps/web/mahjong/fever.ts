@@ -223,8 +223,8 @@ export class Fever {
     const gone = () => !this.#on || !this.#ground.live() || this.#skipped;
     this.#clear();
     const top = Math.max(...winners.map(({ score }) => tierOf(score)));
-    // 満貫より下は、光も、派手な音も出さない。あがり牌は、卓の上で金色になっている
-    if (top < 2) { this.#play((sound) => sound.clack(1.6)); await this.#ground.wait(winOf(top).tail); return; }
+    // 満貫より下は、あがり牌に細い光が降りるだけ。派手な音も出さない
+    if (top < 2) { this.#moment('あがり', { marks: [winners[0]!.tile] }); this.#play((sound) => sound.clack(1.6)); await this.#ground.wait(winOf(top).tail); return; }
     this.#stage(true);
     if (winners.length > 1) await this.#together(winners.map(({ player }) => player), winners[0]!.tile, gone);
     // 1. あがり牌の演出。同じ牌で何人あがっても、1 回だけ

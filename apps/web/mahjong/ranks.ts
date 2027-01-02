@@ -349,7 +349,7 @@ function phoenix(): Act {
   return { props, still: 0.25, draw(cast) {
     const { t, tiles, tall, still, eye } = cast;
     const center = v(0, 4.9, 1.5);
-    const { here, crew, end, after } = open(cast, { hit, away: show, hero: center, size: 2, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], far: [31, 24], dark: 0.3 });
+    const { here, crew, end, after } = open(cast, { hit, away: show, hero: center, size: 1.7, aim: v(0, 5.3, 0), way: [-0.3, 0], down: [0.36, 0.15], far: [31, 24], dark: 0.3 });
     const size = narrow(cast);
     const spread = still ? 1 : both(span(t, 0.9, hit + 0.15));
     for (const side of [-1, 1]) {

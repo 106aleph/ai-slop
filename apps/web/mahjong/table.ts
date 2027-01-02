@@ -374,13 +374,13 @@ export class Table {
       const line = player.drawn === null ? player.hand : [...player.hand, player.drawn];
       for (const [i, tile] of line.entries()) put(place, tile, -6.6 + i * GAP + (tile === player.drawn ? 0.4 : 0), open ? D / 2 : H / 2, 10.5, open ? UP : STAND);
     }
-    // あがり牌。卓の牌は持ち上げて大きくし、手の中の牌は上へずらす。どちらも金色
+    // あがり牌。卓の牌は、大きくせずに少しだけ浮かせ、手の中の牌は上へずらす。どちらも金色
     const proofs = new Set(result?.winners.map(({ tile }) => tile));
     for (const tile of proofs) {
       const pose = goal[tile] ?? (this.#now[tile] && { ...this.#now[tile]!, at: this.#now[tile]!.at.clone(), turn: this.#now[tile]!.turn.clone() });
       if (!pose) continue;
       if (pose.held) pose.at.add(new Vector3(0, pose.size * 0.3, 0).applyQuaternion(this.#camera.quaternion));
-      else { pose.at.y = 1.5; pose.size = 1.5; }
+      else pose.at.y += 0.2;
       goal[tile] = pose;
     }
     this.#goal = goal;

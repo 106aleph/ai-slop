@@ -12,7 +12,7 @@ export const narrow = ({ home }: Cast) => clamp(home.aspect / 0.95, 0.6);
 
 /** hero はあがり牌の場所。hit 秒で、カメラが止まる。away を渡すと、その秒に、あがり牌が先に元の場所へ帰る */
 export interface Shot { hit: number; hero: Vector3; size?: number; aim: Vector3; way: [number, number]; down: [number, number]; far: [number, number]; dark: number; away?: number }
-export function open(cast: Cast, { hit, hero, size = 1.9, aim, way, down, far, dark, away }: Shot) {
+export function open(cast: Cast, { hit, hero, size = 1.6, aim, way, down, far, dark, away }: Shot) {
   const { t, life, tiles, eye, still, room } = cast;
   const here = 1 - both(span(t, life - 0.6, life));
   const k = still ? 1 : both(span(t, 0, hit));
