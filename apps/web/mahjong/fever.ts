@@ -5,6 +5,8 @@
 // 場面ごとの絵は scenes.ts、役満の絵は yakuman.ts にある。ここに残した部品も、なるべく 1 つの場面だけで使う。
 import type { Result } from './game.ts';
 import type { Score } from './score.ts';
+import { callOf, reachOf } from './cues.ts';
+import type { Effect as Sting } from './effects.ts';
 import type { Sound } from './sound.ts';
 import { RANKS, rankOf } from './ranks.ts';
 import type { ActName, Play } from './theatre.ts';
@@ -44,7 +46,6 @@ const PAINTS: Record<Paint, string[]> = {
   ice: ['#ffffff', '#a8ecff', '#2fa8ff', '#d8f7ff', '#1456c0'],
   rainbow: ['#ff4d6d', '#ffb02e', '#fff04d', '#3ddc84', '#35b6ff', '#b06bff'],
 };
-const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const any = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]!;
@@ -139,22 +140,23 @@ export class Fever {
   async deal(title: string, honba: number) {
     this.#hot = this.#heat = 0;
     this.#word(honba ? `${title}　${honba} 本場` : title, this.#w / 2, this.#h * 0.4, 1000, 1.25);
-    this.#play((sound) => sound.groove(0));
+    this.#play((sound) => { sound.groove(0); sound.fx('開局', 0.34); });
     await this.#ground.wait(500);
   }
 
   /** 自分にできることが来た。あがれるときだけ、大きく知らせる */
   chance(win: boolean) {
-    if (!win) { this.#play((sound) => { sound.bell(7, 0.5, 0.16); sound.bell(14, 0.7, 0.16, sound.now + 0.09); }); return; }
+    if (!win) { this.#play((sound) => sound.fx('できる', 0.3)); return; }
     this.#dark(1300);
-    this.#show(this.#next(OMENS), 1300);
-    this.#play((sound) => { sound.kyuin('先バレ', 0.45); sound.heart(0.8, sound.now + 0.6); });
+    const omen = this.#next(OMENS);
+    this.#show(omen, 1300);
+    this.#play((sound) => { sound.kyuin('先バレ', 0.4); sound.fx(omen as Sting, 0.34, sound.now + 0.12); sound.heart(0.8, sound.now + 0.6); });
   }
 
   /** 自分が振り込んだ */
   async ouch() {
     this.#show('放銃', 1000, { text: '放銃' });
-    this.#play((sound) => { sound.impact(1); sound.fall(); });
+    this.#play((sound) => { sound.impact(0.8); sound.fall(); sound.fx('放銃', 0.5); });
     await this.#ground.wait(950);
   }
 
@@ -166,22 +168,23 @@ export class Fever {
   }
 
   /** 自分の手が、あと 1 枚になった */
-  ready() { this.#play((sound) => { for (const [i, note] of [0, 7, 12].entries()) sound.bell(note, 0.6, 0.11, sound.now + i * 0.07); }); }
+  ready() { this.#play((sound) => sound.fx('聴牌', 0.36)); }
 
   /** 自分の聴牌した手が、どの待ちでもこの点に届く。ほかの人の分は出さない。手の高さがばれるため */
   async promise(title: string) {
     const tier = ['満貫', '跳満', '倍満', '三倍満'].includes(title) ? ['満貫', '跳満', '倍満', '三倍満'].indexOf(title) + 2 : 6;
     const life = 1300 + (tier - 2) * 320;
     this.#dark(life);
-    this.#show(this.#next(SURES), life, { text: `${title}確定`, sub: 'あなた', n: tier });
-    this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.55, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.heart(1, sound.now + land + 0.5); });
+    const sure = this.#next(SURES);
+    this.#show(sure, life, { text: `${title}確定`, sub: 'あなた', n: tier });
+    this.#play((sound) => { const land = sound.kyuin('確定の先バレ', 0.55, sound.now, 0, tier); sound.pearl(0.5 + tier * 0.08, sound.now + land, tier - 2); sound.fx(sure as Sting, 0.42, sound.now + land); sound.heart(1, sound.now + land + 0.5); });
     await this.#ground.wait(life - 100);
   }
 
   async call(seat: number, word: string) {
     const { x, y } = this.#ground.front(seat);
     this.#word(word, x, y, 750, word === 'カン' ? 1.35 : 1);
-    this.#play((sound) => { sound.clap(0.7); if (word === 'カン') sound.impact(0.45); });
+    this.#play((sound) => { sound.clap(0.5); sound.fx(callOf(word), word === 'カン' ? 0.55 : 0.42); });
     await this.#ground.wait(480);
   }
 
@@ -191,10 +194,10 @@ export class Fever {
     this.#play((sound) => sound.groove(0));
     await this.#ground.wait(260);
     this.#dark(2300);
-    this.#play((sound) => sound.riser(0.42, 1));
+    this.#play((sound) => { sound.riser(0.42, 0.7); sound.fx('引き金', 0.5); });
     await this.#ground.wait(420);
     this.#show('立直', 1900, { text: '立直', sub: name, n: this.#hot, color: SEATS[seat]!, ...this.#ground.front(seat) });
-    this.#play((sound) => { sound.impact(1); sound.kyuin('立直', 1.15, sound.now + 0.03, 0, 3); sound.stab([-12, 0, 3, 7, 12], 1.3, 0.14); });
+    this.#play((sound) => { sound.impact(1); sound.kyuin('立直', 1.15, sound.now + 0.03, 0, 3); sound.fx(reachOf(this.#hot), 0.5, sound.now + 0.12); });
     await this.#ground.wait(1500);
   }
 
@@ -202,7 +205,7 @@ export class Fever {
   async tense(seat: number) {
     const { x, y } = this.#ground.front(seat);
     this.#ring(x, y, SEATS[seat]!, 480);
-    this.#play((sound) => sound.heart(0.9));
+    this.#play((sound) => { sound.heart(0.7); sound.fx('待つ', 0.22); });
     await this.#ground.wait(150);
   }
 
@@ -263,13 +266,13 @@ export class Fever {
       const word = tsumo ? `ツモ　${names[player]!}` : `ロン　${names[player]!} ◀ ${names[result.from!]!}`;
       const board: Board = { word, tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now() };
       this.#add(300_000, () => this.#board(board));
-      this.#play((sound) => { sound.impact(power); sound.clap(1.2); sound.stab([-12, 0, 4, 7, 12, 16], 0.6, 0.14); if (tier) sound.kyuin('掛け声', 1, sound.now + 0.05, 0, tier); });
+      this.#play((sound) => { sound.impact(power * 0.8); sound.fx('板', 0.55); if (tier) sound.kyuin('掛け声', 1, sound.now + 0.05, 0, tier); });
       await wait(260);
       for (let i = 0; i < rest.length && !gone(); i++) { board.laid++; this.#play((sound) => sound.clack(0.9, (i / rest.length - 0.5) * 1.4)); await wait(plan.lay); }
       if (gone()) break;
       await wait(120);
       board.laid++;
-      this.#play((sound) => { sound.clack(1.6); sound.impact(power * 0.8); sound.bell(24, 1, 0.16); });
+      this.#play((sound) => { sound.clack(1.6); sound.impact(power * 0.6); sound.fx('最後の牌', 0.45); });
       await wait(240);
 
       // 5. 役を 1 つずつ、一覧に足す。満貫、跳満、倍満と上がるたびに、電球と音を 1 段ずつ足していく。はじめは消しておく
@@ -277,11 +280,10 @@ export class Fever {
       for (const [step, one] of score.yaku.entries()) {
         if (gone()) break;
         const heavy = score.yakuman > 0 || one.han > 1;
-        const up = LADDER[Math.min(LADDER.length - 1, step)]!;
         board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
         board.han += score.yakuman ? 0 : one.han;
         board.hit = performance.now();
-        this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.clap(1); sound.stab([up - 12, up, up + 4, up + 7], 0.4, 0.15); if (heavy && tier > 1) sound.kyuin('役', 0.8, sound.now + 0.05, Math.min(4, step), 1); });
+        this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.fx('役', 0.46, sound.now, { way: Math.min(7, step) }); if (heavy && tier > 1) sound.kyuin('役', 0.8, sound.now + 0.05, Math.min(4, step), 1); });
         await wait(plan.yaku * (heavy ? 1.3 : 1));
         // 翻が増えて、満貫や跳満に届いたら、その場で書く
         const limit = score.yakuman ? '' : limitOf(board.han, score.fu);
@@ -290,7 +292,7 @@ export class Fever {
         board.stamp = limit;
         board.hit = performance.now();
         this.#light(level);
-        this.#play((sound) => sound.promote(level - 2, 0.6));
+        this.#play((sound) => { sound.promote(level - 2, 0.6); sound.fx('昇格', 0.5, sound.now, { way: Math.min(4, Math.max(0, level - 2)) }); });
         await wait(420);
       }
       if (gone()) break;
@@ -307,17 +309,17 @@ export class Fever {
         // 数え役満は、ここで専用の演出
         if (counted) await this.#legend(score.title, tile, all, false, gone, later);
         else {
-          this.#play((sound) => sound.kyuin('発表', 1, sound.now + rank.hit / this.#ground.speed(), 0, tier));
+          this.#play((sound) => { const at = sound.now + rank.hit / this.#ground.speed(); sound.kyuin('発表', 1, at, 0, tier); sound.fx('発表', 0.5, at, { way: Math.min(4, Math.max(0, tier - 2)) }); });
           await this.#named(score.title, rankOf(score.title), { hero: tile, tier, life: rank.show + later, cue: rank.hit, hand: [tile] }, rank.show, rank.cues, gone);
         }
         if (gone()) break;
         board.hit = performance.now();
       } else if (tier) this.#perform('花火', { hero: tile, tier, life: later, cue: 0.5 });
       // 7. 点が、回りながら上がる
-      this.#play((sound) => sound.riser((plan.roll * 46) / 1000, power));
+      this.#play((sound) => sound.riser((plan.roll * 46) / 1000, power * 0.7));
       for (let n = 1; n <= plan.roll && !gone(); n++) {
         board.total = Math.round((points * ease(n / plan.roll)) / 100) * 100;
-        if (n % 2) this.#play((sound) => sound.coin(sound.now, Math.random() * 1.6 - 0.8, 0.22));
+        if (n % 2) this.#play((sound) => sound.fx('数える', 0.26, sound.now, { way: Math.min(5, Math.floor((n / plan.roll) * 6)), pan: Math.random() * 1.2 - 0.6 }));
         await wait(46);
       }
       if (gone()) break;
@@ -326,8 +328,8 @@ export class Fever {
       board.hit = performance.now();
 
       // 8. 勝ちの曲が始まる。曲は、結果を見ているあいだも続く
-      this.#play((sound) => { sound.impact(power + 0.2); sound.song(tier); if (tier > 2) sound.kyuin('余韻', 0.9, sound.now + 0.9, tier); });
-      for (let left = long; left > 0 && !gone(); left -= 420) { if (tier && left > 900) this.#play((sound) => sound.boom(sound.now, Math.random() * 1.2 - 0.6)); await wait(Math.min(420, left)); }
+      this.#play((sound) => { sound.impact(power + 0.2); sound.fx('数え終わり', 0.5); if (tier < 2) sound.fx('小さな勝ち', 0.34, sound.now + 0.25); sound.song(tier); if (tier > 2) sound.kyuin('余韻', 0.9, sound.now + 0.9, tier); });
+      for (let left = long; left > 0 && !gone(); left -= 420) { if (tier && left > 900) this.#play((sound) => sound.fx('花火', 0.28 + tier * 0.02, sound.now, { pan: Math.random() * 1.2 - 0.6 })); await wait(Math.min(420, left)); }
     }
     this.#stage(false);
     this.#clear();
@@ -335,7 +337,7 @@ export class Fever {
 
   /** 画面が、古いテレビのように、線になって落ちる。しばらく、何も起きない */
   async #blackout(time: number, gone: () => boolean) {
-    this.#play((sound) => sound.cut(time / 1000 / this.#ground.speed() - 0.1));
+    this.#play((sound) => { sound.fx('暗転', 0.5); sound.cut(time / 1000 / this.#ground.speed() - 0.1); });
     this.#add(time + 60, (age) => this.#off(age));
     for (let left = time; left > 0 && !gone(); left -= 250) await this.#ground.wait(Math.min(250, left));
   }
@@ -394,7 +396,7 @@ export class Fever {
     this.#leap();
     const { x, y, wide } = this.#stand();
     this.#show(count > 2 ? '三つ巴' : '挟み撃ち', long, { x, y, n: wide, tile: sprite(tile), seats: players.map((player) => ({ ...this.#edgeOf(player), color: SEATS[player]! })) });
-    this.#play((sound) => sound.together(count, speed()));
+    this.#play((sound) => { sound.together(count, speed()); sound.fx(count > 2 ? '三家和' : 'ダブロン', 0.5); });
     const colors = players.map((player) => SEATS[player]!);
     // ぶつかる瞬間と、牌が分かれる（三家和なら、吸い込まれる）瞬間
     let spent = 0;
@@ -428,12 +430,15 @@ export class Fever {
     if (!still && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Array.from({ length: tier * 2 }, () => [90, 50]).flat());
     // 高い手では、止まらずに、何度も叩きつける
     for (let n = 0; n < plan.slams && !gone(); n++) {
-      if (n) this.#play((sound) => { sound.impact(0.8 + n * 0.1); sound.clap(1.1); });
+      if (n) this.#play((sound) => { sound.impact(0.7 + n * 0.1); sound.fx('叩き直し', 0.5); });
       await step(n + 1 < plan.slams ? 900 : long - land - n * 900);
     }
   }
   /** 卓の中の演出を流す。前のものが流れていたら、そこから続ける */
-  #perform(name: ActName, play: Play) { this.#halt = this.#ground.perform(name, { ...play, speed: this.#ground.speed }); }
+  #perform(name: ActName, play: Play) {
+    this.#play((sound) => sound.act(name, play, this.#ground.speed()));
+    this.#halt = this.#ground.perform(name, { ...play, speed: this.#ground.speed });
+  }
 
   /** 流局。three は、三家和の 3 人と、その 1 枚 */
   async nothing(title: string, three?: { players: readonly number[]; tile: number; from: number }) {
@@ -445,6 +450,7 @@ export class Fever {
       this.#clear();
       this.#stage(false);
     }
+    this.#play((sound) => sound.fx(/^流/.test(title) ? '流局' : '途中流局', 0.4));
     this.#word(title, this.#w / 2, this.#h * 0.42, 1300, 1.4);
     await this.#ground.wait(1300);
     this.#clear();

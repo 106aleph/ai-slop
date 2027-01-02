@@ -5,6 +5,8 @@ import { only, parse as readRecord, summary } from './record.ts';
 import { robot } from './ai.ts';
 import { slots } from './band.ts';
 import { chordOf, melodyOf, TUNES, tuneFor } from './tunes.ts';
+import { callOf, cuesOf, reachOf } from './cues.ts';
+import { bake, EFFECTS, type Effect } from './effects.ts';
 import { cry, KYUINS } from './sound.ts';
 import { jackpotOf, legendsOf, limitOf, planOf, stepOf, tierOf } from './fever.ts';
 import { Engine, type Mikiri } from './miai/engine.ts';
@@ -45,6 +47,29 @@ test('あがりの曲は、楽譜どおりに弾けて、続けて同じ曲に�
   }
   for (let level = 0; level < 7; level++) assert.notEqual(tuneFor(level, 0), tuneFor(level, 1));
   assert.equal(new Set([0, 2, 6].flatMap((level) => [tuneFor(level, 0), tuneFor(level, 1)])).size, 6);
+});
+
+test('効果音は、どれも音が出て、同じ場面でも違う音になる', () => {
+  const names = Object.keys(EFFECTS) as Effect[];
+  assert.ok(names.reduce((sum, name) => sum + EFFECTS[name].ways, 0) > 140);
+  for (const name of names) {
+    const powers = new Set<number>();
+    for (let way = 0; way < EFFECTS[name].ways; way++) {
+      const wave = bake(name, way);
+      // 1 つでも数でないものがあれば、足した答えも数でなくなる
+      let power = 0;
+      for (const x of wave) power += x * x;
+      powers.add(power);
+      assert.ok(Math.sqrt(power / wave.length) > 0.06, `${name} が小さいか、壊れている`);
+      assert.ok(wave.slice(-64).every((x) => Math.abs(x) < 0.05), `${name} の終わりが、ぷつっと切れる`);
+    }
+    assert.equal(powers.size, EFFECTS[name].ways, `${name} に、同じ音がある`);
+  }
+  // 作ったのに、どこでも鳴らない音を残さない
+  const source = ['fever.ts', 'main.ts'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join();
+  const linked = new Set<string>([...OMENS, ...SURES, ...[1, 2, 3, 4].map(reachOf), ...['チー', 'ポン', 'カン', '北'].map(callOf)]);
+  for (const act of Object.keys(acts())) for (const tier of [2, 3, 4, 5, 6]) for (const { name, at } of cuesOf(act, { tier, life: 6, cue: 0.8 })) { linked.add(name); assert.ok(at >= 0 && at < 6, `${act} の音`); }
+  for (const name of names) assert.ok(linked.has(name) || source.includes(`'${name}'`), `${name} は、どこでも鳴らない`);
 });
 
 test('シャンテン数と待ち', () => {
