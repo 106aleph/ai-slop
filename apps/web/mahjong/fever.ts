@@ -34,7 +34,7 @@ interface Effect { born: number; life: number; draw(age: number, part: number): 
 interface Bit { x: number; y: number; vx: number; vy: number; turn: number; spin: number; size: number; color: string; sprite?: HTMLCanvasElement | undefined; ball?: boolean; born: number; life: number; fall: number }
 /** あがり牌。卓の上の場所 from から、見せる場所 to へ浮き上がる。leapt は浮いた時刻、hit は最後に光った時刻 */
 interface Hero { sprite: HTMLCanvasElement; from: { x: number; y: number; wide: number }; leapt: number; hit: number; tier: number }
-interface Board { /** ツモかロンか、だれから */ word: string; tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; /** 満貫、跳満、役満など */ stamp: string; total: number; born: number; hit: number }
+interface Board { who: string; /** ツモかロン */ word: string; tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; /** 満貫、跳満、役満など */ stamp: string; total: number; born: number; hit: number }
 type Paint = 'gold' | 'fire' | 'ice' | 'rainbow';
 
 const SEATS = ['#ff3b6b', '#2fa8ff', '#33d17a', '#b06bff'];
@@ -263,8 +263,7 @@ export class Fever {
       // 4. 板を出して、手を並べて、あがり牌を最後に置く。鳴いた牌も、いっしょに並べる
       const rest = [...hand, ...melds.flatMap((meld) => meld.tiles)];
       const tiles = [...rest, tile].map((one) => sprite(one));
-      const word = tsumo ? `ツモ　${names[player]!}` : `ロン　${names[player]!} ◀ ${names[result.from!]!}`;
-      const board: Board = { word, tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now() };
+      const board: Board = { who: names[player]!, word: tsumo ? 'ツモ' : 'ロン', tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now() };
       this.#add(300_000, () => this.#board(board));
       this.#play((sound) => { sound.impact(power * 0.8); sound.fx('板', 0.55); if (tier) sound.kyuin('掛け声', 1, sound.now + 0.05, 0, tier); });
       await wait(260);
@@ -275,12 +274,13 @@ export class Fever {
       this.#play((sound) => { sound.clack(1.6); sound.impact(power * 0.6); sound.fx('最後の牌', 0.45); });
       await wait(240);
 
-      // 5. 役を 1 つずつ、一覧に足す。満貫、跳満、倍満と上がるたびに、電球と音を 1 段ずつ足していく。はじめは消しておく
-      if (!score.yakuman) this.#light(0);
+      // 5. 役を 1 つずつ、一覧に足す。満貫、跳満、倍満と上がるたびに、音を 1 段ずつ足していく
+      this.#counting = true;
+      this.#light(0);
       for (const [step, one] of score.yaku.entries()) {
         if (gone()) break;
         const heavy = score.yakuman > 0 || one.han > 1;
-        board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
+        board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han}`);
         board.han += score.yakuman ? 0 : one.han;
         board.hit = performance.now();
         this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.fx('役', 0.46, sound.now, { way: Math.min(7, step) }); if (heavy && tier > 1) sound.kyuin('役', 0.8, sound.now + 0.05, Math.min(4, step), 1); });
@@ -291,7 +291,6 @@ export class Fever {
         const level = stepOf(limit);
         board.stamp = limit;
         board.hit = performance.now();
-        this.#light(level);
         this.#play((sound) => { sound.promote(level - 2, 0.6); sound.fx('昇格', 0.5, sound.now, { way: Math.min(4, Math.max(0, level - 2)) }); });
         await wait(420);
       }
@@ -304,7 +303,6 @@ export class Fever {
       const later = (plan.roll * 46 + tier * 55 + long) / 1000;
       const rank = RANKS[rankOf(score.title)]!;
       if (score.title) {
-        this.#light(tier);
         board.stamp = score.title;
         // 数え役満は、ここで専用の演出
         if (counted) await this.#legend(score.title, tile, all, false, gone, later);
@@ -456,9 +454,11 @@ export class Fever {
     this.#clear();
   }
 
-  #clear() { this.#halt(); this.#effects = []; this.#hero = null; this.#light(0); }
+  #clear() { this.#halt(); this.#effects = []; this.#hero = null; this.#counting = false; this.#light(0); }
+  /** 点を数えているあいだ。ここからは点がいちばん大事なので、ふちの電球も上の帯の虹も消しておく */
+  #counting = false;
   /** ふちの電球と、上の帯の色。0 なら消す */
-  #light(tier: number) { this.#lamps = tier; document.documentElement.classList.toggle('jackpot', tier > 0); }
+  #light(tier: number) { this.#lamps = this.#counting ? 0 : tier; document.documentElement.classList.toggle('jackpot', this.#lamps > 0); }
   /** あがりの演出のあいだだけ、押すと飛ばせるようにする */
   #stage(on: boolean) {
     // 見本では、まだ 1 コマも描いていない。場所を決める前に、大きさを測っておく
@@ -525,23 +525,17 @@ export class Fever {
     pen.restore();
   }
 
-  /** 点と、点数の名前。卓の牌に彫った字に合わせて、象牙色と朱だけで書く */
+  /** 点と、点数の名前。結果の画面と同じ、牌の象牙色と朱だけで書く */
   #big(text: string, x: number, y: number, size: number, ink: 'ivory' | 'red') {
     const pen = this.#pen;
-    pen.font = `900 ${size}px ${FONT}`;
+    pen.font = `${ink === 'red' ? `900 ${size}px ${FONT}` : `700 ${size}px ${FACE}`}`;
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     pen.lineJoin = 'round';
-    const shine = pen.createLinearGradient(0, y - size / 2, 0, y + size / 2);
-    for (const [at, color] of (ink === 'red' ? [[0, '#ff6a4a'], [1, '#c41a12']] : [[0, '#fffaf0'], [0.55, '#f6e6bd'], [1, '#d9a441']]) as [number, string][]) shine.addColorStop(at, color);
-    // 下に厚みを付けて、牌のように、板から浮かせる
-    pen.fillStyle = ink === 'red' ? '#5a0d08' : '#7a4a12';
-    pen.shadowColor = 'rgb(0 0 0 / .8)'; pen.shadowBlur = size * 0.22; pen.shadowOffsetY = size * 0.05;
-    for (const down of [0.06, 0.04, 0.02]) { pen.fillText(text, x, y + size * down); pen.shadowColor = 'transparent'; }
-    pen.lineWidth = size * 0.035;
-    pen.strokeStyle = ink === 'red' ? '#fff3dc' : '#4a2a08';
+    pen.lineWidth = size * 0.1;
+    pen.strokeStyle = '#0b2821';
     pen.strokeText(text, x, y);
-    pen.fillStyle = shine;
+    pen.fillStyle = ink === 'red' ? '#f45b3f' : '#f7f2e4';
     pen.fillText(text, x, y);
   }
   #plain(text: string, x: number, y: number, size: number, align: CanvasTextAlign = 'center', color = '#fbf6e9') {
@@ -633,20 +627,8 @@ export class Fever {
   }
   #put(bit: Bit) { this.#bits.push(bit); if (this.#bits.length > 700) this.#bits.splice(0, this.#bits.length - 700); }
 
-  /** あがり牌のまわりの、金のふち */
-  #gilt(x: number, y: number, wide: number, tall: number) {
-    const pen = this.#pen;
-    const edge = Math.max(4, wide * 0.055);
-    pen.save();
-    pen.shadowColor = '#ffb300';
-    pen.shadowBlur = wide * 0.3;
-    pen.fillStyle = '#ffc21a';
-    pen.beginPath(); pen.roundRect(x - edge, y - edge, wide + edge * 2, tall + edge * 2, edge * 2); pen.fill();
-    pen.restore();
-  }
-
   /** あがった手、役、翻、点を並べた板 */
-  #board({ word, tiles: sprites, laid, yaku, han, stamp, total, born, hit: struck }: Board) {
+  #board({ who, word, tiles: sprites, laid, yaku, han, stamp, total, born, hit: struck }: Board) {
     const age = performance.now() - born;
     const hit = performance.now() - struck;
     const pen = this.#pen;
@@ -662,48 +644,53 @@ export class Fever {
     for (const [at, deep] of [[0, 0.78], [0.3, 0.42], [0.5, 0.12], [0.68, 0.3], [1, 0.78]] as const) shade.addColorStop(at, `rgb(4 22 17 / ${deep})`);
     pen.fillStyle = shade;
     pen.fillRect(0, h / 2 - (tall / 2) * open, w, tall * open);
-    pen.fillStyle = '#d9a441';
-    for (const y of [h / 2 - (tall / 2) * open, h / 2 + (tall / 2) * open - 2]) pen.fillRect(0, y, w, 2);
     if (open < 0.9) { pen.restore(); return; }
 
-    const head = Math.min(30, (wide * 0.9) / word.length);
-    this.#plain(word, w / 2, top + 14 + head * 0.7, head);
+    const head = Math.min(26, (wide * 0.9) / (who.length + 3));
+    const middle = w / 2 + ((who.length - 2.6) * head) / 2;
+    this.#plain(who, middle - head * 0.3, top + 14 + head * 0.7, head, 'right');
+    this.#plain(word, middle + head * 0.3, top + 14 + head * 0.7, head, 'left');
     const one = Math.min(58, (wide - 84) / (sprites.length + 1.2));
     const left = w / 2 - (one * (sprites.length + 1)) / 2;
     for (const [i, sprite] of sprites.entries()) {
       if (i >= laid) break;
       const last = i === sprites.length - 1;
-      // あがり牌は、離して、大きく、金のふちを付ける
-      const [x, y, size] = last ? [left + i * one + one * 0.45, top + head * 1.6 + 16, one * 1.28] : [left + i * one, top + head * 1.6 + 22 + one * 0.3, one - 3];
-      if (last) this.#gilt(x, y, size, size * 1.375);
+      // あがり牌は、離して置く
+      const [x, y, size] = last ? [left + i * one + one * 0.45, top + head * 1.6 + 22 + one * 0.3, one - 3] : [left + i * one, top + head * 1.6 + 22 + one * 0.3, one - 3];
       pen.drawImage(sprite, x, y, size, size * 1.375);
     }
     const list = top + head * 1.6 + 22 + one * 1.78 + 14;
     const room = tall - (list - top) - Math.min(190, tall * 0.4);
     const two = yaku.length > 4 || room < 150;
     const rows = Math.ceil(Math.max(yaku.length, two ? 6 : 4) / (two ? 2 : 1));
-    const size = Math.min(40, room / rows / 1.18, wide / (two ? 20 : 11));
+    // 役は、点の 3 分の 1 より小さく。点と張り合わせない
+    const size = Math.min(26, room / rows / 1.18, wide / (two ? 20 : 11));
     for (const [i, text] of yaku.entries()) {
       const fresh = i === yaku.length - 1 && !still ? 1 + 0.3 * (1 - ease(hit / 170)) : 1;
       pen.save();
       pen.translate(two ? w / 2 + (i % 2 ? 1 : -1) * wide * 0.24 : w / 2, list + (Math.floor(two ? i / 2 : i) + 0.5) * size * 1.2);
       pen.scale(fresh, fresh);
-      this.#plain(text, 0, 0, size, 'center', i === yaku.length - 1 ? '#f2c75c' : '#fbf6e9');
+      // 名前は左、翻は右にそろえる
+      const [name, value = ''] = text.split('　');
+      const half = Math.min(wide * (two ? 0.21 : 0.3), size * 4.2);
+      if (value) { this.#plain(name!, -half, 0, size, 'left', '#f7f2e4'); this.#plain(value, half, 0, size, 'right', '#f7f2e4'); } else this.#plain(text, 0, 0, size, 'center', '#f7f2e4');
       pen.restore();
     }
     const floor = top + tall - Math.min(190, tall * 0.4);
     const main = Math.min(92, tall * 0.17, w / 7.5);
-    // 上に「8 翻　倍満」、下に点。点が出るまでは、真ん中に大きく
-    const first = [han ? `${han} 翻` : '', stamp].filter(Boolean).join('　');
+    // 上に「倍満」と翻、下に点。点が出るまでは、真ん中に大きく
+    const first = stamp || (han ? `${han} 翻` : '');
     if (first) {
       const pop = still || total ? 1 : 1 + (stamp ? 0.5 : 0.2) * (1 - ease(hit / 200));
+      const tall = main;
       pen.save();
       pen.translate(w / 2, floor + main * (total ? 0.55 : 1));
       pen.scale(pop, pop);
-      this.#big(first, 0, 0, Math.min(main * (total ? 0.86 : 1.2), (wide * 0.9) / (first.length * 0.88)), stamp ? 'red' : 'ivory');
+      this.#big(first, 0, 0, tall, stamp ? 'red' : 'ivory');
+      if (stamp && han) this.#plain(`${han} 翻`, (stamp.length * tall) / 2 + tall * 0.25, tall * 0.2, Math.min(26, tall * 0.42), 'left', '#f7f2e4');
       pen.restore();
     }
-    if (total) this.#big(`${total.toLocaleString()} 点`, w / 2, floor + main * 1.6, main * 1.05, 'ivory');
+    if (total) this.#big(total.toLocaleString(), w / 2, floor + main * 1.7, main, 'ivory');
     pen.restore();
   }
 
