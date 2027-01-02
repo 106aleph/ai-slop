@@ -1,5 +1,5 @@
 // 牌譜。記録のとおりに卓をもう 1 度進めて、1 手ずつの卓を並べる。
-import { Game, type Brain, type Happening } from './game.ts';
+import { Game, type Brain, type Happening, type Result } from './game.ts';
 import type { Hand, Match } from './kifu.ts';
 import { Recorder, type Trail } from './miai/study.ts';
 import { Mirror, tellOf, viewOf, type View } from './online/view.ts';
@@ -13,7 +13,7 @@ const nobody: Brain = { turn: broken, call: broken };
 const STEPS = new Set(['deal', 'draw', 'discard', 'north', 'meld']);
 
 /** 今の進め方で打ち直して、点の動きが記録と違えば、開かない */
-export async function develop(match: Match, hand: Hand): Promise<{ frames: Frame[]; trail: Trail }> {
+export async function develop(match: Match, hand: Hand): Promise<{ frames: Frame[]; trail: Trail; result: Result }> {
   const frames: Frame[] = [];
   const recorder = new Recorder(match.seats);
   let open: [number, number][] = [];
@@ -27,7 +27,7 @@ export async function develop(match: Match, hand: Hand): Promise<{ frames: Frame
   const result = await game.hand();
   if (String(result.deltas) !== String(hand.deltas)) throw new Error('記録と結果が違う');
   keep({ type: 'result', result });
-  return { frames, trail: recorder.trail };
+  return { frames, trail: recorder.trail, result };
 }
 
 /** 1 手を、seat の人の側から見た卓にする。手牌は、並べ直す */

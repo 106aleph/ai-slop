@@ -11,13 +11,13 @@ import { rankOf } from './score.ts';
 import { WINDS } from './tiles.ts';
 
 export interface Ground {
-  /** 卓に見せる。result があれば、結果の形。jump なら、牌を動かさずに、すぐその形にする */
-  show(mirror: Mirror, result: Result | null, jump: boolean): void;
+  /** 卓に見せる。result があれば、結果の形。last は、今切られた牌（なければ -1）。jump なら、牌を動かさずに、すぐその形にする */
+  show(mirror: Mirror, result: Result | null, last: number, jump: boolean): void;
   /** 見るのを始めるとき（true）と、やめるとき */
   enter(on: boolean): void;
   peek(on: boolean): void;
-  /** 見ている席から順の、名札 */
-  tags(names: (string | null)[]): void;
+  /** 見ている席から順の、名札。押すと、その席から見る */
+  tags(names: string[], pick: (seat: number) => void): void;
   /** Miai を連れてくる。初めてなら、重みを読む */
   miai(seats: 3 | 4, part: (part: number) => void): Promise<Miai>;
   /** 手の名前と、牌の絵 */
@@ -26,7 +26,30 @@ export interface Ground {
   places: Record<3 | 4, readonly string[]>;
 }
 const cell = (tag: string, body: string) => { const one = document.createElement(tag); one.textContent = body; return one; };
-const labelOf = ({ mark }: Hand, seats: number) => `${WINDS[Math.floor(mark.round / seats)]}${mark.round % seats + 1}局${mark.honba ? ` ${mark.honba}本場` : ''}`;
+const placeOf = ({ next, spin }: Match) => next!.over ? `${rankOf(next!.scores, spin).indexOf(0) + 1} 位` : '途中';
+const roundOf = ({ mark }: Hand, seats: number) => `${WINDS[Math.floor(mark.round / seats)]}${mark.round % seats + 1}局`;
+const roundCells = (hand: Hand, seats: number) => [`${roundOf(hand, seats)} `, cell('small', hand.mark.honba ? `${hand.mark.honba}本場` : '')];
+
+const list = (rows: { cells: HTMLElement[]; pick: (() => void) | null }[]) => $('shelf-list').replaceChildren(...rows.map(({ cells, pick }) => {
+  const [item, row] = [document.createElement('li'), document.createElement('button')];
+  row.type = 'button';
+  row.disabled = !pick;
+  row.onclick = pick;
+  row.append(...cells);
+  item.append(row);
+  return item;
+}));
+/** 押すと 1 回、押したままなら、離すまで続ける */
+function hold(id: string, act: (held: boolean) => void) {
+  const button = $<HTMLButtonElement>(id);
+  let [timer, held] = [0, false];
+  const stop = () => clearTimeout(timer);
+  const again = () => { held = true; act(true); if (!button.disabled) timer = window.setTimeout(again, 130); };
+  button.onpointerdown = () => { stop(); held = false; timer = window.setTimeout(again, 400); };
+  button.onpointerup = button.onpointerleave = button.onpointercancel = stop;
+  button.oncontextmenu = (event) => event.preventDefault();
+  button.onclick = () => { if (!held) act(false); held = false; };
+}
 
 export class Viewer {
   #ground: Ground;
@@ -37,6 +60,8 @@ export class Viewer {
   #at = 0;
   #seat = 0;
   #peek = false;
+  /** 卓を、牌譜のために借りているか */
+  #entered = false;
   #trail: Trail | null = null;
   /** 検討しているか。覚えておくのは、局と席ごと */
   #study = false;
@@ -48,47 +73,53 @@ export class Viewer {
 
   constructor(ground: Ground) {
     this.#ground = ground;
-    $('shelf-back').onclick = () => { $('shelf').hidden = true; this.#done(); };
-    $('reel-close').onclick = () => this.#list();
-    $<HTMLSelectElement>('reel-hand').onchange = () => void this.#load(Number($<HTMLSelectElement>('reel-hand').value), 0);
+    $('shelf-back').onclick = () => { if (this.#match) this.#list(); else { $('shelf').hidden = true; this.#done(); } };
+    $('reel-hand').onclick = () => void this.#rounds();
+    $('reel-prev-hand').onclick = () => void this.#load(this.#hand - 1, 0);
+    $('reel-next-hand').onclick = () => void this.#load(this.#hand + 1, 0);
     $('reel-bar').oninput = () => this.#go(Number($<HTMLInputElement>('reel-bar').value));
-    $('reel-prev').onclick = () => this.#step(-1);
-    $('reel-next').onclick = () => this.#step(1);
-    $('reel-seat').onclick = () => { this.#seat = (this.#seat + 1) % this.#match!.seats; this.#draw(true); void this.#think(); };
+    for (const [name, way] of [['prev', -1], ['next', 1]] as const) {
+      hold(`reel-${name}`, (held) => this.#step(way, held));
+      hold(`reel-${name}-turn`, (held) => this.#turn(way, held));
+    }
+    // 卓の右を押すと進み、左を押すと戻る
+    $('table').addEventListener('click', ({ clientX }) => { if (this.#viewing) this.#step(clientX < innerWidth / 3 ? -1 : 1); });
     $('reel-study').onclick = () => { this.#study = !this.#study; void this.#think(); };
     $('reel-off').onclick = () => { const all = this.#offs(); this.#go(all.find((at) => at > this.#at) ?? all[0]!); };
     $('reel-peek').onclick = () => { this.#peek = !this.#peek; $('reel-peek').setAttribute('aria-pressed', String(this.#peek)); ground.peek(this.#peek); this.#draw(true); };
     document.addEventListener('keydown', (event) => {
-      if (!this.#match || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { this.#step(event.key === 'ArrowLeft' ? -1 : 1); event.preventDefault(); }
+      if (!this.#viewing || event.target instanceof HTMLInputElement) return;
+      const way = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key] as 1 | -1 | undefined;
+      if (!way) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') this.#step(way); else this.#turn(way);
+      event.preventDefault();
     });
   }
 
   /** 一覧を開く。戻るを押すまで待つ */
   open(): Promise<void> { this.#list(); return new Promise((resolve) => { this.#done = resolve; }); }
 
-  #list() {
-    if (this.#match) this.#ground.enter(false);
+  get #viewing() { return !$('reel').hidden; }
+  #shelf(title: string) {
     this.#job++;
     this.#study = false;
     void this.#think();
-    this.#match = null;
     $('reel').hidden = true;
     $('shelf').hidden = false;
-    $('shelf-list').replaceChildren(...archived().map((match) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      const { seats, winds, spin, next, at } = match;
+    $('shelf').querySelector('h2')!.textContent = title;
+  }
+  #list() {
+    if (this.#entered) this.#ground.enter(this.#entered = false);
+    this.#match = null;
+    this.#shelf('牌譜');
+    list(archived().map((match) => {
+      const { seats, winds, at } = match;
       const when = new Date(at);
       const two = (n: number) => String(n).padStart(2, '0');
-      row.append(
-        cell('b', next!.over ? `${rankOf(next!.scores, spin).indexOf(0) + 1} 位` : '途中'), cell('span', next!.scores[0]!.toLocaleString('ja-JP')),
+      return { cells: [
+        cell('b', placeOf(match)), cell('span', match.next!.scores[0]!.toLocaleString('ja-JP')),
         cell('small', `${seats} 人 ${winds === 1 ? '東風' : '半荘'}`), cell('small', `${when.getMonth() + 1}/${when.getDate()} ${two(when.getHours())}:${two(when.getMinutes())}`),
-      );
-      row.onclick = () => this.#start(match);
-      const item = document.createElement('li');
-      item.append(row);
-      return item;
+      ], pick: () => this.#start(match) };
     }));
   }
 
@@ -98,19 +129,45 @@ export class Viewer {
     $('reel-study').hidden = !miaiKnows(match.rules);
     this.#seat = 0;
     this.#mirror = new Mirror(match.seats);
-    $('reel-hand').replaceChildren(...match.hands.map((hand, i) => { const one = document.createElement('option'); one.value = String(i); one.textContent = labelOf(hand, match.seats); return one; }));
+    void this.#rounds();
+  }
+  /** 局の一覧。だれがあがって、自分の点がどう動いたかを見て選ぶ */
+  async #rounds() {
+    const match = this.#match!;
+    this.#shelf(`${placeOf(match)}　${match.next!.scores[0]!.toLocaleString('ja-JP')}`);
+    const job = this.#job;
+    const ends = await Promise.all(match.hands.map((hand) => develop(match, hand).then(({ result }) => result, (error: unknown) => { console.warn(error); return null; })));
+    if (job !== this.#job) return;
+    list(ends.map((result, i) => {
+      const delta = result?.deltas[0] ?? 0;
+      const moved = cell('span', `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta).toLocaleString('ja-JP')}`);
+      const won = cell('span', result ? this.#tell(result, 0).join('　') : '開けません');
+      won.className = result?.winners.some(({ player }) => !player) ? '' : 'dim';
+      const round = cell('b', '');
+      round.append(...roundCells(match.hands[i]!, match.seats));
+      return { cells: [round, won, moved], pick: result && (() => this.#open(i)) };
+    }));
+  }
+  #open(hand: number) {
     $('shelf').hidden = true;
     $('reel').hidden = false;
-    this.#ground.enter(true);
+    if (!this.#entered) this.#ground.enter(this.#entered = true);
     this.#ground.peek(this.#peek);
-    void this.#load(0, 0);
+    void this.#load(hand, 0);
+  }
+  /** あがった人ごとに、ひとこと。だれもいなければ、流局など */
+  #tell({ winners, title }: Result, seat: number) {
+    const { seats } = this.#match!;
+    return winners.length ? winners.map(({ player, points }) => `${this.#name((player + seat) % seats)} ${title} ${points.toLocaleString('ja-JP')}`) : [title];
   }
   async #load(hand: number, at: number) {
     const [match, job] = [this.#match!, ++this.#job];
     const found = await develop(match, match.hands[hand]!).catch((error: unknown) => { console.warn(error); return null; });
     if (job !== this.#job) return;
     this.#hand = hand;
-    $<HTMLSelectElement>('reel-hand').value = String(hand);
+    $('reel-hand').querySelector('span')!.replaceChildren(...roundCells(match.hands[hand]!, match.seats));
+    $<HTMLButtonElement>('reel-prev-hand').disabled = !hand;
+    $<HTMLButtonElement>('reel-next-hand').disabled = hand === match.hands.length - 1;
     this.#frames = found?.frames ?? [];
     this.#trail = found?.trail ?? null;
     this.#trouble(found ? '' : 'この局は開けません');
@@ -164,18 +221,27 @@ export class Viewer {
     const most = Math.max(1, this.#frames.length - 1);
     $('reel-ticks').replaceChildren(...offs.map((at) => { const tick = document.createElement('i'); tick.style.left = `${at / most * 100}%`; return tick; }));
   }
-  /** 局の端では、となりの局へ移る */
-  #step(way: 1 | -1) {
+  /** 局の端では、となりの局へ移る。押したままのときは、端で止まる */
+  #step(way: 1 | -1, held = false) {
     const to = this.#at + way;
     if (to >= 0 && to < this.#frames.length) this.#go(to);
-    else if (this.#match!.hands[this.#hand + way]) void this.#load(this.#hand + way, way > 0 ? 0 : -1);
+    else if (!held && this.#match!.hands[this.#hand + way]) void this.#load(this.#hand + way, way > 0 ? 0 : -1);
+  }
+  /** 見ている席が、次に切る牌を選ぶところへ。もうなければ、局の端へ */
+  #turn(way: 1 | -1, held = false) {
+    const last = this.#frames.length - 1;
+    const edge = way > 0 ? last : 0;
+    if (this.#at === edge) { this.#step(way, held); return; }
+    let to = this.#at + way;
+    while (to !== edge) { const { event } = this.#frames[to]!; if ((event.type === 'draw' || event.type === 'meld') && event.player === this.#seat) break; to += way; }
+    this.#go(to);
   }
   #go(at: number, jump = false) {
     const far = Math.abs(at - this.#at) > 1;
     this.#at = Math.max(0, at);
     $<HTMLInputElement>('reel-bar').value = String(this.#at);
-    $<HTMLButtonElement>('reel-prev').disabled = !this.#at && !this.#hand;
-    $<HTMLButtonElement>('reel-next').disabled = this.#at >= this.#frames.length - 1 && this.#hand === this.#match!.hands.length - 1;
+    const ends = { prev: !this.#at && !this.#hand, next: this.#at >= this.#frames.length - 1 && this.#hand === this.#match!.hands.length - 1 };
+    for (const [name, end] of Object.entries(ends)) for (const id of [`reel-${name}`, `reel-${name}-turn`]) $<HTMLButtonElement>(id).disabled = end;
     this.#draw(jump || far);
   }
   #name(seat: number) { const { seats, names } = this.#match!; return (seat && names?.[seat]) || this.#ground.places[seats][seat]!; }
@@ -186,9 +252,11 @@ export class Viewer {
     if (!frame) return;
     const event = project(mirror, frame, this.#seat);
     const result = event.type === 'result' ? event.result : null;
-    if (result) $('reel-tale').textContent = result.winners.map(({ player, points }) => `${this.#name((player + this.#seat) % seats)} ${result.title} ${points.toLocaleString('ja-JP')}`).join('　') || result.title;
-    // 自分の席から見ていて、友だちもいなければ、だれの席かは見れば分かる
-    this.#ground.tags(Array.from({ length: seats }, (_, i) => { const seat = (i + this.#seat) % seats; return i && (this.#seat || this.#match!.names?.[seat]) ? this.#name(seat) : null; }));
-    this.#ground.show(mirror, result, jump);
+    if (result) $('reel-tale').replaceChildren(...this.#tell(result, this.#seat).flatMap((line, i) => {
+      const yaku = result.winners[i]?.score.yaku.map(({ name }) => name).join('　');
+      return [cell('b', line), ...yaku ? [cell('small', yaku)] : []];
+    }));
+    this.#ground.tags(Array.from({ length: seats }, (_, i) => this.#name((i + this.#seat) % seats)), (i) => { this.#seat = (i + this.#seat) % seats; this.#draw(true); void this.#think(); });
+    this.#ground.show(mirror, result, event.type === 'discard' || event.type === 'north' ? event.tile : -1, jump);
   }
 }

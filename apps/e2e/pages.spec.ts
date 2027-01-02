@@ -570,6 +570,9 @@ test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async 
   await list.click();
   await expect(page.locator('#shelf-list button')).toHaveCount(1);
   await page.locator('#shelf-list button').filter({ hasText: game.scores[0]!.toLocaleString('ja-JP') }).click();
+  // 局の一覧から選ぶ
+  await expect(page.locator('#shelf-list button')).toHaveCount(hands.length);
+  await page.locator('#shelf-list button').first().click();
   const next = page.getByRole('button', { name: '1 手進む' });
   const tiles = () => page.locator('#hand button').count();
   await expect.poll(tiles).toBe(13);
@@ -577,8 +580,21 @@ test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async 
   await next.click();
   await expect.poll(tiles).toBe(14);
   await page.getByRole('button', { name: '全員の手を開ける' }).click();
-  await page.getByRole('button', { name: '見る席を変える' }).click();
-  await expect(page.locator('#tags')).toContainText('あなた');
+  // 名札を押すと、その席から見る。自分の名札を押すと戻る
+  await page.locator('#tags').getByRole('button', { name: '対面' }).click();
+  await page.locator('#tags').getByRole('button', { name: 'あなた' }).click();
+  await expect(page.locator('#tags')).not.toContainText('あなた');
+  // 卓を押しても 1 手進む。次の番へ進むと、ほかの人の手を飛ばして、また 14 枚になる
+  await page.locator('#table').click({ position: { x: 250, y: 200 } });
+  await expect(page.locator('#reel-bar')).toHaveValue('2');
+  await page.getByRole('button', { name: '次の番へ' }).click();
+  await expect.poll(async () => Number(await page.locator('#reel-bar').inputValue())).toBeGreaterThan(3);
+  // 押したままなら、続けて進む
+  const at = Number(await page.locator('#reel-bar').inputValue());
+  await next.hover();
+  await page.mouse.down();
+  await expect.poll(async () => Number(await page.locator('#reel-bar').inputValue())).toBeGreaterThan(at + 2);
+  await page.mouse.up();
   // Miai を読めなくても、牌譜はそのまま見られる
   await page.context().route('https://raw.githubusercontent.com/**', (route) => route.abort());
   const study = page.getByRole('button', { name: 'Miai の検討' });
@@ -589,15 +605,27 @@ test('麻雀: 終わった対局を、牌譜で 1 手ずつ見返せる', async 
   await page.locator('#reel-bar').press('End');
   await expect(page.locator('#reel-tale')).not.toBeEmpty();
   await next.click();
-  await expect(page.locator('#reel-hand')).toHaveValue('1');
+  await expect(page.locator('#reel-bar')).toHaveValue('0');
+  // 局から局へは、1 回で移れる
+  const round = page.getByRole('button', { name: '局を選ぶ' });
+  const second = await round.innerText();
+  await page.getByRole('button', { name: '前の局' }).click();
+  await expect(round).toContainText('東1局');
+  await expect(page.getByRole('button', { name: '前の局' })).toBeDisabled();
+  await page.getByRole('button', { name: '次の局' }).click();
+  await expect.poll(() => round.innerText()).toBe(second);
   // Miai の知らないルールで打った牌譜では、検討を出さない
   await page.evaluate((all) => localStorage.setItem('slop-19', all), JSON.stringify([{ ...match, rules: { ...STANDARD, tanyao: false } }]));
-  await page.getByRole('button', { name: '閉じる' }).click();
+  const back = page.getByRole('button', { name: '戻る', exact: true });
+  await page.getByRole('button', { name: '局を選ぶ' }).click();
+  await back.click();
   await page.locator('#shelf-list button').click();
+  await page.locator('#shelf-list button').nth(1).click();
   await expect(page.getByRole('button', { name: '1 手進む' })).toBeVisible();
   await expect(study).toBeHidden();
-  await page.getByRole('button', { name: '閉じる' }).click();
-  await page.getByRole('button', { name: '戻る', exact: true }).click();
+  await page.getByRole('button', { name: '局を選ぶ' }).click();
+  await back.click();
+  await back.click();
   await expect(page.getByRole('button', { name: '打つ', exact: true })).toBeVisible();
 });
 
