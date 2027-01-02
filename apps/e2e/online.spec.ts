@@ -40,7 +40,7 @@ test('麻雀: 同じ合言葉を入れた 2 人が、同じ卓で打てる', asy
   if (await host.getByText('卓を出せませんでした').isVisible()) test.skip(true, 'このブラウザーには WebGL がない');
   await host.getByLabel('3 人').check();
   for (const who of ['下家', '上家']) await host.getByRole('group', { name: who }).getByLabel('軽い AI').check();
-  await host.getByLabel('飛び').uncheck();
+  await host.getByRole('group', { name: 'ルール' }).getByLabel('飛び').uncheck();
   await host.getByRole('button', { name: '友だちと打つ' }).click();
   await host.getByLabel('合言葉').fill('ねぎ');
   await host.getByRole('button', { name: '卓につく' }).click();
@@ -57,7 +57,13 @@ test('麻雀: 同じ合言葉を入れた 2 人が、同じ卓で打てる', asy
   for (const page of [host, guest]) await expect(page.locator('#members li')).toHaveText([/<b>主<\/b>/, /たぬき/, 'AI'], { timeout: 20_000 });
   await expect(guest.getByRole('button', { name: '始める' })).toBeHidden();
   // ルールは、卓を動かす人のもの
-  for (const page of [host, guest]) await expect(page.locator('#house s')).toHaveText('飛び');
+  for (const page of [host, guest]) { const house = page.locator('#house'); await expect(house.getByLabel('飛び')).not.toBeChecked(); await expect(house.getByLabel('赤')).toBeChecked(); await expect(house.getByLabel('助言')).not.toBeChecked(); await expect(page.getByRole('button', { name: '助言' })).toBeHidden(); }
+  // 変えられるのは、卓を動かす人だけ。変えると、ほかの人の画面にも出る
+  await expect(guest.locator('#house').getByLabel('助言')).toBeDisabled();
+  await host.locator('#house').getByLabel('助言').check();
+  for (const page of [host, guest]) { await expect(page.locator('#house').getByLabel('助言')).toBeChecked(); await expect(page.getByRole('button', { name: '助言' })).toBeVisible(); }
+  await host.locator('#house').getByLabel('助言').uncheck();
+  for (const page of [host, guest]) await expect(page.getByRole('button', { name: '助言' })).toBeHidden();
   for (const page of [host, guest]) { expect(await page.evaluate(() => document.querySelector('#start')!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await page.getByRole('button', { name: '速く' }).click(); }
   await host.getByRole('button', { name: '始める' }).click();
   for (const page of [host, guest]) { await page.getByRole('button', { name: '鳴かない' }).click(); await expect(page.locator('#hand button').nth(12)).toBeVisible({ timeout: 30_000 }); }

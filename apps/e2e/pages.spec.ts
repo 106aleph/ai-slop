@@ -653,9 +653,9 @@ test('麻雀: AI に任せると、押さなくても局が終わる', async ({ 
   await expect(rival('下家', '逃げ')).toBeChecked();
   await expect(rival('対面', '軽い AI')).toBeChecked();
   // Miai の知らないルールにすると、軽い AI に替わる。戻すと、選んでいたものに戻る
-  await page.getByLabel('喰いタン').uncheck();
+  await page.getByRole('group', { name: 'ルール' }).getByLabel('喰いタン').uncheck();
   for (const who of ['下家', '上家', '自分']) { await expect(rival(who, '軽い AI')).toBeChecked(); await expect(rival(who, 'トップ')).toBeDisabled(); }
-  await page.getByLabel('喰いタン').check();
+  await page.getByRole('group', { name: 'ルール' }).getByLabel('喰いタン').check();
   await expect(rival('下家', '逃げ')).toBeChecked();
   await expect(rival('対面', '軽い AI')).toBeChecked();
   // 自分の席の AI は、選ぶまでは相手に合わせる。選んだら、そのまま
