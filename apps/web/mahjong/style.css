@@ -90,9 +90,9 @@ body:has(#result:not([hidden])) #glare { visibility: hidden; }
 #points td, #points th { padding: 0; text-align: right; white-space: nowrap; } #points .name { overflow: hidden; text-align: left; } #points .change { font-size: var(--s); }
 #result:is(.one, .many) .board { display: none; }
 /* あがりの点の動き。卓の上の、それぞれの席の前に出す。大きいのは持ち点だけ */
-#moves { position: absolute; z-index: 3; inset: 0; background: rgb(0 0 0 / .35); cursor: pointer; }
-#moves > div { position: absolute; display: grid; grid-template-columns: 1fr auto; gap: 0 6px; align-items: baseline; width: clamp(150px, 20vw, 216px); padding: 2px 4px; transform: translate(-50%, -50%); border-radius: 12px; background: rgb(9 14 18 / .8); box-shadow: 0 0 14px 14px rgb(9 14 18 / .8); color: #c2c5c9; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; font-size: .85rem; font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; }
-#moves .lit { color: #f7f3ea; } #moves b { font-size: 1.1rem; } #moves .up b { color: #ff7d5e; } #moves .moved b { animation: step .3s ease-out; } #moves .name { overflow: hidden; } #moves .who { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; } #moves .score { font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 700; text-align: right; }
+#moves { position: absolute; z-index: 3; inset: 0; background: rgb(0 0 0 / .2); cursor: pointer; }
+#moves > div { position: absolute; display: grid; justify-items: center; width: clamp(108px, 14vw, 156px); padding: 0; transform: translate(-50%, -50%); border-radius: 12px; background: rgb(9 14 18 / .8); box-shadow: 0 0 10px 8px rgb(9 14 18 / .8); color: #c2c5c9; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; font-size: .85rem; font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; }
+#moves .lit { color: #f7f3ea; } #moves b { font-size: 1.1rem; } #moves .up b { color: #ff7d5e; } #moves .moved b { animation: step .3s ease-out; } #moves .name { overflow: hidden; } #moves .who { max-width: 100%; display: flex; gap: 8px; align-items: baseline; } #moves .score { font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 700; } #moves .change { min-height: 1.4em; }
 @keyframes step { from { opacity: 0; transform: translateY(.5em); } } #moves b { display: inline-block; }
 /* 流局で開けた手 */
 #points .open { grid-column: 1 / -1; padding: 4px 0 6px; }

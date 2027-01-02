@@ -1,8 +1,10 @@
 // 局の結果と、終局の順位を見せる板。板を閉じたあとの、卓の上の点の動きも。
-import { desk, fever, solid, table, tileName, wait } from './desk.ts';
+import { desk, fever, pace, solid, table, tileName, wait } from './desk.ts';
 import { tierOf } from './fever.ts';
 import type { Game, Result } from './game.ts';
 import { $, calm, on, text } from './page.ts';
+import { FRONT, LAND, PAY } from './payout.ts';
+import { span } from './props.ts';
 import { finals, rankOf } from './score.ts';
 import { doraOf, kindOf, lay, type Meld, type Seats } from './tiles.ts';
 import { clack, loud, song } from './voice.ts';
@@ -62,7 +64,7 @@ export function showResult(game: Game, result: Result): Promise<void> {
   };
   if (counts) void fever.count(result.winners, paint, () => Boolean($('result').hidden) || !boxes[0]!.isConnected);
   else if (on('sound')) song(first ? Math.max(...result.winners.map(({ score }) => tierOf(score))) : -1);
-  return done.then(() => { if (counts) fever.rest(); return first ? transfer(game, result.deltas) : undefined; });
+  return done.then(() => { if (counts) fever.rest(); return first ? transfer(game, result) : undefined; });
 }
 /** ドラと裏ドラ。裏ドラは、ここでしか見られない */
 function doraRow(game: Game, lucky: boolean) {
@@ -71,39 +73,48 @@ function doraRow(game: Game, lucky: boolean) {
   return row;
 }
 /** あがりの点の動き。卓に戻って、それぞれの席の前で、持ち点が動いて、順位が入れ替わる。押せば、すぐ次へ進む */
-async function transfer(game: Game, deltas: readonly number[]) {
+async function transfer(game: Game, { deltas, flows, winners }: Result) {
   const box = $('moves');
   const before = [...game.scores];
   const after = before.map((score, seat) => score + deltas[seat]!);
   const [was, now] = [rankOf(before, game.spin), rankOf(after, game.spin)];
   const tags = before.map((_, seat) => {
     const tag = text('div', deltas[seat] ? 'lit' : '', '');
-    const { x, y } = table.front(seat, 7);
-    tag.style.left = `${x}px`;
+    // 真ん中は、点棒の通り道。席の名札は、外へ寄せる
+    const { x, y } = table.front(seat, FRONT);
+    tag.style.left = `clamp(62px, ${x}px, 100% - 62px)`;
     tag.style.top = `${y}px`;
     const who = text('div', 'who', '');
     who.append(text('b', '', ''), text('span', 'name', desk.names[seat]!));
-    tag.append(who, text('span', 'change', deltas[seat] ? signed(deltas[seat]!) : ''), text('span', 'score', ''));
+    tag.append(who, text('span', 'score', ''), text('span', 'change', deltas[seat] ? signed(deltas[seat]!) : ''));
     return tag;
   });
-  const paint = (part: number, places: readonly number[]) => { for (const [seat, tag] of tags.entries()) { tag.querySelector('b')!.textContent = `${places.indexOf(seat) + 1}位`; tag.querySelector('.score')!.textContent = (part < 1 ? Math.round((before[seat]! + deltas[seat]! * part) / 100) * 100 : after[seat]!).toLocaleString(); } };
+  const paint = ([paid, got]: readonly [number, number], places: readonly number[]) => { for (const [seat, tag] of tags.entries()) { const part = deltas[seat]! < 0 ? paid : got; tag.querySelector('b')!.textContent = `${places.indexOf(seat) + 1}位`; tag.querySelector('.score')!.textContent = (part < 1 ? Math.round((before[seat]! + deltas[seat]! * part) / 100) * 100 : after[seat]!).toLocaleString(); } };
   let over = false;
   const stop = () => { over = true; };
   box.replaceChildren(...tags);
   box.hidden = false;
   box.addEventListener('click', stop);
   window.addEventListener('keydown', stop);
-  const hold = async (ms: number) => { for (let left = ms; left > 0 && !over; left -= 100) await wait(Math.min(100, left)); };
-  // 前の点を読んでから、動いて、入れ替わって、読み終わるまで
+  const top = Math.max(...winners.map(({ score }) => tierOf(score)));
+  const pot = deltas.reduce((sum, change) => sum + change, 0);
+  // 点棒が、払う席から飛んで、もらう席に着く。数字は、出た席から減って、着いた席から増える
+  const clean = fever.pay([...flows, ...(pot > 0 ? [{ from: null, to: winners[0]!.player, points: pot }] : [])], top);
+  let t = 0;
+  /** 始まってから、秒のところまで待つ。間に合わないコマがあっても、点棒とずれない */
+  const until = async (end: number, draw = () => {}) => { for (let last = performance.now(); t < end && !over;) { draw(); await wait(Math.min(30, Math.max(4, (end - t) * 1000))); const now = performance.now(); t += ((now - last) / 1000) * pace(); last = now; } };
   if (!calm()) {
-    paint(0, was);
-    await hold(500);
-    for (let n = 1; n <= 20 && !over; n++) { paint(n / 20, was); if (n % 3 === 1) loud()?.fx('数える', 0.2, undefined, { way: Math.floor(n / 4) }); await wait(30); }
+    let ticks = 0;
+    await until(LAND.to, () => {
+      paint([span(t, PAY.leave, PAY.leave + PAY.last), span(t, LAND.from, LAND.to)], was);
+      if (t > LAND.from + ticks * 0.08) { loud()?.fx('数える', 0.2, undefined, { way: Math.min(5, ticks) }); ticks++; }
+    });
   }
-  paint(1, now);
+  paint([1, 1], now);
   for (const [seat, tag] of tags.entries()) { tag.classList.toggle('moved', was.indexOf(seat) !== now.indexOf(seat)); tag.classList.toggle('up', was.indexOf(seat) > now.indexOf(seat)); }
   if (!over) clack(0.9);
-  await hold(1500);
+  await until(t + 1.5);
+  clean();
   box.removeEventListener('click', stop);
   window.removeEventListener('keydown', stop);
   box.hidden = true;

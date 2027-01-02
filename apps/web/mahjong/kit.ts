@@ -17,6 +17,8 @@ export interface Beat {
   n: number;
   /** 同時にロンした人の、席の向きと色 */
   rivals: readonly { way: Quaternion; color: number }[];
+  /** 点の動き。だれから、だれへ、何点か。from がなければ、供託から */
+  flows: readonly { from: Quaternion | null; to: Quaternion; points: number }[];
   color: number; tall: number; still: boolean;
   lights: readonly PointLight[]; room: (bright: number) => void; home: Camera;
 }

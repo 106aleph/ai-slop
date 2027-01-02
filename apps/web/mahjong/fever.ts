@@ -11,7 +11,8 @@ import type { Effect as Sting } from './effects.ts';
 import { landOf, type Sound } from './sound.ts';
 import { RANKS, rankOf } from './ranks.ts';
 import type { MomentName } from './moments.ts';
-import type { Cue } from './table.ts';
+import { LAND } from './payout.ts';
+import type { Cue, Payment } from './table.ts';
 import type { ActName, Play } from './theatre.ts';
 import { LAUNCH } from './launch.ts';
 import { clamp } from './props.ts';
@@ -293,6 +294,16 @@ export class Fever {
       if (tier > 2) sound.kyuin('余韻', 0.9, sound.now + 0.9, tier);
     });
     for (let n = 0; n < 4; n++) { await wait(840); if (closed()) return; this.#play((sound) => sound.fx('花火', 0.26 + tier * 0.02, sound.now, { pan: Math.random() * 1.2 - 0.6 })); }
+  }
+
+  /** 点が動く。点棒が、払う席から、もらう席へ飛ぶ。返す関数を呼ぶと、途中でも片付く */
+  pay(flows: readonly Payment[], tier: number): () => void {
+    if (!this.#on) return () => {};
+    this.#moment('点棒', { flows, n: tier });
+    const late = LAND.from / this.#ground.speed();
+    this.#play((sound) => sound.fx('点棒', 0.26 + tier * 0.04, sound.now + late));
+    if (tier > 1) this.#ground.flash(BLAZE[tier]! * 0.4, late * 1000);
+    return () => { this.#ground.hush(); this.#ground.flash(0); };
   }
 
   /** もう見せなくてよい。飛ばしたか、「演出」を切った */
