@@ -8,7 +8,7 @@ import type { Score } from './score.ts';
 import type { Sound } from './sound.ts';
 import { kindOf } from './tiles.ts';
 import type { ActName, Play } from './theatre.ts';
-import { FULL, OMENS, pick, prizeOf, SCENES, styleOf, SURES, type SceneName, type Stage } from './scenes.ts';
+import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName, type Stage } from './scenes.ts';
 import { LEGENDS, type View } from './yakuman.ts';
 
 export interface Ground {
@@ -34,7 +34,7 @@ interface Effect { born: number; life: number; draw(age: number, part: number): 
 interface Bit { x: number; y: number; vx: number; vy: number; turn: number; spin: number; size: number; color: string; sprite?: HTMLCanvasElement | undefined; ball?: boolean; born: number; life: number; fall: number }
 /** あがり牌。卓の上の場所 from から、見せる場所 to へ浮き上がる。leapt は浮いた時刻、hit は最後に光った時刻 */
 interface Hero { sprite: HTMLCanvasElement; from: { x: number; y: number; wide: number }; leapt: number; hit: number; tier: number }
-interface Board { tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; /** 満貫、跳満、役満など */ stamp: string; total: number; born: number; hit: number; grand: boolean }
+interface Board { /** ツモかロンか、だれから */ word: string; tiles: HTMLCanvasElement[]; laid: number; yaku: string[]; han: number; /** 満貫、跳満、役満など */ stamp: string; total: number; born: number; hit: number }
 type Paint = 'gold' | 'fire' | 'ice' | 'rainbow';
 
 const SEATS = ['#ff3b6b', '#2fa8ff', '#33d17a', '#b06bff'];
@@ -66,23 +66,19 @@ export const jackpotOf = (tier: number) => ({
   /** 何回叩きつけるか */
   slams: [0, 0, 1, 1, 3, 4, 5][tier]!,
 });
-/** 高いほど、長く、派手になる。時間はミリ秒 */
+/** 高いほど、長くなる。時間はミリ秒 */
 export const planOf = (tier: number) => ({
-  hearts: tier,
-  charge: 450 + tier * 260,
-  slams: tier > 0,
-  shout: 800 + tier * 260,
-  lay: [22, 40, 65, 75, 90, 105, 130][tier]!,
-  /** 役を 1 つ出すのにかける時間。0 なら、一覧に足すだけ */
-  yaku: [0, 420, 600, 680, 760, 860, 1100][tier]!,
-  /** 点数の名前を見せる時間 */
-  title: [0, 0, 1700, 2000, 2200, 2900, 2200][tier]!,
-  /** 出し物。跳満は群れ、倍満は稲妻、三倍満は竜。下の段のものを、上の段でもう一度は見せない */
-  acts: [[], [], [], ['群れ'], ['稲妻'], ['竜'], []][tier]!,
-  roll: 10 + tier * 6,
+  hearts: tier > 1 ? tier : 0,
+  /** 満貫からは、牌を叩きつける前に、ためる */
+  charge: tier > 1 ? tier * 260 - 250 : 0,
+  lay: [22, 30, 36, 40, 44, 48, 52][tier]!,
+  /** 役を 1 つ、一覧に足すあいだ */
+  yaku: [200, 240, 300, 330, 360, 400, 460][tier]!,
+  /** 花火を上げて、点数の名前を見せる時間 */
+  title: [0, 0, 900, 1000, 1150, 1300, 1500][tier]!,
+  roll: 10 + tier * 5,
   /** 花火を、曲に合わせて何回り上げるか */
   laps: [0, 1, 1, 2, 2, 3, 4][tier]!,
-  gap: 420 - tier * 42,
   power: 0.55 + tier * 0.13,
 });
 
@@ -103,7 +99,6 @@ export class Fever {
   /** 押して、あがりの演出を飛ばした */
   #skipped = false;
   #scene = false;
-  #flashed = -1e9;
   #hero: Hero | null = null;
   /** 卓の中の演出を、止める */
   #halt = () => {};
@@ -216,10 +211,10 @@ export class Fever {
     await this.#ground.wait(150);
   }
 
-  /** あがり。ためて、叫んで、牌を並べて、役を叩き込んで、満貫から 1 段ずつ上げる。点が高いほど、長くて派手 */
+  /** あがり。卓の中で、あがり牌の演出を見せて、点数の板を出して、花火を上げる。卓の中の演出のあとに、平らな絵は重ねない */
   async win(result: Result, names: readonly string[]) {
     const tsumo = result.from === null;
-    const { wait, front, sprite } = this.#ground;
+    const { wait, sprite } = this.#ground;
     this.#skipped = false;
     this.#stage(true);
     this.#play((sound) => sound.groove(0));
@@ -231,51 +226,29 @@ export class Fever {
       const tier = tierOf(score);
       const legends = legendsOf(score);
       const counted = score.title === '数え役満';
-      // 本物の役満は、役を出すところの専用の演出で盛り上げるので、ためるところと、共通の出し物は省く
-      const plan = legends.length ? { ...planOf(tier), hearts: 0, charge: 0, yaku: 0, acts: [] } : counted ? { ...planOf(tier), acts: [] } : planOf(tier);
-      const { power } = plan;
+      // 本物の役満は、役を出すところの専用の演出で盛り上げるので、ためるところは省く
+      const plan = legends.length ? { ...planOf(tier), hearts: 0, charge: 0 } : planOf(tier);
+      const { power, charge } = plan;
       const kinds = [...hand, ...melds.flatMap((meld) => meld.tiles), tile].map(kindOf).sort((a, b) => a - b);
       const legend = (name: string) => this.#legend(name, kinds, kindOf(tile), gone);
-      const grand = tier > 2;
-      // 点数を出すまでのあいだ、どの牌であがったかが、ずっと見えるようにする
-      this.#hero = { sprite: sprite(tile), from: this.#ground.spot(tile) ?? { ...front(player), wide: 30 }, leapt: 0, hit: 0, tier };
-      const center = [this.#w / 2, this.#h * 0.44] as const;
-
-      const { x, y } = this.#stand();
       const { scene, n } = prizeOf(tile);
-      // 満貫からは、ためるところも、卓の中で見せる
-      const deep = tier > 1 && plan.charge > 0;
 
       // 0. 満貫からは、あがった瞬間に、光と音。そのあと、音も動きも止める。次を大きく見せるため
-      if (tier > 1) await this.#jackpot(tile, tier, true, gone);
+      if (tier > 1) { await this.#jackpot(tile, tier, true, gone); if (gone()) break; await wait(260 + tier * 70); }
       if (gone()) break;
-      if (tier) await wait(260 + tier * 70);
-      if (gone()) break;
-      // あがり牌の演出が長い分だけ、ためるところを短くする
-      const charge = plan.charge - (deep ? 700 : 0);
-      if (deep) this.#perform('ため', { hero: tile, tier, life: (plan.hearts * 440 + charge) / 1000, cue: plan.hearts * 0.44, beats: plan.hearts, hold: !order }); else {
-        // 役満では、先の演出を止めずに、そのまま次へつなぐ
-        if (tier < 2) this.#leap();
-        this.#dark(plan.hearts * 440 + plan.charge + 500, 0.5);
-      }
+      if (charge) this.#perform('ため', { hero: tile, tier, life: (plan.hearts * 440 + charge) / 1000, cue: plan.hearts * 0.44, beats: plan.hearts, hold: !order });
       // 1. 心臓が鳴るあいだに、少しずつ寄る
-      for (let beat = 0; beat < plan.hearts && !gone(); beat++) {
-        if (!deep) { this.#hit(); this.#ring(x, y, SEATS[player]!, 560); }
-        this.#play((sound) => sound.heart(0.8 + beat * 0.08));
-        await wait(440);
-      }
+      for (let beat = 0; beat < plan.hearts && !gone(); beat++) { this.#play((sound) => sound.heart(0.8 + beat * 0.08)); await wait(440); }
       if (gone()) break;
       // 2. 光を集めて、ためる
       if (charge) this.#play((sound) => sound.riser(charge / 1000, power));
-      for (let left = charge; left > 0 && !gone(); left -= 500) { if (!deep) this.#gather(x, y); await wait(Math.min(500, left)); }
+      for (let left = charge; left > 0 && !gone(); left -= 500) await wait(Math.min(500, left));
       if (gone()) break;
 
-      // 3. あがり牌を叩きつけると、牌の種類ごとに、違うことが起きる。中なら、ビームを撃つ。そのあと、1 文字ずつ叩きつけてから、全部
+      // 3. あがり牌を叩きつけると、牌の種類ごとに、違うことが起きる。中なら、ビームを撃つ
       // 2 人目からは、同じ牌なので、くり返さない
-      const proof = order ? 0 : 1380 + tier * 70 + (deep ? 700 : 0);
-      const peak = deep ? 850 : 560;
-      this.#effects = [];
-      this.#hero = null;
+      const proof = order ? 0 : 1380 + tier * 70 + (charge ? 700 : 0);
+      const peak = charge ? 850 : 560;
       if (proof) {
         this.#perform(scene, { hero: tile, tier, life: proof / 1000, cue: peak / 1000, beats: n });
         const speed = this.#ground.speed() * 1000;
@@ -286,137 +259,77 @@ export class Fever {
         if (gone()) break;
       }
       this.#halt();
-      const word = tsumo ? 'ツモ' : 'ロン';
-      if (plan.slams) for (const letter of word) {
-        this.#effects = [];
-        this.#show(tsumo ? 'ツモ' : 'ロン', 420, { text: letter, n: letter === word[0] ? 0 : 1 });
-        this.#play((sound) => { sound.impact(power); sound.clap(1.2); sound.stab([-12, 0, 7], 0.3, 0.16); });
-        await wait(380);
-        if (gone()) break;
-      }
-      if (gone()) break;
-      this.#effects = [];
-      if (tier) this.#flash();
-      if (tier > 1) this.#beams(120_000, grand ? PAINTS.rainbow : ['#ffd93b', '#ff5a1f']);
-      this.#cutin(word, (['ice', 'fire', 'gold'] as Paint[])[tier] ?? 'rainbow', { sub: tsumo ? names[player]! : `${names[player]} ◀ ${names[result.from!]}`, seat: player, life: plan.shout + 150, size: 1.2 + tier * 0.12 });
-      this.#burst(x, y, 50 + tier * 40, [...PAINTS.gold, SEATS[player]!], 600 + tier * 90);
-      this.#ring(...center, '#ffffff', 1000);
-      this.#play((sound) => { sound.impact(power + 0.2); sound.stab([-12, 0, 4, 7, 12, 16], 0.7 + tier * 0.2, 0.14); if (tier) sound.kyuin('掛け声', 1.1, sound.now + 0.05, 0, tier); });
-      await wait(plan.shout);
-      if (gone()) break;
 
-      // 4. 手を並べて、あがり牌を最後に置く
-      // 鳴いた牌も、いっしょに並べる
+      // 4. 板を出して、手を並べて、あがり牌を最後に置く。鳴いた牌も、いっしょに並べる
       const rest = [...hand, ...melds.flatMap((meld) => meld.tiles)];
       const tiles = [...rest, tile].map((one) => sprite(one));
-      const board: Board = { tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now(), grand };
+      const word = tsumo ? `ツモ　${names[player]!}` : `ロン　${names[player]!} ◀ ${names[result.from!]!}`;
+      const board: Board = { word, tiles, laid: 0, yaku: [], han: 0, stamp: '', total: 0, born: performance.now(), hit: performance.now() };
       this.#add(300_000, () => this.#board(board));
-      await wait(280);
+      this.#play((sound) => { sound.impact(power); sound.clap(1.2); sound.stab([-12, 0, 4, 7, 12, 16], 0.6, 0.14); if (tier) sound.kyuin('掛け声', 1, sound.now + 0.05, 0, tier); });
+      await wait(260);
       for (let i = 0; i < rest.length && !gone(); i++) { board.laid++; this.#play((sound) => sound.clack(0.9, (i / rest.length - 0.5) * 1.4)); await wait(plan.lay); }
       if (gone()) break;
-      await wait(140 + tier * 70);
+      await wait(120);
       board.laid++;
       this.#play((sound) => { sound.clack(1.6); sound.impact(power * 0.8); sound.bell(24, 1, 0.16); });
-      await wait(260 + tier * 80);
+      await wait(240);
 
-      // 5. 役を 1 つずつ。高い手なら、画面いっぱいに出してから、一覧に入れる
-      // 満貫、跳満、倍満と上がるたびに、電球、虹、音を 1 段ずつ足していく。はじめは消しておく
-      let level = 0;
+      // 5. 役を 1 つずつ、一覧に足す。満貫、跳満、倍満と上がるたびに、電球と音を 1 段ずつ足していく。はじめは消しておく
       if (!score.yakuman) this.#light(0);
-      const gold = { n: 0 };
-      if (tier > 1 && !score.yakuman) this.#show('金粉', 120_000, gold);
       for (const [step, one] of score.yaku.entries()) {
         if (gone()) break;
         const heavy = score.yakuman > 0 || one.han > 1;
         const up = LADDER[Math.min(LADDER.length - 1, step)]!;
         // 役満は、役の名前を出す代わりに、役ごとの演出を見せる
         if (legends.includes(one.name)) { await legend(one.name); if (gone()) break; }
-        if (plan.yaku) {
-          const time = plan.yaku * (heavy ? 1.3 : 1);
-          const style = styleOf(one.name, one.han);
-          // 刷毛の色は、その一色の色
-          const suit = Math.floor((kinds.find((kind) => kind < 27) ?? 27) / 9);
-          this.#dark(time + 80);
-          this.#show(style, time + 80, { text: one.name.replace(' ', ''), sub: `${one.han} 翻`, n: style === '宝石' ? one.han : style === '刷毛' ? suit : step });
-          this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.clap(1.1); sound.stab([up - 12, up, up + 4, up + 7], heavy ? 0.8 : 0.5, 0.15); if (heavy && tier > 1) sound.kyuin('役', 0.9, sound.now + 0.05, Math.min(4, step), 2); });
-          await wait(time);
-        } else this.#play((sound) => { sound.clap(0.9); sound.bell(up + 12, 0.35, 0.18); if (score.yakuman) sound.impact(power * 0.8); });
         board.yaku.push(score.yakuman ? one.name : `${one.name}　${one.han} 翻`);
         board.han += score.yakuman ? 0 : one.han;
         board.hit = performance.now();
-        await wait(plan.yaku ? 160 : 200);
-        // 翻が増えて、満貫や跳満に届いたら、その場で書く。上がるたびに、大きくなる
+        this.#play((sound) => { sound.impact(heavy ? power : power * 0.7); sound.clap(1); sound.stab([up - 12, up, up + 4, up + 7], 0.4, 0.15); if (heavy && tier > 1) sound.kyuin('役', 0.8, sound.now + 0.05, Math.min(4, step), 1); });
+        await wait(plan.yaku * (heavy ? 1.3 : 1));
+        // 翻が増えて、満貫や跳満に届いたら、その場で書く
         const limit = score.yakuman ? '' : limitOf(board.han, score.fu);
         if (gone() || limit === board.stamp) continue;
-        const before = level;
-        level = stepOf(limit);
+        const level = stepOf(limit);
         board.stamp = limit;
         board.hit = performance.now();
-        // 前の段より、長く、大きく、明るく
-        const time = 700 + (level - 2) * 420;
-        gold.n = level;
         this.#light(level);
-        if (before) { this.#dark(260); this.#play((sound) => sound.riser(0.26, 0.7 + level * 0.1)); await wait(260); }
-        if (gone()) break;
-        this.#show('昇格', time, { sub: before ? '昇格' : '', n: level });
-        this.#play((sound) => sound.promote(level - 2, time / 1000));
-        await wait(time);
+        this.#play((sound) => sound.promote(level - 2, 0.6));
+        await wait(420);
       }
       if (gone()) break;
-      // 満貫からは、止めてから叩きつける
-      if (tier > 1) this.#light(tier);
-      await wait(160 + tier * 110);
+      // 数え役満は、ここで専用の演出
+      if (counted) { await legend(score.title); if (gone()) break; }
+      await wait(120 + tier * 60);
+      if (gone()) break;
 
-      // 6. 満貫からは、もう一度、暗くしてから叩きつける。数え役満は、ここで専用の演出
-      if (counted) { await legend(score.title); if (gone()) break; board.stamp = score.title; board.hit = performance.now(); this.#light(tier); } else if (score.title) {
-        this.#dark(480 + tier * 90);
-        await wait(360 + tier * 90);
-        if (gone()) break;
+      // 6. 卓の上に、花火が上がる。満貫からは、点数の名前も叩きつける。花火の形は、手の高さで違う
+      const long = plan.laps ? plan.laps * 3080 + 1800 : 900;
+      if (tier) this.#perform('花火', { hero: tile, tier, life: (plan.title + plan.roll * 46 + tier * 55 + long) / 1000, cue: 0.5 });
+      if (score.title) {
+        this.#light(tier);
         board.stamp = score.title;
         board.hit = performance.now();
-        // 満貫、跳満、倍満、三倍満、役満で、絵が違う
-        const scene = FULL.find((name) => name === score.title) ?? '役満';
-        this.#show(scene as SceneName, plan.title, { text: score.title });
         this.#play((sound) => { sound.impact(0.95 + tier * 0.07); sound.kyuin('発表', 1.15, sound.now + 0.03, 0, tier); sound.stab([-12, 0, 4, 7, 12].map((note) => note + tier), 1.4, 0.15); });
         await wait(plan.title);
-      }
-      // 7. 出し物。跳満から群れ、倍満から稲妻、三倍満から竜
-      for (const act of plan.acts) {
         if (gone()) break;
-        if (act === '群れ') { this.#play((sound) => { sound.riser(0.9, 0.9); sound.kyuin('余韻', 1, sound.now + 0.9, tier); }); this.#stampede(); await wait(1500); }
-        if (act === '稲妻') for (let n = 0; n < 4 + (tier - 4) * 2 && !gone(); n++) { this.#bolt(n % 4); this.#play((sound) => { sound.impact(1); sound.clap(1.3); }); await wait(330); }
-        if (act === '竜') { const life = tier > 5 ? 6000 : 3800; this.#dark(life); this.#dragon(life, tiles.at(-1)!); this.#play((sound) => { sound.riser(1.6, 1.1); sound.impact(1.3, sound.now + 1.6); for (let i = 0; i < 5; i++) sound.kyuin('余韻', 0.9, sound.now + 1.6 + i * 0.42, i * 2); }); for (let left = life; left > 0 && !gone(); left -= 500) { await wait(500); } }
       }
-      if (gone()) break;
-
-      // 8. 点が、回りながら上がる
+      // 7. 点が、回りながら上がる
       this.#play((sound) => sound.riser((plan.roll * 46) / 1000, power));
       for (let n = 1; n <= plan.roll && !gone(); n++) {
         board.total = Math.round((points * ease(n / plan.roll)) / 100) * 100;
         if (n % 2) this.#play((sound) => sound.coin(sound.now, Math.random() * 1.6 - 0.8, 0.22));
-        if (n % 8 === 1 && tier) this.#rain(tiles, 6 + tier * 6);
         await wait(46);
       }
       if (gone()) break;
       await wait(tier * 55);
       board.total = points;
       board.hit = performance.now();
-      if (tier) this.#flash();
 
-      // 9. 勝ちの曲が始まって、花火。曲は、結果を見ているあいだも続く
-      let long = 900;
-      this.#play((sound) => { sound.impact(power + 0.2); sound.song(tier); });
-      if (plan.laps) long = plan.laps * 3080 + 1800;
-      for (let spent = 0, n = 0; spent < long && !gone(); spent += plan.gap, n++) {
-        if (tier && spent < long - 900) {
-          const [sx, sy] = [this.#w * (0.1 + Math.random() * 0.8), this.#h * (0.1 + Math.random() * 0.6)];
-          this.#burst(sx, sy, 40 + tier * 14, n % 2 ? PAINTS.rainbow : PAINTS.gold, 420 + tier * 60);
-          this.#ring(sx, sy, any(PAINTS.rainbow), 520);
-          this.#play((sound) => sound.boom(sound.now, (sx / this.#w - 0.5) * 1.6));
-          if (n % 3 === 0) this.#rain(tiles, tier * 8);
-        }
-        await wait(plan.gap);
-      }
+      // 8. 勝ちの曲が始まる。曲は、結果を見ているあいだも続く
+      this.#play((sound) => { sound.impact(power + 0.2); sound.song(tier); if (tier > 2) sound.kyuin('余韻', 0.9, sound.now + 0.9, tier); });
+      for (let left = long; left > 0 && !gone(); left -= 420) { if (tier && left > 900) this.#play((sound) => sound.boom(sound.now, Math.random() * 1.2 - 0.6)); await wait(Math.min(420, left)); }
     }
     this.#stage(false);
     this.#clear();
@@ -561,24 +474,15 @@ export class Fever {
     // 「速く」では、絵も速く終わらせて、次の絵と重ならないようにする
     const life = ms / 1000;
     const speed = this.#ground.speed();
-    const full = FULL.includes(name);
-    this.#add(ms / speed, (age, part) => {
+    this.#add(ms / speed, (age) => {
       const pen = this.#pen;
       const { still, draw } = SCENES[name];
       pen.save();
-      if (full) pen.globalAlpha = Math.min(1, part * 14, (1 - part) * 8);
       draw({ pen, w: this.#w, h: this.#h, t: this.#ground.still ? life * still : (age / 1000) * speed, life, text: '', sub: '', n: 0, color: '#ffffff', x: 0, y: 0, ...now });
       pen.restore();
     });
   }
 
-  /** 白く光らせる。1 秒に 1 回まで */
-  #flash() {
-    const now = performance.now();
-    if (this.#ground.still || now - this.#flashed < 1000) return;
-    this.#flashed = now;
-    this.#add(520, (_age, part) => { this.#pen.fillStyle = `rgb(255 250 225 / ${0.6 * (1 - part) ** 2})`; this.#pen.fillRect(0, 0, this.#w, this.#h); });
-  }
   #dark(life: number, deep = 0.72) { this.#add(life, (_age, part) => { this.#pen.fillStyle = `rgb(4 2 20 / ${deep * Math.min(1, part * 6, (1 - part) * 6)})`; this.#pen.fillRect(0, 0, this.#w, this.#h); }); }
 
   // ---- あがり牌。光を集めるときも、上に重ねて、隠さない ----
@@ -619,105 +523,33 @@ export class Fever {
     pen.restore();
   }
 
-  /** 真ん中から広がる光の帯。ゆっくり回る */
-  #beams(life: number, colors: string[]) {
-    if (this.#ground.still) return;
-    this.#add(life, (age, part) => {
-      const pen = this.#pen;
-      const far = Math.hypot(this.#w, this.#h);
-      const show = Math.min(1, age / 250, (1 - part) * 5);
-      pen.save();
-      pen.translate(this.#w / 2, this.#h * 0.46);
-      pen.rotate(age / 5200);
-      const count = colors.length * Math.ceil(18 / colors.length);
-      for (let i = 0; i < count; i++) {
-        pen.fillStyle = colors[i % colors.length]!;
-        pen.globalAlpha = show * (i % 2 ? 0.34 : 0.14);
-        pen.beginPath();
-        pen.moveTo(0, 0);
-        pen.arc(0, 0, far * ease(age / 500), (i / count) * Math.PI * 2, ((i + 0.72) / count) * Math.PI * 2);
-        pen.fill();
-      }
-      pen.restore();
-    });
-  }
-
-  /** 帯が走って、太い文字が叩きつけられる。「ツモ」と「ロン」だけ */
-  #cutin(text: string, paint: Paint, { sub, seat, life, size }: { sub: string; seat: number; life: number; size: number }) {
-    this.#add(life, (age, part) => {
-      const pen = this.#pen;
-      const [w, h] = [this.#w, this.#h];
-      const still = this.#ground.still;
-      const leave = clamp((1 - part) * 7);
-      const fit = Math.min(w / (text.length * 1.12), h * 0.3, 210) * Math.min(size, 1.9) * (size > 1 && text.length > 3 ? 0.72 : 1);
-      const letter = Math.min(fit, (w * 0.94) / (text.length * 1.04));
-      const y = h * (0.44 + (seat === 0 ? 0.1 : seat === 2 ? -0.1 : 0));
-      pen.save();
-      pen.translate(w / 2, y);
-      if (!still) pen.rotate(-0.04);
-      const band = letter * 1.28 * leave;
-      const run = still ? 1 : ease(age / 200);
-      // 虹の字のときは、後ろの虹が見えるくらいに薄くする
-      pen.fillStyle = `rgb(10 4 30 / ${paint === 'rainbow' ? 0.42 : 0.86})`;
-      pen.fillRect(-w, -band / 2, w * 2 * run, band);
-      pen.fillStyle = SEATS[seat]!;
-      for (const side of [-1, 1]) pen.fillRect(-w, (side * band) / 2 - 3, w * 2 * run, 6);
-      if (!still) {
-        // 横に流れる線
-        pen.globalAlpha = 0.5 * leave;
-        for (let i = 0; i < 26; i++) { const at = ((i * 397 + age * (1.6 + (i % 5) * 0.5)) % (w * 1.6)) - w * 0.8; pen.fillRect(at, -band / 2 + ((i * 53) % 100) / 100 * band, 70 + (i % 4) * 50, 2); }
-      }
-      pen.globalAlpha = leave;
-      const slam = still ? 1 : 1 + 2.4 * (1 - ease(age / 190));
-      pen.scale(slam, slam);
-      this.#big(text, 0, 0, letter, paint, age);
-      pen.restore();
-      if (sub && (still || age > 200)) {
-        pen.save();
-        pen.globalAlpha = leave;
-        const small = Math.min(34, (w * 0.9) / sub.length);
-        this.#plain(sub, w / 2, y + band / 2 + small * 1.5 + (still ? 0 : w * 0.005), small);
-        pen.restore();
-      }
-    });
-  }
-
-  #big(text: string, x: number, y: number, size: number, paint: Paint, age = 0) {
+  /** 点と、点数の名前。卓の牌に彫った字に合わせて、象牙色と朱だけで書く */
+  #big(text: string, x: number, y: number, size: number, ink: 'ivory' | 'red') {
     const pen = this.#pen;
     pen.font = `900 ${size}px ${FONT}`;
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     pen.lineJoin = 'round';
-    const wide = pen.measureText(text).width;
-    const colors = PAINTS[paint];
-    const shine = paint === 'rainbow' ? pen.createLinearGradient(x - wide / 2, 0, x + wide / 2, 0) : pen.createLinearGradient(0, y - size / 2, 0, y + size / 2);
-    // 虹は、ゆっくり流す
-    const slide = paint === 'rainbow' && !this.#ground.still ? age / 1300 : 0;
-    for (let i = 0; i <= 12; i++) {
-      const at = ((i / 12 + slide) % 1) * (paint === 'rainbow' ? colors.length : colors.length - 1);
-      shine.addColorStop(i / 12, paint === 'rainbow' ? colors[Math.floor(at) % colors.length]! : colors[Math.min(colors.length - 1, Math.round((i / 12) * (colors.length - 1)))]!);
-    }
-    // 虹のときは、まわりにも色がにじむ
-    if (paint === 'rainbow') { pen.save(); pen.globalCompositeOperation = 'lighter'; pen.strokeStyle = shine; for (const [line, alpha] of [[0.62, 0.16], [0.46, 0.22], [0.34, 0.3]] as const) { pen.globalAlpha *= alpha; pen.lineWidth = size * line; pen.strokeText(text, x, y); pen.globalAlpha /= alpha; } pen.restore(); }
-    for (const [line, color] of [[0.24, '#16021f'], [0.14, '#ffffff'], [0.07, '#3a0010']] as const) { pen.lineWidth = size * line; pen.strokeStyle = color; pen.strokeText(text, x, y); }
+    const shine = pen.createLinearGradient(0, y - size / 2, 0, y + size / 2);
+    for (const [at, color] of (ink === 'red' ? [[0, '#ff6a4a'], [1, '#c41a12']] : [[0, '#fffaf0'], [0.55, '#f6e6bd'], [1, '#d9a441']]) as [number, string][]) shine.addColorStop(at, color);
+    // 下に厚みを付けて、牌のように、板から浮かせる
+    pen.fillStyle = ink === 'red' ? '#5a0d08' : '#7a4a12';
+    pen.shadowColor = 'rgb(0 0 0 / .8)'; pen.shadowBlur = size * 0.22; pen.shadowOffsetY = size * 0.05;
+    for (const down of [0.06, 0.04, 0.02]) { pen.fillText(text, x, y + size * down); pen.shadowColor = 'transparent'; }
+    pen.lineWidth = size * 0.035;
+    pen.strokeStyle = ink === 'red' ? '#fff3dc' : '#4a2a08';
+    pen.strokeText(text, x, y);
     pen.fillStyle = shine;
     pen.fillText(text, x, y);
-    if (paint !== 'rainbow' || this.#ground.still) return;
-    // 白い光が、文字の上を左から右へ走る
-    const run = ((age / 900) % 1.4) * (wide + size * 2) - wide / 2 - size;
-    const gleam = pen.createLinearGradient(x + run - size * 0.5, y - size * 0.2, x + run + size * 0.5, y + size * 0.2);
-    for (const [stop, alpha] of [[0, 0], [0.5, 0.95], [1, 0]] as const) gleam.addColorStop(stop, `rgb(255 255 255 / ${alpha})`);
-    pen.fillStyle = gleam;
-    pen.fillText(text, x, y);
   }
-  #plain(text: string, x: number, y: number, size: number, align: CanvasTextAlign = 'center', color = '#ffffff') {
+  #plain(text: string, x: number, y: number, size: number, align: CanvasTextAlign = 'center', color = '#fbf6e9') {
     const pen = this.#pen;
     pen.font = `900 ${size}px ${FACE}`;
     pen.textAlign = align;
     pen.textBaseline = 'middle';
     pen.lineJoin = 'round';
-    pen.lineWidth = size * 0.28;
-    pen.strokeStyle = '#12031f';
+    pen.lineWidth = size * 0.2;
+    pen.strokeStyle = '#0a1f18';
     pen.strokeText(text, x, y);
     pen.fillStyle = color;
     pen.fillText(text, x, y);
@@ -741,28 +573,6 @@ export class Fever {
     if (this.#ground.still) return;
     this.#add(life, (_age, part) => { const pen = this.#pen; pen.save(); pen.globalAlpha = 1 - part; pen.strokeStyle = color; pen.lineWidth = 26 * (1 - part) + 2; pen.beginPath(); pen.arc(x, y, ease(part) * Math.max(this.#w, this.#h) * (life > 600 ? 0.7 : 0.16), 0, Math.PI * 2); pen.stroke(); pen.restore(); });
   }
-  /** 席から真ん中へ走る稲妻 */
-  #bolt(seat: number) {
-    if (this.#ground.still) return;
-    const from = this.#ground.front(seat);
-    const lines = Array.from({ length: 4 }, () => Array.from({ length: 13 }, (_, i) => ({ part: i / 12, off: i && i < 12 ? (Math.random() - 0.5) * 130 : 0 })));
-    const to = { x: this.#w / 2, y: 0 };
-    const [dx, dy] = [to.x - from.x, to.y - from.y];
-    const far = Math.hypot(dx, dy) || 1;
-    this.#add(620, (_age, part) => {
-      const pen = this.#pen;
-      pen.save();
-      pen.globalAlpha = (1 - part) ** 1.5;
-      pen.lineJoin = 'round';
-      for (const [width, color] of [[16, SEATS[seat]!], [6, '#ffffff']] as const) {
-        pen.strokeStyle = color;
-        pen.lineWidth = width;
-        for (const line of lines) { pen.beginPath(); for (const { part: at, off } of line) pen.lineTo(from.x + dx * at - (dy / far) * off, from.y + dy * at + (dx / far) * off); pen.stroke(); }
-      }
-      pen.restore();
-    });
-  }
-
   #burst(x: number, y: number, count: number, colors: readonly string[], speed: number) {
     if (this.#ground.still) return;
     for (let i = 0; i < count; i++) {
@@ -770,20 +580,6 @@ export class Fever {
       const fast = speed * (0.25 + Math.random());
       this.#put({ x, y, vx: Math.cos(way) * fast, vy: Math.sin(way) * fast - speed * 0.3, turn: way, spin: (Math.random() - 0.5) * 14, size: 5 + Math.random() * 13, color: any(colors), born: performance.now(), life: 500 + Math.random() * 600, fall: 900 });
     }
-  }
-  /** 光の粒を、その場所へ集める */
-  #gather(x: number, y: number) {
-    if (this.#ground.still) return;
-    for (let i = 0; i < 90; i++) {
-      const way = Math.random() * Math.PI * 2;
-      const far = Math.max(this.#w, this.#h) * (0.35 + Math.random() * 0.5);
-      const life = 500 + Math.random() * 380;
-      this.#put({ x: x + Math.cos(way) * far, y: y + Math.sin(way) * far, vx: (-Math.cos(way) * far * 1000) / life, vy: (-Math.sin(way) * far * 1000) / life, turn: way, spin: 0, size: 5 + Math.random() * 8, color: any(PAINTS.gold), born: performance.now(), life, fall: 0 });
-    }
-  }
-  #rain(sprites: HTMLCanvasElement[], count: number) {
-    if (this.#ground.still) return;
-    for (let i = 0; i < count; i++) this.#put({ x: Math.random() * this.#w, y: -60 - Math.random() * this.#h * 0.9, vx: (Math.random() - 0.5) * 120, vy: 260 + Math.random() * 300, turn: Math.random() * 6, spin: (Math.random() - 0.5) * 9, size: 26 + Math.random() * 30, color: any(PAINTS.gold), sprite: i % 3 ? any(sprites) : undefined, born: performance.now(), life: 3600, fall: 500 });
   }
   /** ふちを回る電球。1 つの電球がつくのは、1 秒に 1 回ほど */
   #bulbs(time: number) {
@@ -833,42 +629,6 @@ export class Fever {
     if (age > 90 && thin > 0 && !this.#ground.still) { pen.fillStyle = '#eafcff'; pen.fillRect(w / 2 - (w / 2) * thin, h / 2 - 2, w * thin, 4); }
     pen.restore();
   }
-  #stampede() {
-    if (this.#ground.still) return;
-    const bird = this.#ground.sprite(18 * 4);
-    for (let i = 0; i < (this.#w < 620 ? 22 : 46); i++) this.#put({ x: -80 - Math.random() * this.#w * 0.9, y: this.#h * (0.12 + Math.random() * 0.72), vx: this.#w * (0.95 + Math.random() * 0.5), vy: (Math.random() - 0.5) * 60, turn: (Math.random() - 0.5) * 0.5, spin: (Math.random() - 0.5) * 3, size: 44 + Math.random() * 40, color: '#fff', sprite: bird, born: performance.now(), life: 2300, fall: 0 });
-  }
-  /** 牌でできた竜が、画面をうねって回る。頭はあがり牌で、胴は萬子、筒子、索子を並べる */
-  #dragon(life: number, head: HTMLCanvasElement) {
-    if (this.#ground.still) return;
-    const body = Array.from({ length: 54 }, (_, i) => this.#ground.sprite(((i * 4) % 108) + 1));
-    const beard = this.#ground.sprite(33 * 4 + 1);
-    this.#add(life, (age, part) => {
-      const pen = this.#pen;
-      const [w, h] = [this.#w, this.#h];
-      const size = Math.min(w, h) * 0.13;
-      // 左の外から入って、大きく 2 回うねって、上へ抜ける
-      const path = (at: number) => { const t = Math.max(0, at); return { x: w * (0.5 + 0.56 * Math.sin(t * 2.1 - 1.9)) + Math.cos(t * 5) * w * 0.05, y: h * (0.95 - t * 0.19 + 0.2 * Math.sin(t * 3.3)) }; };
-      const now = part * 6.2;
-      pen.save();
-      pen.globalAlpha = Math.min(1, part * 10, (1 - part) * 8);
-      for (let i = body.length; i >= 0; i--) {
-        const at = now - i * 0.052;
-        if (at < 0) continue;
-        const [here, next] = [path(at), path(at + 0.03)];
-        const wide = i ? size * (0.9 - (i / body.length) * 0.55) : size * 1.9;
-        pen.save();
-        pen.translate(here.x, here.y + Math.sin(age / 130 - i * 0.4) * size * 0.12);
-        pen.rotate(Math.atan2(next.y - here.y, next.x - here.x) + Math.PI / 2);
-        pen.shadowColor = PAINTS.rainbow[(i + Math.floor(age / 400)) % 6]!;
-        pen.shadowBlur = i ? 14 : 44;
-        if (!i) for (const side of [-1, 1]) { pen.save(); pen.translate(side * wide * 0.52, wide * 0.1); pen.rotate(side * (0.55 + Math.sin(age / 180) * 0.12)); pen.drawImage(beard, -wide * 0.16, -wide * 0.75, wide * 0.32, wide * 0.95); pen.restore(); }
-        pen.drawImage(i ? body[i - 1]! : head, -wide / 2, -wide * 0.69, wide, wide * 1.375);
-        pen.restore();
-      }
-      pen.restore();
-    });
-  }
   #put(bit: Bit) { this.#bits.push(bit); if (this.#bits.length > 700) this.#bits.splice(0, this.#bits.length - 700); }
 
   /** あがり牌のまわりの、金のふち */
@@ -884,7 +644,7 @@ export class Fever {
   }
 
   /** あがった手、役、翻、点を並べた板 */
-  #board({ tiles: sprites, laid, yaku, han, stamp, total, born, hit: struck, grand: big }: Board) {
+  #board({ word, tiles: sprites, laid, yaku, han, stamp, total, born, hit: struck }: Board) {
     const age = performance.now() - born;
     const hit = performance.now() - struck;
     const pen = this.#pen;
@@ -895,33 +655,38 @@ export class Fever {
     const tall = Math.min(h * 0.86, 640);
     const top = (h - tall) / 2;
     pen.save();
-    pen.fillStyle = 'rgb(12 3 32 / .66)';
+    // 後ろの卓と花火が見えるように、字のあるところだけを暗くする
+    const shade = pen.createLinearGradient(0, top, 0, top + tall);
+    for (const [at, deep] of [[0, 0.78], [0.3, 0.42], [0.5, 0.12], [0.68, 0.3], [1, 0.78]] as const) shade.addColorStop(at, `rgb(4 22 17 / ${deep})`);
+    pen.fillStyle = shade;
     pen.fillRect(0, h / 2 - (tall / 2) * open, w, tall * open);
-    pen.fillStyle = '#ffd93b';
-    for (const y of [h / 2 - (tall / 2) * open, h / 2 + (tall / 2) * open - 6]) pen.fillRect(0, y, w, 6);
+    pen.fillStyle = '#d9a441';
+    for (const y of [h / 2 - (tall / 2) * open, h / 2 + (tall / 2) * open - 2]) pen.fillRect(0, y, w, 2);
     if (open < 0.9) { pen.restore(); return; }
 
-    const one = Math.min(58, (wide - 40) / (sprites.length + 1.2));
+    const head = Math.min(30, (wide * 0.9) / word.length);
+    this.#plain(word, w / 2, top + 14 + head * 0.7, head);
+    const one = Math.min(58, (wide - 84) / (sprites.length + 1.2));
     const left = w / 2 - (one * (sprites.length + 1)) / 2;
     for (const [i, sprite] of sprites.entries()) {
       if (i >= laid) break;
       const last = i === sprites.length - 1;
       // あがり牌は、離して、大きく、金のふちを付ける
-      const [x, y, size] = last ? [left + i * one + one * 0.45, top + 16, one * 1.28] : [left + i * one, top + 22 + one * 0.3, one - 3];
+      const [x, y, size] = last ? [left + i * one + one * 0.45, top + head * 1.6 + 16, one * 1.28] : [left + i * one, top + head * 1.6 + 22 + one * 0.3, one - 3];
       if (last) this.#gilt(x, y, size, size * 1.375);
       pen.drawImage(sprite, x, y, size, size * 1.375);
     }
-    const list = top + 22 + one * 1.78 + 14;
+    const list = top + head * 1.6 + 22 + one * 1.78 + 14;
     const room = tall - (list - top) - Math.min(190, tall * 0.4);
     const two = yaku.length > 4 || room < 150;
     const rows = Math.ceil(Math.max(yaku.length, two ? 6 : 4) / (two ? 2 : 1));
     const size = Math.min(40, room / rows / 1.18, wide / (two ? 20 : 11));
     for (const [i, text] of yaku.entries()) {
-      const fresh = i === yaku.length - 1 && !still ? 1 + 1.3 * (1 - ease(hit / 170)) : 1;
+      const fresh = i === yaku.length - 1 && !still ? 1 + 0.3 * (1 - ease(hit / 170)) : 1;
       pen.save();
       pen.translate(two ? w / 2 + (i % 2 ? 1 : -1) * wide * 0.24 : w / 2, list + (Math.floor(two ? i / 2 : i) + 0.5) * size * 1.2);
       pen.scale(fresh, fresh);
-      this.#plain(text, 0, 0, size, 'center', i === yaku.length - 1 ? '#ffe45c' : '#ffffff');
+      this.#plain(text, 0, 0, size, 'center', i === yaku.length - 1 ? '#f2c75c' : '#fbf6e9');
       pen.restore();
     }
     const floor = top + tall - Math.min(190, tall * 0.4);
@@ -929,14 +694,14 @@ export class Fever {
     // 上に「8 翻　倍満」、下に点。点が出るまでは、真ん中に大きく
     const first = [han ? `${han} 翻` : '', stamp].filter(Boolean).join('　');
     if (first) {
-      const pop = still || total ? 1 : 1 + (stamp ? 1 : 0.5) * (1 - ease(hit / 200));
+      const pop = still || total ? 1 : 1 + (stamp ? 0.5 : 0.2) * (1 - ease(hit / 200));
       pen.save();
       pen.translate(w / 2, floor + main * (total ? 0.55 : 1));
       pen.scale(pop, pop);
-      this.#big(first, 0, 0, Math.min(main * (total ? 0.86 : 1.2), (wide * 0.9) / (first.length * 0.88)), big || han > 5 ? 'rainbow' : stamp ? 'fire' : 'gold', age);
+      this.#big(first, 0, 0, Math.min(main * (total ? 0.86 : 1.2), (wide * 0.9) / (first.length * 0.88)), stamp ? 'red' : 'ivory');
       pen.restore();
     }
-    if (total) this.#big(`${total.toLocaleString()} 点`, w / 2, floor + main * 1.6, main * 0.92, big ? 'rainbow' : 'gold', age);
+    if (total) this.#big(`${total.toLocaleString()} 点`, w / 2, floor + main * 1.6, main * 1.05, 'ivory');
     pen.restore();
   }
 

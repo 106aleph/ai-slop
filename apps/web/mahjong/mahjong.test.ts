@@ -15,7 +15,7 @@ import { shanten, waits } from './shanten.ts';
 import { countKinds, doraOf, inUse, kindOf, lay, nameOf, NORTH, parse, type Meld, type MeldType } from './tiles.ts';
 import { PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { acts, type ActName, type Pose } from './theatre.ts';
-import { OMENS, pick, prizeOf, SCENES, styleOf, SURES, type SceneName } from './scenes.ts';
+import { OMENS, pick, prizeOf, SCENES, SURES, type SceneName } from './scenes.ts';
 import { LEGENDS, sampleOf, togetherOf } from './yakuman.ts';
 
 let n = 2687;
@@ -288,9 +288,9 @@ test('和了の演出は、点が高いほど、長くて派手', () => {
   const tier = (han: number, fu: number) => tierOf({ basic: han >= 13 ? 8000 : han >= 11 ? 6000 : han >= 8 ? 4000 : han >= 6 ? 3000 : Math.min(2000, fu * 2 ** (han + 2)), yakuman: 0 });
   assert.deepEqual([tier(1, 30), tier(3, 30), tier(5, 30), tier(6, 30), tier(8, 30), tier(11, 30), tier(13, 30), tierOf({ basic: 8000, yakuman: 1 })], [0, 1, 2, 3, 4, 5, 6, 6]);
   // 役が 3 つの手で、全部の時間を足す
-  const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.shout + plan.lay * 13 + 3 * (plan.yaku + 180) + plan.acts.length * 1500 + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
+  const length = [0, 1, 2, 3, 4, 5, 6].map((one) => { const plan = planOf(one); return plan.hearts * 440 + plan.charge + plan.lay * 13 + 3 * plan.yaku + plan.title + plan.roll * 46 + Math.max(900, plan.laps * 3080 + 1800); });
   for (let i = 1; i < length.length; i++) assert.ok(length[i]! > length[i - 1]! + 1000, String(length));
-  assert.ok(length[0]! < 6000 && length[6]! > 25_000, String(length));
+  assert.ok(length[0]! < 6000 && length[6]! > 20_000, String(length));
 });
 
 test('役満には、全部、その役だけの演出がある', () => {
@@ -317,12 +317,12 @@ test('役満には、全部、その役だけの演出がある', () => {
 test('場面ごとの絵は、使い回さない。点数を出す前の光には、字を書かない', () => {
   const draws = Object.values(SCENES).map(({ draw }) => draw);
   assert.equal(new Set(draws).size, draws.length);
-  // 跳満、倍満、三倍満の出し物も、1 つずつ違う
-  const acts = [2, 3, 4, 5, 6].flatMap((tier) => planOf(tier).acts);
-  assert.equal(new Set(acts).size, acts.length);
   // 1 つの絵を呼ぶのは、1 か所だけ
   const source = readFileSync(new URL('fever.ts', import.meta.url), 'utf8');
-  for (const name of ['立直', '放銃', '昇格', '金粉']) assert.equal(source.split(`#show('${name}'`).length, 2, name);
+  for (const name of ['立直', '放銃']) assert.equal(source.split(`#show('${name}'`).length, 2, name);
+  // 卓の中の演出のあとに、平らな絵は重ねない
+  const win = source.slice(source.indexOf('async win('), source.indexOf('async #blackout('));
+  assert.ok(win.includes('#perform(scene') && !/#(?:show|dark|burst|word)\(/.test(win));
   // 描いたことを、全部書きとめるペン
   const record = (name: SceneName, t: number, w: number, h: number) => {
     const done: string[] = [];
@@ -341,7 +341,7 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
     assert.equal(done.filter((key) => key === 'save').length, done.filter((key) => key === 'restore').length, name);
     return done;
   };
-  const silent = new Set<string>([...OMENS, '金粉']);
+  const silent = new Set<string>(OMENS);
   // 1 つの絵は、どれか 1 つの場面にだけ入っている
   const pools = [OMENS, SURES];
   assert.equal(new Set(pools.flat()).size, pools.flat().length);
@@ -355,7 +355,6 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
   const prizes = Array.from({ length: 136 }, (_, tile) => prizeOf(tile));
   assert.equal(new Set(prizes.map(({ scene }) => scene)).size, 14);
   assert.deepEqual([33 * 4, 32 * 4, 31 * 4, 27 * 4, 0, 36, 72, 16, 17, 44, 104].map((tile) => prizeOf(tile)), [['中', 1], ['發', 1], ['白', 1], ['東', 1], ['一萬', 1], ['一筒', 1], ['一索', 1], ['赤五', 5], ['萬子', 5], ['筒子', 3], ['索子', 9]].map(([scene, n]) => ({ scene, n })));
-  assert.deepEqual([styleOf('平和', 1), styleOf('対々和', 2), styleOf('赤ドラ', 1), styleOf('混一色', 3)], ['短冊', '巻物', '宝石', '刷毛']);
 });
 
 test('キュインは、場面ごとに鳴き方が違って、2 秒ほどで終わる', () => {
@@ -603,7 +602,7 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
     home.lookAt(0, 0, 0);
     home.updateMatrixWorld();
     for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 3, 4, 5, 6]) for (const still of [false, true]) {
-      const long = name === '確定' || name === 'ため';
+      const long = name === '確定' || name === 'ため' || name === '花火';
       const life = long ? 4 : 2.3;
       const cue = name === 'ため' ? 2 : 0.85;
       let bright = 0;
@@ -620,7 +619,8 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
         const { eye, tiles } = play(t, true);
         for (const { at, turn, size } of tiles) assert.ok([...at.toArray(), ...turn.toArray(), size].every(Number.isFinite), label);
         if (still) { assert.ok(eye.position.equals(home.position), label); continue; }
-        if (t < cue + 0.7) continue;
+        // 花火は、点数の板を出しているあいだなので、あがり牌は板にある
+        if (t < cue + 0.7 || name === '花火') continue;
         // 画面の中にあって、ほかの牌に隠れない
         const won = tiles[40]!;
         const seen = won.at.clone().project(eye);
