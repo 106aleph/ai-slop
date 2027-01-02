@@ -639,6 +639,18 @@ test('対局の途中の演出は、手牌を大きく動かさず、終われ�
   }
 });
 
+test('流局しても、捨て牌は表のまま', () => {
+  const all = moments();
+  const home = new PerspectiveCamera(34, 1.58, 0.5, 200);
+  // 卓に寝かせて、表を上に向けた牌
+  const poses = (): Pose[] => Array.from({ length: 136 }, (_, i) => ({ at: new Vector3((i % 17) * 1.03 - 8, 0.4, (i >> 4) * 1.5 - 6), turn: new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2), size: 1, held: false }));
+  for (const name of ['流局', '途中流局', '流し満貫'] as const) for (let t = 0; t <= MOMENTS[name]; t += 0.02) {
+    const tiles = poses();
+    all[name].draw({ t, life: MOMENTS[name], marks: [], flock: tiles.map((_, i) => i), tiles, goal: poses(), way: new Quaternion(), n: 1, color: 0xffffff, rivals: [], tall: 800, still: false, lights: [new PointLight(), new PointLight()], room: () => {}, home });
+    for (const { turn } of tiles) assert.ok(new Vector3(0, 0, 1).applyQuaternion(turn).y > 0.5, `${name} ${t}`);
+  }
+});
+
 test('卓の中の演出は、あがり牌がいつも見えて、終われば元の場所に戻る', () => {
   const all = acts();
   const poses = (): Pose[] => Array.from({ length: 136 }, (_, i) => ({ at: new Vector3((i % 17) * 1.03 - 8, 0.4, (i >> 4) * 1.5 - 6), turn: new Quaternion(), size: 1, held: i > 122 }));
