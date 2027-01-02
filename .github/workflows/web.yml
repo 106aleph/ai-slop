@@ -122,7 +122,8 @@ jobs:
           sudo env "PATH=$PATH" timeout -k 5 45 npx playwright install-deps "$BROWSER" || {
             echo "::warning::部品の配布元が遅いので、別の配布元からやり直します"
             sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
-            sudo dpkg --configure -a
+            # 見切った dpkg が、まだ片付けていることがある。終わるまで待つ
+            for _ in $(seq 60); do sudo dpkg --configure -a && break; sleep 1; done
             sudo env "PATH=$PATH" npx playwright install-deps "$BROWSER"
           }
           wait "$browser"
