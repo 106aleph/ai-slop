@@ -209,7 +209,7 @@ export class Table {
     this.#fit();
     requestAnimationFrame((time) => this.#draw(time));
     // 演出の部品を、先に準備しておく。初めて流すときに、止まって見えないように
-    setTimeout(() => { for (const { props } of Object.values(this.#acts)) this.#renderer.compile(props, this.#camera, this.#scene); }, 1500);
+    for (const [i, { props }] of Object.values(this.#acts).entries()) setTimeout(() => this.#renderer.compile(props, this.#camera, this.#scene), 1500 + i * 150);
   }
 
   /** 卓の全体が、手牌の上に収まる場所までカメラを引く */
@@ -490,7 +490,7 @@ export class Table {
 
   #draw(time: number) {
     requestAnimationFrame((next) => this.#draw(next));
-    const dt = Math.min(0.1, (time - this.#last) / 1000);
+    const dt = Math.min(0.1, Math.max(0, time - this.#last) / 1000);
     this.#last = time;
     // ドラがあれば、光が走るあいだだけ描き直す
     const beat = (time / 1000) % SWEEP;
@@ -527,6 +527,13 @@ export class Table {
         room: (bright) => { [this.#sky.intensity, this.#lamp.intensity] = [1.6 * bright, 2.1 * bright]; },
       });
       const won = tiles[play.hero]!;
+      // 近い灯りで、あがり牌の字が白く飛ばないように、正面に当たる光の強さに上限を付ける
+      const face = eye.position.clone().sub(won.at).normalize();
+      for (const lamp of this.#lights) {
+        const way = lamp.position.clone().sub(won.at);
+        const hit = lamp.intensity * Math.max(0, way.clone().normalize().dot(face)) / Math.max(1, way.length()) ** lamp.decay;
+        if (hit > 1.1) lamp.intensity *= 1.1 / hit;
+      }
       this.#seen = { ...won, at: won.at.clone(), turn: won.turn.clone() };
       eye.updateMatrixWorld();
       // 手牌は、画面にくっついたまま動く

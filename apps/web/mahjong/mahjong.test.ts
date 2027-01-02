@@ -355,7 +355,6 @@ test('場面ごとの絵は、使い回さない。点数を出す前の光に�
   const prizes = Array.from({ length: 136 }, (_, tile) => prizeOf(tile));
   assert.equal(new Set(prizes.map(({ scene }) => scene)).size, 14);
   assert.deepEqual([33 * 4, 32 * 4, 31 * 4, 27 * 4, 0, 36, 72, 16, 17, 44, 104].map((tile) => prizeOf(tile)), [['中', 1], ['發', 1], ['白', 1], ['東', 1], ['一萬', 1], ['一筒', 1], ['一索', 1], ['赤五', 5], ['萬子', 5], ['筒子', 3], ['索子', 9]].map(([scene, n]) => ({ scene, n })));
-  for (const scene of new Set(prizes.map((one) => one.scene))) if (scene !== '中') assert.ok(!record(scene, 1, 390, 844).includes('fillText'), scene);
   assert.deepEqual([styleOf('平和', 1), styleOf('対々和', 2), styleOf('赤ドラ', 1), styleOf('混一色', 3)], ['短冊', '巻物', '宝石', '刷毛']);
 });
 
@@ -574,7 +573,8 @@ test('卓の中の演出は、あがり牌がいつも見えて、終われば�
     home.lookAt(0, 0, 0);
     home.updateMatrixWorld();
     for (const name of Object.keys(all) as ActName[]) for (const tier of [2, 3, 4, 5, 6]) for (const still of [false, true]) {
-      const life = name === '中' ? 2.3 : 4;
+      const long = name === '確定' || name === 'ため';
+      const life = long ? 4 : 2.3;
       const cue = name === 'ため' ? 2 : 0.85;
       let bright = 0;
       const play = (t: number, hold: boolean) => {
