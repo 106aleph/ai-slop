@@ -30,6 +30,18 @@ export async function develop(match: Match, hand: Hand): Promise<{ frames: Frame
   return { frames, trail: recorder.trail, result };
 }
 
+/** 0 番の人のあがりのうち、いちばん高いもの。満貫以下なら null */
+export async function best(match: Match): Promise<{ title: string; points: number } | null> {
+  let top: { title: string; points: number; basic: number } | null = null;
+  for (const hand of match.hands) {
+    // 満貫より上なら、リーチ棒を引いても、8,000 点は増える。見なくてよい局は、進め直さない
+    if (!(hand.deltas![0]! >= 8000)) continue;
+    const mine = (await develop(match, hand).catch(() => null))?.result.winners.find(({ player }) => !player);
+    if (mine && mine.score.basic > Math.max(2000, top?.basic ?? 0)) top = { title: mine.score.title, points: mine.points, basic: mine.score.basic };
+  }
+  return top && { title: top.title, points: top.points };
+}
+
 /** 1 手を、seat の人の側から見た卓にする。手牌は、並べ直す */
 export function project(mirror: Mirror, { event, view }: Frame, seat: number): Happening {
   mirror.take(view, seat);

@@ -4,7 +4,7 @@ import { Mirror } from './online/view.ts';
 import type { Miai } from './miai/client.ts';
 import { miaiKnows } from './rules.ts';
 import { study, type Advice, type Choice, type Trail } from './miai/study.ts';
-import { develop, project, type Frame } from './reel.ts';
+import { best, develop, project, type Frame } from './reel.ts';
 import type { Result } from './game.ts';
 import { $ } from './page.ts';
 import { rankOf } from './score.ts';
@@ -67,6 +67,8 @@ export class Viewer {
   #study = false;
   #advice = new Map<string, { all: Map<number, Advice>; done: boolean }>();
   #thinking = 0;
+  /** 対局ごとの、自分のいちばん高いあがり。1 度調べたら、覚えておく */
+  #prizes = new Map<string, { title: string; points: number } | null>();
   /** 局を読んでいるあいだに、ほかの局を選んだら、古いほうは捨てる */
   #job = 0;
   #done: () => void = () => {};
@@ -112,15 +114,33 @@ export class Viewer {
     if (this.#entered) this.#ground.enter(this.#entered = false);
     this.#match = null;
     this.#shelf('牌譜');
-    list(archived().map((match) => {
+    const matches = archived();
+    const prizes = matches.map(() => cell('span', ''));
+    void this.#praise(matches, prizes);
+    list(matches.map((match, i) => {
       const { seats, winds, at } = match;
       const when = new Date(at);
       const two = (n: number) => String(n).padStart(2, '0');
       return { cells: [
         cell('b', placeOf(match)), cell('span', match.next!.scores[0]!.toLocaleString('ja-JP')),
-        cell('small', `${seats} 人 ${winds === 1 ? '東風' : '半荘'}`), cell('small', `${when.getMonth() + 1}/${when.getDate()} ${two(when.getHours())}:${two(when.getMinutes())}`),
+        prizes[i]!, cell('small', `${seats} 人 ${winds === 1 ? '東風' : '半荘'}\n${when.getMonth() + 1}/${when.getDate()} ${two(when.getHours())}:${two(when.getMinutes())}`),
       ], pick: () => this.#start(match) };
     }));
+  }
+
+  /** 自分の大きなあがりを、上の対局から順に書き足す */
+  async #praise(matches: Match[], cells: HTMLElement[]) {
+    const job = this.#job;
+    for (const [i, match] of matches.entries()) {
+      let prize = this.#prizes.get(match.id);
+      if (prize === undefined) {
+        // 50 回分あっても、画面が止まらないように
+        await new Promise((resolve) => setTimeout(resolve));
+        this.#prizes.set(match.id, prize = await best(match));
+      }
+      if (job !== this.#job) return;
+      if (prize) cells[i]!.textContent = `${prize.title} ${prize.points.toLocaleString('ja-JP')}`;
+    }
   }
 
   #start(match: Match) {
