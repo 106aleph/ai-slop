@@ -225,7 +225,7 @@ function shot(): Moment {
 
 // ---- 流局 ----
 
-/** 流局: 日が暮れて、砂時計の砂のように、光の砂が卓の真ん中に積もる。河の牌が、外から順に裏返って眠る */
+/** 流局: 日が暮れて、砂時計の砂のように、光の砂が卓の真ん中に積もる。河の牌が、外から順に、表のまま小さく跳ねる */
 function sunset(): Moment {
   const props = new Group();
   const sand = sparks(620, 'float q = fract(seed.x + time * (0.55 + seed.y * 0.2)); float a = seed.z * 6.2832; float r = q < 0.7 ? 0.25 * seed.w : (q - 0.7) / 0.3 * 2.6 * seed.w; p = vec3(cos(a) * r, q < 0.7 ? 15.0 * (1.0 - q / 0.7) + 1.1 : 1.1 * (1.0 - (q - 0.7) / 0.3), sin(a) * r); glow = 0.9 * (1.0 - smoothstep(0.9, 1.0, q));', 0.24);
@@ -240,9 +240,8 @@ function sunset(): Moment {
     hill.scale.set(grown, grown, grown);
     if (!still) for (const i of flock) {
       const far = Math.hypot(goal[i]!.at.x, goal[i]!.at.z);
-      const p = both(span(t, 0.75 - far * 0.07, 1.1 - far * 0.07)) * leave;
+      const p = both(span(t, 0.75 - far * 0.07, 1.1 - far * 0.07));
       tiles[i]!.at.y += Math.sin(p * Math.PI) * 0.8;
-      tiles[i]!.turn.multiply(bend(0, p * Math.PI, 0));
     }
     shine(beat, 0, v(0, 6, 3), 0xff9a40, 210 * span(t, 0, 0.5) * leave);
   } };
