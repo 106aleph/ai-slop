@@ -122,8 +122,14 @@ const fever = canDraw ? new Fever({
 /** ボタンに合わせる。全自動では使わないボタンは、しまっておく */
 function party() {
   fever.on = Boolean(game) && on('show');
-  $('advice').hidden = on('auto');
+  permit();
   $('habits').hidden = !game || on('auto');
+}
+/** 助言のボタン。友だちと打つときは、卓を動かす人が許したときだけ使える */
+function permit() {
+  const barred = Boolean(room && !room.advice);
+  if (barred && on('advice')) { $('advice').setAttribute('aria-pressed', 'false'); tip(); }
+  $('advice').hidden = on('auto') || barred;
 }
 $('show').onclick = () => { $('show').setAttribute('aria-pressed', String(!on('show'))); party(); };
 
@@ -830,10 +836,18 @@ function seat(names: readonly (string | null)[], gone: readonly boolean[], you: 
     return one;
   }));
 }
-/** 待ち合わせで、この卓のルールを見せる */
-function posted(rules: Rules) {
-  $('house').replaceChildren(...switches.map(({ value, labels }) => text(rules[value as keyof Rules] ? 'span' : 's', '', labels![0]!.textContent!)));
+/** 待ち合わせで、この卓の決まりを見せる。変えられるのは、卓を動かす人だけ */
+const house = [...document.querySelectorAll<HTMLInputElement>('input[name=house]')];
+function posted({ rules, advice, role }: Room) {
+  for (const one of house) { one.checked = one.value === 'advice' ? advice : rules[one.value as keyof Rules]; one.disabled = role !== 'host'; }
+  permit();
 }
+for (const one of house) one.onchange = () => {
+  for (const same of switches) same.checked = house.find(({ value }) => value === same.value)!.checked;
+  fit();
+  room!.agree(rules(), house.find(({ value }) => value === 'advice')!.checked);
+  permit();
+};
 function placeTags() {
   const { clientWidth } = $('stage');
   for (const one of $('tags').children as HTMLCollectionOf<HTMLElement>) {
@@ -889,7 +903,7 @@ async function follow(item: Item) {
     // 卓を引き継ぐこともあるので、選んだことにしておく
     for (const one of switches) one.checked = item.rules[one.value as keyof Rules];
     fit();
-    posted(item.rules);
+    posted(room!);
     if (item.playing) return;
     // 切れているあいだに、対局が終わっていた
     if (far) { if (asking) { skip(); await asking; asking = null; } far = null; file(); lounge(); }
@@ -931,6 +945,7 @@ async function inherit() {
   far = notes = null;
   miai = null;
   $('open').hidden = false;
+  posted(room!);
   if (room!.role !== 'host') return;
   // 引き継いだ対局は待たない。待つと、もう 1 度引き継がれたときに、届いたものを見せられない
   if (last?.mark && !last.mark.over) again();
@@ -944,9 +959,9 @@ function news(one: News) {
     behind++;
     shown = shown.then(() => follow(one.item)).catch((error: unknown) => { console.warn(error); over('卓を読めませんでした'); }).finally(() => { behind--; });
   } else if (one.type === 'members') seat(one.names, one.gone, 0);
-  else if (one.type === 'host') { $('open').hidden = false; state(''); }
-  else if (one.type === 'guest') { $('open').hidden = true; miai = null; }
-  else if (one.type === 'seek') { $('open').hidden = true; state('部屋をさがしています'); }
+  else if (one.type === 'host') { $('open').hidden = false; posted(room!); state(''); }
+  else if (one.type === 'guest') { $('open').hidden = true; posted(room!); miai = null; }
+  else if (one.type === 'seek') { $('open').hidden = true; posted(room!); state('部屋をさがしています'); }
   else if (one.type === 'heir') shown = shown.then(inherit);
   else if (one.type === 'ousted') {
     stint++;
@@ -982,8 +997,8 @@ async function enter() {
   state('部屋をさがしています');
   const shelf = (() => { try { return sessionStorage; } catch { return null; } })();
   room = await Room.enter(word, name, await whoami(shelf), seats(), news);
-  room.rules = rules();
-  posted(room.rules);
+  room.agree(rules(), false);
+  posted(room);
   const mine = room;
   setTimeout(() => { if (room === mine && !mine.up) state('中継につながりません。しばらく待つか、時間をおいて試してください'); }, 15_000);
   // 画面が消えると、卓も止まってしまう

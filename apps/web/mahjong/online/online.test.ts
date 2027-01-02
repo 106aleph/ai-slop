@@ -188,7 +188,7 @@ test('3 人でも、北を抜いて、最後まで打てる', async () => {
   const { connect } = relay(() => false);
   const [first, second] = await pair();
   const host = await friend('ふとんくじら', '主', connect, first, 3);
-  host.room.rules = { ...STANDARD, reds: false, bust: false };
+  host.room.agree({ ...STANDARD, reds: false, bust: false }, false);
   await until(() => host.has('host'), '卓を出す');
   const guest = await friend('ふとんくじら', 'あ', connect, second, 3);
   await until(() => guest.has('guest'), '席につく');
@@ -259,6 +259,7 @@ async function inherit(left: [Friend, Friend]) {
   const one = find()!;
   const other = left.find((each) => each !== one)!;
   assert.ok(one.has('heir'));
+  assert.deepEqual([one.room.rules, one.room.advice], [other.room.rules, other.room.advice], '卓の決まりも引き継ぐ');
   const { mark, seats, winds, spin } = one.mirror;
   const game: Game = new Game([robot, ...Array.from({ length: seats - 1 }, () => one.room.brain(robot))], async (event) => { one.room.tell(game, event); if (event.type === 'draw') await new Promise((done) => setTimeout(done, 1)); }, random, winds, spin);
   game.resume(mark!);
@@ -271,6 +272,7 @@ for (const how of ['帰る', '黙って消える', '眠って、あとで起き�
   const line = sleepy(connect);
   const [owner] = await pair();
   const host = await friend('しょうゆねこ', '主', line.connect, owner);
+  host.room.agree({ ...STANDARD, bust: false }, true);
   await until(() => host.has('host'), '卓を出す');
   const a = await friend('しょうゆねこ', 'あ', connect);
   await until(() => a.has('guest'), '席につく');
