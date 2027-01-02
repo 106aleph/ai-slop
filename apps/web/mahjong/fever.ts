@@ -253,18 +253,17 @@ export class Fever {
 
       const { x, y } = this.#stand();
       const { scene, n } = prizeOf(tile);
-      const solid = scene === '中';
       // 満貫からは、ためるところも、卓の中で見せる
       const deep = tier > 1 && plan.charge > 0;
 
       // 0. 満貫からは、あがった瞬間に、光と音。そのあと、音も動きも止める。次を大きく見せるため
-      if (tier > 1) await this.#jackpot(tile, tier, deep || solid, gone);
+      if (tier > 1) await this.#jackpot(tile, tier, true, gone);
       if (gone()) break;
       if (tier) await wait(260 + tier * 70);
       if (gone()) break;
-      // ビームは長いので、その分だけ、ためるところを短くする
-      const charge = plan.charge - (deep && solid ? 700 : 0);
-      if (deep) this.#perform('ため', { hero: tile, tier, life: (plan.hearts * 440 + charge) / 1000, cue: plan.hearts * 0.44, beats: plan.hearts, hold: solid }); else {
+      // あがり牌の演出が長い分だけ、ためるところを短くする
+      const charge = plan.charge - (deep ? 700 : 0);
+      if (deep) this.#perform('ため', { hero: tile, tier, life: (plan.hearts * 440 + charge) / 1000, cue: plan.hearts * 0.44, beats: plan.hearts, hold: !order }); else {
         // 役満では、先の演出を止めずに、そのまま次へつなぐ
         if (tier < 2) this.#leap();
         this.#dark(plan.hearts * 440 + plan.charge + 500, 0.5);
@@ -284,20 +283,20 @@ export class Fever {
 
       // 3. あがり牌を叩きつけると、牌の種類ごとに、違うことが起きる。中なら、ビームを撃つ。そのあと、1 文字ずつ叩きつけてから、全部
       // 2 人目からは、同じ牌なので、くり返さない
-      const proof = order ? 0 : 1380 + tier * 70 + (deep && solid ? 700 : 0);
-      const peak = solid ? deep ? 850 : 560 : 300;
+      const proof = order ? 0 : 1380 + tier * 70 + (deep ? 700 : 0);
+      const peak = deep ? 850 : 560;
       this.#focus = null;
       this.#effects = [];
       this.#hero = null;
       if (proof) {
-        if (solid) this.#perform('中', { hero: tile, tier, life: proof / 1000, cue: peak / 1000 }); else this.#show(scene as SceneName, proof, { n, tile: sprite(tile) });
+        this.#perform(scene, { hero: tile, tier, life: proof / 1000, cue: peak / 1000, beats: n });
         this.#jolt(14 + tier * 5);
         const speed = this.#ground.speed() * 1000;
-        this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); if (solid) sound.beam(peak / speed, (proof - peak - 420) / speed); else sound.prize(scene, n, this.#ground.speed()); });
+        this.#play((sound) => { sound.clack(1.8); sound.impact(power * 0.6); if (scene === '中') sound.beam(peak / speed, (proof - peak - 420) / speed); else sound.prize(scene, n, this.#ground.speed(), sound.now + (peak - 300) / speed); });
         await wait(peak);
         if (gone()) break;
         // 光ったり、撃ったりする瞬間に、卓ごと揺らす
-        this.#jolt(solid ? 30 : 26);
+        this.#jolt(28);
         await wait(proof - peak);
         if (gone()) break;
       }

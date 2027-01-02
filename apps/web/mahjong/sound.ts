@@ -524,7 +524,6 @@ export class Sound {
   prize(scene: string, n: number, speed = 1, at = this.now) {
     const late = (seconds: number) => at + seconds / speed;
     switch (scene) {
-      case '中': this.beam(0.62 / speed, 0.95 / speed, at); break;
       case '發': this.rumble(1.2 / speed, 1, late(0.25)); this.slash(0.8, late(0.6), 0.9 / speed); break;
       case '白': this.voices([3, 7, 10, 15], 1.3 / speed, 0.16, late(0.2)); this.bell(27, 1.1, 0.1, late(0.3)); break;
       case '東': this.gong(0.9, late(0.25)); this.voices([-9, -2, 3], 1.2 / speed, 0.12, late(0.3)); break;
